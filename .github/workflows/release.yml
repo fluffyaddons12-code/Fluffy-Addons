@@ -89,9 +89,3 @@ jobs:
           gh release create "v$V" $JARS --title "Fluffy Addons $V" --notes-file notes.md --latest
         env:
           GH_TOKEN: ${{ github.token }}
-      # Older releases: fold per-Minecraft releases into one, label jar names, drop "(MC x)" from titles.
-      - name: tidy older releases
-        if: steps.v.outputs.release == 'true'
-        run: bash .github/scripts/tidy-releases.sh "${{ github.repository }}"
-        env:
-          GH_TOKEN: ${{ github.token }}

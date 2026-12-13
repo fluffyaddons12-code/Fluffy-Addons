@@ -1,13 +1,12 @@
 # Fluffy Addons
 
-All-in-one Hypixel Skyblock client mod. Fabric, Minecraft Java 26.2 and 26.3, needs Fabric API.
+All-in-one Hypixel Skyblock client mod. Fabric, Minecraft Java 26.3, needs Fabric API.
 
 ## Build
-`./gradlew build` (Java 25) builds for Minecraft 26.2; `./gradlew build -Pmc=26.3` for 26.3. Per-version Fabric API versions are in `versions/`, version-specific code in `src/mc<version>/java`. Jar lands in `build/libs/`. Every push is also built by GitHub Actions (download the jar from the run's artifacts).
+`./gradlew build` (Java 25) builds for Minecraft 26.3. Per-version Fabric API versions are in `versions/`, version-specific code in `src/mc<version>/java`. Jar lands in `build/libs/`. Every push is also built by GitHub Actions (download the jar from the run's artifacts).
 
 ## Install
-Pick the jar for your Minecraft version:
-- **[⬇ Fluffy Addons for Minecraft 26.2](https://github.com/fluffypawjob12-Vibe/Fluffy-Addons/releases/latest/download/Fluffy-Addons-26.2.jar)**
+Download:
 - **[⬇ Fluffy Addons for Minecraft 26.3](https://github.com/fluffypawjob12-Vibe/Fluffy-Addons/releases/latest/download/Fluffy-Addons-26.3.jar)**
 
 Put it in your `mods` folder with [Fabric API](https://modrinth.com/mod/fabric-api) for the same Minecraft version. One jar has every module.
