@@ -113,6 +113,7 @@ public final class FluffyAddons implements ClientModInitializer {
       FeatureManager.register(com.fluffyaddons.features.dojo.Dojo.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.commissionhud.CommissionHud.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.commissionhighlight.CommissionHighlight.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.autocommission.AutoClaimCommission.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.perfhud.PerfHud.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.scoreboard.CustomScoreboard.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.norecipebook.NoRecipeBook.INSTANCE);
@@ -164,6 +165,7 @@ public final class FluffyAddons implements ClientModInitializer {
       FeatureManager.register(com.fluffyaddons.features.timers.RagAxeTimer.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.timers.MaskTimers.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.partyfinder.PartyFinderHelper.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.timers.SkyblockKick.INSTANCE);
       com.fluffyaddons.core.util.PartyTracker.register();
       com.fluffyaddons.core.util.Ticks.register();
       com.fluffyaddons.core.util.F7.register();
