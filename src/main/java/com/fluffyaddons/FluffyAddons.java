@@ -1,0 +1,206 @@
+package com.fluffyaddons;
+
+import com.fluffyaddons.core.FeatureManager;
+import com.fluffyaddons.core.FluffyCommand;
+import com.fluffyaddons.features.galaxyhand.GalaxyHandFeature;
+import com.fluffyaddons.features.renderoptimiser.RenderOptimiser;
+import com.fluffyaddons.features.itemanimations.ItemAnimations;
+import com.fluffyaddons.features.playerdisplay.PlayerDisplay;
+import com.fluffyaddons.features.chatcommands.ChatCommands;
+import com.fluffyaddons.features.commandkeybinds.CommandKeybinds;
+import com.fluffyaddons.features.etherwarp.EtherwarpOverlay;
+import com.fluffyaddons.features.corpseesp.CorpseEsp;
+import com.fluffyaddons.features.slotbinding.SlotBinding;
+import com.fluffyaddons.features.itemrarity.ItemRarityFeature;
+import com.fluffyaddons.features.protectitem.ProtectItem;
+import com.fluffyaddons.features.darkmode.DarkMode;
+import com.fluffyaddons.features.tunnelmaps.TunnelMapsFeature;
+import com.fluffyaddons.core.ui.FluffyMenuScreen;
+import com.mojang.blaze3d.platform.InputConstants;
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
+import com.fluffyaddons.core.ui.Draw;
+import com.fluffyaddons.core.ui.HudMessage;
+import com.fluffyaddons.core.update.UpdatePopup;
+import com.fluffyaddons.core.update.Updater;
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.minecraft.network.chat.Component;
+import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.resources.Identifier;
+
+public final class FluffyAddons implements ClientModInitializer {
+   public static final String MOD_ID = "fluffyaddons";
+   public static final String NAME = "Fluffy Addons";
+
+   /** Shared Controls category for every feature's key bindings. */
+   public static final KeyMapping.Category KEY_CATEGORY = KeyMapping.Category.register(id("main"));
+
+   public static Identifier id(String path) {
+      return Identifier.fromNamespaceAndPath(MOD_ID, path);
+   }
+
+   public static String version() {
+      return FabricLoader.getInstance().getModContainer(MOD_ID).map(c -> c.getMetadata().getVersion().getFriendlyString()).orElse("?");
+   }
+
+   private static KeyMapping menuKey;
+   private static boolean openMenu;
+   private static long nextCheck = System.currentTimeMillis() + 300000L;
+   private static boolean announced;
+
+   /** Opens the main menu on the next tick (safe to call from commands, which run while chat is open). */
+   public static void requestOpenMenu() {
+      openMenu = true;
+   }
+
+   @Override
+   public void onInitializeClient() {
+      if ("1".equals(System.getenv("FLUFFY_MIXIN_AUDIT"))) {
+         // CI only: force every mixin target to load so a bad injection shows up before release.
+         try {
+            org.spongepowered.asm.mixin.MixinEnvironment.getCurrentEnvironment().audit();
+            System.out.println("FLUFFY_AUDIT_OK");
+         } catch (Throwable t) {
+            System.out.println("FLUFFY_AUDIT_FAIL");
+            t.printStackTrace(System.out);
+         }
+         Runtime.getRuntime().halt(0);
+      }
+      if ("1".equals(System.getenv("FLUFFY_SHADER_CHECK"))) {
+         // CI only: start the game until the first resource load finishes (vanilla shaders, with the Galaxy Hand
+         // patch, are compiled then), then quit. Shader errors land in the log.
+         int[] ticks = {0};
+         ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            // The title screen is shown once the first resource load has finished.
+            if (client.gui.screen() instanceof net.minecraft.client.gui.screens.TitleScreen && ++ticks[0] > 40) {
+               System.out.println("FLUFFY_SHADERS_LOADED");
+               Runtime.getRuntime().halt(0);
+            }
+         });
+      }
+      // Register every feature here. Each one lives in its own package under features/.
+      FeatureManager.register(GalaxyHandFeature.INSTANCE);
+      FeatureManager.register(TunnelMapsFeature.INSTANCE);
+      FeatureManager.register(RenderOptimiser.INSTANCE);
+      FeatureManager.register(ItemAnimations.INSTANCE);
+      FeatureManager.register(PlayerDisplay.INSTANCE);
+      FeatureManager.register(ChatCommands.INSTANCE);
+      FeatureManager.register(CommandKeybinds.INSTANCE);
+      FeatureManager.register(EtherwarpOverlay.INSTANCE);
+      FeatureManager.register(CorpseEsp.INSTANCE);
+      FeatureManager.register(SlotBinding.INSTANCE);
+      FeatureManager.register(ItemRarityFeature.INSTANCE);
+      FeatureManager.register(ProtectItem.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.autosell.AutoSell.INSTANCE);
+      FeatureManager.register(DarkMode.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.playeresp.PlayerEspFeature.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.kippyhat.KippyHatFeature.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.cape.CapeFeature.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.customnames.CustomNames.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.armorhider.ArmorHider.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.playerscale.PlayerScale.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.bodyshape.BodyShape.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.musicdisplay.MusicDisplay.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.petdisplay.PetDisplay.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.zoom.Zoom.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.chatpeek.ChatPeek.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.chattweaks.ChatTweaks.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.packdisabler.PackDisabler.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.chatreplacements.ChatReplacements.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.bookcombine.AutoBookCombine.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.autofish.AutoFish.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.dojo.Dojo.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.commissionhud.CommissionHud.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.commissionhighlight.CommissionHighlight.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.perfhud.PerfHud.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.scoreboard.CustomScoreboard.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.norecipebook.NoRecipeBook.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.custominventory.CustomInventory.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.inventoryhud.InventoryHud.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.storageoverlay.StorageOverlay.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.commandshortcuts.CommandShortcuts.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.itemvalue.ItemValue.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.togglesprint.ToggleSprint.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.enchantcolors.EnchantColors.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.abilityalert.MiningAbilityAlert.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.particlehider.ParticleHider.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.breaksounds.BreakSounds.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.deployables.DeployableTimer.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.arrows.Arrows.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.twilightpoison.TwilightPoison.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.blazeslayer.BlazeSlayer.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.gummybear.GummyBear.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.pickobulus.PickobulusOutline.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.dps.DpsMeter.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.compactdamage.CompactDamage.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.breakticks.BreakTicks.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.profittracker.ProfitTracker.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.partyslayer.PartySlayer.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.soundtoggles.SoundToggles.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.scrolltooltips.ScrollableTooltips.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.organdonor.OrganDonorMute.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.endermanferocity.EndermanFerocity.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.keepcursor.KeepCursor.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.dungeons.StarMobHighlight.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.dungeons.DoorEsp.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.dungeons.LeapMenu.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.dungeons.MageBeam.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.dungeons.DungeonMap.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.dungeons.SecretWaypoints.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.dungeons.PuzzleSolvers.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.dungeons.TerminalSolvers.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.dungeons.HideDungeonTags.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.screenstretch.ScreenStretch.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.autoclosechest.AutoCloseChest.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.nametags.NametagTweaks.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.floor7.F7Devices.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.floor7.MaxorCrystals.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.floor7.F7Titles.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.floor7.TerminalWaypoints.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.quoi.Splits.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.quoi.TickTimers.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.quoi.ScoreCalculator.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.timers.RagAxeTimer.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.timers.MaskTimers.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.partyfinder.PartyFinderHelper.INSTANCE);
+      com.fluffyaddons.core.util.PartyTracker.register();
+      com.fluffyaddons.core.util.Ticks.register();
+      com.fluffyaddons.core.util.F7.register();
+      com.fluffyaddons.core.util.ServerStats.register();
+
+      com.fluffyaddons.core.License.register();
+      FeatureManager.init();
+      com.fluffyaddons.features.chatcopier.ChatCopier.register();
+      FluffyCommand.register();
+      UpdatePopup.register();
+      HudMessage.register();
+      Updater.checkAsync();
+      // Right Shift opens the main menu by default.
+      menuKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.fluffyaddons.menu", InputConstants.Type.KEYSYM, InputConstants.KEY_RSHIFT, KEY_CATEGORY));
+      ClientTickEvents.END_CLIENT_TICK.register(client -> {
+         while (menuKey.consumeClick()) {
+            openMenu = true;
+         }
+         if (openMenu && !com.fluffyaddons.core.License.allowed()) {
+            openMenu = false;
+            HudMessage.show("§cFluffy Addons is locked §7- type /fluffy key <your key>", 5000L);
+         }
+         if (openMenu && client.gui.screen() == null) {
+            openMenu = false;
+            client.gui.setScreen(FluffyMenuScreen.open(null));
+         }
+         if (System.currentTimeMillis() >= nextCheck) {
+            nextCheck = System.currentTimeMillis() + (5L + (long)(Math.random() * 5.0)) * 60000L;
+            Updater.State st = Updater.state();
+            if (st == Updater.State.UP_TO_DATE || st == Updater.State.FAILED || st == Updater.State.IDLE || st == Updater.State.AVAILABLE) {
+               Updater.checkAsync();
+            }
+         }
+         if (Updater.state() == Updater.State.AVAILABLE && !announced && client.player != null) {
+            announced = true;
+            HudMessage.show(Draw.title("§dFluffy Addons V" + Updater.latestVersion() + " is out §7- open any menu or /fluffy update"), 8000L);
+         }
+      });
+   }
+}

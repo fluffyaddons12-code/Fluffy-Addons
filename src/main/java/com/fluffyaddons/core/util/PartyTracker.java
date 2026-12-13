@@ -1,0 +1,194 @@
+package com.fluffyaddons.core.util;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+
+/** Tracks your Hypixel party from chat. Ported from Odin's PartyUtils (odtheking), BSD-3-Clause. */
+public final class PartyTracker {
+   private static final String RANK = "((?:\\[[^]]*?])? ?)?";
+   private static final Pattern JOINED_SELF = Pattern.compile("^You have joined " + RANK + "(\\w{1,16})'s? party!$");
+   private static final Pattern JOINED_OTHER = Pattern.compile("^" + RANK + "(\\w{1,16}) joined the party\\.$");
+   private static final Pattern LEFT = Pattern.compile("^" + RANK + "(\\w{1,16}) has left the party\\.$");
+   private static final Pattern KICKED = Pattern.compile("^" + RANK + "(\\w{1,16}) has been removed from the party\\.$");
+   private static final Pattern KICKED_OFFLINE = Pattern.compile("^Kicked " + RANK + "(\\w{1,16}) because they were offline\\.$");
+   private static final Pattern KICKED_DC = Pattern.compile("^" + RANK + "(\\w{1,16}) was removed from your party because they disconnected\\.$");
+   private static final Pattern TRANSFER_LEAVE = Pattern.compile("^The party was transferred to " + RANK + "(\\w{1,16}) because " + RANK + "(\\w{1,16}) left$");
+   private static final Pattern TRANSFER_BY = Pattern.compile("^The party was transferred to " + RANK + "(\\w{1,16}) by " + RANK + "(\\w{1,16})$");
+   private static final Pattern PARTY_CHAT = Pattern.compile("^Party > " + RANK + "(\\w{1,16}): (.+)$");
+   private static final Pattern INVITE = Pattern.compile("^" + RANK + "(\\w{1,16}) invited " + RANK + "(\\w{1,16}) to the party! They have 60 seconds to accept.$");
+   private static final Pattern LEADER_DC = Pattern.compile("^The party leader, " + RANK + "(\\w{1,16}) has disconnected, they have 5 minutes to rejoin before the party is disbanded\\.$");
+   private static final Pattern LEADER_BACK = Pattern.compile("^The party leader " + RANK + "(\\w{1,16}) has rejoined\\.$");
+   private static final Pattern MEMBER = Pattern.compile("^" + RANK + "(\\w{1,16})$");
+   private static final Pattern PARTY_WITH = Pattern.compile("^You'll be partying with: (.+)$");
+   private static final Pattern QUEUED = Pattern.compile("^Party Finder > Your party has been queued in the dungeon finder!$");
+   private static final Pattern DUNGEON_JOIN = Pattern.compile("^Party Finder > (\\w{1,16}) joined the dungeon group! \\((\\w+) Level (\\d+)\\)$");
+   private static final Pattern KUUDRA_JOIN = Pattern.compile("^Party Finder > " + RANK + "(\\w{1,16}) joined the group! \\(Combat Level (\\d+)\\)$");
+   private static final Pattern LIST = Pattern.compile("^Party (Leader|Moderators|Members): (.+)$");
+   private static final Pattern[] DISBAND = {
+      Pattern.compile("^" + RANK + "(\\w{1,16}) has disbanded the party!$"),
+      Pattern.compile("^You have been kicked from the party by " + RANK + "(\\w{1,16})$"),
+      Pattern.compile("^The party was disbanded because all invites expired and the party was empty.$"),
+      Pattern.compile("^The party was disbanded because the party leader disconnected.$"),
+      Pattern.compile("^You left the party.$"),
+      Pattern.compile("^You are not currently in a party.$")
+   };
+
+   public static final List<String> MEMBERS = new ArrayList<>();
+   public static String leader;
+   public static boolean inParty;
+
+   /** Set by features that need the party list (Party Slayer, Party ESP): enables the quiet /p list on world join. */
+   public static volatile boolean wanted;
+   private static boolean registered;
+   private static ClientLevel lastLevel;
+   private static int refreshIn = -1;
+   private static long lastRefresh;
+   private static long hideUntil;
+
+   private PartyTracker() {
+   }
+
+   /** Feeds every chat message to the tracker and refreshes the list after joining a world. Safe to call more than once. */
+   public static synchronized void register() {
+      if (registered) {
+         return;
+      }
+      registered = true;
+      ChatBus.listen((message, overlay) -> {
+         if (!overlay) {
+            onChat(Skyblock.strip(message.getString()));
+         }
+      });
+      ClientReceiveMessageEvents.ALLOW_GAME.register((message, overlay) -> {
+         if (overlay) {
+            return true;
+         }
+         String plain = Skyblock.strip(message.getString());
+         // Hide the reply to our own automatic /p list.
+         return !(System.currentTimeMillis() < hideUntil
+            && (plain.contains("Party Members (") || plain.contains("You are not currently in a party.")));
+      });
+      ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+         if (mc.level != lastLevel) {
+            lastLevel = mc.level;
+            refreshIn = mc.level == null ? -1 : 60;
+         }
+         if (refreshIn > 0 && --refreshIn == 0 && wanted && mc.getConnection() != null && Skyblock.inSkyblock()) {
+            long now = System.currentTimeMillis();
+            if (now - lastRefresh > 30000L) {
+               lastRefresh = now;
+               hideUntil = now + 4000L;
+               mc.getConnection().sendCommand("party list");
+            }
+         }
+      });
+   }
+
+   private static String self() {
+      Minecraft mc = Minecraft.getInstance();
+      return mc.player == null ? null : mc.player.getName().getString();
+   }
+
+   public static boolean isLeader() {
+      String me = self();
+      return me != null && me.equals(leader);
+   }
+
+   /** Full name of a party member starting with the given text, or the text itself. */
+   public static String find(String partial) {
+      for (String m : MEMBERS) {
+         if (m.toLowerCase().startsWith(partial.toLowerCase())) {
+            return m;
+         }
+      }
+      return partial;
+   }
+
+   private static void add(String name) {
+      inParty = true;
+      if (name != null && !MEMBERS.contains(name)) {
+         MEMBERS.add(name);
+      }
+   }
+
+   private static void remove(String name) {
+      MEMBERS.remove(name);
+      if (MEMBERS.isEmpty()) {
+         disband();
+      }
+   }
+
+   private static void disband() {
+      MEMBERS.clear();
+      leader = null;
+      inParty = false;
+   }
+
+   private static Matcher m(Pattern p, String s) {
+      Matcher m = p.matcher(s);
+      return m.find() ? m : null;
+   }
+
+   /**
+    * Feed every plain (colour-stripped) chat message here. Hypixel wraps party messages in "-----" lines inside one
+    * message, so each line is matched on its own.
+    */
+   public static void onChat(String msg) {
+      if (msg.indexOf('\n') < 0) {
+         onLine(msg.trim());
+         return;
+      }
+      for (String line : msg.split("\n")) {
+         line = line.trim();
+         if (!line.isEmpty() && !line.startsWith("---")) {
+            onLine(line);
+         }
+      }
+   }
+
+   private static void onLine(String msg) {
+      Matcher m;
+      if ((m = m(JOINED_OTHER, msg)) != null) { add(m.group(2)); return; }
+      if ((m = m(JOINED_SELF, msg)) != null) { add(m.group(2)); leader = m.group(2); add(self()); return; }
+      if ((m = m(LEFT, msg)) != null) { remove(m.group(2)); return; }
+      if ((m = m(KICKED, msg)) != null) { remove(m.group(2)); return; }
+      if ((m = m(KICKED_OFFLINE, msg)) != null) { remove(m.group(2)); return; }
+      if ((m = m(KICKED_DC, msg)) != null) { remove(m.group(2)); return; }
+      if ((m = m(TRANSFER_BY, msg)) != null) { add(m.group(2)); add(m.group(4)); leader = m.group(2); return; }
+      if ((m = m(TRANSFER_LEAVE, msg)) != null) { add(m.group(2)); leader = m.group(2); remove(m.group(4)); return; }
+      if ((m = m(LEADER_DC, msg)) != null) { leader = m.group(2); return; }
+      if ((m = m(LEADER_BACK, msg)) != null) { leader = m.group(2); return; }
+      if ((m = m(PARTY_CHAT, msg)) != null) { add(m.group(2)); return; }
+      if ((m = m(INVITE, msg)) != null) { add(m.group(2)); if (leader == null) leader = m.group(2); return; }
+      if (m(QUEUED, msg) != null) { add(self()); if (leader == null) leader = self(); return; }
+      for (Pattern p : DISBAND) {
+         if (p.matcher(msg).find()) { disband(); return; }
+      }
+      if ((m = m(LIST, msg)) != null) {
+         String type = m.group(1);
+         for (String seg : m.group(2).split(" ●")) {
+            Matcher mm = MEMBER.matcher(seg.trim());
+            if (mm.find()) {
+               add(mm.group(2));
+               if (type.equals("Leader")) leader = mm.group(2);
+            }
+         }
+         return;
+      }
+      if ((m = m(PARTY_WITH, msg)) != null) {
+         for (String name : m.group(1).split(", ")) {
+            Matcher mm = MEMBER.matcher(name.trim());
+            if (mm.find()) add(mm.group(2));
+         }
+         return;
+      }
+      if ((m = m(KUUDRA_JOIN, msg)) != null) { add(m.group(2)); return; }
+      if ((m = m(DUNGEON_JOIN, msg)) != null) { add(m.group(1)); }
+   }
+}

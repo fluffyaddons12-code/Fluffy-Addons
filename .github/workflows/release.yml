@@ -1,0 +1,97 @@
+# On every push to main: if gradle.properties has a new version, build one jar per Minecraft version
+# (mc_versions), publish them to "fluffy addons/" with version.json, and make one GitHub Release per
+# Minecraft version. The in-game updater reads version.json and picks the jar for its Minecraft version.
+name: release
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with:
+          java-version: '25'
+          distribution: 'microsoft'
+      - uses: gradle/actions/setup-gradle@v6
+      - name: check version
+        id: v
+        run: |
+          VERSION=$(grep '^version=' gradle.properties | cut -d= -f2)
+          MCS=$(grep '^mc_versions=' gradle.properties | cut -d= -f2 | tr ',' ' ')
+          CURRENT=$(jq -r .version "fluffy addons/version.json" 2>/dev/null || echo none)
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "mcs=$MCS" >> "$GITHUB_OUTPUT"
+          if [ "$VERSION" = "$CURRENT" ]; then echo "release=false" >> "$GITHUB_OUTPUT"; else echo "release=true" >> "$GITHUB_OUTPUT"; fi
+      - name: build
+        if: steps.v.outputs.release == 'true'
+        run: |
+          chmod +x ./gradlew
+          V=${{ steps.v.outputs.version }}
+          mkdir -p out
+          # clean between versions so no classes from one Minecraft version end up in the other's jar
+          for MC in ${{ steps.v.outputs.mcs }}; do
+            ./gradlew clean build -Pmc=$MC
+            cp "build/libs/fluffy-addons-mc$MC-$V.jar" out/
+          done
+      - name: publish
+        if: steps.v.outputs.release == 'true'
+        run: |
+          V=${{ steps.v.outputs.version }}
+          MCS="${{ steps.v.outputs.mcs }}"
+          DEFAULT=${MCS%% *}
+          REPO=${{ github.repository }}
+          mkdir -p "fluffy addons"
+          rm -f "fluffy addons"/*.jar
+          BUILDS='{}'
+          for MC in $MCS; do
+            JAR="Fluffy-Addons-$V-mc$MC.jar"
+            cp "out/fluffy-addons-mc$MC-$V.jar" "fluffy addons/$JAR"
+            cp "fluffy addons/$JAR" "Fluffy-Addons-$MC.jar"
+            BUILDS=$(jq -c --arg mc "$MC" --arg j "$JAR" '. + {($mc): $j}' <<< "$BUILDS")
+          done
+          # Top-level jar/minecraft stay the default version's, for updaters older than 1.32.11.
+          jq -n --arg v "$V" --arg j "Fluffy-Addons-$V-mc$DEFAULT.jar" --arg mc "$DEFAULT" --argjson b "$BUILDS" \
+            '{version:$v, jar:$j, minecraft:$mc, builds:$b}' > "fluffy addons/version.json"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "fluffy addons"
+          git commit -m "Release Fluffy Addons $V"
+          git push
+          CHANGES=$(awk -v v="## $V" '$0==v{f=1;next} /^## /{f=0} f&&/^- /' src/main/resources/assets/fluffyaddons/changelog.txt)
+          # One release per mod version with a jar per Minecraft version, named Fluffy-Addons-<mc>.jar.
+          {
+            echo "## Downloads"
+            for MC in $MCS; do
+              echo "- [⬇ Fluffy Addons $V for Minecraft $MC](https://github.com/$REPO/releases/download/v$V/Fluffy-Addons-$MC.jar)"
+            done
+            echo
+            echo "1. Install [Fabric Loader](https://fabricmc.net/use/installer/) for your Minecraft version."
+            echo "2. Get [Fabric API](https://modrinth.com/mod/fabric-api) for the same version."
+            echo "3. Put both jars in your \`.minecraft/mods\` folder and launch the Fabric profile."
+            echo "4. In game: \`/fluffy key <your key>\`, then \`/fluffy\` or Right Shift. Updates install themselves (\`/fluffy update\`) and match your Minecraft version."
+            echo
+            echo "### Changes"
+            echo "$CHANGES"
+          } > notes.md
+          JARS=""
+          for MC in $MCS; do JARS="$JARS Fluffy-Addons-$MC.jar"; done
+          gh release create "v$V" $JARS --title "Fluffy Addons $V" --notes-file notes.md --latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+      # Older releases: fold per-Minecraft releases into one, label jar names, drop "(MC x)" from titles.
+      - name: tidy older releases
+        if: steps.v.outputs.release == 'true'
+        run: bash .github/scripts/tidy-releases.sh "${{ github.repository }}"
+        env:
+          GH_TOKEN: ${{ github.token }}

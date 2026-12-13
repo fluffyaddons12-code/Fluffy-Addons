@@ -1,0 +1,49 @@
+package com.fluffyaddons.features.musicdisplay;
+
+import com.fluffyaddons.core.JsonConfig;
+import com.fluffyaddons.core.hud.HudPos;
+
+public final class MusicDisplayConfig {
+   private static MusicDisplayConfig instance;
+
+   // Music Display HUD
+   public boolean showCover = true;
+   public boolean showArtist = true;
+   public boolean showAlbum = false;
+   public boolean showBar = true;
+   public boolean showTimes = true;
+   /** Slide long artist / album text instead of cutting it with "...". */
+   public boolean scrollText = true;
+   public boolean hideWhenPaused = false;
+   public boolean hideWhenNothing = true;
+   public int background = 60;
+   /** Colour index into Colors (Light Purple). */
+   public int barColor = 13;
+   public HudPos pos = new HudPos(0.01F, 0.30F);
+
+   // Lyrics HUD
+   public boolean showLyrics = false;
+   public int lyricsAround = 1;
+   public float lyricsOffset = 0.0F;
+   public boolean lyricsCentered = true;
+   public int lyricsBackground = 40;
+   /** Colour index of the line being sung (Light Purple). */
+   public int lyricsColor = 13;
+   /** Fill the current line with colour as it's sung, karaoke style (timed lyrics only). */
+   public boolean karaoke = false;
+   public HudPos lyricsPos = new HudPos(0.35F, 0.05F);
+
+   public static MusicDisplayConfig get() {
+      if (instance == null) {
+         instance = JsonConfig.load("musicdisplay", MusicDisplayConfig.class, MusicDisplayConfig::new);
+         MusicDisplayConfig d = new MusicDisplayConfig();
+         if (instance.pos == null) instance.pos = d.pos;
+         if (instance.lyricsPos == null) instance.lyricsPos = d.lyricsPos;
+      }
+      return instance;
+   }
+
+   public void save() {
+      JsonConfig.save("musicdisplay", this);
+   }
+}

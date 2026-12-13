@@ -1,0 +1,22 @@
+{
+	"key.category.fluffyaddons.main": "Fluffy Addons",
+	"key.fluffyaddons.menu": "Open Fluffy Addons Menu",
+	"key.fluffyaddons.zoom": "Zoom",
+	"key.fluffyaddons.chatpeek": "Chat Peek",
+	"key.fluffyaddons.galaxyhand.whitelist": "Galaxy Hand: Whitelist Held Item (No Galaxy)",
+	"key.fluffyaddons.galaxyhand.menu": "Galaxy Hand: Open Settings",
+	"key.fluffyaddons.tunnelmaps.campfire": "Tunnel Maps: Warp/Path To Campfire",
+	"key.fluffyaddons.tunnelmaps.next_spot": "Tunnel Maps: Next Spot",
+	"key.fluffyaddons.tunnelmaps.menu": "Tunnel Maps: Open Settings",
+	"key.fluffyaddons.cmd.pets": "Command Keybinds: Pets",
+	"key.fluffyaddons.cmd.storage": "Command Keybinds: Storage",
+	"key.fluffyaddons.cmd.armor": "Command Keybinds: Armor Wardrobe",
+	"key.fluffyaddons.cmd.equipment": "Command Keybinds: Equip Wardrobe",
+	"key.fluffyaddons.cmd.loadout": "Command Keybinds: Loadouts",
+	"key.fluffyaddons.cmd.stats": "Command Keybinds: Stats",
+	"key.fluffyaddons.cmd.dhub": "Command Keybinds: Dungeon Hub",
+	"key.fluffyaddons.cmd.potionbag": "Command Keybinds: Potion Bag",
+	"key.fluffyaddons.slotbinding": "Slot Binding: Bind Slot (in inventory)",
+	"key.fluffyaddons.protectitem": "Protect Item: Protect Hovered Item",
+	"key.fluffyaddons.autosell": "Auto Sell: Add/Remove Hovered Item"
+}

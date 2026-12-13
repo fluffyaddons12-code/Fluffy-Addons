@@ -1,0 +1,11 @@
+{
+	"required": true,
+	"package": "com.fluffyaddons.mixin",
+	"compatibilityLevel": "JAVA_25",
+	"client": [
+		"itemanimations.FirstPersonHandsAndItemsMixin"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	}
+}

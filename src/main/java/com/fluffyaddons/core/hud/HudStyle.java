@@ -1,0 +1,95 @@
+package com.fluffyaddons.core.hud;
+
+import com.fluffyaddons.core.ui.Draw;
+import com.fluffyaddons.core.ui.Fonts;
+import com.fluffyaddons.core.ui.Theme;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+
+/**
+ * Shared look for overlay HUD boxes, picked in Menu Settings ("HUD style").
+ * <ul>
+ *   <li>Fluffy: dark translucent rounded box with a soft light outline.</li>
+ *   <li>Wabi: matches wabisabi's default HUD panel (BSD-3, (c) 2026 mrailouis): black fill, radius 10
+ *   capped at half the height, soft 0x50 drop shadow (blur 10), no outline, 0xEBEBEB text with no shadow.</li>
+ * </ul>
+ */
+public final class HudStyle {
+   public static final String[] NAMES = {"Fluffy", "Wabi"};
+   public static final int FLUFFY = 0;
+   public static final int WABI = 1;
+   public static final int PAD_X = 6;
+   public static final int PAD_Y = 5;
+   public static final int RADIUS = 4;
+   private static final int WABI_TEXT = 0xFFEBEBEB;
+
+   private HudStyle() {
+   }
+
+   public static int style() {
+      return Math.max(0, Math.min(NAMES.length - 1, Theme.get().hudStyle));
+   }
+
+   public static boolean wabi() {
+      return style() == WABI;
+   }
+
+   public static int padX() {
+      return wabi() ? 8 : PAD_X;
+   }
+
+   public static int padY() {
+      return wabi() ? 6 : PAD_Y;
+   }
+
+   /** Height of a one-line box. */
+   public static int lineBoxH() {
+      return 8 + padY() * 2;
+   }
+
+   /** Top y that vertically centres one line of text (7px cap height + 1 baseline row) in a box of height h. */
+   public static int textY(int h) {
+      return (h - 8 + 1) / 2;
+   }
+
+   /** Draws the box. {@code opacity} is 0-100 for the fill; the outline fades with it. */
+   public static void box(GuiGraphicsExtractor g, int w, int h, int opacity, boolean outline) {
+      box(g, 0, 0, w, h, opacity, outline);
+   }
+
+   public static void box(GuiGraphicsExtractor g, int x, int y, int w, int h, int opacity, boolean outline) {
+      float a = Math.max(0, Math.min(100, opacity)) / 100.0F;
+      if (wabi()) {
+         int r = Math.max(0, Math.min(10, Math.min(w, h) / 2));
+         // Soft shadow: stacked rings fading outwards (~10px blur, peak alpha 0x50 scaled by opacity).
+         for (int i = 5; i >= 1; i--) {
+            int s = i * 2;
+            int sa = Math.round(0x50 * a * (6 - i) / 15.0F);
+            if (sa > 0) {
+               Draw.roundFill(g, x - s / 2, y - s / 2 + 1, w + s, h + s, r + s / 2, sa << 24);
+            }
+         }
+         Draw.roundFill(g, x, y, w, h, r, Math.round(a * 255.0F) << 24);
+         if (outline) {
+            // wabisabi's optional border: text colour at 40% alpha.
+            Draw.roundOutline(g, x, y, w, h, r, 0x66EBEBEB);
+         }
+         return;
+      }
+      Draw.roundFill(g, x, y, w, h, RADIUS, Math.round(a * 200.0F) << 24 | 0x101014);
+      if (outline) {
+         Draw.roundOutline(g, x, y, w, h, RADIUS, Math.round(40 + a * 100 * 0.6F) << 24 | 0xE6E6EE);
+      }
+   }
+
+   /** HUD text in the current style: Wabi uses off-white without a shadow. */
+   public static void text(GuiGraphicsExtractor g, Font f, String s, int x, int y, int color) {
+      boolean w = wabi();
+      Fonts.text(g, f, s, x, y, w && (color & 0xFFFFFF) == 0xFFFFFF ? (color & 0xFF000000) | (WABI_TEXT & 0xFFFFFF) : color, !w);
+   }
+
+   /** One line of text centred in a box of size w x h at the origin. */
+   public static void centered(GuiGraphicsExtractor g, Font f, String s, int w, int h, int color) {
+      text(g, f, s, (w - Fonts.width(f, s)) / 2, textY(h), color);
+   }
+}

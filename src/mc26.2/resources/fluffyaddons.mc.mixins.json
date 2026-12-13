@@ -1,0 +1,9 @@
+{
+	"required": true,
+	"package": "com.fluffyaddons.mixin",
+	"compatibilityLevel": "JAVA_25",
+	"client": [],
+	"injectors": {
+		"defaultRequire": 1
+	}
+}

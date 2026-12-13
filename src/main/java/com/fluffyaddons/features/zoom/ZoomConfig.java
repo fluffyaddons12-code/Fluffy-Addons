@@ -1,0 +1,28 @@
+package com.fluffyaddons.features.zoom;
+
+import com.fluffyaddons.core.JsonConfig;
+
+public final class ZoomConfig {
+   private static ZoomConfig instance;
+
+   /** 0 = hold the key, 1 = press to toggle. */
+   public int mode = 0;
+   /** How many times closer the zoom starts at. */
+   public float zoom = 4.0F;
+   public boolean scrollZoom = true;
+   public boolean smooth = true;
+   /** Slows the mouse while zoomed so aiming stays steady. */
+   public boolean lowerSensitivity = true;
+
+   public static ZoomConfig get() {
+      if (instance == null) {
+         instance = JsonConfig.load("zoom", ZoomConfig.class, ZoomConfig::new);
+      }
+      return instance;
+   }
+
+   public void save() {
+      this.zoom = Math.max(1.5F, Math.min(50.0F, this.zoom));
+      JsonConfig.save("zoom", this);
+   }
+}

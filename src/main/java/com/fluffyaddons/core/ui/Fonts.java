@@ -1,0 +1,107 @@
+package com.fluffyaddons.core.ui;
+
+import com.fluffyaddons.FluffyAddons;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.FontDescription;
+
+/**
+ * Menu fonts. Bundled TTFs (SIL Open Font License, see assets/fluffyaddons/font/OFL-*.txt) live in
+ * assets/fluffyaddons/font; each falls back to the Minecraft font for symbols it lacks.
+ */
+public final class Fonts {
+   public static final String[] NAMES = {"Match style", "Minecraft", "Inter"};
+   public static final int MATCH = 0;
+   public static final int MINECRAFT = 1;
+   public static final int INTER = 2;
+   private static final String[] IDS = {null, null, "inter"};
+   private static final FontDescription[] DESC = new FontDescription[IDS.length];
+   /** Styled text and widths are cached per font + string, so menus don't rebuild them every frame. */
+   @SuppressWarnings("unchecked")
+   private static final java.util.Map<String, Component>[] COMPONENTS = new java.util.Map[IDS.length];
+   @SuppressWarnings("unchecked")
+   private static final java.util.Map<String, Integer>[] WIDTHS = new java.util.Map[IDS.length];
+
+   static {
+      // One map per font, keyed by the plain string: no "font|text" key is built on every lookup.
+      for (int i = 0; i < IDS.length; i++) {
+         COMPONENTS[i] = new java.util.HashMap<>();
+         WIDTHS[i] = new java.util.HashMap<>();
+      }
+   }
+
+   private Fonts() {
+   }
+
+   /** The font in use: the Font setting, or the style's own font when set to Match style. */
+   public static int active() {
+      int f = Theme.get().font;
+      if (f <= MATCH || f >= NAMES.length) {
+         f = Theme.styleDef().font();
+      }
+      return f;
+   }
+
+   private static FontDescription desc() {
+      return desc(active());
+   }
+
+   private static FontDescription desc(int f) {
+      if (IDS[f] == null) {
+         return null;
+      }
+      if (DESC[f] == null) {
+         DESC[f] = new FontDescription.Resource(FluffyAddons.id(IDS[f]));
+      }
+      return DESC[f];
+   }
+
+   public static Component of(String s) {
+      int f = active();
+      FontDescription d = desc(f);
+      if (d == null) {
+         return Component.literal(s);
+      }
+      java.util.Map<String, Component> cache = COMPONENTS[f];
+      if (cache.size() > 2048) {
+         cache.clear();
+      }
+      return cache.computeIfAbsent(s, k -> Component.literal(k).withStyle(st -> st.withFont(d)));
+   }
+
+   public static void text(GuiGraphicsExtractor g, Font f, String s, int x, int y, int color, boolean shadow) {
+      if (desc() == null) {
+         g.text(f, s, x, y, color, shadow);
+      } else {
+         g.text(f, of(s), x, y, color, shadow);
+      }
+   }
+
+   public static int width(Font f, String s) {
+      int font = active();
+      if (desc(font) == null) {
+         return f.width(s);
+      }
+      java.util.Map<String, Integer> cache = WIDTHS[font];
+      if (cache.size() > 2048) {
+         cache.clear();
+      }
+      Integer w = cache.get(s);
+      if (w == null) {
+         w = f.width(of(s));
+         cache.put(s, w);
+      }
+      return w;
+   }
+
+   /** The font to use for all game text, or null when "Use font everywhere" is off or the font is Minecraft's. */
+   public static FontDescription everywhereFont() {
+      Theme.Config c = Theme.get();
+      return c.fontEverywhere ? desc() : null;
+   }
+
+   public static boolean isDefault(FontDescription d) {
+      return d instanceof FontDescription.Resource r && "minecraft".equals(r.id().getNamespace()) && "default".equals(r.id().getPath());
+   }
+}

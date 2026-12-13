@@ -1,0 +1,14 @@
+pluginManagement {
+	repositories {
+		maven {
+			name = 'Fabric'
+			url = 'https://maven.fabricmc.net/'
+		}
+		// Google's mirror of Maven Central: Central rate-limits (429) GitHub Actions runners.
+		maven { url = 'https://maven-central.storage-download.googleapis.com/maven2/' }
+		mavenCentral()
+		gradlePluginPortal()
+	}
+}
+
+rootProject.name = 'fluffy-addons'

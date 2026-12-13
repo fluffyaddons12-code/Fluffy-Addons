@@ -1,0 +1,10 @@
+{
+  "break.creamy": {
+    "sounds": [
+      { "name": "fluffyaddons:break/creamy", "volume": 0.2, "pitch": 0.9, "stream": false },
+      { "name": "fluffyaddons:break/creamy", "volume": 0.2, "pitch": 0.95, "stream": false },
+      { "name": "fluffyaddons:break/creamy", "volume": 0.2, "pitch": 1.05, "stream": false },
+      { "name": "fluffyaddons:break/creamy", "volume": 0.2, "pitch": 1.1, "stream": false }
+    ]
+  }
+}
