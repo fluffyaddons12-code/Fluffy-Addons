@@ -1,7 +1,8 @@
 # Fluffy Addons changelog, shown in the menu's Changelog tab. Newest first.
 # "## <version>" starts a release, "- " lines are its changes. Every release adds an entry at the top.
 
-## 1.33.14
+## 1.0.1
+- Brings in Vibe Addons 1.33.14
 - New module: Skyblock Kick (Misc). Countdown until you can rejoin SkyBlock after being kicked to a lobby, plus a Warp Cooldown timer, with bubble alerts
 - Party Finder Helper is now a port of NoammAddons': missing class letters and level requirement on each party, members coloured by class level and a Missing list in tooltips, your class read from the Catacombs Gate. Still highlights parties that need your class, and dims ones you can't join
 - Menu Settings: one opacity for every HUD and bubble at once (or keep setting them one by one)
@@ -13,10 +14,11 @@
 - Bubble text is centred
 - Changelog: each version is a dropdown
 
-## 1.33.13
-- New Auto Claim Commission (Mining): claims finished commissions in the Royal Pigeon menu, and can use the pigeon automatically when a commission completes. Automates clicks, may be bannable.
+## 1.0.0
+- First Fluffy Addons release, based on Vibe Addons 1.33.12: /fluffy menu, Minecraft 26.3 only
+- All web requests share one connection pool
 
-## 1.33.12
+## 1.33.12 (Vibe Addons)
 - Fixed Melody terminal solver sometimes showing the wrong column (old panes were never cleared), and a newly opened terminal sometimes being wiped by the previous one's close
 - Fixed puzzle solvers not detecting rooms: the room scan now retries chunks that arrive empty, and finds the corner marker at any height
 - Fixed Tic Tac Toe never solving (it only checked once, before the boards were filled in)
