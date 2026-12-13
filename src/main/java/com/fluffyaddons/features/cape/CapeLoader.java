@@ -56,8 +56,7 @@ public final class CapeLoader {
          + "|<meta[^>]+content=[\"']([^\"']+)[\"'][^>]*(?:property|name)=[\"'](?:og:image|twitter:image)[\"']",
       Pattern.CASE_INSENSITIVE);
    private static final Pattern GIPHY_PAGE = Pattern.compile("^https://(?:www\\.)?giphy\\.com/(?:gifs|stickers)/(?:[^/?#]*-)?([A-Za-z0-9]+)/?(?:[?#].*)?$");
-   private static final HttpClient HTTP = HttpClient.newBuilder()
-      .connectTimeout(Duration.ofSeconds(10)).followRedirects(HttpClient.Redirect.NORMAL).build();
+   private static final HttpClient HTTP = com.fluffyaddons.core.util.Http.CLIENT;
    private static final ExecutorService POOL = Executors.newFixedThreadPool(2, r -> {
       Thread t = new Thread(r, "Fluffy Addons capes");
       t.setDaemon(true);

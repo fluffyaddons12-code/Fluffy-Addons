@@ -39,7 +39,7 @@ public final class ItemValue extends Feature {
    private static final String BAZAAR = "https://api.hypixel.net/v2/skyblock/bazaar";
    private static final String[] BIN_SOURCES = {"https://sky.coflnet.com/api/prices/neu", "https://lb.tricked.dev/lowestbins"};
    private static final String[] TIERS = {"COMMON", "UNCOMMON", "RARE", "EPIC", "LEGENDARY", "MYTHIC"};
-   private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
+   private static final HttpClient HTTP = com.fluffyaddons.core.util.Http.CLIENT;
    private static final Gson GSON = new Gson();
 
    /** id → {instant buy, instant sell}. */

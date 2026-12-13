@@ -34,7 +34,7 @@ public final class CapeFeature extends Feature {
    private static final String API = "https://api.vibeaddons.workers.dev/v1/";
    private static final long REFRESH_MS = 300000L;
    private static final long UNUSED_MS = 120000L;
-   private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
+   private static final HttpClient HTTP = com.fluffyaddons.core.util.Http.CLIENT;
 
    private final Map<String, CapeImage> images = new ConcurrentHashMap<>();
    /** Another player's synced link, split once: viewFor() runs for every player every frame (URI parse + crop parse). */

@@ -57,7 +57,7 @@ public final class Updater {
    }
 
    private static HttpClient client() {
-      return HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10L)).followRedirects(Redirect.NORMAL).build();
+      return com.fluffyaddons.core.util.Http.CLIENT;
    }
 
    /**

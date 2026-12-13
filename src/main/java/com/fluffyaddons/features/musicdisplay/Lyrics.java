@@ -66,7 +66,7 @@ public final class Lyrics {
    /** Gaps longer than this after a line is sung get a "♪ ♪ ♪" instrumental line. */
    private static final long BREAK_MIN = 5000L;
 
-   private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(8)).followRedirects(HttpClient.Redirect.NORMAL).build();
+   private static final HttpClient HTTP = com.fluffyaddons.core.util.Http.CLIENT;
    private static final Pattern STAMP = Pattern.compile("\\[(\\d+):(\\d+(?:[.:]\\d+)?)]");
    /** Bits video titles add that aren't part of the song name. */
    private static final Pattern JUNK = Pattern.compile(

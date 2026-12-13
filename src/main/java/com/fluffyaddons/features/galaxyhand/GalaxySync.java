@@ -30,7 +30,7 @@ public final class GalaxySync {
    private static final Logger LOG = LoggerFactory.getLogger("fluffyaddons");
    private static final String API = "https://api.vibeaddons.workers.dev/v1/galaxy";
    private static final long REFRESH_MS = 60000L;
-   private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
+   private static final HttpClient HTTP = com.fluffyaddons.core.util.Http.CLIENT;
 
    /** Overlay-texture rows free for other players' settings (vanilla samples rows 3 and 10 only; row 0 is yours). */
    public static final int[] ROWS = {1, 2, 4, 5, 6, 7};

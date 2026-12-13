@@ -26,7 +26,7 @@ public final class CosmeticFlags {
    private static final Logger LOG = LoggerFactory.getLogger("fluffyaddons");
    private static final String API = "https://api.vibeaddons.workers.dev/v1/flags";
    private static final long REFRESH_MS = 60000L;
-   private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
+   private static final HttpClient HTTP = com.fluffyaddons.core.util.Http.CLIENT;
 
    private static volatile Map<UUID, Integer> synced = Map.of();
    private static volatile boolean fetching;

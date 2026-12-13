@@ -25,7 +25,7 @@ public final class License {
    private static final URI CHECK = URI.create("https://api.vibeaddons.workers.dev/v1/license/check");
    private static final long RECHECK_MS = 30L * 60000L;
    private static final long GRACE_S = 72L * 3600L;
-   private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
+   private static final HttpClient HTTP = com.fluffyaddons.core.util.Http.CLIENT;
 
    private static volatile State state = State.NO_KEY;
    private static volatile String reason = "";

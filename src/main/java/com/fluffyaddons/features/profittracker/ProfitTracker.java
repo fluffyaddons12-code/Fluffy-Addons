@@ -264,7 +264,7 @@ public final class ProfitTracker extends Feature {
          CompletableFuture.runAsync(() -> {
             String json = null;
             try {
-               HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
+               HttpClient http = com.fluffyaddons.core.util.Http.CLIENT;
                HttpResponse<String> r = http.send(HttpRequest.newBuilder(URI.create(ITEMS_URL)).timeout(Duration.ofSeconds(20))
                   .header("User-Agent", "FluffyAddons").GET().build(), HttpResponse.BodyHandlers.ofString());
                if (r.statusCode() == 200) {

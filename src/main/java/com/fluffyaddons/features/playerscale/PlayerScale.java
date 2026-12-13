@@ -34,7 +34,7 @@ public final class PlayerScale extends Feature {
    private static final Logger LOG = LoggerFactory.getLogger("fluffyaddons");
    private static final String API = "https://api.vibeaddons.workers.dev/v1/";
    private static final long REFRESH_MS = 60000L;
-   private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
+   private static final HttpClient HTTP = com.fluffyaddons.core.util.Http.CLIENT;
 
    /** One player's look: x, y, z multipliers and spin in degrees per second (0 = none). */
    public record Look(float x, float y, float z, float spin) {

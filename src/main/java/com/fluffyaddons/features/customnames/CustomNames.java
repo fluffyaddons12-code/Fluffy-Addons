@@ -26,7 +26,7 @@ public final class CustomNames extends Feature {
    private static final Logger LOG = LoggerFactory.getLogger("fluffyaddons");
    private static final URI API = URI.create("https://api.vibeaddons.workers.dev/v1/names");
    private static final long REFRESH_MS = 300000L;
-   private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
+   private static final HttpClient HTTP = com.fluffyaddons.core.util.Http.CLIENT;
    private volatile String lastBody;
    private volatile boolean fetching;
    private long nextFetch;
