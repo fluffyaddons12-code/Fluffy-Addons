@@ -1,7 +1,11 @@
 # Fluffy Addons changelog, shown in the menu's Changelog tab. Newest first.
 # "## <version>" starts a release, "- " lines are its changes. Every release adds an entry at the top.
 
-## 1.33.12
+## 1.0.0
+- First Fluffy Addons release, based on Vibe Addons 1.33.12: /fluffy menu, Minecraft 26.3 only
+- All web requests share one connection pool
+
+## 1.33.12 (Vibe Addons)
 - Fixed Melody terminal solver sometimes showing the wrong column (old panes were never cleared), and a newly opened terminal sometimes being wiped by the previous one's close
 - Fixed puzzle solvers not detecting rooms: the room scan now retries chunks that arrive empty, and finds the corner marker at any height
 - Fixed Tic Tac Toe never solving (it only checked once, before the boards were filled in)
