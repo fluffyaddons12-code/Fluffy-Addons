@@ -2,6 +2,10 @@
 # "## <version>" starts a release. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top.
 
+## 1.1.06
+* Fixed: you can type in mod text boxes again (Custom Scoreboard title and bottom line, and every other settings text box)
+- Fixed: text boxes in the mod's settings menus didn't take any typing on Minecraft 26.3, because the game only sends typed letters while text input is switched on. The mod now switches it on while one of its text boxes (or a colour hex field) is selected
+
 ## 1.1.05
 * 1.8 sword block: starts and stops exactly with right-click
 - Item Animations: the 1.8 sword block now follows the right-click button itself, read every frame, instead of game ticks. Letting go stops the block straight away (it used to hold on for up to a fifth of a second)

@@ -418,6 +418,36 @@ public abstract class FluffyScreen extends FluffyBaseScreen {
    /** Text row being typed into, or null. */
    protected TextInput typing;
 
+   /**
+    * 26.3 (SDL3) only sends typed characters while text input is switched on, which vanilla does for its own edit
+    * boxes only. Turn it on while one of our text rows (or a colour hex field) is focused, off otherwise.
+    */
+   @Override
+   public void tick() {
+      super.tick();
+      this.syncTextInput();
+   }
+
+   void syncTextInput() {
+      if (this.minecraft == null) {
+         return;
+      }
+      boolean want = this.typing != null || this.openDropdown instanceof ColorPicker cp && cp.hexFocused;
+      if (want) {
+         this.minecraft.textInputManager().startTextInput(this);
+      } else {
+         this.minecraft.textInputManager().stopTextInput(this);
+      }
+   }
+
+   @Override
+   public void removed() {
+      if (this.minecraft != null) {
+         this.minecraft.textInputManager().stopTextInput(this);
+      }
+      super.removed();
+   }
+
    @Override
    public boolean charTyped(net.minecraft.client.input.CharacterEvent e) {
       if (this.openDropdown instanceof ColorPicker cp && cp.hexFocused) {
@@ -855,6 +885,7 @@ public abstract class FluffyScreen extends FluffyBaseScreen {
       @Override
       protected void click(double mx, double my) {
          FluffyScreen.this.typing = this.focused() ? null : this;
+         FluffyScreen.this.syncTextInput();
       }
 
       void type(int codepoint) {
