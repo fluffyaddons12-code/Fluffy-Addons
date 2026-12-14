@@ -2,6 +2,11 @@
 # "## <version>" starts a release. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top.
 
+## 1.1.02
+* Lyrics: no more "Chorus" or "Solo" in place of the real lyrics
+- Lyrics: some lyric sources write "Chorus" instead of repeating the chorus's words. Those versions are now skipped for full lyrics, so the real chorus is shown
+- Lyrics: section labels like "Solo", "Instrumental", "Intro" or "[Verse 2]" now show as the ♪ ♪ ♪ music break instead of as a lyric line
+
 ## 1.1.01
 * Custom Scoreboard: widens to fit the longest line (like Hypixel's when your purse goes up) and stays on screen
 * Custom Scoreboard: your own background picture (PNG, JPG or animated GIF)

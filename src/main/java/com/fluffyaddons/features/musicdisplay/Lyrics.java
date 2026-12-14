@@ -92,6 +92,21 @@ public final class Lyrics {
    /** Gaps longer than this after a line is sung get a "♪ ♪ ♪" instrumental line. */
    private static final long BREAK_MIN = 5000L;
 
+   /**
+    * A line that's only a section label ("Chorus", "[Verse 2]", "Solo", "Instrumental x2"), not something sung. Some
+    * sources write "Chorus" instead of repeating the chorus's words.
+    */
+   private static final Pattern SECTION = Pattern.compile(
+      "(?i)^[\\[(*#-]*\\s*(pre[- ]?chorus|post[- ]?chorus|chorus|refrain|verse|bridge|hook|intro|outro|interlude|solo"
+      + "|guitar solo|instrumental|instrumental break|break|music|breakdown|drop|coda)\\s*(\\d+|[ivx]+)?\\s*(x\\s*\\d+)?"
+      + "\\s*[:\\])*-]*$");
+   /** Labels that stand in for sung words; when a source has these, its lyrics are incomplete. */
+   private static final Pattern SUNG_SECTION = Pattern.compile("(?i).*(chorus|refrain|verse|bridge|hook).*");
+
+   static boolean isSection(String text) {
+      return SECTION.matcher(text.trim()).matches();
+   }
+
    private static final HttpClient HTTP = com.fluffyaddons.core.util.Http.CLIENT;
    private static final Pattern STAMP = Pattern.compile("\\[(\\d+):(\\d+(?:[.:]\\d+)?)]");
    /** Bits video titles add that aren't part of the song name. */
@@ -192,6 +207,9 @@ public final class Lyrics {
          } else if (!plain.isEmpty()) {
             List<Line> out = new ArrayList<>();
             for (String l : plain.split("\\r?\\n")) {
+               if (isSection(l)) {
+                  continue;
+               }
                out.add(new Line(-1L, l.trim()));
             }
             lines = out;
@@ -239,6 +257,14 @@ public final class Lyrics {
                double d = tr.get("duration").getAsDouble();
                if (d > 0.0 && Math.abs(d - duration / 1000.0) > 10.0) {
                   return null;
+               }
+            }
+         }
+         for (JsonElement el : o.getAsJsonArray("lines")) {
+            if (el.isJsonObject()) {
+               String tx = str(el.getAsJsonObject(), "text");
+               if (isSection(tx) && SUNG_SECTION.matcher(tx).matches()) {
+                  return null; // "Chorus" instead of the words: LRCLIB's full lyrics are better
                }
             }
          }
@@ -298,6 +324,10 @@ public final class Lyrics {
          String text = sb.toString();
          if (at.isEmpty()) {
             text = str(o, "text");
+         }
+         if (isSection(text) || isSection(str(o, "text"))) {
+            text = "";
+            at.clear();
          }
          int lead = text.length() - text.stripLeading().length();
          text = text.trim();
@@ -447,7 +477,7 @@ public final class Lyrics {
          // Trim, shifting the word positions to match.
          String full = text.toString();
          int lead = full.length() - full.stripLeading().length();
-         String clean = full.trim();
+         String clean = isSection(full) ? "" : full.trim();
          for (int[] a : at) {
             a[0] = Math.max(0, Math.min(clean.length(), a[0] - lead));
          }
