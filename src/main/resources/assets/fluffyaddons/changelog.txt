@@ -12,6 +12,7 @@
 - Custom Scoreboard: set your own title text and bottom line text ("&" colour codes work)
 - Body Shape module removed
 - Changelog shows Fluffy Addons releases only
+- Fixed a crash when joining a server or world on a fresh install (some unbound keys were saved with an invalid key code)
 
 ## 1.0.03
 - Custom Names: your name, prefix and name key are saved separately for each Minecraft account, so swapping accounts never asks for the key again or copies one account's name onto another (license keys already worked this way)
