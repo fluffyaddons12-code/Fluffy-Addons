@@ -11,6 +11,7 @@ import com.fluffyaddons.core.hud.PosElement;
 import com.fluffyaddons.core.ui.Draw;
 import com.fluffyaddons.core.ui.Fonts;
 import com.fluffyaddons.core.ui.FluffyScreen;
+import com.fluffyaddons.core.ui.Palette;
 import com.fluffyaddons.core.util.ItemData;
 import com.fluffyaddons.core.util.Skyblock;
 import java.util.ArrayList;
@@ -235,6 +236,73 @@ public final class CustomScoreboard extends Feature {
       draw(g, lines, size(lines));
    }
 
+   /** Corner radius for the colour backgrounds, following the HUD style (Wabi 10, NA / SkyHanni square). */
+   private static int styleRadius(Config c, int w, int h) {
+      int r = switch (com.fluffyaddons.core.hud.HudStyle.style()) {
+         case com.fluffyaddons.core.hud.HudStyle.WABI -> 10;
+         case com.fluffyaddons.core.hud.HudStyle.NA, com.fluffyaddons.core.hud.HudStyle.SKYHANNI -> 0;
+         default -> c.radius;
+      };
+      return Math.max(0, Math.min(r, Math.min(w, h) / 2));
+   }
+
+   /** Solid colour or gradient background, in the shape of the current HUD style. */
+   private static void colourBox(GuiGraphicsExtractor g, Config c, int w, int h) {
+      int op = com.fluffyaddons.core.hud.HudStyle.opacity(c.opacity);
+      float a = Math.max(0, Math.min(100, op)) / 100.0F;
+      int r = styleRadius(c, w, h);
+      if (com.fluffyaddons.core.hud.HudStyle.wabi()) {
+         // Wabi's soft drop shadow.
+         for (int i = 5; i >= 1; i--) {
+            int s = i * 2;
+            int sa = Math.round(0x50 * a * (6 - i) / 15.0F);
+            if (sa > 0) {
+               Draw.roundFill(g, -s / 2, -s / 2 + 1, w + s, h + s, r + s / 2, sa << 24);
+            }
+         }
+      }
+      int c1 = Palette.argb(c.bgColor1, 0.0F, a);
+      if (c.bgMode == 2) {
+         Draw.roundFill(g, 0, 0, w, h, r, c1);
+      } else {
+         int c2 = Palette.argb(c.bgColor2, 0.5F, a);
+         if (c.gradDir == 1) {
+            horizontalGradient(g, w, h, r, c1, c2);
+         } else {
+            Draw.roundGradient(g, 0, 0, w, h, r, c1, c2);
+         }
+      }
+      if (c.outline) {
+         int oc = com.fluffyaddons.core.hud.HudStyle.wabi() ? 0x66EBEBEB : 0x30FFFFFF;
+         Draw.roundOutline(g, 0, 0, w, h, r, oc);
+      }
+   }
+
+   /** Left-to-right gradient drawn as 1px columns, with rounded corners. */
+   private static void horizontalGradient(GuiGraphicsExtractor g, int w, int h, int r, int left, int right) {
+      for (int x = 0; x < w; x++) {
+         float t = w <= 1 ? 0.0F : (float)x / (w - 1);
+         int inset = 0;
+         if (r > 0) {
+            float d = x < r ? r - x - 0.5F : x >= w - r ? x - (w - r) + 0.5F : 0.0F;
+            if (d > 0.0F) {
+               inset = Math.round(r - (float)Math.sqrt(Math.max(0.0F, r * r - d * d)));
+            }
+         }
+         g.fill(x, inset, x + 1, h - inset, lerp(left, right, t));
+      }
+   }
+
+   private static int lerp(int a, int b, float t) {
+      int out = 0;
+      for (int sh = 0; sh <= 24; sh += 8) {
+         int ca = a >>> sh & 0xFF;
+         int cb = b >>> sh & 0xFF;
+         out |= Math.round(ca + (cb - ca) * t) << sh;
+      }
+      return out;
+   }
+
    /** {@code sz} is {@link #size} of these lines, when the caller already has it. */
    private static void draw(GuiGraphicsExtractor g, List<String> lines, int[] sz) {
       Config c = c();
@@ -249,6 +317,8 @@ public final class CustomScoreboard extends Feature {
          if (c.outline) {
             Draw.roundOutline(g, 0, 0, sz[0], sz[1], 0, 0x30FFFFFF);
          }
+      } else if (c.bgMode == 2 || c.bgMode == 3) {
+         colourBox(g, c, sz[0], sz[1]);
       } else if (com.fluffyaddons.core.hud.HudStyle.themed()) {
          com.fluffyaddons.core.hud.HudStyle.box(g, sz[0], sz[1], c.background ? c.opacity : 0, c.outline);
       } else {
@@ -290,6 +360,12 @@ public final class CustomScoreboard extends Feature {
       public int version = 0;
       /** Background type: 0 colour panel, 1 the player's own picture. */
       public int bgMode = 0;
+      /** Solid colour / gradient start (Palette value: index, Chroma or custom RGB). */
+      public int bgColor1 = Palette.custom(0x1A1028);
+      /** Gradient end colour. */
+      public int bgColor2 = Palette.custom(0x6A3A9A);
+      /** Gradient direction: 0 top to bottom, 1 left to right. */
+      public int gradDir = 0;
       /** Picture file in config/fluffyaddons/ ("" = none). */
       public String bgImage = "";
       /** 0 fill (crop), 1 stretch, 2 fit. */
@@ -323,7 +399,8 @@ public final class CustomScoreboard extends Feature {
       }
    }
 
-   static final String[] BG_TYPES = {"Colour", "Picture"};
+   static final String[] BG_TYPES = {"Default", "Picture", "Solid colour", "Gradient"};
+   static final String[] GRAD_DIRS = {"Top to bottom", "Left to right"};
 
    static final class SettingsScreen extends FluffyScreen {
       /** Typed / pasted picture path, not saved. */
@@ -363,6 +440,13 @@ public final class CustomScoreboard extends Feature {
                return null;
             }));
          }
+         if (c.bgMode == 2 || c.bgMode == 3) {
+            this.rows.add(new ColorPicker(c.bgMode == 2 ? "Background colour" : "Gradient start", () -> c.bgColor1, v -> c.bgColor1 = v));
+            if (c.bgMode == 3) {
+               this.rows.add(new ColorPicker("Gradient end", () -> c.bgColor2, v -> c.bgColor2 = v));
+               this.rows.add(new Dropdown("Gradient direction", GRAD_DIRS, () -> c.gradDir, v -> c.gradDir = v));
+            }
+         }
          this.rows.add(new Toggle("Background", () -> c.background, v -> c.background = v));
          this.rows.add(new Slider("Background opacity", 0.0, 100.0, 5.0, () -> c.opacity, v -> c.opacity = (int)Math.round(v), v -> Math.round(v) + "%"));
          this.rows.add(new Toggle("Outline", () -> c.outline, v -> c.outline = v));
@@ -372,8 +456,9 @@ public final class CustomScoreboard extends Feature {
          this.rows.add(new Dropdown("Line alignment", ALIGN, () -> c.align, v -> c.align = v));
          this.rows.add(new Slider("Gap under title", 0.0, 10.0, 1.0, () -> c.titleGap, v -> c.titleGap = (int)Math.round(v), v -> Math.round(v) + "px"));
          this.rows.add(new Toggle("Red score numbers", () -> c.numbers, v -> c.numbers = v));
-         this.rows.add(new TextInput("Title text", "SKYBLOCK", 64, () -> c.customTitle, v -> c.customTitle = v));
-         this.rows.add(new TextInput("Bottom line text", "www.hypixel.net", 64, () -> c.customFooter, v -> c.customFooter = v));
+         this.rows.add(new TextInput("Title text", "SKYBLOCK", 64, () -> c.customTitle, v -> c.customTitle = v).codes());
+         this.rows.add(new TextInput("Bottom line text", "www.hypixel.net", 64, () -> c.customFooter, v -> c.customFooter = v).codes());
+         this.rows.add(new Link("Colour & format codes", () -> "&a &l ...", () -> new com.fluffyaddons.core.ui.FormatCodesScreen(this)));
          this.rows.add(new Toggle("Hide bottom line", () -> c.hideServerAd, v -> c.hideServerAd = v));
          this.rows.add(new Toggle("Text shadow", () -> c.textShadow, v -> c.textShadow = v));
       }

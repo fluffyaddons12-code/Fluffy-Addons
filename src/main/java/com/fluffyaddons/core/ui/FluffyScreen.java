@@ -859,6 +859,8 @@ public abstract class FluffyScreen extends FluffyBaseScreen {
       final Consumer<String> set;
       final String placeholder;
       final int max;
+      /** Lets "§" through, for boxes that take Minecraft colour codes. */
+      boolean allowSection;
 
       public TextInput(String label, String placeholder, int max, Supplier<String> get, Consumer<String> set) {
          super(label);
@@ -866,6 +868,12 @@ public abstract class FluffyScreen extends FluffyBaseScreen {
          this.max = max;
          this.get = get;
          this.set = set;
+      }
+
+      /** This box takes Minecraft colour / format codes: "§" may be typed or pasted too. */
+      public TextInput codes() {
+         this.allowSection = true;
+         return this;
       }
 
       boolean focused() {
@@ -890,7 +898,7 @@ public abstract class FluffyScreen extends FluffyBaseScreen {
 
       void type(int codepoint) {
          String v = this.get.get();
-         if (codepoint >= 32 && codepoint != 127 && codepoint != 0xA7 && v.length() < this.max) {
+         if (codepoint >= 32 && codepoint != 127 && (codepoint != 0xA7 || this.allowSection) && v.length() < this.max) {
             this.set.accept(v + new String(Character.toChars(codepoint)));
          }
       }
@@ -902,7 +910,7 @@ public abstract class FluffyScreen extends FluffyBaseScreen {
          }
          StringBuilder add = new StringBuilder();
          String v = this.get.get();
-         clip.codePoints().filter(c -> c >= 32 && c != 127 && c != 0xA7).forEach(add::appendCodePoint);
+         clip.codePoints().filter(c -> c >= 32 && c != 127 && (c != 0xA7 || this.allowSection)).forEach(add::appendCodePoint);
          String out = v + add;
          if (out.length() > this.max) {
             out = out.substring(0, this.max);
