@@ -34,6 +34,8 @@ import net.minecraft.world.scores.Scoreboard;
  * movable and scalable in Edit GUI.
  */
 public final class CustomScoreboard extends Feature {
+   /** Compiled once instead of on every call (same regex as before). */
+   private static final java.util.regex.Pattern RX_AMP_CODE = java.util.regex.Pattern.compile("&([0-9a-fk-orA-FK-OR])");
    public static final CustomScoreboard INSTANCE = new CustomScoreboard();
    static final String[] ALIGN = {"Left", "Centre", "Right"};
    private static final int PAD_X = 8;
@@ -115,7 +117,7 @@ public final class CustomScoreboard extends Feature {
 
    /** "&" colour codes typed in settings become "§" codes. */
    private static String colours(String s) {
-      return s.replaceAll("&([0-9a-fk-orA-FK-OR])", "§$1");
+      return RX_AMP_CODE.matcher(s).replaceAll("§$1");
    }
 
    private static boolean isUrl(String line) {

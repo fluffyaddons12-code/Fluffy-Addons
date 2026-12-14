@@ -1,7 +1,6 @@
 package com.fluffyaddons.mixin.galaxyhand;
 
 import com.fluffyaddons.features.galaxyhand.GalaxyData;
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.renderer.GameRenderer;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;

@@ -35,6 +35,8 @@ import net.minecraft.world.item.ItemStack;
  * <p>{@link #unitPrice} (used by the Profit Tracker) still reads bulk price lists.
  */
 public final class ItemValue extends Feature {
+   /** Compiled once instead of on every call (same regex as before). */
+   private static final java.util.regex.Pattern RX_TRAILING_ZEROS = java.util.regex.Pattern.compile("0+$");
    public static final ItemValue INSTANCE = new ItemValue();
    private static final String BAZAAR = "https://api.hypixel.net/v2/skyblock/bazaar";
    private static final String[] BIN_SOURCES = {"https://sky.coflnet.com/api/prices/neu", "https://lb.tricked.dev/lowestbins"};
@@ -333,7 +335,7 @@ public final class ItemValue extends Feature {
       if (s.indexOf('.') < 0) {
          return s;
       }
-      s = s.replaceAll("0+$", "");
+      s = RX_TRAILING_ZEROS.matcher(s).replaceAll("");
       return s.endsWith(".") ? s.substring(0, s.length() - 1) : s;
    }
 

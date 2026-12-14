@@ -151,10 +151,6 @@ public class FluffyMenuScreen extends FluffyBaseScreen {
       return !this.query.isBlank();
    }
 
-   private boolean matches(Feature f) {
-      return this.nameMatches(f) || this.settingMatch(f) != null;
-   }
-
    private boolean nameMatches(Feature f) {
       String q = this.query.toLowerCase(Locale.ROOT).trim();
       return f.name.toLowerCase(Locale.ROOT).contains(q) || f.description.toLowerCase(Locale.ROOT).contains(q)

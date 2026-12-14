@@ -18,7 +18,6 @@ import com.fluffyaddons.core.hud.HudPos;
 import com.fluffyaddons.core.hud.HudStyle;
 import com.fluffyaddons.core.hud.PosElement;
 import com.fluffyaddons.core.ui.Colors;
-import com.fluffyaddons.core.ui.Draw;
 import com.fluffyaddons.core.ui.Fonts;
 import com.fluffyaddons.core.ui.FluffyScreen;
 import com.fluffyaddons.core.util.Skyblock;

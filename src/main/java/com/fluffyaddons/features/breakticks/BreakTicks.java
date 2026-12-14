@@ -88,7 +88,6 @@ public final class BreakTicks extends Feature {
    private int tabSpeed = -1;
    private String blockName;
    private int strength;
-   private BlockPos lastPos;
 
    private BreakTicks() {
       super("breakticks", "Break Ticks", "How many ticks the block you look at takes to break, for ping gliding", Category.MINING, false);
@@ -184,7 +183,6 @@ public final class BreakTicks extends Feature {
             if (hd != null) {
                this.blockName = hd.name;
                this.strength = hd.strength;
-               this.lastPos = bh.getBlockPos();
             } else if (c().showUnknown) {
                this.blockName = st.getBlock().getName().getString();
                this.strength = 0;

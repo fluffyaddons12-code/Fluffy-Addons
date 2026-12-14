@@ -93,7 +93,7 @@ public final class InventoryOverlay {
    }
 
    static List<String> lore(ItemStack stack) {
-      ItemLore l = (ItemLore)stack.get(DataComponents.LORE);
+      ItemLore l = stack.get(DataComponents.LORE);
       if (l == null) {
          return List.of();
       } else {

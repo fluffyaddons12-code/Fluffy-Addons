@@ -2,7 +2,6 @@ package com.fluffyaddons.features.corpseesp;
 
 import com.fluffyaddons.core.Category;
 import com.fluffyaddons.core.Feature;
-import com.fluffyaddons.core.ui.Colors;
 import com.fluffyaddons.core.util.Skyblock;
 import java.util.Map;
 import java.util.WeakHashMap;

@@ -24,6 +24,14 @@ import java.util.regex.Pattern;
  * estimated, or plain text.
  */
 public final class Lyrics {
+   /** Compiled once instead of on every call (same regex as before). */
+   private static final java.util.regex.Pattern RX_TOPIC = java.util.regex.Pattern.compile("(?i)\\s*-\\s*topic$");
+   /** Compiled once instead of on every call (same regex as before). */
+   private static final java.util.regex.Pattern RX_VEVO = java.util.regex.Pattern.compile("(?i)VEVO$");
+   /** Compiled once instead of on every call (same regex as before). */
+   private static final java.util.regex.Pattern RX_NON_LETTERS = java.util.regex.Pattern.compile("[^\\p{L}]");
+   /** Compiled once instead of on every call (same regex as before). */
+   private static final java.util.regex.Pattern RX_NON_SYLLABLE = java.util.regex.Pattern.compile("[^a-z\u00e0-\u00ff']");
    private static final Pattern WORD = Pattern.compile("\\S+");
    private static final Pattern PAUSE_AFTER = Pattern.compile(".*[,;:.!?\u2014-]$");
 
@@ -137,7 +145,7 @@ public final class Lyrics {
    }
 
    private static String cleanArtist(String artist) {
-      return artist.replaceAll("(?i)\\s*-\\s*topic$", "").replaceAll("(?i)VEVO$", "").trim();
+      return RX_VEVO.matcher(RX_TOPIC.matcher(artist).replaceAll("")).replaceAll("").trim();
    }
 
    private static void fetch(NowPlaying.Track t, String key) {
@@ -514,7 +522,7 @@ public final class Lyrics {
       while (m.find()) {
          String word = m.group();
          // Long words (many letters per syllable, like "through", "strength") take a bit longer too.
-         int letters = word.replaceAll("[^\\p{L}]", "").length();
+         int letters = RX_NON_LETTERS.matcher(word).replaceAll("").length();
          int syl = syllables(word);
          int wgt = syl * 4 + Math.max(0, letters - syl * 3) + (PAUSE_AFTER.matcher(word).matches() ? 2 : 0);
          starts.add(m.start());
@@ -548,7 +556,7 @@ public final class Lyrics {
 
    /** Rough syllable count (vowel groups, silent trailing 'e' ignored). */
    static int syllables(String word) {
-      String w = word.toLowerCase().replaceAll("[^a-z\u00e0-\u00ff']", "");
+      String w = RX_NON_SYLLABLE.matcher(word.toLowerCase()).replaceAll("");
       if (w.length() > 2 && w.endsWith("e") && !w.endsWith("le") && !w.endsWith("ee")) {
          w = w.substring(0, w.length() - 1);
       }

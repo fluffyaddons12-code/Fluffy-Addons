@@ -291,7 +291,6 @@ public final class BlazeSlayer extends Feature {
       this.lastFrac = -1.0;
    }
 
-   /** Hypixel's own "wrong attunement" chat line: pop up straight away if the HUD hasn't already. */
    /** Demons up and the boss immune: the attunement warnings are about a demon. */
    private boolean demonWarning() {
       return !c().demonAttunements && !this.demons.isEmpty() && (this.boss == null || this.boss.att == null);
