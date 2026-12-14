@@ -7,15 +7,21 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FontDescription;
 
 /**
- * Menu fonts. Bundled TTFs (SIL Open Font License, see assets/fluffyaddons/font/OFL-*.txt) live in
+ * Menu and HUD fonts. Bundled TTFs (SIL Open Font License, see assets/fluffyaddons/font/OFL-*.txt) live in
  * assets/fluffyaddons/font; each falls back to the Minecraft font for symbols it lacks.
  */
 public final class Fonts {
-   public static final String[] NAMES = {"Match style", "Minecraft", "Inter"};
+   public static final String[] NAMES = {"Match style", "Minecraft", "Inter", "Cardo", "Old Standard TT", "Pinyon Script", "Sue Ellen Francisco",
+      "Courgette", "League Spartan", "Tangerine", "Cinzel", "Marcellus", "Italianno", "Playfair Display", "Courier Prime"};
+   /** HUD font choices: the same list, where the first entry follows the menu font. */
+   public static final String[] HUD_NAMES = hudNames();
    public static final int MATCH = 0;
    public static final int MINECRAFT = 1;
    public static final int INTER = 2;
-   private static final String[] IDS = {null, null, "inter"};
+   private static final String[] IDS = {null, null, "inter", "cardo", "oldstandard", "pinyon", "sueellen", "courgette", "spartan", "tangerine",
+      "cinzel", "marcellus", "italianno", "playfair", "courier"};
+   /** True while the in-game HUD is drawn (see GuiFontMixin), so HUD text can use its own font. */
+   private static boolean hud;
    private static final FontDescription[] DESC = new FontDescription[IDS.length];
    /** Styled text and widths are cached per font + string, so menus don't rebuild them every frame. */
    @SuppressWarnings("unchecked")
@@ -34,9 +40,27 @@ public final class Fonts {
    private Fonts() {
    }
 
-   /** The font in use: the Font setting, or the style's own font when set to Match style. */
+   private static String[] hudNames() {
+      String[] n = NAMES.clone();
+      n[0] = "Same as menu";
+      return n;
+   }
+
+   /** Called around the HUD drawing, so HUD text uses the HUD font. */
+   public static void hudPass(boolean on) {
+      hud = on;
+   }
+
+   /**
+    * The font in use: the HUD font while the HUD is drawn (unless it's "Same as menu"), otherwise the menu font, or the
+    * style's own font when that is set to Match style.
+    */
    public static int active() {
-      int f = Theme.get().font;
+      Theme.Config c = Theme.get();
+      if (hud && c.hudFont > MATCH && c.hudFont < NAMES.length) {
+         return c.hudFont;
+      }
+      int f = c.font;
       if (f <= MATCH || f >= NAMES.length) {
          f = Theme.styleDef().font();
       }

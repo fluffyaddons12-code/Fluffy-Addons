@@ -42,8 +42,12 @@ public final class Theme {
       public int accent = 17;
       public int style = MODERN;
       public int layout = GRID;
-      /** Fonts index; 0 = match the style. */
-      public int font = Fonts.MATCH;
+      /** Menu font (Fonts index; 0 = match the style). The Minecraft font by default. */
+      public int font = Fonts.MINECRAFT;
+      /** HUD font (Fonts index; 0 = same as the menu font). */
+      public int hudFont = 0;
+      /** Settings version for the font defaults: 0 = saved before the Minecraft font became the default. */
+      public int fontsVersion = 0;
       /** Use the menu font for all game text (chat, HUD, everything). */
       public boolean fontEverywhere = false;
       /** HudStyle index for overlay HUD boxes. */
@@ -74,6 +78,14 @@ public final class Theme {
    public static Config get() {
       if (config == null) {
          config = JsonConfig.load("menu", Config.class, Config::new);
+         if (config.fontsVersion < 1) {
+            // The Minecraft font is the default now; menus saved on "Match style" (Inter) switch to it once.
+            if (config.font == Fonts.MATCH) {
+               config.font = Fonts.MINECRAFT;
+            }
+            config.fontsVersion = 1;
+            save();
+         }
       }
       return config;
    }

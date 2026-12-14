@@ -311,8 +311,9 @@ async function api(req, env, path) {
     if (row.type === "license" && settings.nameKeysRequired) return json({ error: "needs_name_key" }, 403);
     const c = await claimKey(env, key, uuid, row.type);
     if (!c.ok) return json({ error: c.reason }, 403);
-    const name = cleanText(b.name, 160);
-    const rank = cleanText(b.rank, 160);
+    // Per-letter colours (Rainbow, Alternating) make long strings.
+    const name = cleanText(b.name, 600);
+    const rank = cleanText(b.rank, 600);
     if (!name && !rank) {
       await setCosmetic(env, uuid, "name", null);
       return json({ ok: true, cleared: true });
@@ -390,20 +391,23 @@ async function api(req, env, path) {
       return json({ ok: true });
     }
     if (path === "/v1/name") {
-      const name = cleanText(b.name, 160);
-      const rank = cleanText(b.rank, 160);
-      if (!name && !rank) {
-        await setCosmetic(env, uuid, "name", null);
-        return json({ ok: true, cleared: true });
-      }
+      const name = cleanText(b.name, 600);
+      const rank = cleanText(b.rank, 600);
+      // Mod 1.0.02 sends an empty name on first join, which would wipe a name made on the website: only clear when asked.
+      if (!name && !rank && b.clear !== true) return json({ ok: true, ignored: true });
       if (settings.nameKeysRequired) {
-        let ok = !!(await activeKeyFor(env, uuid, "name"));
+        // A name key already on this account only counts when a license key proved who is asking.
+        let ok = settings.licenseRequired && !!(await activeKeyFor(env, uuid, "name"));
         if (!ok) {
           const nk = normKey(b.nameKey);
           if (!nk) return json({ error: "needs_name_key" }, 403);
           const c = await claimKey(env, nk, uuid, "name");
           if (!c.ok) return json({ error: c.reason }, 403);
         }
+      }
+      if (!name && !rank) {
+        await setCosmetic(env, uuid, "name", null);
+        return json({ ok: true, cleared: true });
       }
       // The shown username always comes from Mojang, so nobody can take over someone else's name.
       const username = await nameForUuid(env, uuid);

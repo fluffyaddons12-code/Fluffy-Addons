@@ -34,6 +34,7 @@
 		"core.PacketProcessorMixin",
 		"core.PingMonitorMixin",
 		"fonts.StyleFontMixin",
+		"fonts.GuiFontMixin",
 		"fonts.TrueTypeLoadMixin",
 		"fonts.GlyphSamplerMixin",
 		"itemanimations.AvatarRendererMixin",

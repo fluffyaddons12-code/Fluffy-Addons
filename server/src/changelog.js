@@ -1,6 +1,17 @@
 // Made by tools/changelog.mjs from the mod's changelog.txt. Newest first.
 export const CHANGELOG = [
  {
+  "version": "1.0.03",
+  "changes": [
+   "Custom Names: your name, prefix and name key are saved separately for each Minecraft account, so swapping accounts never asks for the key again or copies one account's name onto another (license keys already worked this way)",
+   "Custom Names: a name or prefix made on the website shows up in the in-game settings, and joining the game no longer wipes it",
+   "Custom Names: the settings show which account you're editing, and the name and prefix boxes take long colour-code strings from the website",
+   "12 new fonts for the menu and HUDs: Cardo, Old Standard TT, Pinyon Script, Sue Ellen Francisco, Courgette, League Spartan, Tangerine, Cinzel, Marcellus, Italianno, Playfair Display and Courier Prime (all free Google Fonts)",
+   "Menu Settings: separate Menu font and HUD font, and the Minecraft font is now the default",
+   "Long dropdowns open upwards when they would run off the bottom of the screen"
+  ]
+ },
+ {
   "version": "1.0.02",
   "changes": [
    "Fluffy Addons now has its own server for license keys, name keys, custom names and shared cosmetics (capes, scale, galaxy hand, Kippy hat, body shape), replacing Vibe's",

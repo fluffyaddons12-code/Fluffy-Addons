@@ -876,7 +876,14 @@ public abstract class FluffyScreen extends FluffyBaseScreen {
       }
 
       int listY() {
-         return this.y + this.h + 2;
+         // Open upwards (or as high as needed) when a long list would run off the bottom of the screen.
+         int below = this.y + this.h + 2;
+         int bottom = FluffyScreen.this.height - 4;
+         if (below + this.listH() <= bottom) {
+            return below;
+         }
+         int above = this.y - 2 - this.listH();
+         return above >= 4 ? above : Math.max(4, bottom - this.listH());
       }
 
       int listH() {

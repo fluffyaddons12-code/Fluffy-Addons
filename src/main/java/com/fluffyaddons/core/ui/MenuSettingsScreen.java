@@ -17,7 +17,8 @@ public class MenuSettingsScreen extends FluffyScreen {
       this.rows.add(new Header("Look"));
       this.rows.add(new Dropdown("Style", Theme.STYLES, () -> c.style, v -> c.style = v));
       this.rows.add(new Dropdown("Layout", Theme.LAYOUTS, () -> c.layout, v -> c.layout = v));
-      this.rows.add(new Dropdown("Font", Fonts.NAMES, () -> c.font, v -> c.font = v));
+      this.rows.add(new Dropdown("Menu font", Fonts.NAMES, () -> c.font, v -> c.font = v));
+      this.rows.add(new Dropdown("HUD font", Fonts.HUD_NAMES, () -> c.hudFont, v -> c.hudFont = v));
       this.rows.add(new Toggle("Use font everywhere (chat, HUD)", () -> c.fontEverywhere, v -> c.fontEverywhere = v));
       this.rows.add(new Dropdown("HUD style", com.fluffyaddons.core.hud.HudStyle.NAMES, () -> c.hudStyle, v -> c.hudStyle = v));
       this.rows.add(new Toggle("One opacity for every HUD and bubble", () -> c.globalHudOpacity, v -> c.globalHudOpacity = v));

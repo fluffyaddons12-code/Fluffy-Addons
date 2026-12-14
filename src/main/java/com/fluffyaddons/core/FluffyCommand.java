@@ -43,7 +43,7 @@ public final class FluffyCommand {
                      c.nameKey = StringArgumentType.getString(ctx, "key").trim().toUpperCase();
                      c.save();
                      com.fluffyaddons.features.customnames.CustomNames.INSTANCE.upload(true);
-                     ctx.getSource().sendFeedback(Component.literal("§7Name key saved. Set your name and prefix in §f/fluffy §7> Custom Names."));
+                     ctx.getSource().sendFeedback(Component.literal("§7Name key saved for this account. Set your name and prefix in §f/fluffy §7> Custom Names or on the website."));
                      return 1;
                   })))
             .then(ClientCommands.literal("cape")

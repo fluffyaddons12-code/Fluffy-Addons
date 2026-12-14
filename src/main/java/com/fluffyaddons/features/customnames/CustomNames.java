@@ -58,6 +58,13 @@ public final class CustomNames extends Feature {
          LOG.warn("Custom Names: cache unreadable", e);
       }
       ClientTickEvents.END_CLIENT_TICK.register(client -> {
+         // Name, prefix and name key are kept per account: follow whichever account is logged in.
+         CustomNamesConfig c = CustomNamesConfig.get();
+         if (c.useAccount(account(client))) {
+            this.syncStatus = "";
+            this.adoptOwn(this.lastBody);
+            c.save();
+         }
          if (!this.isEnabled()) {
             return;
          }
@@ -125,6 +132,14 @@ public final class CustomNames extends Feature {
       });
    }
 
+   /** The logged-in account's UUID ("" if unknown). */
+   private static String account(Minecraft mc) {
+      if (mc.player != null) {
+         return mc.player.getUUID().toString();
+      }
+      return mc.getUser() != null && mc.getUser().getProfileId() != null ? mc.getUser().getProfileId().toString() : "";
+   }
+
    /** Sends your name and prefix to the server. force = send even if unchanged. */
    public void upload(boolean force) {
       Minecraft mc = Minecraft.getInstance();
@@ -133,10 +148,20 @@ public final class CustomNames extends Feature {
       }
       CustomNamesConfig c = CustomNamesConfig.get();
       String uuid = mc.player.getUUID().toString();
+      if (!uuid.equals(c.account)) {
+         return; // settings still belong to the previous account
+      }
       String name = c.nameCodes();
       String rank = c.rankCodes();
-      String sig = uuid + "|" + name + "|" + rank;
+      String sig = c.sig();
       if (!force && sig.equals(c.synced)) {
+         return;
+      }
+      boolean clear = name.isEmpty() && rank.isEmpty();
+      if (clear && !CustomNamesConfig.hasDesign(c.synced)) {
+         // Nothing of yours on the server to remove (a name made on the website stays as it is).
+         c.synced = sig;
+         c.save();
          return;
       }
       if (!License.canSync()) {
@@ -149,6 +174,7 @@ public final class CustomNames extends Feature {
       body.addProperty("uuid", uuid);
       body.addProperty("name", name);
       body.addProperty("rank", rank);
+      body.addProperty("clear", clear);
       this.uploading = true;
       this.syncStatus = "Saving...";
       HttpRequest req = HttpRequest.newBuilder(Api.uri("/v1/name")).timeout(Duration.ofSeconds(10))
@@ -169,8 +195,10 @@ public final class CustomNames extends Feature {
             error = "HTTP " + res.statusCode();
          }
          if (res.statusCode() == 200 && error.isEmpty()) {
-            c.synced = sig;
-            c.save();
+            if (sig.equals(c.sig())) {
+               c.synced = sig;
+               c.save();
+            }
             this.syncStatus = name.isEmpty() && rank.isEmpty() ? "Removed" : "Saved, everyone sees it within 2 minutes";
             this.nextFetch = 0L;
          } else {
@@ -191,10 +219,32 @@ public final class CustomNames extends Feature {
          Map<String, Entry> map = parse(body);
          this.lastBody = body;
          NameReplacer.setNames(map);
+         Minecraft mc = Minecraft.getInstance();
+         if (mc != null) {
+            mc.execute(() -> this.adoptOwn(body));
+         }
          return true;
       } catch (Exception e) {
          LOG.warn("Custom Names: bad response", e);
          return false;
+      }
+   }
+
+   /** Picks up the name and prefix the server lists for your account (for example ones made on the website). */
+   private void adoptOwn(String body) {
+      CustomNamesConfig c = CustomNamesConfig.get();
+      if (body == null || c.account.isEmpty()) {
+         return;
+      }
+      try {
+         JsonObject players = JsonParser.parseString(body).getAsJsonObject().getAsJsonObject("players");
+         JsonElement e = players == null ? null : players.get(c.account);
+         JsonObject p = e != null && e.isJsonObject() ? e.getAsJsonObject() : null;
+         if (c.adopt(p == null ? "" : str(p, "name"), p == null ? "" : str(p, "rank"))) {
+            c.save();
+         }
+      } catch (Exception ex) {
+         LOG.warn("Custom Names: couldn't read your own entry", ex);
       }
    }
 

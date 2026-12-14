@@ -51,12 +51,12 @@ The Discord bot sends `Authorization: Bearer <BOT_TOKEN>` and can call the dashb
 
 - `GET /v1/lookup?name=` key status, `hasAccess`, `canCustomize`, current custom name
 - `POST /v1/web/activate` `{name, key}` binds a key to that account
-- `POST /v1/web/name` `{uuid, key, name, rank}` saves a custom name with the player's own name key
+- `POST /v1/web/name` `{uuid, key, name, rank}` saves a custom name with the player's own name key (up to 600 characters each). The website's source (src/consumer.js) is newer on Akame's PC than in this repo: see the commit message
 - `GET /v1/changelog` the Fluffy changelog. After a mod release run `node tools/changelog.mjs` and redeploy.
 
 ## Mod API
 
 - `POST /v1/license/check` `{key, uuid}` returns `{valid, reason?, expires?, keysOff, nameKeysRequired}`
 - `GET /v1/config`
-- `GET /v1/names`, `POST /v1/name` `{key, nameKey, uuid, name, rank}` (the username always comes from Mojang)
+- `GET /v1/names`, `POST /v1/name` `{key, nameKey, uuid, name, rank, clear}` (the username always comes from Mojang; name and prefix up to 600 characters; an empty name and prefix only removes the custom name when `clear` is true, because mod 1.0.02 sends an empty one on first join; with license keys off, a name change needs the name key itself)
 - `GET /v1/capes` / `POST /v1/cape`, `GET /v1/scales` / `POST /v1/scale`, `GET|POST /v1/galaxy`, `GET|POST /v1/flags`

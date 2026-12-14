@@ -21,9 +21,13 @@ public class CustomNamesScreen extends FluffyScreen {
       CustomNamesConfig c = CustomNamesConfig.get();
       this.rows.add(new Toggle("Enabled", CustomNames.INSTANCE::isEnabled, CustomNames.INSTANCE::setEnabled));
       this.rows.add(new Preview());
+      this.rows.add(new Status("Account", () -> {
+         Minecraft mc = Minecraft.getInstance();
+         return mc.player != null ? mc.player.getGameProfile().name() : mc.getUser().getName();
+      }));
 
       this.rows.add(new Header("Your Name"));
-      this.rows.add(new TextInput("Custom name", "Your Minecraft name", 32, () -> c.name, v -> c.name = v));
+      this.rows.add(new TextInput("Custom name", "Your Minecraft name", 600, () -> c.name, v -> c.name = v));
       this.rows.add(new ColorPicker("Colour", false, () -> c.nameColor, v -> c.nameColor = v));
       this.rows.add(new Toggle("Gradient", () -> c.nameGradient, v -> c.nameGradient = v));
       this.rows.add(new ColorPicker("Gradient end colour", false, () -> c.nameColor2, v -> c.nameColor2 = v));
@@ -34,7 +38,7 @@ public class CustomNamesScreen extends FluffyScreen {
       this.rows.add(new Toggle("Obfuscated", () -> c.nameObfuscated, v -> c.nameObfuscated = v));
 
       this.rows.add(new Header("Your Prefix (Replaces Your Hypixel Rank)"));
-      this.rows.add(new TextInput("Prefix", "e.g. OWNER, empty keeps your rank", 24, () -> c.rank, v -> c.rank = v));
+      this.rows.add(new TextInput("Prefix", "e.g. OWNER, empty keeps your rank", 600, () -> c.rank, v -> c.rank = v));
       this.rows.add(new Toggle("Wrap in [brackets]", () -> c.rankBrackets, v -> c.rankBrackets = v));
       this.rows.add(new ColorPicker("Colour", false, () -> c.rankColor, v -> c.rankColor = v));
       this.rows.add(new Toggle("Gradient", () -> c.rankGradient, v -> c.rankGradient = v));
@@ -42,7 +46,7 @@ public class CustomNamesScreen extends FluffyScreen {
       this.rows.add(new Toggle("Bold", () -> c.rankBold, v -> c.rankBold = v));
       this.rows.add(new Toggle("Italic", () -> c.rankItalic, v -> c.rankItalic = v));
       this.rows.add(new Toggle("Underline", () -> c.rankUnderline, v -> c.rankUnderline = v));
-      this.rows.add(new Status("Tip", () -> "& codes in the text override the colours"));
+      this.rows.add(new Status("Tip", () -> "& codes in the text override the colours (styles from the website show up here as codes)"));
 
       this.rows.add(new Header("Name Key"));
       this.rows.add(new Status("Name keys", () -> License.nameKeysRequired() ? "Needed to set a name" : "Not needed right now"));
@@ -65,9 +69,12 @@ public class CustomNamesScreen extends FluffyScreen {
    protected boolean reset() {
       CustomNamesConfig c = CustomNamesConfig.get();
       CustomNamesConfig d = new CustomNamesConfig();
-      // Keep the name key and what was synced; reset everything you can see.
+      // Keep the name key, what was synced and the other accounts; reset everything you can see.
       d.nameKey = c.nameKey;
       d.synced = c.synced;
+      d.seen = c.seen;
+      d.accounts = c.accounts;
+      d.account = c.account;
       com.fluffyaddons.core.JsonConfig.assign(c, d);
       return true;
    }
