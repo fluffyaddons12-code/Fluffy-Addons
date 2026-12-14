@@ -135,16 +135,41 @@ public final class ItemAnimations extends Feature {
       if (p == null || mc.gui.screen() != null || p.isUsingItem()) {
          return false;
       }
-      // Held, or clicked in the last 200 ms: a quick click (Hyperion spam) can press and release between two frames.
-      boolean use = mc.options.keyUse.isDown() || System.currentTimeMillis() - lastUse < 200L;
-      return use && isSword(p.getMainHandItem());
+      return useHeld(mc) && isSword(p.getMainHandItem());
    }
 
-   private static long lastUse;
+   /** A press shorter than this is a click (Hyperion spam), not a hold. */
+   private static final long CLICK_MS = 150L;
+   /** How long a click keeps showing the block after release, so spam clicking looks like one solid block. */
+   private static final long CLICK_LINGER_MS = 100L;
 
-   /** Called for every right-click the game handles. */
-   public static void onUseItem() {
-      lastUse = System.currentTimeMillis();
+   private static long pressedAt;
+   private static long releasedAt;
+   private static boolean lastWasClick;
+
+   /**
+    * Read every frame straight from the key state. Holding right-click blocks exactly while the key is down
+    * and stops the instant it is let go. Only a short click lingers a moment, so it is visible at all and
+    * spam clicks don't flicker.
+    */
+   private static boolean useHeld(Minecraft mc) {
+      if (mc.options.keyUse.isDown()) {
+         return true;
+      }
+      long now = System.currentTimeMillis();
+      return lastWasClick && now - releasedAt < CLICK_LINGER_MS;
+   }
+
+   /** The use key went down (from the input event, not the game tick). */
+   public static void onUsePressed() {
+      pressedAt = System.currentTimeMillis();
+      lastWasClick = false;
+   }
+
+   /** The use key went up. */
+   public static void onUseReleased() {
+      releasedAt = System.currentTimeMillis();
+      lastWasClick = releasedAt - pressedAt < CLICK_MS;
    }
 
    public static boolean swordBlocking(InteractionHand hand) {

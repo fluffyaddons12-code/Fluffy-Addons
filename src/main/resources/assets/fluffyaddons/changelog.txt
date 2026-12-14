@@ -1,5 +1,13 @@
 # Fluffy-Addons changelog, shown in the menu's Changelog tab. Newest first.
-# "## 1.1.04
+# "## <version>" starts a release. "* " lines are the short summary shown in game; "- " lines are the full
+# patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top.
+
+## 1.1.05
+* 1.8 sword block: starts and stops exactly with right-click
+- Item Animations: the 1.8 sword block now follows the right-click button itself, read every frame, instead of game ticks. Letting go stops the block straight away (it used to hold on for up to a fifth of a second)
+- Item Animations: a quick click still shows a short block, so spam clicking (Hyperion) stays one solid block
+
+## 1.1.04
 * Lyrics translation: more accurate, short lines are no longer mistranslated
 - Lyrics translation: the song's language is worked out from all its lines, and short lines that got misdetected on their own are translated again from that language, so they stop turning into nonsense
 - Lyrics translation: repeated lines (choruses) are translated once, so they always match; a song already in your language shows no translation
@@ -8,8 +16,6 @@
 * Lyrics: lines slide up and down smoothly instead of snapping
 - Lyrics: when the song moves to the next line, the lyrics glide up with an ease-out slide; seeking back a line glides down. Bigger jumps (skipping around the song) still switch instantly
 
-## <version>" starts a release. "* " lines are the short summary shown in game; "- " lines are the full
-# patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top.
 
 ## 1.1.02
 * Lyrics: no more "Chorus" or "Solo" in place of the real lyrics

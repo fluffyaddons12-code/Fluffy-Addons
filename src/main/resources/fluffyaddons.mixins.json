@@ -43,7 +43,7 @@
 		"itemanimations.ItemInHandRendererMixin",
 		"itemanimations.LocalPlayerMixin",
 		"itemanimations.PlayerItemInHandLayerMixin",
-		"itemanimations.StartUseItemMixin",
+		"itemanimations.UseKeyMixin",
 		"playerdisplay.ExperienceBarMixin",
 		"playerdisplay.HudMixin",
 		"corpseesp.CorpseRenderMixin",
