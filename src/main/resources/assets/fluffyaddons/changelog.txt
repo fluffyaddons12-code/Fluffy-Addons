@@ -2,6 +2,10 @@
 # "## <version>" starts a release. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top.
 
+## 1.0.09
+* Cat Tail: smoother, calmer movement; the sway now fades toward the tip instead of getting wigglier
+- Cat Tail: reworked the tail motion. The base follows your movement with one smooth spring, and each part of the tail replays that motion a moment later and a little weaker, so the wave travels down the tail and fades out at the tip instead of growing. The Flow setting still controls how loose it is
+
 ## 1.0.08
 * Terminal Solvers: credit text removed from the module description
 - Terminal Solvers: the module description no longer names the original mod

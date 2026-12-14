@@ -14,6 +14,9 @@ import net.minecraft.client.renderer.entity.state.AvatarRenderState;
  */
 final class CatMotion {
    static final int SEG = 10;
+   /** Tail history: 64 samples at 60 Hz, about one second. */
+   private static final int HIST = 64;
+   private static final float HIST_DT = 1.0F / 60.0F;
    private static final float DEG = (float)(Math.PI / 180.0);
    private static final float STEP = 1.0F / 120.0F;
    private static final Map<Integer, State> STATES = new HashMap<>();
@@ -53,9 +56,16 @@ final class CatMotion {
       float nextTwitch = 2.0F;
       // Tail: yaw (+ = toward the player's left) and pitch (+ = up) of each segment, relative to the body.
       final float[] tYaw = new float[SEG];
-      final float[] tYawV = new float[SEG];
       final float[] tPitch = new float[SEG];
-      final float[] tPitchV = new float[SEG];
+      // Base motion (one damped spring) and its recent history; segment i replays it a little later, scaled down.
+      float bYaw;
+      float bYawV;
+      float bLift;
+      float bLiftV;
+      final float[] histYaw = new float[HIST];
+      final float[] histLift = new float[HIST];
+      int histHead;
+      float histAcc;
       boolean tailInit;
    }
 
@@ -180,9 +190,12 @@ final class CatMotion {
 
    private static void restTail(State st) {
       for (int i = 0; i < SEG; i++) {
-         st.tYaw[i] = st.tYawV[i] = st.tPitchV[i] = 0.0F;
+         st.tYaw[i] = 0.0F;
          st.tPitch[i] = restPitch(i);
       }
+      st.bYaw = st.bYawV = st.bLift = st.bLiftV = 0.0F;
+      java.util.Arrays.fill(st.histYaw, 0.0F);
+      java.util.Arrays.fill(st.histLift, 0.0F);
    }
 
    private static void ears(State st, float h, CatConfig c) {
@@ -226,31 +239,40 @@ final class CatMotion {
       if (s.isCrouching) {
          lift = Math.max(lift, 0.2F);
       }
-      float sway = (0.2F + 0.15F * flow) * (float)Math.sin(st.time * 1.5F) + 0.07F * (float)Math.sin(st.time * 2.7F + 1.3F);
-      float walk = (float)Math.sin(s.walkAnimationPos * 0.6662F) * Math.min(1.0F, s.walkAnimationSpeed) * 0.35F;
+      float sway = (0.16F + 0.1F * flow) * (float)Math.sin(st.time * 1.4F);
+      float walk = (float)Math.sin(s.walkAnimationPos * 0.6662F) * Math.min(1.0F, s.walkAnimationSpeed) * 0.25F;
       // Strafing and turning swing the tail the other way.
-      float yawBase = clamp(st.vR * 0.14F - st.bodyYawRate * 0.003F, -1.1F, 1.1F) + sway + walk;
-      float follow = 0.9F + 0.08F * flow;
-      float damp = 9.0F - 5.0F * flow;
+      float yawT = clamp(st.vR * 0.14F - st.bodyYawRate * 0.003F, -1.0F, 1.0F) + sway + walk;
+      // One spring near critical damping: follows smoothly, overshoots a little, never builds up.
+      float k = 60.0F;
+      float d = 2.0F * (float)Math.sqrt(k) * (0.95F - 0.3F * flow);
+      st.bYawV += (k * (yawT - st.bYaw) - d * st.bYawV) * h;
+      st.bLiftV += (k * (lift - st.bLift) - d * st.bLiftV) * h;
+      st.bYaw = clamp(st.bYaw + st.bYawV * h, -1.2F, 1.2F);
+      st.bLift = clamp(st.bLift + st.bLiftV * h, -0.3F, 1.0F);
+      st.histAcc += h;
+      while (st.histAcc >= HIST_DT) {
+         st.histAcc -= HIST_DT;
+         st.histHead = (st.histHead + 1) % HIST;
+         st.histYaw[st.histHead] = st.bYaw;
+         st.histLift[st.histHead] = st.bLift;
+      }
+      // Segment i shows the base motion from i * delay ago, scaled down toward the tip: the wave travels down
+      // the tail and fades out instead of growing.
+      float delay = (0.035F + 0.025F * flow) / HIST_DT;
       for (int i = 0; i < SEG; i++) {
-         float k = 110.0F * (1.0F - 0.55F * i / SEG);
+         float t = i / (float)(SEG - 1);
+         float back = Math.min(HIST - 2, i * delay);
+         int b0 = (int)back;
+         float f = back - b0;
+         int i0 = (st.histHead - b0 + HIST) % HIST;
+         int i1 = (i0 - 1 + HIST) % HIST;
+         float yaw = st.histYaw[i0] + (st.histYaw[i1] - st.histYaw[i0]) * f;
+         float lf = st.histLift[i0] + (st.histLift[i1] - st.histLift[i0]) * f;
+         float fade = 1.0F - 0.5F * t;
          float rest = restPitch(i);
-         float lifted = rest + (0.15F - rest) * Math.max(0.0F, lift) + Math.min(0.0F, lift) * 0.4F;
-         float yawT;
-         float pitchT;
-         if (i == 0) {
-            yawT = yawBase * 0.6F;
-            pitchT = lifted;
-         } else {
-            float prevRest = restPitch(i - 1);
-            float prevLifted = prevRest + (0.15F - prevRest) * Math.max(0.0F, lift) + Math.min(0.0F, lift) * 0.4F;
-            yawT = st.tYaw[i - 1] * follow + yawBase * 0.1F;
-            pitchT = lifted + (st.tPitch[i - 1] - prevLifted) * follow;
-         }
-         st.tYawV[i] += (k * (yawT - st.tYaw[i]) - damp * st.tYawV[i]) * h;
-         st.tPitchV[i] += (k * (pitchT - st.tPitch[i]) - damp * st.tPitchV[i] - st.aY * 0.04F * i) * h;
-         st.tYaw[i] = clamp(st.tYaw[i] + st.tYawV[i] * h, -1.4F, 1.4F);
-         st.tPitch[i] = clamp(st.tPitch[i] + st.tPitchV[i] * h, -1.5F, 1.5F);
+         st.tYaw[i] = yaw * fade;
+         st.tPitch[i] = rest + (0.15F - rest) * Math.max(0.0F, lf) * fade + Math.min(0.0F, lf) * 0.4F - st.aY * 0.002F * t;
       }
    }
 }
