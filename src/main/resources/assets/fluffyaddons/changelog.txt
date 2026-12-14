@@ -2,6 +2,10 @@
 # "## <version>" starts a release. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top.
 
+## 1.10.05
+* Font list trimmed to 12 fonts: Minecraft, Jersey 15, Departure Mono, Chakra Petch, Tektur, Old Standard TT, Courgette, Jersey 10, Oxanium, Rajdhani, Audiowide and Russo One
+- If you used a font that was removed, the mod moves you to the closest font that stayed
+
 ## 1.10.04
 * 18 new fonts: Silkscreen, DotGothic16, VT323, Press Start 2P, Micro 5, Jersey 10, Bytesized, Doto, Handjet, Iceland, Oxanium, Share Tech Mono, Rajdhani, Electrolize, Orbitron, Audiowide, Russo One and Michroma
 - Long dropdown lists (like the font list) now wrap into columns instead of running off the screen
