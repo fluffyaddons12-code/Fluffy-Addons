@@ -90,7 +90,6 @@ public final class FluffyAddons implements ClientModInitializer {
       FeatureManager.register(SlotBinding.INSTANCE);
       FeatureManager.register(ItemRarityFeature.INSTANCE);
       FeatureManager.register(ProtectItem.INSTANCE);
-      FeatureManager.register(com.fluffyaddons.features.autosell.AutoSell.INSTANCE);
       FeatureManager.register(DarkMode.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.playeresp.PlayerEspFeature.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.kippyhat.KippyHatFeature.INSTANCE);
