@@ -5,7 +5,7 @@ here, in the LICENSE-*.txt files next to the code, and in the built jar under ME
 
 GPL-3.0 (full text: features/quoi/LICENSE-GPL-3.0.txt and the other LICENSE-GPL-3.0.txt files)
   quoi! by jcnlk (https://github.com/jcnlk/quoi), Item Animations also by Kyleen.
-  Used in: Render Optimiser, Item Animations, Auto Sell, Auto Book Combine, Chat Replacements, Dojo, Auto Fish,
+  Used in: Render Optimiser, Item Animations, Auto Book Combine, Chat Replacements, Dojo, Auto Fish,
   Auto Close Chest, Mining Ability Alert, Splits, Tick Timers, Score Calculator, Dungeon Map, F7 Devices,
   and the packet hook (mixin/core/PacketProcessorMixin).
 

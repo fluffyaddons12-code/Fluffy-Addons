@@ -310,7 +310,7 @@ Porting: CC0 and BSD-3 code can be ported with credit (BSD needs the notice kept
 
 These break Hypixel rules and can get accounts banned. ✅ = Fluffy already has it.
 
-- **quoi!:** Auto Croesus, Auto Door Opener, Auto Blood Rush, Auto Routes, Secret Aura / Triggerbot, Auto Leap / Fast Leap, Auto Invincibility, Auto Clicker, Auto Sell ✅, Auto Wardrobe, Auto Loadout, Auto GFS, Auto Book Combine ✅, Auto Close Chest ✅, Auto Fish ✅, Auto Hotbar, Auto Kick, Auto Carnival, Chat bypass.
-- **NoammAddons:** Auto Terminal (inside the terminal solver) ✅.
+- **quoi!:** Auto Croesus, Auto Door Opener, Auto Blood Rush, Auto Routes, Secret Aura / Triggerbot, Auto Leap / Fast Leap, Auto Invincibility, Auto Clicker, Auto Sell (removed), Auto Wardrobe, Auto Loadout, Auto GFS, Auto Book Combine ✅, Auto Close Chest ✅, Auto Fish ✅, Auto Hotbar, Auto Kick, Auto Carnival, Chat bypass.
+- **NoammAddons:** Auto Terminal (inside the terminal solver) (removed).
 - **Fluffy-only:** Dojo Mastery auto shoot ✅.
 - **MiningQOL:** Click Lock (the README says it may break rules).
