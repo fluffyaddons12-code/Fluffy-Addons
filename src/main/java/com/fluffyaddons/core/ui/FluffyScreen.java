@@ -35,9 +35,12 @@ public abstract class FluffyScreen extends FluffyBaseScreen {
    public static int ACCENT = 0xFFC9BCFB;
    public static final int BG = 0xFF050A0C;
 
-   protected static final int PANEL_W = 236;
-   protected static final int ROW_H = 18;
-   protected static final int GAP = 3;
+   /** Panel width; set from Menu Settings' saved size each time a screen lays out (drag the panel's edge to change it). */
+   protected static int PANEL_W = 270;
+   protected static final int DEFAULT_W = 270;
+   protected static final int DEFAULT_H = 340;
+   protected static final int ROW_H = 20;
+   protected static final int GAP = 4;
    protected static final int PAD = 9;
    protected static final int HEADER = 26;
    protected static final int CARD_GAP = 12;
@@ -62,6 +65,13 @@ public abstract class FluffyScreen extends FluffyBaseScreen {
    private int listH;
    private int contentH;
    private double scroll;
+   /** Edge being dragged to resize the panel: bit 1 = left/right, bit 2 = bottom; sign of the drag in resizeDir. */
+   private int resizing;
+   private int resizeDirX;
+   private double resizeX;
+   private double resizeY;
+   private int resizeW;
+   private int resizeH;
 
    protected FluffyScreen(String title, Screen parent) {
       super(Component.literal(title), parent);
@@ -187,26 +197,7 @@ public abstract class FluffyScreen extends FluffyBaseScreen {
       this.closingDropdown = null;
       this.buildRows();
       this.buttons = new Buttons();
-      this.contentH = this.rows.size() * (ROW_H + GAP);
-      int avail = this.embedded ? this.embedH : this.height - 20;
-      int maxList = Math.max(ROW_H + GAP, avail - HEADER - (ROW_H + GAP + 5) - PAD - 2);
-      this.listH = Math.min(this.contentH, maxList);
-      this.panelH = HEADER + this.listH + (ROW_H + GAP + 5) + PAD + 2;
-      // Fixed anchor: the panel's top-left never moves when rows are added/removed or the side card shows/hides.
-      int card = Math.max(this.shownCard(), this.cardWidth());
-      int total = PANEL_W + (card > 0 ? CARD_GAP + card : 0);
-      this.px = Math.max(4, (this.width - total) / 2);
-      int fullH = HEADER + maxList + (ROW_H + GAP + 5) + PAD + 2;
-      this.py = Math.max(4, Math.min((this.height - Math.min(fullH, 300)) / 2, this.height - this.panelH - 4));
-      if (this.embedded) {
-         this.px = this.embedX;
-         this.py = this.embedY;
-      }
-      this.cardX = this.px + PANEL_W + CARD_GAP;
-      this.listTop = this.py + HEADER;
-      this.buttons.x = this.px + PAD;
-      this.buttons.y = this.listTop + this.listH + 5;
-      this.buttons.w = PANEL_W - 2 * PAD;
+      this.place();
       this.scroll = Math.max(0.0, Math.min(this.scroll, this.contentH - this.listH));
       if (this.highlight != null && !this.highlightScrolled) {
          this.highlightScrolled = true;
@@ -220,6 +211,75 @@ public abstract class FluffyScreen extends FluffyBaseScreen {
          }
       }
       this.layout();
+   }
+
+   /** Panel size and position from the saved size; the panel grows around the screen's centre. */
+   private void place() {
+      Theme.Config tc = Theme.get();
+      int card = Math.max(this.shownCard(), this.cardWidth());
+      int cardSpace = card > 0 ? CARD_GAP + card : 0;
+      PANEL_W = Math.max(220, Math.min(Math.min(520, this.width - 8 - cardSpace), tc.settingsW > 0 ? tc.settingsW : DEFAULT_W));
+      int targetH = tc.settingsH > 0 ? tc.settingsH : DEFAULT_H;
+      this.contentH = this.rows.size() * (ROW_H + GAP);
+      int avail = this.embedded ? this.embedH : Math.min(this.height - 20, Math.max(140, targetH));
+      int maxList = Math.max(ROW_H + GAP, avail - HEADER - (ROW_H + GAP + 5) - PAD - 2);
+      this.listH = Math.min(this.contentH, maxList);
+      this.panelH = HEADER + this.listH + (ROW_H + GAP + 5) + PAD + 2;
+      // Fixed anchor: the panel's top-left never moves when rows are added/removed or the side card shows/hides.
+      int total = PANEL_W + cardSpace;
+      this.px = Math.max(4, (this.width - total) / 2);
+      int fullH = HEADER + maxList + (ROW_H + GAP + 5) + PAD + 2;
+      this.py = Math.max(4, Math.min((this.height - fullH) / 2, this.height - this.panelH - 4));
+      if (this.embedded) {
+         this.px = this.embedX;
+         this.py = this.embedY;
+      }
+      this.cardX = this.px + PANEL_W + CARD_GAP;
+      this.listTop = this.py + HEADER;
+      this.buttons.x = this.px + PAD;
+      this.buttons.y = this.listTop + this.listH + 5;
+      this.buttons.w = PANEL_W - 2 * PAD;
+   }
+
+   /** Which panel edges are under the mouse (bit 1 = left/right edge, bit 2 = bottom edge), 0 = none. */
+   private int edgeAt(double mx, double my) {
+      if (this.embedded || this.openDropdown != null) {
+         return 0;
+      }
+      int e = 0;
+      boolean rows = my >= this.py && my <= this.py + this.panelH + 3;
+      if (rows && (Math.abs(mx - (this.px + PANEL_W)) <= 3 || Math.abs(mx - this.px) <= 3)) {
+         e |= 1;
+      }
+      boolean canGrowH = this.contentH > this.listH || Theme.get().settingsH > 0;
+      if (canGrowH && mx >= this.px - 3 && mx <= this.px + PANEL_W + 3 && Math.abs(my - (this.py + this.panelH)) <= 3) {
+         e |= 2;
+      }
+      return e;
+   }
+
+   /** Thin accent marks on the edges you can drag, plus a grip in the bottom-right corner. */
+   private void drawResize(GuiGraphicsExtractor g, int mx, int my) {
+      if (this.embedded) {
+         return;
+      }
+      int e = this.resizing != 0 ? this.resizing : this.edgeAt(mx, my);
+      int col = Theme.accent(0.85F);
+      if ((e & 1) != 0) {
+         int ex = this.resizing != 0 ? (this.resizeDirX > 0 ? this.px + PANEL_W - 1 : this.px) : (Math.abs(mx - this.px) <= 3 ? this.px : this.px + PANEL_W - 1);
+         g.fill(ex, this.py + 6, ex + 1, this.py + this.panelH - 6, col);
+      }
+      if ((e & 2) != 0) {
+         g.fill(this.px + 6, this.py + this.panelH - 1, this.px + PANEL_W - 6, this.py + this.panelH, col);
+      }
+      int gx = this.px + PANEL_W - 4;
+      int gy = this.py + this.panelH - 4;
+      int gc = e != 0 ? col : 0x40FFFFFF;
+      for (int i = 0; i < 3; i++) {
+         for (int j = 0; j <= i; j++) {
+            g.fill(gx - j * 3, gy - (i - j) * 3, gx - j * 3 + 1, gy - (i - j) * 3 + 1, gc);
+         }
+      }
    }
 
    private void layout() {
@@ -318,6 +378,7 @@ public abstract class FluffyScreen extends FluffyBaseScreen {
 
       this.buttons.tickHover(false);
       this.buttons.draw(g);
+      this.drawResize(g, mx, my);
 
       int card = this.shownCard();
       if (card > 0) {
@@ -406,6 +467,16 @@ public abstract class FluffyScreen extends FluffyBaseScreen {
       if (this.typing != null && !this.typing.contains(mx, my)) {
          this.typing = null;
       }
+      int edge = Keys.button(e) == 0 ? this.edgeAt(mx, my) : 0;
+      if (edge != 0) {
+         this.resizing = edge;
+         this.resizeDirX = Math.abs(mx - this.px) <= 3 ? -1 : 1;
+         this.resizeX = mx;
+         this.resizeY = my;
+         this.resizeW = PANEL_W;
+         this.resizeH = HEADER + this.listH + (ROW_H + GAP + 5) + PAD + 2;
+         return true;
+      }
       if (this.listening != null && Keys.button(e) > 1) {
          Keybind k = this.listening;
          this.listening = null;
@@ -440,6 +511,20 @@ public abstract class FluffyScreen extends FluffyBaseScreen {
 
    @Override
    public boolean mouseDragged(MouseButtonEvent e, double dx, double dy) {
+      if (this.resizing != 0) {
+         Theme.Config tc = Theme.get();
+         // The panel stays centred, so it grows by twice the drag to keep the edge under the mouse.
+         if ((this.resizing & 1) != 0) {
+            tc.settingsW = Math.max(220, Math.min(520, this.resizeW + (int)Math.round((e.x() - this.resizeX) * 2 * this.resizeDirX)));
+         }
+         if ((this.resizing & 2) != 0) {
+            int needed = HEADER + this.contentH + (ROW_H + GAP + 5) + PAD + 2;
+            tc.settingsH = Math.max(140, Math.min(Math.min(this.height - 20, needed), this.resizeH + (int)Math.round((e.y() - this.resizeY) * 2)));
+         }
+         this.place();
+         this.layout();
+         return true;
+      }
       if (this.dragging != null) {
          this.dragging.drag(e.x());
          return true;
@@ -453,6 +538,13 @@ public abstract class FluffyScreen extends FluffyBaseScreen {
 
    @Override
    public boolean mouseReleased(MouseButtonEvent e) {
+      if (this.resizing != 0) {
+         this.resizing = 0;
+         Theme.save();
+         // Re-wrap text rows for the new width.
+         this.init();
+         return true;
+      }
       this.dragging = null;
       if (this.openDropdown instanceof ColorPicker cp) {
          cp.dragPart = 0;
@@ -801,6 +893,26 @@ public abstract class FluffyScreen extends FluffyBaseScreen {
          }
          int col = empty && !this.focused() ? TEXT_DIM : TEXT;
          Fonts.text(g, FluffyScreen.this.font, shown, this.x + this.w - 7 - Fonts.width(FluffyScreen.this.font, shown), ty, col, false);
+      }
+   }
+
+   /** Row that runs something when clicked. */
+   public class Action extends Row {
+      final Runnable run;
+
+      public Action(String label, Runnable run) {
+         super(label);
+         this.run = run;
+      }
+
+      @Override
+      protected String value() {
+         return "↺";
+      }
+
+      @Override
+      protected void click(double mx, double my) {
+         this.run.run();
       }
    }
 

@@ -290,7 +290,6 @@ Porting: CC0 and BSD-3 code can be ported with credit (BSD needs the notice kept
 | Player scale |  |  |  |  |  |  |  |  |  |  |  |  | 0 | ✅ |
 | Kippy hat |  |  |  |  |  |  |  |  |  |  |  |  | 0 | ✅ |
 | Custom inventory look |  |  |  |  |  |  |  |  |  |  |  |  | 0 | ✅ |
-| Body shape |  |  |  |  |  |  |  |  |  |  |  |  | 0 | ✅ |
 
 ## Misc / QoL
 

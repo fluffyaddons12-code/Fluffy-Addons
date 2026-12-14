@@ -13,7 +13,9 @@ import org.lwjgl.glfw.GLFW;
 
 /**
  * Edit GUI: every registered on-screen element at once, over the game.
- * Drag to move, scroll to scale, right click to reset one. Esc saves.
+ * Drag to move, scroll to scale, right click to reset one, double-click to open its module's settings. Esc saves.
+ * Solid category panels sit above the elements and list each category's HUD modules with a switch to show or hide
+ * them; panels can be dragged by their title bar and hidden with "–" (hidden ones wait as buttons in the bottom left).
  * While dragging, elements snap to the screen's centre lines and to the edges and centres of other elements
  * (hold Shift to place freely), with a guide line showing what they snapped to.
  */
@@ -29,6 +31,49 @@ public class HudEditorScreen extends Screen {
    private static String query = "";
    private EditBox search;
 
+   private static final int PANEL_W = 124;
+   private static final int PANEL_HEAD = 16;
+   private static final int PANEL_ROW = 14;
+   private static final int PANEL_BODY = 0xFF15151B;
+   private static final int PANEL_TOP = 0xFF1E1E27;
+   /** Category panels, rebuilt each frame from the registered elements. */
+   private final java.util.List<Panel> panels = new java.util.ArrayList<>();
+   private Panel draggingPanel;
+   private double panelGrabX;
+   private double panelGrabY;
+   /** Module whose elements flash after its name is clicked in a panel. */
+   private com.fluffyaddons.core.Feature flash;
+   private long flashAt;
+
+   /** One category's panel: the modules (and core elements) in it that have something on screen. */
+   private static final class Panel {
+      final String id;
+      final String title;
+      final String icon;
+      final int color;
+      final java.util.List<com.fluffyaddons.core.Feature> features = new java.util.ArrayList<>();
+      /** Core elements with no module (e.g. the message line). */
+      final java.util.List<Movable> loose = new java.util.ArrayList<>();
+      HudConfig.Panel state;
+      int x;
+      int y;
+
+      Panel(String id, String title, String icon, int color) {
+         this.id = id;
+         this.title = title;
+         this.icon = icon;
+         this.color = color;
+      }
+
+      int rows() {
+         return this.features.size() + this.loose.size();
+      }
+
+      int h() {
+         return PANEL_HEAD + this.rows() * PANEL_ROW + 4;
+      }
+   }
+
    public HudEditorScreen(Screen parent) {
       super(Component.literal("Edit GUI"));
       this.parent = parent;
@@ -43,6 +88,211 @@ public class HudEditorScreen extends Screen {
       this.search.setValue(query);
       this.search.setResponder(v -> query = v);
       this.addRenderableWidget(this.search);
+      this.panels.clear();
+   }
+
+   /** Groups every registered element into its module's category panel, keeping saved positions. */
+   private void buildPanels() {
+      this.panels.clear();
+      java.util.Map<com.fluffyaddons.core.Category, Panel> byCat = new java.util.EnumMap<>(com.fluffyaddons.core.Category.class);
+      for (Movable m : HudLayout.registered()) {
+         com.fluffyaddons.core.Feature f = HudLayout.owner(m);
+         com.fluffyaddons.core.Category c = f == null ? com.fluffyaddons.core.Category.MISC : f.category;
+         Panel p = byCat.computeIfAbsent(c, k -> new Panel(k.name(), k.displayName, k.icon, k.color));
+         if (f == null) {
+            if (!p.loose.contains(m)) {
+               p.loose.add(m);
+            }
+         } else if (!p.features.contains(f)) {
+            p.features.add(f);
+         }
+      }
+      HudConfig hc = HudConfig.get();
+      int nx = 8;
+      int ny = 64;
+      int rowH = 0;
+      for (Panel p : byCat.values()) {
+         p.features.sort(java.util.Comparator.comparing(f -> f.name, String.CASE_INSENSITIVE_ORDER));
+         p.state = hc.panel(p.id);
+         if (p.state.x < 0 || p.state.y < 0) {
+            // Default spot: a row across the top under the search bar, wrapping to the next row.
+            if (nx + PANEL_W > this.width - 8 && nx > 8) {
+               nx = 8;
+               ny += rowH + 6;
+               rowH = 0;
+            }
+            p.state.x = nx;
+            p.state.y = ny;
+            nx += PANEL_W + 6;
+            rowH = Math.max(rowH, p.h());
+         }
+         p.x = Math.max(0, Math.min(this.width - PANEL_W, p.state.x));
+         p.y = Math.max(0, Math.min(this.height - PANEL_HEAD, p.state.y));
+         this.panels.add(p);
+      }
+   }
+
+   private boolean inPanel(Panel p, double mx, double my) {
+      return !p.state.hidden && mx >= p.x && mx < p.x + PANEL_W && my >= p.y && my < p.y + p.h();
+   }
+
+   /** Top-most shown panel under the mouse, or null. */
+   private Panel panelAt(double mx, double my) {
+      for (int i = this.panels.size() - 1; i >= 0; i--) {
+         if (this.inPanel(this.panels.get(i), mx, my)) {
+            return this.panels.get(i);
+         }
+      }
+      return null;
+   }
+
+   /** Bottom-left buttons for hidden panels: {x, y, w, h} by panel. */
+   private java.util.Map<Panel, int[]> hiddenButtons() {
+      java.util.Map<Panel, int[]> out = new java.util.LinkedHashMap<>();
+      int x = 6;
+      int y = this.height - 22;
+      for (Panel p : this.panels) {
+         if (!p.state.hidden) {
+            continue;
+         }
+         String label = "+ " + p.title;
+         int w = this.font.width(label) + 14;
+         if (x + w > this.width - 6 && x > 6) {
+            x = 6;
+            y -= 20;
+         }
+         out.put(p, new int[]{x, y, w, 16});
+         x += w + 4;
+      }
+      return out;
+   }
+
+   private void drawPanels(GuiGraphicsExtractor g, int mx, int my) {
+      int r = Math.min(6, com.fluffyaddons.core.ui.Theme.radius());
+      com.fluffyaddons.core.Feature hoverF = null;
+      long now = System.currentTimeMillis();
+      for (Panel p : this.panels) {
+         if (p.state.hidden) {
+            continue;
+         }
+         int x = p.x;
+         int y = p.y;
+         int h = p.h();
+         Draw.roundFill(g, x, y, PANEL_W, h, r, PANEL_BODY);
+         Draw.roundFill(g, x, y, PANEL_W, PANEL_HEAD, r, PANEL_TOP);
+         g.fill(x, y + PANEL_HEAD - Math.min(r, PANEL_HEAD / 2), x + PANEL_W, y + PANEL_HEAD, PANEL_TOP);
+         g.fill(x, y + PANEL_HEAD, x + PANEL_W, y + PANEL_HEAD + 1, p.color | 0xFF000000);
+         Draw.roundOutline(g, x, y, PANEL_W, h, r, this.draggingPanel == p ? com.fluffyaddons.core.ui.Theme.accent() : 0xFF2C2C38);
+         int on = 0;
+         for (com.fluffyaddons.core.Feature f : p.features) {
+            if (f.isEnabled()) {
+               on++;
+            }
+         }
+         g.text(this.font, p.icon, x + 6, y + 4, p.color | 0xFF000000, false);
+         g.text(this.font, p.title, x + 17, y + 4, 0xFFFFFFFF, false);
+         String count = on + "/" + p.features.size();
+         boolean hideHover = mx >= x + PANEL_W - 15 && mx < x + PANEL_W - 2 && my >= y + 2 && my < y + PANEL_HEAD - 2;
+         g.text(this.font, count, x + PANEL_W - 18 - this.font.width(count), y + 4, 0xFF8A8A9A, false);
+         if (hideHover) {
+            Draw.roundFill(g, x + PANEL_W - 15, y + 2, 12, 12, 3, 0x30FFFFFF);
+         }
+         g.text(this.font, "–", x + PANEL_W - 12, y + 4, hideHover ? 0xFFFFFFFF : 0xFFA0A0B0, false);
+         int ry = y + PANEL_HEAD + 3;
+         for (com.fluffyaddons.core.Feature f : p.features) {
+            boolean en = f.isEnabled();
+            boolean hov = mx >= x + 2 && mx < x + PANEL_W - 2 && my >= ry && my < ry + PANEL_ROW;
+            if (hov) {
+               Draw.roundFill(g, x + 2, ry, PANEL_W - 4, PANEL_ROW, 3, 0x1CFFFFFF);
+               hoverF = f;
+            }
+            boolean flashing = f == this.flash && now - this.flashAt < 1500L;
+            String name = Draw.title(f.name);
+            int maxW = PANEL_W - 34;
+            if (this.font.width(name) > maxW) {
+               name = this.font.plainSubstrByWidth(name, maxW - this.font.width("...")) + "...";
+            }
+            g.text(this.font, name, x + 7, ry + 3, flashing ? com.fluffyaddons.core.ui.Theme.accentLight() : en ? 0xFFEDE8F5 : 0xFF6E6E7E, false);
+            int sw = 16;
+            int sx = x + PANEL_W - 8 - sw;
+            Draw.roundFill(g, sx, ry + 3, sw, 8, 4, en ? com.fluffyaddons.core.ui.Theme.accent() | 0xFF000000 : 0xFF3A3A46);
+            Draw.roundFill(g, en ? sx + sw - 7 : sx + 1, ry + 4, 6, 6, 3, 0xFFFFFFFF);
+            ry += PANEL_ROW;
+         }
+         for (Movable m : p.loose) {
+            g.text(this.font, Draw.title(m.name()), x + 7, ry + 3, 0xFFB0B0C0, false);
+            ry += PANEL_ROW;
+         }
+      }
+      for (java.util.Map.Entry<Panel, int[]> e : this.hiddenButtons().entrySet()) {
+         int[] b = e.getValue();
+         boolean hov = mx >= b[0] && mx < b[0] + b[2] && my >= b[1] && my < b[1] + b[3];
+         Draw.roundFill(g, b[0], b[1], b[2], b[3], Math.min(6, com.fluffyaddons.core.ui.Theme.radius()), hov ? 0xFF2A2A36 : PANEL_TOP);
+         Draw.roundOutline(g, b[0], b[1], b[2], b[3], Math.min(6, com.fluffyaddons.core.ui.Theme.radius()), hov ? com.fluffyaddons.core.ui.Theme.accent() : (e.getKey().color | 0xFF000000));
+         g.text(this.font, "+ " + e.getKey().title, b[0] + 7, b[1] + 4, 0xFFFFFFFF, false);
+      }
+      if (hoverF != null) {
+         String tip = "Click the switch to show or hide · double-click for settings";
+         g.text(this.font, tip, (this.width - this.font.width(tip)) / 2, this.height - 12, 0xFFB0B0C0, true);
+      }
+   }
+
+   /** Saves every element's spot and opens a module's settings, coming back here after. */
+   private void openSettings(com.fluffyaddons.core.Feature f) {
+      if (f == null) {
+         return;
+      }
+      Screen s = f.createSettingsScreen(this);
+      if (s != null) {
+         for (Movable m : HudLayout.all()) {
+            m.save();
+         }
+         HudConfig.get().save();
+         this.minecraft.gui.setScreen(s);
+      }
+   }
+
+   /** Panel clicks: drag by the title bar, "–" hides, the switch shows/hides a module, double-click opens settings. */
+   private boolean clickPanels(double mx, double my, boolean doubleClick) {
+      for (java.util.Map.Entry<Panel, int[]> e : this.hiddenButtons().entrySet()) {
+         int[] b = e.getValue();
+         if (mx >= b[0] && mx < b[0] + b[2] && my >= b[1] && my < b[1] + b[3]) {
+            e.getKey().state.hidden = false;
+            HudConfig.get().save();
+            return true;
+         }
+      }
+      Panel p = this.panelAt(mx, my);
+      if (p == null) {
+         return false;
+      }
+      // Bring to the front.
+      this.panels.remove(p);
+      this.panels.add(p);
+      if (my < p.y + PANEL_HEAD) {
+         if (mx >= p.x + PANEL_W - 15) {
+            p.state.hidden = true;
+            HudConfig.get().save();
+         } else {
+            this.draggingPanel = p;
+            this.panelGrabX = mx - p.x;
+            this.panelGrabY = my - p.y;
+         }
+         return true;
+      }
+      int i = (int)((my - (p.y + PANEL_HEAD + 3)) / PANEL_ROW);
+      if (i >= 0 && i < p.features.size()) {
+         com.fluffyaddons.core.Feature f = p.features.get(i);
+         if (mx >= p.x + PANEL_W - 28) {
+            f.setEnabled(!f.isEnabled());
+         } else if (doubleClick) {
+            this.openSettings(f);
+         } else {
+            this.flash = f;
+            this.flashAt = System.currentTimeMillis();
+         }
+      }
+      return true;
    }
 
    /** Whether this element matches the search (everything does while it's empty). */
@@ -90,7 +340,11 @@ public class HudEditorScreen extends Screen {
    @Override
    public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float partialTick) {
       super.extractRenderState(g, mx, my, partialTick);
-      Movable hover = this.dragging != null ? this.dragging : this.at(mx, my);
+      if (this.panels.isEmpty()) {
+         this.buildPanels();
+      }
+      boolean overPanel = this.dragging == null && (this.panelAt(mx, my) != null || this.draggingPanel != null);
+      Movable hover = this.dragging != null ? this.dragging : overPanel ? null : this.at(mx, my);
       boolean searching = !query.isBlank();
       int matches = 0;
       for (Movable m : HudLayout.all()) {
@@ -99,7 +353,8 @@ public class HudEditorScreen extends Screen {
          }
          matches++;
          int[] b = this.box(m);
-         boolean h = m == hover || searching;
+         boolean h = m == hover || searching
+            || this.flash != null && HudLayout.owner(m) == this.flash && System.currentTimeMillis() - this.flashAt < 1500L;
          if (!com.fluffyaddons.core.ui.Theme.styleDef().glow()) {
             Draw.roundFill(g, b[0] - 3, b[1] - 3, b[2] + 6, b[3] + 6, com.fluffyaddons.core.ui.Theme.radius(), h ? FluffyScreen.HOVER : 0x30FFFFFF);
             Draw.roundOutline(g, b[0] - 3, b[1] - 3, b[2] + 6, b[3] + 6, com.fluffyaddons.core.ui.Theme.radius(), h ? com.fluffyaddons.core.ui.Theme.accent() : 0x80FFFFFF);
@@ -131,7 +386,7 @@ public class HudEditorScreen extends Screen {
       }
       String[] help = {
          Draw.title("§d✎ Edit GUI"),
-         Draw.title("§dDrag §fto move   §dScroll §fto scale   §dRight Click §fto reset   §dShift §fno snap   §7Esc to save")
+         Draw.title("§dDrag §fto move   §dScroll §fto scale   §dRight Click §fto reset   §dDouble-Click §ffor settings   §dShift §fno snap   §7Esc to save")
       };
       for (int i = 0; i < help.length; i++) {
          g.text(this.font, help[i], (this.width - this.font.width(help[i])) / 2, 8 + i * 11, -1, true);
@@ -144,6 +399,9 @@ public class HudEditorScreen extends Screen {
          String n = matches == 0 ? "§cNo HUDs match" : "§7" + matches + " match" + (matches == 1 ? "" : "es");
          g.text(this.font, n, (this.width - this.font.width(n)) / 2, 52, -1, true);
       }
+      // Category panels go on top of everything, fully opaque.
+      g.nextStratum();
+      this.drawPanels(g, mx, my);
    }
 
    @Override
@@ -152,10 +410,18 @@ public class HudEditorScreen extends Screen {
          return super.mouseClicked(e, doubleClick);
       }
       this.search.setFocused(false);
+      if (Keys.button(e) == 0 && this.clickPanels(e.x(), e.y(), doubleClick)) {
+         return true;
+      }
+      if (this.panelAt(e.x(), e.y()) != null) {
+         return true;
+      }
       Movable m = this.at(e.x(), e.y());
       if (m != null) {
          if (Keys.button(e) == 1) {
             m.reset();
+         } else if (doubleClick && HudLayout.owner(m) != null && HudLayout.owner(m).createSettingsScreen(null) != null) {
+            this.openSettings(HudLayout.owner(m));
          } else {
             this.dragging = m;
             this.grabX = e.x() - m.x(this.width, this.height);
@@ -168,6 +434,14 @@ public class HudEditorScreen extends Screen {
 
    @Override
    public boolean mouseDragged(MouseButtonEvent e, double dx, double dy) {
+      if (this.draggingPanel != null) {
+         Panel p = this.draggingPanel;
+         p.x = (int)Math.round(Math.max(0, Math.min(this.width - PANEL_W, e.x() - this.panelGrabX)));
+         p.y = (int)Math.round(Math.max(0, Math.min(this.height - PANEL_HEAD, e.y() - this.panelGrabY)));
+         p.state.x = p.x;
+         p.state.y = p.y;
+         return true;
+      }
       if (this.dragging != null) {
          Movable m = this.dragging;
          int[] b = this.box(m);
@@ -231,6 +505,10 @@ public class HudEditorScreen extends Screen {
 
    @Override
    public boolean mouseReleased(MouseButtonEvent e) {
+      if (this.draggingPanel != null) {
+         this.draggingPanel = null;
+         HudConfig.get().save();
+      }
       this.dragging = null;
       this.guideX = Double.NaN;
       this.guideY = Double.NaN;
@@ -239,6 +517,9 @@ public class HudEditorScreen extends Screen {
 
    @Override
    public boolean mouseScrolled(double mx, double my, double sx, double sy) {
+      if (this.panelAt(mx, my) != null) {
+         return true;
+      }
       Movable m = this.dragging != null ? this.dragging : this.at(mx, my);
       if (m != null) {
          // Scale around the mouse so the point under the cursor stays put.
@@ -268,6 +549,7 @@ public class HudEditorScreen extends Screen {
       for (Movable m : HudLayout.all()) {
          m.save();
       }
+      HudConfig.get().save();
       this.minecraft.gui.setScreen(this.parent);
    }
 

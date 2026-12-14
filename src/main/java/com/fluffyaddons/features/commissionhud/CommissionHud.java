@@ -277,7 +277,7 @@ public final class CommissionHud extends Feature {
    private static void drawPanel(GuiGraphicsExtractor g, List<CommissionEntry> entries) {
       CommissionHudConfig c = c();
       int[] sz = size(entries);
-      if (com.fluffyaddons.core.hud.HudStyle.wabi()) {
+      if (com.fluffyaddons.core.hud.HudStyle.themed()) {
          com.fluffyaddons.core.hud.HudStyle.box(g, sz[0], sz[1], c.background ? c.opacity : 0, c.outline);
       } else {
       if (c.background) {

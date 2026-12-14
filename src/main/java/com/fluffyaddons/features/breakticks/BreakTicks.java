@@ -403,7 +403,7 @@ public final class BreakTicks extends Feature {
       Config c = c();
       Font f = Minecraft.getInstance().font;
       int[] sz = this.countSize(left);
-      if (c.background || HudStyle.wabi()) {
+      if (c.background || HudStyle.themed()) {
          HudStyle.box(g, sz[0], sz[1], c.background ? c.opacity : 0, c.outline);
       }
       String t = countText(left);
@@ -436,7 +436,7 @@ public final class BreakTicks extends Feature {
       // Lines are built once per draw, not once for the size and again to draw.
       List<String[]> ls = this.lines(preview);
       int[] sz = size(ls);
-      if (c.background || HudStyle.wabi()) {
+      if (c.background || HudStyle.themed()) {
          HudStyle.box(g, sz[0], sz[1], c.background ? c.opacity : 0, c.outline);
       }
       int y = HudStyle.textY(HudStyle.lineBoxH());
@@ -452,7 +452,7 @@ public final class BreakTicks extends Feature {
    }
 
    private static void text(GuiGraphicsExtractor g, Font f, String s, int x, int y, int color, boolean shadow) {
-      if (HudStyle.wabi()) {
+      if (HudStyle.themed()) {
          HudStyle.text(g, f, s, x, y, color);
       } else {
          Fonts.text(g, f, s, x, y, color, shadow);

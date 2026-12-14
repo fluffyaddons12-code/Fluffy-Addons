@@ -88,7 +88,7 @@ public final class TextHud {
       }
       int y = py;
       for (String s : l) {
-         g.text(f, s, px, y, 0xFFFFFFFF, !HudStyle.wabi());
+         g.text(f, s, px, y, 0xFFFFFFFF, HudStyle.shadow(true));
          y += 10;
       }
    }

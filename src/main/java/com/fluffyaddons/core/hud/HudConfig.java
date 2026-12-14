@@ -16,6 +16,22 @@ public final class HudConfig {
    public int messageOffsetY = 0;
    public float messageScale = 1.0F;
 
+   /** Edit GUI category panels by category name: position and whether it's hidden. */
+   public java.util.Map<String, Panel> editorPanels = new java.util.HashMap<>();
+
+   public static final class Panel {
+      public int x = -1;
+      public int y = -1;
+      public boolean hidden;
+   }
+
+   public Panel panel(String id) {
+      if (this.editorPanels == null) {
+         this.editorPanels = new java.util.HashMap<>();
+      }
+      return this.editorPanels.computeIfAbsent(id, k -> new Panel());
+   }
+
    private static Path file() {
       return FeatureConfig.dir().resolve("hud.json");
    }

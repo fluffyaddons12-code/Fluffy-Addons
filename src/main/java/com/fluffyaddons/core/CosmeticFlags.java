@@ -21,8 +21,6 @@ import org.slf4j.LoggerFactory;
 /** On/off cosmetics shared with every Fluffy Addons user, one bit each (synced via /v1/flags). */
 public final class CosmeticFlags {
    public static final int KIPPY_HAT = 1;
-   /** Body Shape on; its two 0-15 sizes ride in bits 2-5 (chest) and 6-9 (hips). */
-   public static final int BODY_SHAPE = 2;
    private static final Logger LOG = LoggerFactory.getLogger("fluffyaddons");
    private static final long REFRESH_MS = 60000L;
    private static final HttpClient HTTP = com.fluffyaddons.core.util.Http.CLIENT;
@@ -73,8 +71,7 @@ public final class CosmeticFlags {
    }
 
    private static int own() {
-      return (KippyHatFeature.INSTANCE.isEnabled() ? KIPPY_HAT : 0) | com.fluffyaddons.features.bodyshape.BodyShape.INSTANCE.flags()
-         | com.fluffyaddons.features.catcosmetics.CatSync.flags();
+      return (KippyHatFeature.INSTANCE.isEnabled() ? KIPPY_HAT : 0) | com.fluffyaddons.features.catcosmetics.CatSync.flags();
    }
 
    /** Whether another player (by entity id) has this cosmetic on. */

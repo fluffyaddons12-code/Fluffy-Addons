@@ -979,13 +979,13 @@ public final class BlazeSlayer extends Feature {
       Config c = c();
       Font f = Minecraft.getInstance().font;
       int[] sz = this.size(lines);
-      if (c.background || HudStyle.wabi()) {
+      if (c.background || HudStyle.themed()) {
          HudStyle.box(g, sz[0], sz[1], c.background ? c.opacity : 0, c.outline);
       }
       int y = HudStyle.padY();
       boolean first = true;
       for (String l : lines) {
-         if (HudStyle.wabi()) {
+         if (HudStyle.themed()) {
             HudStyle.text(g, f, l, HudStyle.padX(), y, 0xFFFFFFFF);
          } else {
             Fonts.text(g, f, l, HudStyle.padX(), y, 0xFFFFFFFF, c.textShadow);

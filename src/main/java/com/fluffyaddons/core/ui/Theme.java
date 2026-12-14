@@ -12,14 +12,11 @@ public final class Theme {
    public static final int MODERN = 0;
    public static final int BUBBLE = 1;
    public static final int PIXEL = 2;
-   public static final String[] LAYOUTS = {"Grid", "List", "Tabs"};
-   public static final int GRID = 0;
-   public static final int LIST = 1;
-   public static final int TABS = 2;
 
    /**
     * How a style draws module cards. Colours are ARGB; "on" mixes the body toward the accent (at onAlpha) by onMix.
-    * radius -1 = use the Corner roundness setting. outline 0 = none.
+    * radius = the style's starting corner roundness (-1 = keep the current one); the Corner roundness slider always wins.
+    * outline 0 = none.
     */
    public record StyleDef(String name, int font, int radius, boolean smooth, int body, int bodyHover, float onAlpha, float onMix,
                           int outline, int outlineHover, float outlineOn, boolean glow, boolean bar) {
@@ -41,7 +38,14 @@ public final class Theme {
    public static final class Config {
       public int accent = 17;
       public int style = MODERN;
-      public int layout = GRID;
+      /** Main menu size, set by dragging its edges (0 = default). */
+      public int menuW = 0;
+      public int menuH = 0;
+      /** Settings panel size, set by dragging its edges (0 = default). */
+      public int settingsW = 0;
+      public int settingsH = 0;
+      /** Settings version for the corner roundness fix: 0 = saved while styles ignored the slider. */
+      public int radiusVersion = 0;
       /** Menu font (Fonts index; 0 = match the style). The Minecraft font by default. */
       public int font = Fonts.MINECRAFT;
       /** HUD font (Fonts index; 0 = same as the menu font). */
@@ -93,6 +97,15 @@ public final class Theme {
             config.fontsVersion = 2;
             save();
          }
+         if (config.radiusVersion < 1) {
+            // Styles used to override the slider; start from what the style looked like so nothing jumps.
+            int r = STYLE_DEFS[style()].radius();
+            if (r >= 0) {
+               config.radius = r;
+            }
+            config.radiusVersion = 1;
+            save();
+         }
       }
       return config;
    }
@@ -126,13 +139,21 @@ public final class Theme {
       return STYLE_DEFS[style()];
    }
 
-   public static int layout() {
-      return Math.max(0, Math.min(LAYOUTS.length - 1, get().layout));
+   /** Corner roundness from the slider in Menu Settings (0 = square corners). */
+   public static int radius() {
+      return Math.max(0, Math.min(MAX_RADIUS, get().radius));
    }
 
-   public static int radius() {
-      int r = styleDef().radius();
-      return r >= 0 ? r : Math.max(0, Math.min(12, get().radius));
+   public static final int MAX_RADIUS = 14;
+
+   /** Picks a style and moves the roundness slider to that style's own corners. */
+   public static void setStyle(int style) {
+      Config c = get();
+      c.style = style;
+      int r = STYLE_DEFS[style()].radius();
+      if (r >= 0) {
+         c.radius = r;
+      }
    }
 
    /** Smoothing factor for hover/fade animations this frame (instant when animations are off). */

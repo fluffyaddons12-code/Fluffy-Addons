@@ -102,7 +102,6 @@ public final class FluffyAddons implements ClientModInitializer {
       FeatureManager.register(com.fluffyaddons.features.customnames.CustomNames.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.armorhider.ArmorHider.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.playerscale.PlayerScale.INSTANCE);
-      FeatureManager.register(com.fluffyaddons.features.bodyshape.BodyShape.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.musicdisplay.MusicDisplay.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.petdisplay.PetDisplay.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.zoom.Zoom.INSTANCE);

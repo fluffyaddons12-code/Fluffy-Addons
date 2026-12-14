@@ -110,7 +110,37 @@ public final class CustomScoreboard extends Feature {
 
    private static List<String> preview() {
       List<String> live = lines(Minecraft.getInstance());
-      return live == null ? SAMPLE : live;
+      return live == null ? custom(new ArrayList<>(SAMPLE)) : live;
+   }
+
+   /** "&" colour codes typed in settings become "§" codes. */
+   private static String colours(String s) {
+      return s.replaceAll("&([0-9a-fk-orA-FK-OR])", "§$1");
+   }
+
+   private static boolean isUrl(String line) {
+      return Skyblock.strip(line).trim().toLowerCase(java.util.Locale.ROOT).endsWith("hypixel.net");
+   }
+
+   /** Applies the custom title and URL line text (blank = keep Hypixel's) and the hide-URL option. */
+   private static List<String> custom(List<String> out) {
+      Config c = c();
+      if (!out.isEmpty() && c.customTitle != null && !c.customTitle.isBlank()) {
+         out.set(0, colours(c.customTitle));
+      }
+      for (int i = out.size() - 1; i >= 1; i--) {
+         if (isUrl(out.get(i))) {
+            if (c.hideServerAd) {
+               out.remove(i);
+            } else if (c.customFooter != null && !c.customFooter.isBlank()) {
+               out.set(i, colours(c.customFooter));
+            }
+         }
+      }
+      while (out.size() > 1 && Skyblock.strip(out.get(out.size() - 1)).isBlank()) {
+         out.remove(out.size() - 1);
+      }
+      return out;
    }
 
    /** Title then the sidebar lines (top to bottom) as §-formatted strings, or null when there is no sidebar. */
@@ -137,20 +167,12 @@ public final class CustomScoreboard extends Feature {
          PlayerTeam team = sb.getPlayersTeam(e.owner());
          Component name = e.display() != null ? e.display() : PlayerTeam.formatNameForTeam(team, e.ownerName());
          String line = ItemData.formatted(name);
-         String plain = Skyblock.strip(line).trim();
-         if (c.hideServerAd && plain.equalsIgnoreCase("www.hypixel.net")) {
-            continue;
-         }
-         if (c.numbers) {
+         if (c.numbers && !isUrl(line)) {
             line = line + " §c" + e.value();
          }
          out.add(line);
       }
-      // Drop trailing blank lines left after hiding the ad line.
-      while (out.size() > 1 && Skyblock.strip(out.get(out.size() - 1)).isBlank()) {
-         out.remove(out.size() - 1);
-      }
-      return out;
+      return custom(out);
    }
 
    /** On save, remember which screen edge the box sits nearest so it stays pinned to it when it resizes. */
@@ -188,7 +210,7 @@ public final class CustomScoreboard extends Feature {
       Config c = c();
       Font font = Minecraft.getInstance().font;
       int a = Math.round(Math.max(0, Math.min(100, c.opacity)) * 2.55F);
-      if (com.fluffyaddons.core.hud.HudStyle.wabi()) {
+      if (com.fluffyaddons.core.hud.HudStyle.themed()) {
          com.fluffyaddons.core.hud.HudStyle.box(g, sz[0], sz[1], c.background ? c.opacity : 0, c.outline);
       } else {
       if (c.background) {
@@ -230,6 +252,10 @@ public final class CustomScoreboard extends Feature {
       public int titleGap = 4;
       public boolean numbers = false;
       public boolean hideServerAd = false;
+      /** Text in place of the "SKYBLOCK" title, "&" colour codes allowed ("" = Hypixel's own). */
+      public String customTitle = "";
+      /** Text in place of the www.hypixel.net line, "&" colour codes allowed ("" = Hypixel's own). */
+      public String customFooter = "";
       public boolean textShadow = true;
       public HudPos pos = new HudPos(0.84F, 0.30F);
 
@@ -266,7 +292,9 @@ public final class CustomScoreboard extends Feature {
          this.rows.add(new Dropdown("Line alignment", ALIGN, () -> c.align, v -> c.align = v));
          this.rows.add(new Slider("Gap under title", 0.0, 10.0, 1.0, () -> c.titleGap, v -> c.titleGap = (int)Math.round(v), v -> Math.round(v) + "px"));
          this.rows.add(new Toggle("Red score numbers", () -> c.numbers, v -> c.numbers = v));
-         this.rows.add(new Toggle("Hide www.hypixel.net", () -> c.hideServerAd, v -> c.hideServerAd = v));
+         this.rows.add(new TextInput("Title text", "SKYBLOCK", 64, () -> c.customTitle, v -> c.customTitle = v));
+         this.rows.add(new TextInput("Bottom line text", "www.hypixel.net", 64, () -> c.customFooter, v -> c.customFooter = v));
+         this.rows.add(new Toggle("Hide bottom line", () -> c.hideServerAd, v -> c.hideServerAd = v));
          this.rows.add(new Toggle("Text shadow", () -> c.textShadow, v -> c.textShadow = v));
       }
 
