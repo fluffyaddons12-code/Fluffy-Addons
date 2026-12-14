@@ -2,6 +2,10 @@
 # "## <version>" starts a release. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top.
 
+## 1.10.04
+* 18 new fonts: Silkscreen, DotGothic16, VT323, Press Start 2P, Micro 5, Jersey 10, Bytesized, Doto, Handjet, Iceland, Oxanium, Share Tech Mono, Rajdhani, Electrolize, Orbitron, Audiowide, Russo One and Michroma
+- Long dropdown lists (like the font list) now wrap into columns instead of running off the screen
+
 ## 1.10.03
 * Fixed the game crashing when the Etherwarp box (and other world outlines) was drawn
 - Fixed a crash on 26.3 when Etherwarp Overlay drew its outline. The same fix covers every outline box in the world (Pickobulus, waypoints, ESP boxes, tracers) and the Tunnel Maps path lines
