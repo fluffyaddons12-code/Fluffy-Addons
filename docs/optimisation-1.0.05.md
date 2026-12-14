@@ -1,4 +1,4 @@
-# Fluffy Addons 1.0.05 optimisation report
+# Fluffy-Addons 1.0.05 optimisation report
 
 1.0.05 changes 43 files (74 lines added, 90 removed), and none of the changes is meant to alter what the mod does. Earlier passes had already tuned most of the busy code, so this pass is small and safe. 1.0.06 followed and only changes the mod author to "F1zz3y_ & Six".
 Versions: Minecraft 26.3, Java 25, Fabric Loader 0.20.1, Loom 1.19-SNAPSHOT. Commits: c77b23c, 64c7185.
