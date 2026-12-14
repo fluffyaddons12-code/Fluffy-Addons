@@ -3,7 +3,8 @@
 	"package": "com.fluffyaddons.mixin",
 	"compatibilityLevel": "JAVA_25",
 	"client": [
-		"itemanimations.FirstPersonHandsAndItemsMixin"
+		"itemanimations.FirstPersonHandsAndItemsMixin",
+		"input.InputConstantsMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

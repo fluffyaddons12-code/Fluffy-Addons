@@ -7,7 +7,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FontDescription;
 
 /**
- * Menu and HUD fonts. Bundled TTFs (SIL Open Font License, see assets/fluffyaddons/font/OFL-*.txt) live in
+ * Menu and HUD fonts. Bundled TTFs (SIL Open Font License, see licenses/fonts/OFL-*.txt) live in
  * assets/fluffyaddons/font; each falls back to the Minecraft font for symbols it lacks.
  */
 public final class Fonts {

@@ -30,9 +30,9 @@ public final class GalaxyHandFeature extends Feature {
       GalaxySettings.get();
       GalaxySync.init();
       this.whitelistKey = KeyMappingHelper.registerKeyMapping(
-         new KeyMapping("key.fluffyaddons.galaxyhand.whitelist", InputConstants.Type.KEYSYM, -1, FluffyAddons.KEY_CATEGORY));
+         new KeyMapping("key.fluffyaddons.galaxyhand.whitelist", InputConstants.Type.KEYSYM, InputConstants.UNKNOWN.getValue(), FluffyAddons.KEY_CATEGORY));
       this.menuKey = KeyMappingHelper.registerKeyMapping(
-         new KeyMapping("key.fluffyaddons.galaxyhand.menu", InputConstants.Type.KEYSYM, -1, FluffyAddons.KEY_CATEGORY));
+         new KeyMapping("key.fluffyaddons.galaxyhand.menu", InputConstants.Type.KEYSYM, InputConstants.UNKNOWN.getValue(), FluffyAddons.KEY_CATEGORY));
 
       ClientTickEvents.END_CLIENT_TICK.register(client -> {
          while (this.whitelistKey.consumeClick()) {

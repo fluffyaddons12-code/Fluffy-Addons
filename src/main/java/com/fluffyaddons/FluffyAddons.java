@@ -181,6 +181,7 @@ public final class FluffyAddons implements ClientModInitializer {
       Updater.checkAsync();
       // Right Shift opens the main menu by default.
       menuKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.fluffyaddons.menu", InputConstants.Type.KEYSYM, InputConstants.KEY_RSHIFT, KEY_CATEGORY));
+      net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents.CLIENT_STARTED.register(FluffyAddons::fixBadKeys);
       ClientTickEvents.END_CLIENT_TICK.register(client -> {
          while (menuKey.consumeClick()) {
             openMenu = true;
@@ -205,5 +206,26 @@ public final class FluffyAddons implements ClientModInitializer {
             HudMessage.show(Draw.title("§dFluffy Addons V" + Updater.latestVersion() + " is out §7- open any menu or /fluffy update"), 8000L);
          }
       });
+   }
+
+   /**
+    * Older builds registered some unbound keys with code -1, which Minecraft saved to options.txt as
+    * "key.keyboard.-1". On 26.3 that index crashes key polling, so reset any keyboard binding with an
+    * impossible code to unbound and save the fixed options.
+    */
+   private static void fixBadKeys(net.minecraft.client.Minecraft mc) {
+      boolean changed = false;
+      for (KeyMapping m : mc.options.keyMappings) {
+         InputConstants.Key k = KeyMappingHelper.getBoundKeyOf(m);
+         if (k.getType() == InputConstants.Type.KEYSYM && (k.getValue() < 0 || k.getValue() > 511)) {
+            org.slf4j.LoggerFactory.getLogger("fluffyaddons").warn("Resetting key {} with invalid code {} to unbound", m.getName(), k.getValue());
+            m.setKey(InputConstants.UNKNOWN);
+            changed = true;
+         }
+      }
+      if (changed) {
+         KeyMapping.resetMapping();
+         mc.options.save();
+      }
    }
 }

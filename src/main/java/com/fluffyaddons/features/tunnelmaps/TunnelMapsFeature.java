@@ -43,11 +43,11 @@ public final class TunnelMapsFeature extends Feature {
       InventoryOverlay.register();
       com.fluffyaddons.core.hud.HudLayout.register(new InventoryOverlay.ListElement());
       this.campfireKey = KeyMappingHelper.registerKeyMapping(
-         new KeyMapping("key.fluffyaddons.tunnelmaps.campfire", InputConstants.Type.KEYSYM, -1, FluffyAddons.KEY_CATEGORY));
+         new KeyMapping("key.fluffyaddons.tunnelmaps.campfire", InputConstants.Type.KEYSYM, InputConstants.UNKNOWN.getValue(), FluffyAddons.KEY_CATEGORY));
       this.nextSpotKey = KeyMappingHelper.registerKeyMapping(
-         new KeyMapping("key.fluffyaddons.tunnelmaps.next_spot", InputConstants.Type.KEYSYM, -1, FluffyAddons.KEY_CATEGORY));
+         new KeyMapping("key.fluffyaddons.tunnelmaps.next_spot", InputConstants.Type.KEYSYM, InputConstants.UNKNOWN.getValue(), FluffyAddons.KEY_CATEGORY));
       this.menuKey = KeyMappingHelper.registerKeyMapping(
-         new KeyMapping("key.fluffyaddons.tunnelmaps.menu", InputConstants.Type.KEYSYM, -1, FluffyAddons.KEY_CATEGORY));
+         new KeyMapping("key.fluffyaddons.tunnelmaps.menu", InputConstants.Type.KEYSYM, InputConstants.UNKNOWN.getValue(), FluffyAddons.KEY_CATEGORY));
 
       ClientTickEvents.END_CLIENT_TICK.register(mc -> {
          TunnelMaps.tick();
