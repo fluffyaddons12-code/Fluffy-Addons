@@ -2,7 +2,7 @@
 # "## <version>" starts a release. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top.
 
-## 1.11.01
+## 1.10.00
 * Lyrics: timing is picked by vote, so one badly timed copy of a song can't throw it off (e.g. Critical Acclaim)
 * Karaoke: keeps real word-by-word timing even when the line timing comes from another copy
 - Lyrics: every timed copy of the song with the right length (word-synced plus all LRCLIB uploads) now votes, and the timing most copies agree on wins. Before, the first match was trusted, and for songs like Avenged Sevenfold's Critical Acclaim that copy started the words almost a minute early
