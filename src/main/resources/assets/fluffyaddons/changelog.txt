@@ -2,6 +2,11 @@
 # "## <version>" starts a release. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top.
 
+## 1.10.06
+* Break Ticks only shows while holding a real mining tool (pickaxe, drill, gauntlet or shovel), never swords or staffs
+- SkyBlock items are judged by what they are, not the vanilla item they look like, so a sword or staff drawn as a shovel no longer shows tick timers
+- The "Only when holding a mining tool" setting is gone: the check is always on
+
 ## 1.10.05
 * Font list trimmed to 12 fonts: Minecraft, Jersey 15, Departure Mono, Chakra Petch, Tektur, Old Standard TT, Courgette, Jersey 10, Oxanium, Rajdhani, Audiowide and Russo One
 - If you used a font that was removed, the mod moves you to the closest font that stayed
