@@ -5,7 +5,7 @@ import net.minecraft.network.chat.Component;
 
 /** Sending commands and chat, and printing client-only messages. */
 public final class Chat {
-   public static final String PREFIX = "§dFluffy Addons §8» §r";
+   public static final String PREFIX = "§dFluffy-Addons §8» §r";
 
    private Chat() {
    }
@@ -38,7 +38,7 @@ public final class Chat {
       mc.execute(() -> mc.gui.hud.getChat().addClientSystemMessage(text));
    }
 
-   /** Prints a client-only line as is, without the "Fluffy Addons »" prefix (for reformatted server messages). */
+   /** Prints a client-only line as is, without the "Fluffy-Addons »" prefix (for reformatted server messages). */
    public static void local(Component message) {
       Minecraft mc = Minecraft.getInstance();
       mc.execute(() -> mc.gui.hud.getChat().addClientSystemMessage(message));

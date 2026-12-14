@@ -22,7 +22,7 @@ import net.minecraft.world.entity.player.Player;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-/** Shares whether your Galaxy is on (held items / whole body) so other Fluffy Addons users see it. */
+/** Shares whether your Galaxy is on (held items / whole body) so other Fluffy-Addons users see it. */
 public final class GalaxySync {
    public static final int HAND = 1;
    public static final int BODY = 2;

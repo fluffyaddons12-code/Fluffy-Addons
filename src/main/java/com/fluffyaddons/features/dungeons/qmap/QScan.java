@@ -331,7 +331,7 @@ public final class QScan {
             }
          }
       } catch (Throwable t) {
-         org.slf4j.LoggerFactory.getLogger("fluffyaddons").warn("[Fluffy Addons] Dungeon Map room table failed to load", t);
+         org.slf4j.LoggerFactory.getLogger("fluffyaddons").warn("[Fluffy-Addons] Dungeon Map room table failed to load", t);
       }
    }
 

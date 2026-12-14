@@ -54,7 +54,7 @@ public final class GalaxySettings {
    public boolean bodyOutline = true;
    /** Outline line + edge glow brightness (1 = original look). */
    public float outlineBrightness = 1.0F;
-   /** Draw other Fluffy Addons users' galaxy. */
+   /** Draw other Fluffy-Addons users' galaxy. */
    public boolean showOthers = true;
    /** Let the whole-body galaxy cover capes too. */
    public boolean galaxyCape = false;

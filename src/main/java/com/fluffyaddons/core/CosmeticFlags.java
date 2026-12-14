@@ -17,7 +17,7 @@ import net.minecraft.world.entity.Entity;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-/** On/off cosmetics shared with every Fluffy Addons user, one bit each (synced via /v1/flags). */
+/** On/off cosmetics shared with every Fluffy-Addons user, one bit each (synced via /v1/flags). */
 public final class CosmeticFlags {
    public static final int KIPPY_HAT = 1;
    private static final Logger LOG = LoggerFactory.getLogger("fluffyaddons");

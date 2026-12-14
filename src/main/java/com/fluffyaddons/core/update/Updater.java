@@ -148,7 +148,7 @@ public final class Updater {
          } finally {
             checking = false;
          }
-      }, "Fluffy Addons update check");
+      }, "Fluffy-Addons update check");
       th.setDaemon(true);
       th.start();
    }
@@ -230,7 +230,7 @@ public final class Updater {
                   message = "Update failed: " + var9.getMessage();
                }
             },
-            "Fluffy Addons updater"
+            "Fluffy-Addons updater"
          );
          th.setDaemon(true);
          th.start();
@@ -246,7 +246,7 @@ public final class Updater {
 
          String json = new String(zip.getInputStream(entry).readAllBytes(), StandardCharsets.UTF_8);
          if (!FluffyAddons.MOD_ID.equals(JsonParser.parseString(json).getAsJsonObject().get("id").getAsString())) {
-            throw new IllegalStateException("Downloaded file isn't Fluffy Addons");
+            throw new IllegalStateException("Downloaded file isn't Fluffy-Addons");
          }
       }
    }
@@ -257,7 +257,7 @@ public final class Updater {
       swapFinal = finalJar;
       if (!shutdownHookAdded) {
          shutdownHookAdded = true;
-         Runtime.getRuntime().addShutdownHook(new Thread(Updater::runSwapHelper, "Fluffy Addons update swap"));
+         Runtime.getRuntime().addShutdownHook(new Thread(Updater::runSwapHelper, "Fluffy-Addons update swap"));
       }
    }
 

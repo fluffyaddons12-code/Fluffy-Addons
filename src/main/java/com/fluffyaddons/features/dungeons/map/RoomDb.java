@@ -145,7 +145,7 @@ public final class RoomDb {
             refresh(file);
          } catch (Throwable e) {
             status = "failed: " + e.getMessage();
-            org.slf4j.LoggerFactory.getLogger("fluffyaddons").warn("[Fluffy Addons] Dungeon room data failed to load", e);
+            org.slf4j.LoggerFactory.getLogger("fluffyaddons").warn("[Fluffy-Addons] Dungeon room data failed to load", e);
          } finally {
             loading = false;
          }

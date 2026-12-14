@@ -26,7 +26,7 @@ import net.minecraft.network.chat.Component;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-/** Custom cape from any image or GIF link, synced so every Fluffy Addons user sees it. */
+/** Custom cape from any image or GIF link, synced so every Fluffy-Addons user sees it. */
 public final class CapeFeature extends Feature {
    public static final CapeFeature INSTANCE = new CapeFeature();
    private static final Logger LOG = LoggerFactory.getLogger("fluffyaddons");
@@ -49,7 +49,7 @@ public final class CapeFeature extends Feature {
    public volatile String syncStatus = "";
 
    private CapeFeature() {
-      super("cape", "Cape", "Wear any image or GIF (Discord, Giphy, Tenor, Imgur...) as a cape. Other Fluffy Addons users see it too.", Category.COSMETICS, true);
+      super("cape", "Cape", "Wear any image or GIF (Discord, Giphy, Tenor, Imgur...) as a cape. Other Fluffy-Addons users see it too.", Category.COSMETICS, true);
    }
 
    @Override

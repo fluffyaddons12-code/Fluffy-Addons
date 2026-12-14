@@ -121,7 +121,7 @@ public final class ChatReplacements extends Feature {
             PARTY_FINDER.put(e.getKey(), e.getValue().getAsString());
          }
       } catch (Throwable t) {
-         org.slf4j.LoggerFactory.getLogger("fluffyaddons").warn("[Fluffy Addons] Chat Replacements patterns failed to load", t);
+         org.slf4j.LoggerFactory.getLogger("fluffyaddons").warn("[Fluffy-Addons] Chat Replacements patterns failed to load", t);
       }
    }
 

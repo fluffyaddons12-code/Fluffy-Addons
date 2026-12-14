@@ -58,7 +58,7 @@ public final class CapeLoader {
    private static final Pattern GIPHY_PAGE = Pattern.compile("^https://(?:www\\.)?giphy\\.com/(?:gifs|stickers)/(?:[^/?#]*-)?([A-Za-z0-9]+)/?(?:[?#].*)?$");
    private static final HttpClient HTTP = com.fluffyaddons.core.util.Http.CLIENT;
    private static final ExecutorService POOL = Executors.newFixedThreadPool(2, r -> {
-      Thread t = new Thread(r, "Fluffy Addons capes");
+      Thread t = new Thread(r, "Fluffy-Addons capes");
       t.setDaemon(true);
       return t;
    });
@@ -197,7 +197,7 @@ public final class CapeLoader {
          throw new Exception("link must start with https://");
       }
       HttpRequest req = HttpRequest.newBuilder(u).timeout(Duration.ofSeconds(20))
-         .header("User-Agent", "Mozilla/5.0 (Fluffy Addons cape loader)")
+         .header("User-Agent", "Mozilla/5.0 (Fluffy-Addons cape loader)")
          .header("Accept", "image/gif,image/png,image/jpeg,text/html;q=0.8,*/*;q=0.5")
          .GET().build();
       HttpResponse<InputStream> res = HTTP.send(req, HttpResponse.BodyHandlers.ofInputStream());

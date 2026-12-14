@@ -98,7 +98,7 @@ public final class FluffyCommand {
       if (License.keysOff()) {
          st = "§aKeys are turned off, no key needed";
       }
-      src.sendFeedback(Component.literal("§dFluffy Addons license: " + st));
+      src.sendFeedback(Component.literal("§dFluffy-Addons license: " + st));
       if (!License.allowed()) {
          src.sendFeedback(Component.literal("§7Type §f/fluffy key <your key> §7to unlock the mod."));
       }

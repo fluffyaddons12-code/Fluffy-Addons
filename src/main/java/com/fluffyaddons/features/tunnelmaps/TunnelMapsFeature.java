@@ -24,7 +24,7 @@ import org.slf4j.LoggerFactory;
  */
 public final class TunnelMapsFeature extends Feature {
    public static final TunnelMapsFeature INSTANCE = new TunnelMapsFeature();
-   public static final Logger LOGGER = LoggerFactory.getLogger("Fluffy Addons/Tunnel Maps");
+   public static final Logger LOGGER = LoggerFactory.getLogger("Fluffy-Addons/Tunnel Maps");
 
    private KeyMapping campfireKey;
    private KeyMapping nextSpotKey;

@@ -66,19 +66,19 @@ public final class UpdatePopup {
             String line2;
             switch (st) {
                case AVAILABLE:
-                  title = "Fluffy Addons update available";
+                  title = "Fluffy-Addons update available";
                   line2 = "New: V" + Updater.latestVersion() + "   You have: V" + Updater.currentVersion();
                   break;
                case DOWNLOADING:
-                  title = "Fluffy Addons";
+                  title = "Fluffy-Addons";
                   line2 = "Downloading V" + Updater.latestVersion() + "...";
                   break;
                case READY:
-                  title = "Fluffy Addons V" + Updater.latestVersion() + " downloaded";
+                  title = "Fluffy-Addons V" + Updater.latestVersion() + " downloaded";
                   line2 = "Restart the game to finish updating";
                   break;
                case FAILED:
-                  title = "Fluffy Addons";
+                  title = "Fluffy-Addons";
                   line2 = Updater.message();
                   break;
                default:

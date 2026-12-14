@@ -327,7 +327,7 @@ public class FluffyMenuScreen extends FluffyBaseScreen {
       Font f = this.font;
       int x = this.wx + 10;
       Draw.roundFill(g, x, this.wy + 13, 7, 7, 3, Theme.accent());
-      Fonts.text(g, f, "Fluffy Addons", x + 11, this.wy + 13, -1, false);
+      Fonts.text(g, f, "Fluffy-Addons", x + 11, this.wy + 13, -1, false);
       Fonts.text(g, f, "CATEGORIES", x, this.wy + CAT_TOP - 12, LABEL, false);
       int hovered = this.catAt(mx, my);
       Category[] cats = Category.values();

@@ -1,6 +1,10 @@
-# Fluffy Addons changelog, shown in the menu's Changelog tab. Newest first.
+# Fluffy-Addons changelog, shown in the menu's Changelog tab. Newest first.
 # "## <version>" starts a release. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top.
+
+## 1.1.00
+* The mod's name is now shown as Fluffy-Addons everywhere
+- The mod's name is now written as Fluffy-Addons everywhere it shows: Mod Menu and the mod list, the menu title, chat prefix, key messages, update popups, Controls category and feature descriptions
 
 ## 1.0.09
 * Cat Tail: smoother, calmer movement; the sway now fades toward the tip instead of getting wigglier
@@ -52,7 +56,7 @@
 - Custom Scoreboard: set your own title text and bottom line text ("&" colour codes work)
 - Body Shape module removed
 - Music Display lyrics: Show translated, pick from 30 languages, and show the translation as the main line or in parentheses
-- Changelog shows Fluffy Addons releases only
+- Changelog shows Fluffy-Addons releases only
 - Fixed a crash when joining a server or world on a fresh install (some unbound keys were saved with an invalid key code)
 - Break Ticks: new "Only with a mining tool in hand" setting (pickaxe, shovel, drill or gauntlet)
 - Fixed a crash from Particle Hider when fireworks went off near you
@@ -74,7 +78,7 @@
 ## 1.0.02
 * Fluffy's own key and cosmetics server
 * Custom Names: your own name and rank prefix, seen by other Fluffy users
-- Fluffy Addons now has its own server for license keys, name keys, custom names and shared cosmetics (capes, scale, galaxy hand, Kippy hat)
+- Fluffy-Addons now has its own server for license keys, name keys, custom names and shared cosmetics (capes, scale, galaxy hand, Kippy hat)
 - Custom Names: set your own custom name and a prefix that replaces your Hypixel rank, with colour, gradient, bold, italic, underline, strikethrough and obfuscated options, plus a live preview
 - Custom Names: prefixes show in place of ranks in chat, tab and above heads, and can be added in front of players with no rank
 - Custom Names: toggles for showing other players' names, their prefixes and your own
@@ -97,6 +101,6 @@
 - New Auto Claim Commission (Mining): claims finished commissions in the Royal Pigeon menu, and can use the pigeon automatically when a commission completes. Automates clicks, may be bannable.
 
 ## 1.0.00
-* First Fluffy Addons release
-- First Fluffy Addons release: /fluffy menu, Minecraft 26.3 only
+* First Fluffy-Addons release
+- First Fluffy-Addons release: /fluffy menu, Minecraft 26.3 only
 - All web requests share one connection pool

@@ -63,7 +63,7 @@ public final class PartySlayer extends Feature {
       "Voidling Devotee", "Voidling Radical", "Voidcrazed Maniac",
       "Flare Demon", "Kindleheart Demon", "Burningsoul Demon"
    };
-   /** Party chat coords from another Fluffy Addons user: "x: 1 y: 2 z: 3 | Revenant Horror 4". */
+   /** Party chat coords from another Fluffy-Addons user: "x: 1 y: 2 z: 3 | Revenant Horror 4". */
    private static final Pattern SHARED = Pattern.compile(
       "^Party > (?:\\[[^]]+] ?)?(\\w{1,16}): x: (-?\\d+),? y: (-?\\d+),? z: (-?\\d+) \\| (.+)$");
    static final String[] WHOSE = {"Mine + party", "Party only", "Everyone's"};

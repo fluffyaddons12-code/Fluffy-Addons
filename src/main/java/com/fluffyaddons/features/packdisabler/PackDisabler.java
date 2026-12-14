@@ -250,7 +250,7 @@ public final class PackDisabler extends Feature {
             return;
          }
          try {
-            Pack pack = Pack.readMetaAndCreate(new PackLocationInfo(PACK_ID, Component.literal("SkyBlock pack (Fluffy Addons Pack Disabler)"), PackSource.BUILT_IN,
+            Pack pack = Pack.readMetaAndCreate(new PackLocationInfo(PACK_ID, Component.literal("SkyBlock pack (Fluffy-Addons Pack Disabler)"), PackSource.BUILT_IN,
                Optional.empty()), new FilePackResources.FileResourcesSupplier(zip), PackType.CLIENT_RESOURCES, new PackSelectionConfig(true, Pack.Position.BOTTOM, true));
             if (pack != null) {
                served = zip;

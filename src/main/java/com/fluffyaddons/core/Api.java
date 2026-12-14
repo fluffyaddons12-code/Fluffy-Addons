@@ -5,7 +5,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 
 /**
- * Address of the Fluffy Addons server (license keys, name keys, custom names and shared cosmetics).
+ * Address of the Fluffy-Addons server (license keys, name keys, custom names and shared cosmetics).
  * A server.txt file in the config folder overrides it, e.g. for testing a second server.
  */
 public final class Api {

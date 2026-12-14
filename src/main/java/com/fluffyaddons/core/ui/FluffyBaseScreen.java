@@ -3,7 +3,7 @@ package com.fluffyaddons.core.ui;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
-/** Base for every Fluffy Addons screen: keeps the shared animated background running while one is open. */
+/** Base for every Fluffy-Addons screen: keeps the shared animated background running while one is open. */
 public abstract class FluffyBaseScreen extends Screen {
    private final Screen opener;
    private boolean bgAcquired;

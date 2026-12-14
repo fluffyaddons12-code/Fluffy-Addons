@@ -11,7 +11,7 @@ import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.client.renderer.texture.TextureManager;
 import net.minecraft.resources.Identifier;
 
-/** Galaxy Hand settings: shared Fluffy Addons layout plus a live preview card and animated galaxy background. */
+/** Galaxy Hand settings: shared Fluffy-Addons layout plus a live preview card and animated galaxy background. */
 public class GalaxyScreen extends FluffyScreen {
    private static final Identifier BG_ID = FluffyAddons.id("galaxyhand/dynamic/background");
    private static final Identifier HAND_ID = FluffyAddons.id("galaxyhand/dynamic/hand");

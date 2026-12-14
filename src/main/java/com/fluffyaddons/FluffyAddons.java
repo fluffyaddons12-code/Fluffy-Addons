@@ -29,7 +29,7 @@ import net.minecraft.resources.Identifier;
 
 public final class FluffyAddons implements ClientModInitializer {
    public static final String MOD_ID = "fluffyaddons";
-   public static final String NAME = "Fluffy Addons";
+   public static final String NAME = "Fluffy-Addons";
 
    /** Shared Controls category for every feature's key bindings. */
    public static final KeyMapping.Category KEY_CATEGORY = KeyMapping.Category.register(id("main"));
@@ -186,7 +186,7 @@ public final class FluffyAddons implements ClientModInitializer {
          }
          if (openMenu && !com.fluffyaddons.core.License.allowed()) {
             openMenu = false;
-            HudMessage.show("§cFluffy Addons is locked §7- type /fluffy key <your key>", 5000L);
+            HudMessage.show("§cFluffy-Addons is locked §7- type /fluffy key <your key>", 5000L);
          }
          if (openMenu && client.gui.screen() == null) {
             openMenu = false;

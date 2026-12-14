@@ -1,4 +1,4 @@
-# Fluffy Addons - Music Display helper.
+# Fluffy-Addons - Music Display helper.
 # Reads what's playing from Windows' media controls (the same info as the volume / media flyout),
 # so it works with Spotify, browsers (YouTube, SoundCloud...), Apple Music, Windows Media Player, etc.
 # Prints one JSON line about every half second. Exits on its own when Minecraft closes.

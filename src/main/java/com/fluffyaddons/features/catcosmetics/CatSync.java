@@ -5,7 +5,7 @@ import com.fluffyaddons.core.ui.Palette;
 import net.minecraft.client.Minecraft;
 
 /**
- * Cat Ears / Cat Tail bits in the shared cosmetic flags, so other Fluffy Addons users see them.
+ * Cat Ears / Cat Tail bits in the shared cosmetic flags, so other Fluffy-Addons users see them.
  * Bit 10 = ears on, bits 11-19 = ear colour; bit 20 = tail on, bits 21-29 = tail colour.
  * Colours travel as 9-bit RGB (3 bits a channel); size and inner/tip colours stay local.
  */

@@ -206,7 +206,7 @@ public final class License {
                store();
                save();
                if (report) {
-                  say(keysOff ? "§aKeys are turned off right now, so Fluffy Addons is unlocked for everyone." : "§aLicense key accepted. Fluffy Addons is unlocked.");
+                  say(keysOff ? "§aKeys are turned off right now, so Fluffy-Addons is unlocked for everyone." : "§aLicense key accepted. Fluffy-Addons is unlocked.");
                }
             } else if (key.isEmpty()) {
                // No key and the server wants one.
@@ -216,7 +216,7 @@ public final class License {
                save();
                if (!told) {
                   told = true;
-                  say("§dFluffy Addons §7needs a license key. Type §f/fluffy key <your key>");
+                  say("§dFluffy-Addons §7needs a license key. Type §f/fluffy key <your key>");
                }
             } else if (tryingPending) {
                // An old/unbound key that belongs to another account: don't drop it, just ask this account for its own key.
@@ -225,7 +225,7 @@ public final class License {
                state = State.NO_KEY;
                if (!told) {
                   told = true;
-                  say("§dFluffy Addons §7needs a license key. Type §f/fluffy key <your key>");
+                  say("§dFluffy-Addons §7needs a license key. Type §f/fluffy key <your key>");
                }
             } else {
                state = State.INVALID;

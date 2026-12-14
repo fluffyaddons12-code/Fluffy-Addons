@@ -12,7 +12,7 @@ import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.Identifier;
 
 /**
- * Animated backdrop for Fluffy Addons screens: a drifting galaxy (Galaxy Hand's renderer) with a randomly
+ * Animated backdrop for Fluffy-Addons screens: a drifting galaxy (Galaxy Hand's renderer) with a randomly
  * picked colour style, star drift and vapour direction. A new look is rolled each time the menu is opened.
  * Rendered at low resolution on a background thread, like the Galaxy Hand preview.
  */
@@ -59,7 +59,7 @@ public final class AnimatedBackground {
       if (users++ == 0) {
          worker = new Worker(pending != null ? pending : randomDefault());
          pending = null;
-         Thread th = new Thread(worker, "Fluffy Addons background");
+         Thread th = new Thread(worker, "Fluffy-Addons background");
          th.setDaemon(true);
          th.setPriority(Thread.MIN_PRIORITY + 1);
          th.start();

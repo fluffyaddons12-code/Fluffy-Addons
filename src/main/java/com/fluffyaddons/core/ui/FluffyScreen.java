@@ -19,7 +19,7 @@ import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 
 /**
- * Shared look for every Fluffy Addons screen: a rounded panel of rows (toggles, sliders, dropdowns, links)
+ * Shared look for every Fluffy-Addons screen: a rounded panel of rows (toggles, sliders, dropdowns, links)
  * with Reset/Done buttons at the bottom and an optional card on the right (e.g. a live preview).
  * Module settings screens extend this and add their rows in {@link #buildRows()}.
  */

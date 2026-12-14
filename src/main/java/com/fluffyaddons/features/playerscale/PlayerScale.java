@@ -24,7 +24,7 @@ import net.minecraft.world.entity.Entity;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-/** Stretches or shrinks player models on each axis and can spin them. Synced so every Fluffy Addons user sees it. */
+/** Stretches or shrinks player models on each axis and can spin them. Synced so every Fluffy-Addons user sees it. */
 public final class PlayerScale extends Feature {
    public static final PlayerScale INSTANCE = new PlayerScale();
    public static final float MIN = 0.1F;
@@ -65,7 +65,7 @@ public final class PlayerScale extends Feature {
    public volatile String syncStatus = "";
 
    private PlayerScale() {
-      super("playerscale", "Player Scale", "Make your player wider, taller, deeper or smaller on each axis, and spin. Other Fluffy Addons users see it too.", Category.VISUAL, false);
+      super("playerscale", "Player Scale", "Make your player wider, taller, deeper or smaller on each axis, and spin. Other Fluffy-Addons users see it too.", Category.VISUAL, false);
    }
 
    @Override

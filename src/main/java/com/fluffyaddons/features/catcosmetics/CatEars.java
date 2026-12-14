@@ -11,7 +11,7 @@ public final class CatEars extends Feature {
    public static final CatEars INSTANCE = new CatEars();
 
    private CatEars() {
-      super("cat_ears", "Cat Ears", "Fluffy cat ears that bounce and flop as you move, turn and jump. Other Fluffy Addons users see them too.", Category.COSMETICS, false);
+      super("cat_ears", "Cat Ears", "Fluffy cat ears that bounce and flop as you move, turn and jump. Other Fluffy-Addons users see them too.", Category.COSMETICS, false);
    }
 
    @Override

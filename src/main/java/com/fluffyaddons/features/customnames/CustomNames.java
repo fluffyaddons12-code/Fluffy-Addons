@@ -44,7 +44,7 @@ public final class CustomNames extends Feature {
    }
 
    private CustomNames() {
-      super("customnames", "Custom Names", "Custom names and a prefix that replaces your Hypixel rank, shown to every Fluffy Addons user.", Category.VISUAL, true);
+      super("customnames", "Custom Names", "Custom names and a prefix that replaces your Hypixel rank, shown to every Fluffy-Addons user.", Category.VISUAL, true);
    }
 
    @Override

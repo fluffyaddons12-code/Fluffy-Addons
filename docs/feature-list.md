@@ -1,6 +1,6 @@
 # Skyblock feature list (open-source mods)
 
-Every notable feature from open-source Hypixel Skyblock mods, grouped by category, with which mods have it and whether Fluffy Addons already does. Built Dec 12 2026 (updated Dec 13 for Fluffy 1.33.9) from each mod's README / Modrinth page. ● = mod has it, # = how many of the listed mods have it, ✅ = in Fluffy Addons. Coverage is best-effort; small sub-features are folded into the closest row.
+Every notable feature from open-source Hypixel Skyblock mods, grouped by category, with which mods have it and whether Fluffy-Addons already does. Built Dec 12 2026 (updated Dec 13 for Fluffy 1.33.9) from each mod's README / Modrinth page. ● = mod has it, # = how many of the listed mods have it, ✅ = in Fluffy-Addons. Coverage is best-effort; small sub-features are folded into the closest row.
 
 **Totals:** 176 features listed from 12 mods. Fluffy covers 73 of them (as of 1.33.9).
 

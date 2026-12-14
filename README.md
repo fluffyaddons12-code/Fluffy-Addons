@@ -1,4 +1,4 @@
-# Fluffy Addons
+# Fluffy-Addons
 
 All-in-one Hypixel Skyblock client mod. Fabric, Minecraft Java 26.3, needs Fabric API.
 
@@ -7,7 +7,7 @@ All-in-one Hypixel Skyblock client mod. Fabric, Minecraft Java 26.3, needs Fabri
 
 ## Install
 Download:
-- **[⬇ Fluffy Addons for Minecraft 26.3](https://github.com/fluffyaddons12-code/Fluffy-Addons/releases/latest/download/Fluffy-Addons-26.3.jar)**
+- **[⬇ Fluffy-Addons for Minecraft 26.3](https://github.com/fluffyaddons12-code/Fluffy-Addons/releases/latest/download/Fluffy-Addons-26.3.jar)**
 
 Put it in your `mods` folder with [Fabric API](https://modrinth.com/mod/fabric-api) for the same Minecraft version. One jar has every module.
 
@@ -48,9 +48,9 @@ The whole mod needs a license key. Make keys on the Fluffy dashboard (License ke
 | Player ESP (`player_esp`) | Visual | Fills and outlines other real players through walls, in your Galaxy Hand style colours. Optional player name filter (comma separated, empty = everyone) and Party ESP to highlight your party. |
 | Armor Hider (`armor_hider`) | Visual | Hide your own armor, other players' armor, or just chosen pieces (helmet incl. skull heads, chestplate, leggings, boots). Client-side only. |
 | Kippy Hat (`kippy_hat`) | Visual | A woven straw hat on your own head in third person. Only you see it. |
-| Cape (`cape`) | Visual | Wear any image or GIF as a cape: paste a Discord, Giphy, Tenor, Imgur, Klipy (etc.) link in the Cape settings or run `/fluffy cape <link>` (`/fluffy cape off` removes it). The Cape settings screen has a fit editor: the Cape screen is a wardrobe (your character from behind, arrows to flip through saved capes, Save/Delete) with an Edit button that opens the fit editor: drag, resize or zoom a box over the image, or use the Horizontal, Vertical, Width and Height sliders, "Stretch whole image" and "Fit without stretching". Synced through the Fluffy API so other Fluffy Addons users see it. |
+| Cape (`cape`) | Visual | Wear any image or GIF as a cape: paste a Discord, Giphy, Tenor, Imgur, Klipy (etc.) link in the Cape settings or run `/fluffy cape <link>` (`/fluffy cape off` removes it). The Cape settings screen has a fit editor: the Cape screen is a wardrobe (your character from behind, arrows to flip through saved capes, Save/Delete) with an Edit button that opens the fit editor: drag, resize or zoom a box over the image, or use the Horizontal, Vertical, Width and Height sliders, "Stretch whole image" and "Fit without stretching". Synced through the Fluffy API so other Fluffy-Addons users see it. |
 | Custom Names (`customnames`) | Visual | Names set on the Fluffy dashboard (colours, `&#hex`, 2–3 colour gradients, styles) replace usernames in chat, tab, scoreboard, menus and above heads for everyone using the mod. Refreshes every 5 minutes. |
-| Player Scale (`playerscale`) | Visual | Make your player wider, taller, deeper or smaller (0.1x to 3x on each axis) and spin at a set speed. Synced through the Fluffy API so other Fluffy Addons users see it within a minute; "Show other players' scale" turns theirs off for you. |
+| Player Scale (`playerscale`) | Visual | Make your player wider, taller, deeper or smaller (0.1x to 3x on each axis) and spin at a set speed. Synced through the Fluffy API so other Fluffy-Addons users see it within a minute; "Show other players' scale" turns theirs off for you. |
 | Music Display (`musicdisplay`) | Misc | Shows the song playing on your PC (Spotify, YouTube in a browser, Apple Music, anything in the Windows media flyout): album cover, song, artist, progress bar, time played and time left. Optional separate Lyrics HUD with synced lyrics, with a timing offset. Karaoke mode follows each word: real per-word timing from LRCMux (lrcmux.dev) when it has the song, otherwise line timing from LRCLIB (lrclib.net) with per-word estimates. Optional translation (Show translated, Translate to, Show as Main or Parentheses) through Google Translate. Both move in Edit GUI. Windows only (reads the media controls through a small PowerShell helper). |
 | Commissions HUD (`commissionhud`) | Mining | Your commissions and their progress as a movable HUD (Edit GUI). Panel style (icons, animated bars, grid or column) or plain Text, Text + Bars and Compact styles. Reads the tab list, updates instantly from the Royal Pigeon menu when you claim, and marks commissions done from chat. Shows in the Glacite areas by default. Port of MiningQOL's Commission HUD, CC0-1.0. Background opacity, outline and text shadow like the other HUDs. |
 | Completed Commissions (`commissionhighlight`) | Mining | Highlights finished commissions (ready to claim) in the Royal Pigeon / Commissions menu and the Emissary menus. Filled, outline or both, with your colour and opacity. |
@@ -97,7 +97,7 @@ The whole mod needs a license key. Make keys on the Fluffy dashboard (License ke
 | Chat Tweaks (`chattweaks`) | Misc | Hides useless Hypixel messages (NoammAddons' list), repeated blank lines and your own regex hiders, and shows Explosive Shot damage per hit. Port of NoammAddons (Noamm9), CC0-1.0. |
 | Pack Disabler (`packdisabler`) | Misc | Skips Hypixel's forced SkyBlock resource pack (tells the server it loaded) so joining is faster and your own packs stay in charge. Items keep their classic vanilla look and head textures; the SkyBlock pack is mounted quietly at the bottom so nothing shows missing. Keep the SkyBlock look for chosen items. Port of PackDisabler (Noamm9), CC0-1.0; item table from the NotEnoughUpdates repo. |
 
-Keybinds for all modules are in Controls > Fluffy Addons.
+Keybinds for all modules are in Controls > Fluffy-Addons.
 
 ## Layout
 - `com.fluffyaddons.core.ui` - `FluffyScreen` (shared look for every settings screen), `FluffyMenuScreen` (main menu), `Draw`.

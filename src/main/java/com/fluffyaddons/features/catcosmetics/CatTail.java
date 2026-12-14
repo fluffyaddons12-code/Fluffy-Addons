@@ -11,7 +11,7 @@ public final class CatTail extends Feature {
    public static final CatTail INSTANCE = new CatTail();
 
    private CatTail() {
-      super("cat_tail", "Cat Tail", "A soft cat tail that sways and flows behind you as you move. Other Fluffy Addons users see it too.", Category.COSMETICS, false);
+      super("cat_tail", "Cat Tail", "A soft cat tail that sways and flows behind you as you move. Other Fluffy-Addons users see it too.", Category.COSMETICS, false);
    }
 
    @Override
