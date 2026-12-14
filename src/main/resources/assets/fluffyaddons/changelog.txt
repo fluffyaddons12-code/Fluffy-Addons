@@ -1,12 +1,12 @@
 # Fluffy-Addons changelog, shown in the menu's Changelog tab. Newest first.
-# "## 1.2.00
+# "## <version>" starts a release. "* " lines are the short summary shown in game; "- " lines are the full
+# patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top.
+
+## 1.11.01
 * Lyrics: timing is picked by vote, so one badly timed copy of a song can't throw it off (e.g. Critical Acclaim)
 * Karaoke: keeps real word-by-word timing even when the line timing comes from another copy
 - Lyrics: every timed copy of the song with the right length (word-synced plus all LRCLIB uploads) now votes, and the timing most copies agree on wins. Before, the first match was trusted, and for songs like Avenged Sevenfold's Critical Acclaim that copy started the words almost a minute early
 - Karaoke: when the word-synced copy loses the vote, its word-by-word rhythm is fitted onto the winning line times (moved to each line's start, squeezed if it would run into the next line) instead of falling back to an estimate
-
-## <version>" starts a release. "* " lines are the short summary shown in game; "- " lines are the full
-# patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top.
 
 ## 1.1.09
 * 1.8 sword block now follows every spam click instead of staying up between them
