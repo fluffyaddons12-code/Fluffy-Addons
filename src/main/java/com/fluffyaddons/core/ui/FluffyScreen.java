@@ -444,7 +444,9 @@ public abstract class FluffyScreen extends FluffyBaseScreen {
       }
       if (this.typing != null) {
          int k = e.key();
-         if (k == com.mojang.blaze3d.platform.InputConstants.KEY_BACKSPACE) {
+         if (e.isPaste()) {
+            this.typing.paste(this.minecraft.keyboardHandler.getClipboard());
+         } else if (k == com.mojang.blaze3d.platform.InputConstants.KEY_BACKSPACE) {
             this.typing.backspace();
          } else if (k == com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE || k == com.mojang.blaze3d.platform.InputConstants.KEY_RETURN || k == com.mojang.blaze3d.platform.InputConstants.KEY_NUMPADENTER) {
             this.typing = null;
@@ -860,6 +862,21 @@ public abstract class FluffyScreen extends FluffyBaseScreen {
          if (codepoint >= 32 && codepoint != 127 && codepoint != 0xA7 && v.length() < this.max) {
             this.set.accept(v + new String(Character.toChars(codepoint)));
          }
+      }
+
+      /** Ctrl+V: appends the clipboard text (one line, no colour codes) up to the length limit. */
+      void paste(String clip) {
+         if (clip == null) {
+            return;
+         }
+         StringBuilder add = new StringBuilder();
+         String v = this.get.get();
+         clip.codePoints().filter(c -> c >= 32 && c != 127 && c != 0xA7).forEach(add::appendCodePoint);
+         String out = v + add;
+         if (out.length() > this.max) {
+            out = out.substring(0, this.max);
+         }
+         this.set.accept(out);
       }
 
       void backspace() {

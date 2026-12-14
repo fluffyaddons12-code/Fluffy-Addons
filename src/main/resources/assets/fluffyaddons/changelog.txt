@@ -2,6 +2,15 @@
 # "## <version>" starts a release. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top.
 
+## 1.1.01
+* Custom Scoreboard: widens to fit the longest line (like Hypixel's when your purse goes up) and stays on screen
+* Custom Scoreboard: your own background picture (PNG, JPG or animated GIF)
+* Custom Scoreboard: lines are centred by default
+- Custom Scoreboard: the box now grows to the left when it sits on the right side of the screen, the way Hypixel's sidebar does when a line like "Purse: 1,222,335,420 (+5)" gets longer, and it can never run off the edge of the screen
+- Custom Scoreboard: new Background type setting. "Picture" lets you choose a PNG, JPG or GIF from your computer (animated GIFs play). You can also paste the file's path. Settings for fit (fill, stretch, fit), picture opacity and darkness, and Remove picture. The old colour panel is still there
+- Custom Scoreboard: lines are centred (existing settings were switched to centre once; you can change it back under Line alignment)
+- Text boxes in settings now accept Ctrl+V paste
+
 ## 1.1.00
 * The mod's name is now shown as Fluffy-Addons everywhere
 - The mod's name is now written as Fluffy-Addons everywhere it shows: Mod Menu and the mod list, the menu title, chat prefix, key messages, update popups, Controls category and feature descriptions

@@ -95,6 +95,7 @@ public final class CustomScoreboard extends Feature {
          int h = mc.getWindow().getGuiScaledHeight();
          g.pose().pushMatrix();
          int[] sz = size(lines);
+         migrate(c, w, sz[0]);
          int lx = liveX(c, w, sz[0]);
          if (c.rightAnchor && w > 0) {
             c.pos.fx = com.fluffyaddons.core.hud.HudPos.fraction(lx, w); // keep the Edit GUI box where it is drawn
@@ -188,9 +189,36 @@ public final class CustomScoreboard extends Feature {
       c.save();
    }
 
-   /** Left x for the live box: left edge fixed, or right edge fixed when the box was placed on the right half. */
+   /**
+    * Left x for the live box: left edge fixed, or right edge fixed when the box was placed on the right half, so it
+    * grows to the left like Hypixel's sidebar when a line (e.g. "Purse: 1,222,335,420 (+5)") gets longer. Never runs
+    * off the screen: a box that would cross the right edge is pushed left instead.
+    */
    private static int liveX(Config c, int w, int boxW) {
-      return c.rightAnchor ? Math.round(c.rightEdge * w - boxW * c.pos.scale) : c.pos.x(w);
+      int x = c.rightAnchor ? Math.round(c.rightEdge * w - boxW * c.pos.scale) : c.pos.x(w);
+      int maxX = w - Math.round(boxW * c.pos.scale);
+      return Math.max(0, Math.min(x, maxX));
+   }
+
+   /**
+    * One-time update of older settings: lines centred (Akame's default) and a box sitting on the right half of the
+    * screen pinned by its right edge, so it widens leftwards.
+    */
+   private static void migrate(Config c, int w, int boxW) {
+      if (c.version >= 1 || w <= 0) {
+         return;
+      }
+      c.version = 1;
+      c.align = 1;
+      if (!c.rightAnchor) {
+         float left = c.pos.x(w);
+         float bw = boxW * c.pos.scale;
+         if (left + bw / 2.0F > w / 2.0F) {
+            c.rightAnchor = true;
+            c.rightEdge = Math.min(1.0F, (left + bw) / w);
+         }
+      }
+      c.save();
    }
 
    private static int[] size(List<String> lines) {
@@ -212,7 +240,16 @@ public final class CustomScoreboard extends Feature {
       Config c = c();
       Font font = Minecraft.getInstance().font;
       int a = Math.round(Math.max(0, Math.min(100, c.opacity)) * 2.55F);
-      if (com.fluffyaddons.core.hud.HudStyle.themed()) {
+      if (c.bgMode == 1 && ScoreboardBackground.ready()) {
+         ScoreboardBackground.draw(g, sz[0], sz[1], c.bgFit, Math.round(Math.max(0, Math.min(100, c.bgOpacity)) * 2.55F));
+         int dim = Math.round(Math.max(0, Math.min(90, c.bgDim)) * 2.55F);
+         if (dim > 0) {
+            g.fill(0, 0, sz[0], sz[1], dim << 24);
+         }
+         if (c.outline) {
+            Draw.roundOutline(g, 0, 0, sz[0], sz[1], 0, 0x30FFFFFF);
+         }
+      } else if (com.fluffyaddons.core.hud.HudStyle.themed()) {
          com.fluffyaddons.core.hud.HudStyle.box(g, sz[0], sz[1], c.background ? c.opacity : 0, c.outline);
       } else {
       if (c.background) {
@@ -247,9 +284,21 @@ public final class CustomScoreboard extends Feature {
       public boolean outline = true;
       public int radius = 6;
       public boolean centerTitle = true;
-      public int align = 0;
+      /** Line alignment: 0 left, 1 centre (default), 2 right. */
+      public int align = 1;
+      /** Settings format (missing in old files = 0): 1 = lines centred and right-half boxes pinned right (see migrate). */
+      public int version = 0;
+      /** Background type: 0 colour panel, 1 the player's own picture. */
+      public int bgMode = 0;
+      /** Picture file in config/fluffyaddons/ ("" = none). */
+      public String bgImage = "";
+      /** 0 fill (crop), 1 stretch, 2 fit. */
+      public int bgFit = 0;
+      public int bgOpacity = 100;
+      /** Darkens the picture so the text stays readable, 0-90 %. */
+      public int bgDim = 30;
       /** Set from the HUD editor: pin the right edge instead of the left. */
-      public boolean rightAnchor = false;
+      public boolean rightAnchor = true;
       public float rightEdge = 1.0F;
       public int titleGap = 4;
       public boolean numbers = false;
@@ -274,7 +323,12 @@ public final class CustomScoreboard extends Feature {
       }
    }
 
+   static final String[] BG_TYPES = {"Colour", "Picture"};
+
    static final class SettingsScreen extends FluffyScreen {
+      /** Typed / pasted picture path, not saved. */
+      private String path = "";
+
       SettingsScreen(Screen parent) {
          super("Custom Scoreboard", parent);
       }
@@ -285,6 +339,30 @@ public final class CustomScoreboard extends Feature {
          this.rows.add(new Toggle("Enabled", INSTANCE::isEnabled, INSTANCE::setEnabled));
          this.rows.add(new Link("Move / resize", () -> "Edit GUI", () -> new HudEditorScreen(this)));
          this.rows.add(new Header("Panel"));
+         this.rows.add(new Dropdown("Background type", BG_TYPES, () -> c.bgMode, v -> {
+            c.bgMode = v;
+            this.rebuild();
+         }));
+         if (c.bgMode == 1) {
+            this.rows.add(new Link("Background picture", ScoreboardBackground::status, () -> {
+               ScoreboardBackground.choose();
+               return null;
+            }));
+            this.rows.add(new TextInput("Or paste file path", "C:\\...\\picture.gif", 400, () -> this.path, v -> this.path = v));
+            this.rows.add(new Link("Use pasted path", () -> "", () -> {
+               ScoreboardBackground.importFile(this.path);
+               this.path = "";
+               return null;
+            }));
+            this.rows.add(new Dropdown("Picture fit", ScoreboardBackground.FIT, () -> c.bgFit, v -> c.bgFit = v));
+            this.rows.add(new Slider("Picture opacity", 0.0, 100.0, 5.0, () -> c.bgOpacity, v -> c.bgOpacity = (int)Math.round(v), v -> Math.round(v) + "%"));
+            this.rows.add(new Slider("Picture darkness", 0.0, 90.0, 5.0, () -> c.bgDim, v -> c.bgDim = (int)Math.round(v), v -> Math.round(v) + "%"));
+            this.rows.add(new Link("Remove picture", () -> "", () -> {
+               ScoreboardBackground.clear();
+               this.rebuild();
+               return null;
+            }));
+         }
          this.rows.add(new Toggle("Background", () -> c.background, v -> c.background = v));
          this.rows.add(new Slider("Background opacity", 0.0, 100.0, 5.0, () -> c.opacity, v -> c.opacity = (int)Math.round(v), v -> Math.round(v) + "%"));
          this.rows.add(new Toggle("Outline", () -> c.outline, v -> c.outline = v));
@@ -307,6 +385,7 @@ public final class CustomScoreboard extends Feature {
 
       @Override
       protected boolean reset() {
+         ScoreboardBackground.clear();
          JsonConfig.assign(Config.get(), new Config());
          this.rebuild();
          return true;
