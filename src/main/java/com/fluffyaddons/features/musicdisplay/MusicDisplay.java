@@ -307,11 +307,43 @@ public final class MusicDisplay extends Feature {
       }
    }
 
+   /** Current line index last frame, and when it last changed (for the slide between lines). */
+   private static int animIdx = Integer.MIN_VALUE;
+   private static long animAt;
+   private static float animFrom;
+   private static float shift;
+   private static final long SLIDE_MS = 320L;
+
+   /** Rows slide up smoothly (ease-out) when the current line moves on, instead of jumping. */
+   private static void animate(int idx, int rowsGone) {
+      long now = System.currentTimeMillis();
+      if (idx != animIdx) {
+         float left = shift;
+         // Next line: slide up. Going back a line (seeking back): slide down. Bigger jumps just appear.
+         animFrom = animIdx == Integer.MIN_VALUE ? 0.0F
+            : idx == animIdx + 1 ? left + rowsGone * LINE
+            : idx == animIdx - 1 ? left - LINE
+            : 0.0F;
+         animIdx = idx;
+         animAt = now;
+      }
+      float p = Math.min(1.0F, (now - animAt) / (float)SLIDE_MS);
+      float e = 1.0F - (1.0F - p) * (1.0F - p) * (1.0F - p);
+      shift = animFrom * (1.0F - e);
+   }
+
    private static void drawRows(GuiGraphicsExtractor g, MusicDisplayConfig c, List<Row> rows) {
+      drawRows(g, c, rows, 0.0F);
+   }
+
+   private static void drawRows(GuiGraphicsExtractor g, MusicDisplayConfig c, List<Row> rows, float slide) {
       int base = baseRows(c);
       lyricsBox(g, c, rows.size());
       // Centre the rows in the box when there are fewer than its normal size.
-      int y = PAD + Math.max(0, base - rows.size()) * LINE / 2;
+      int y = PAD + Math.max(0, base - rows.size()) * LINE / 2 + Math.round(slide);
+      if (slide != 0.0F) {
+         g.enableScissor(0, 1, LYRICS_WIDTH, lyricsHeight(c) - 1);
+      }
       Font f = font();
       for (Row r : rows) {
          String s = r.text();
@@ -331,6 +363,9 @@ public final class MusicDisplay extends Feature {
             }
          }
          y += LINE;
+      }
+      if (slide != 0.0F) {
+         g.disableScissor();
       }
    }
 
@@ -374,7 +409,14 @@ public final class MusicDisplay extends Feature {
    private static void drawLines(GuiGraphicsExtractor g, MusicDisplayConfig c, List<Lyrics.Line> ls, int idx, float sung) {
       int n = c.lyricsAround;
       List<Row> rows = new ArrayList<>();
+      int gone = 0;
       for (int r = -n; r <= n; r++) {
+         if (r == -n && n > 0 && idx - n - 1 >= 0) {
+            // Rows the line that just scrolled off used, so the slide starts exactly where it was.
+            List<Row> tmp = new ArrayList<>();
+            addRows(tmp, ls.get(idx - n - 1).text(), 0, 0, Float.MAX_VALUE);
+            gone = tmp.size();
+         }
          int i = idx + r;
          if (i < 0 || i >= ls.size()) {
             continue;
@@ -394,7 +436,15 @@ public final class MusicDisplay extends Feature {
             addRows(rows, "(" + tr + ")", a << 24 | 0x88BBFF, 0, Float.MAX_VALUE);
          }
       }
-      drawRows(g, c, rows);
+      if (n == 0 || idx - n - 1 < 0) {
+         gone = 1;
+      }
+      if (ls == SAMPLE_LYRICS) {
+         drawRows(g, c, rows);
+         return;
+      }
+      animate(idx, gone);
+      drawRows(g, c, rows, shift);
    }
 
    private static final List<Lyrics.Line> SAMPLE_LYRICS = List.of(

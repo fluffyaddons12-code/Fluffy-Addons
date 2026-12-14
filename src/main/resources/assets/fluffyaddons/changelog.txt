@@ -1,5 +1,9 @@
 # Fluffy-Addons changelog, shown in the menu's Changelog tab. Newest first.
-# "## <version>" starts a release. "* " lines are the short summary shown in game; "- " lines are the full
+# "## 1.1.03
+* Lyrics: lines slide up and down smoothly instead of snapping
+- Lyrics: when the song moves to the next line, the lyrics glide up with an ease-out slide; seeking back a line glides down. Bigger jumps (skipping around the song) still switch instantly
+
+## <version>" starts a release. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top.
 
 ## 1.1.02
