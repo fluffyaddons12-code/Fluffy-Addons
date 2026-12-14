@@ -2,6 +2,12 @@
 # "## <version>" starts a release. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top.
 
+## 1.10.01
+* Nametags with custom names and ranks are now centred on Hypixel
+* Tunnel Maps list no longer shows in Edit GUI while Tunnel Maps is off
+- Nametags: Hypixel colours ranks and levels with old-style colour codes, which the mod read as letters when measuring a nametag, so custom names and prefixes were measured on the original name and sat off to the right. They are now read the same way the game draws them
+- Tunnel Maps: the destination list box only appears in Edit GUI once the module is turned on
+
 ## 1.10.00
 * Lyrics: timing is picked by vote, so one badly timed copy of a song can't throw it off (e.g. Critical Acclaim)
 * Karaoke: keeps real word-by-word timing even when the line timing comes from another copy
