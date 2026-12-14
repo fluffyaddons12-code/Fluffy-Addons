@@ -7,7 +7,8 @@
 // Bindings: DB (D1 database). Secret: ADMIN_PASSWORD. Optional var: DISCORD_URL (the dashboard setting wins).
 // Tables are created on first request, so a fresh D1 database needs no setup.
 
-import { CONSUMER_HTML } from "./consumer.js";
+import { CONSUMER_HTML, APP_HTML } from "./consumer.js";
+import { CHANGELOG } from "./changelog.js";
 import { ADMIN_HTML } from "./admin.js";
 
 const DAY = 86400;
@@ -99,41 +100,62 @@ function keyStatus(row, t = now()) {
   return "active";
 }
 
-/** Minecraft name for a UUID, from Mojang (cached 10 minutes). */
-async function nameForUuid(env, uuid) {
-  const t = now();
-  const row = await env.DB.prepare("SELECT name, checked FROM players WHERE uuid = ?").bind(uuid).first();
-  if (row && t - row.checked < 600) return row.name;
-  try {
-    const r = await fetch(`https://sessionserver.mojang.com/session/minecraft/profile/${uuid.replace(/-/g, "")}`);
-    if (r.status === 200) {
-      const p = await r.json();
-      if (p && p.name) {
-        await env.DB.prepare("INSERT INTO players (uuid, name, checked) VALUES (?, ?, ?) ON CONFLICT(uuid) DO UPDATE SET name = excluded.name, checked = excluded.checked")
-          .bind(uuid, p.name, t).run();
-        return p.name;
+const UA = { "user-agent": "FluffyAddons-Server/1.0" };
+
+/**
+ * Looks a player up by name or UUID. Mojang's main API refuses requests from Cloudflare, so this tries the newer
+ * Mojang address first, then the classic one, then PlayerDB. Returns {uuid, name}, {missing: true} when Mojang says
+ * there's no such player, or null when nobody answered.
+ */
+async function mojangLookup(query) {
+  const isUuid = UUID_RE.test(query);
+  const q = isUuid ? query.replace(/-/g, "") : query;
+  const sources = isUuid
+    ? [[`https://api.minecraftservices.com/minecraft/profile/lookup/${q}`, true], [`https://sessionserver.mojang.com/session/minecraft/profile/${q}`, true], [`https://playerdb.co/api/player/minecraft/${q}`, false]]
+    : [[`https://api.minecraftservices.com/minecraft/profile/lookup/name/${q}`, true], [`https://api.mojang.com/users/profiles/minecraft/${q}`, true], [`https://playerdb.co/api/player/minecraft/${q}`, false]];
+  for (const [url, official] of sources) {
+    try {
+      const r = await fetch(url, { headers: UA });
+      if (r.status === 200) {
+        const j = await r.json();
+        const p = j && j.data && j.data.player ? { id: j.data.player.id, name: j.data.player.username } : j;
+        const uuid = normUuid(p && p.id);
+        if (uuid && p.name) return { uuid, name: p.name };
+      } else if (official && (r.status === 204 || r.status === 404)) {
+        return { missing: true };
       }
-    }
-  } catch (e) {}
+    } catch (e) {}
+  }
+  return null;
+}
+
+async function rememberPlayer(env, uuid, name) {
+  await env.DB.prepare("INSERT INTO players (uuid, name, checked) VALUES (?, ?, ?) ON CONFLICT(uuid) DO UPDATE SET name = excluded.name, checked = excluded.checked")
+    .bind(uuid, name, now()).run();
+}
+
+/** Minecraft name for a UUID (cached 10 minutes). */
+async function nameForUuid(env, uuid) {
+  const row = await env.DB.prepare("SELECT name, checked FROM players WHERE uuid = ?").bind(uuid).first();
+  if (row && now() - row.checked < 600) return row.name;
+  const p = await mojangLookup(uuid);
+  if (p && p.uuid) {
+    await rememberPlayer(env, p.uuid, p.name);
+    return p.name;
+  }
   return row ? row.name : null;
 }
 
-/** UUID + correct capitalisation for a Minecraft name, from Mojang. */
+/** UUID + correct capitalisation for a Minecraft name, or null if there's no such player. */
 async function uuidForName(env, name) {
   if (typeof name !== "string" || !/^[A-Za-z0-9_]{1,16}$/.test(name)) return null;
-  try {
-    const r = await fetch(`https://api.mojang.com/users/profiles/minecraft/${name}`);
-    if (r.status === 200) {
-      const p = await r.json();
-      const uuid = normUuid(p.id);
-      if (uuid) {
-        await env.DB.prepare("INSERT INTO players (uuid, name, checked) VALUES (?, ?, ?) ON CONFLICT(uuid) DO UPDATE SET name = excluded.name, checked = excluded.checked")
-          .bind(uuid, p.name, now()).run();
-        return { uuid, name: p.name };
-      }
-    }
-  } catch (e) {}
-  // Mojang down: fall back to what we've seen before.
+  const p = await mojangLookup(name);
+  if (p && p.uuid) {
+    await rememberPlayer(env, p.uuid, p.name);
+    return p;
+  }
+  if (p && p.missing) return null;
+  // Nobody answered: fall back to what we've seen before.
   const row = await env.DB.prepare("SELECT uuid, name FROM players WHERE name = ? COLLATE NOCASE").bind(name).first();
   return row ? { uuid: row.uuid, name: row.name } : null;
 }
@@ -222,6 +244,10 @@ async function api(req, env, path) {
   }
   const settings = await getSettings(env);
 
+  if (path === "/v1/changelog" && method === "GET") {
+    return json({ versions: CHANGELOG });
+  }
+
   if (path === "/v1/config" && method === "GET") {
     return json({ licenseRequired: settings.licenseRequired, nameKeysRequired: settings.nameKeysRequired, discord: settings.discordUrl });
   }
@@ -241,7 +267,8 @@ async function api(req, env, path) {
   if (path === "/v1/lookup" && method === "GET") {
     const name = new URL(req.url).searchParams.get("name") || "";
     const p = await uuidForName(env, name.trim());
-    if (!p) return json({ found: false, discord: settings.discordUrl }, 200);
+    const base = { licenseRequired: settings.licenseRequired, nameKeysRequired: settings.nameKeysRequired, discord: settings.discordUrl };
+    if (!p) return json({ found: false, ...base });
     const t = now();
     const rows = (await env.DB.prepare("SELECT key, type, duration, activated, expires, uuid FROM keys WHERE uuid = ? ORDER BY created").bind(p.uuid).all()).results;
     const view = (type) => {
@@ -250,12 +277,50 @@ async function api(req, env, path) {
       if (!best) return null;
       return { status: keyStatus(best, t), expires: best.expires || null, masked: best.key.slice(0, 5) + "••••-••••-" + best.key.slice(-4) };
     };
+    const license = view("license"), nameKey = view("name");
+    const active = (k) => !!k && k.status === "active";
+    const c = await env.DB.prepare("SELECT value FROM cosmetics WHERE uuid = ? AND kind = 'name'").bind(p.uuid).first();
+    let custom = null;
+    try { custom = c ? JSON.parse(c.value) : null; } catch (e) {}
     return json({
-      found: true, name: p.name, uuid: p.uuid,
-      license: view("license"), nameKey: view("name"),
-      licenseRequired: settings.licenseRequired, nameKeysRequired: settings.nameKeysRequired,
-      discord: settings.discordUrl,
+      found: true, name: p.name, uuid: p.uuid, license, nameKey, ...base,
+      hasAccess: !settings.licenseRequired || active(license) || active(nameKey),
+      canCustomize: active(nameKey) || (!settings.nameKeysRequired && active(license)),
+      custom: custom ? { name: custom.name || "", rank: custom.rank || "" } : null,
     });
+  }
+
+  // ----- website: activate a key for an account, and edit your name with your key -----
+  if (path === "/v1/web/activate" && method === "POST") {
+    const b = (await readBody(req)) || {};
+    const p = await uuidForName(env, String(b.name || "").trim());
+    if (!p) return json({ error: "no_account" }, 404);
+    const key = normKey(b.key);
+    const row = key ? await env.DB.prepare("SELECT type FROM keys WHERE key = ?").bind(key).first() : null;
+    if (!row) return json({ error: "invalid_key" }, 403);
+    const c = await claimKey(env, key, p.uuid, row.type);
+    return c.ok ? json({ ok: true, type: row.type }) : json({ error: c.reason }, 403);
+  }
+  if (path === "/v1/web/name" && method === "POST") {
+    const b = (await readBody(req)) || {};
+    const uuid = normUuid(b.uuid);
+    if (!uuid) return json({ error: "bad_uuid" }, 400);
+    const key = normKey(b.key);
+    const row = key ? await env.DB.prepare("SELECT type FROM keys WHERE key = ?").bind(key).first() : null;
+    if (!row) return json({ error: "invalid_key" }, 403);
+    if (row.type === "license" && settings.nameKeysRequired) return json({ error: "needs_name_key" }, 403);
+    const c = await claimKey(env, key, uuid, row.type);
+    if (!c.ok) return json({ error: c.reason }, 403);
+    const name = cleanText(b.name, 160);
+    const rank = cleanText(b.rank, 160);
+    if (!name && !rank) {
+      await setCosmetic(env, uuid, "name", null);
+      return json({ ok: true, cleared: true });
+    }
+    const username = await nameForUuid(env, uuid);
+    if (!username) return json({ error: "mojang_unreachable" }, 503);
+    await setCosmetic(env, uuid, "name", { username, name, rank });
+    return json({ ok: true });
   }
 
   // ----- shared cosmetics: everyone reads, owners write -----
@@ -543,6 +608,7 @@ export default {
       if (path.startsWith("/admin/api/")) return await adminApi(req, env, path);
       if (path === "/admin") return html(ADMIN_HTML);
       if (path === "/" || path === "/index.html") return html(CONSUMER_HTML);
+      if (path === "/home" || path === "/name" || path === "/customize") return html(APP_HTML);
       return new Response("Not found", { status: 404 });
     } catch (e) {
       return json({ error: "server_error" }, 500);
