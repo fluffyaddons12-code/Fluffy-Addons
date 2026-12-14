@@ -68,5 +68,14 @@ jar {
 	from("LICENSE") {
 		rename { "${it}_fluffy-addons" }
 	}
+	// Third-party licence texts and notices, kept in the jar (not shown in game).
+	into("META-INF/licenses") {
+		from("THIRD_PARTY_NOTICES.txt")
+		from("licenses")
+		from("src/main/java/com/fluffyaddons") {
+			include "**/LICENSE-*.txt"
+			includeEmptyDirs = false
+		}
+	}
 }
 

@@ -122,7 +122,7 @@
 * New modules: Skyblock Kick and Auto Claim Commission
 * Better Party Finder Helper, pinned HUD positions and dungeon fixes
 - New module: Skyblock Kick (Misc). Countdown until you can rejoin SkyBlock after being kicked to a lobby, plus a Warp Cooldown timer, with bubble alerts
-- Party Finder Helper is now a port of NoammAddons': missing class letters and level requirement on each party, members coloured by class level and a Missing list in tooltips, your class read from the Catacombs Gate. Still highlights parties that need your class, and dims ones you can't join
+- Party Finder Helper rebuilt: missing class letters and level requirement on each party, members coloured by class level and a Missing list in tooltips, your class read from the Catacombs Gate. Still highlights parties that need your class, and dims ones you can't join
 - Menu Settings: one opacity for every HUD and bubble at once (or keep setting them one by one)
 - HUDs you place now stay pinned to the nearest screen edge or the centre, so window size, fullscreen and GUI scale changes no longer move them (re-place a HUD once in Edit GUI to pin it)
 - Simon Says and Arrow Align: wrong click blocking is on by default, with a toggle for whether crouching lets wrong clicks through
