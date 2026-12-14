@@ -174,6 +174,10 @@ public final class BreakTicks extends Feature {
          }
          tickCountdown(mc);
          this.blockName = null;
+         if (c().onlyWithTool && !holdingMiningTool(mc.player.getMainHandItem())) {
+            countPos = null;
+            return;
+         }
          if (hit instanceof BlockHitResult bh && hit.getType() == HitResult.Type.BLOCK) {
             BlockState st = mc.level.getBlockState(bh.getBlockPos());
             Hard hd = hardness(st);
@@ -189,10 +193,42 @@ public final class BreakTicks extends Feature {
       });
    }
 
+   /**
+    * A pickaxe, shovel, drill or gauntlet: vanilla pickaxes/shovels, SkyBlock tools with "Breaking Power" in the lore,
+    * or a SkyBlock id / rarity line naming a drill, pickaxe, gauntlet, shovel or spade.
+    */
+   static boolean holdingMiningTool(net.minecraft.world.item.ItemStack st) {
+      if (st == null || st.isEmpty()) {
+         return false;
+      }
+      if (st.is(net.minecraft.tags.ItemTags.PICKAXES) || st.is(net.minecraft.tags.ItemTags.SHOVELS)) {
+         return true;
+      }
+      if (isToolWord(com.fluffyaddons.core.util.ItemData.id(st))) {
+         return true;
+      }
+      List<String> lore = com.fluffyaddons.core.util.ItemData.lore(st);
+      for (String line : lore) {
+         if (Skyblock.strip(line).contains("Breaking Power")) {
+            return true;
+         }
+      }
+      // Rarity line at the bottom, e.g. "LEGENDARY DRILL".
+      return !lore.isEmpty() && isToolWord(Skyblock.strip(lore.get(lore.size() - 1)));
+   }
+
+   private static boolean isToolWord(String s) {
+      String u = s.toUpperCase(Locale.ROOT);
+      return u.contains("DRILL") || u.contains("PICKAXE") || u.contains("GAUNTLET") || u.contains("SHOVEL") || u.contains("SPADE");
+   }
+
    /** From the start-breaking hook: begins (or restarts) the countdown for this block. */
    public static void onStartBreaking(BlockPos pos) {
       Minecraft mc = Minecraft.getInstance();
-      if (!INSTANCE.isEnabled() || !c().countdown || mc.level == null || pos == null) {
+      if (!INSTANCE.isEnabled() || !c().countdown || mc.level == null || mc.player == null || pos == null) {
+         return;
+      }
+      if (c().onlyWithTool && !holdingMiningTool(mc.player.getMainHandItem())) {
          return;
       }
       BlockState st = mc.level.getBlockState(pos);
@@ -479,6 +515,8 @@ public final class BreakTicks extends Feature {
       public HudPos countPos = new HudPos(0.505F, 0.52F);
       public boolean showDetails = false;
       public boolean showUnknown = false;
+      /** Only show while holding a pickaxe, shovel, drill or gauntlet. */
+      public boolean onlyWithTool = false;
       public int nameColor = 11;
       public int valueColor = 15;
       public boolean background = true;
@@ -530,6 +568,7 @@ public final class BreakTicks extends Feature {
          this.rows.add(new Toggle("Milliseconds", () -> c.showMs, v -> c.showMs = v));
          this.rows.add(new Toggle("Ping line", () -> c.showPing, v -> c.showPing = v));
          this.rows.add(new Toggle("Strength and speed", () -> c.showDetails, v -> c.showDetails = v));
+         this.rows.add(new Toggle("Only with a mining tool in hand", () -> c.onlyWithTool, v -> c.onlyWithTool = v));
          this.rows.add(new Toggle("Unknown blocks too", () -> c.showUnknown, v -> c.showUnknown = v));
          this.rows.add(new Header("Look"));
          this.rows.add(new ColorPicker("Label colour", () -> c.nameColor, v -> c.nameColor = v));

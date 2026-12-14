@@ -13,6 +13,7 @@
 - Body Shape module removed
 - Changelog shows Fluffy Addons releases only
 - Fixed a crash when joining a server or world on a fresh install (some unbound keys were saved with an invalid key code)
+- Break Ticks: new "Only with a mining tool in hand" setting (pickaxe, shovel, drill or gauntlet)
 - Fixed a crash from Particle Hider when fireworks went off near you
 - Zoom: your hand no longer zooms with the view; it sinks and shrinks out of sight as you zoom in and comes back when you let go (toggle: Hide hand while zoomed)
 - A new update is announced with a chat message instead of text on the screen (the corner update bubble stays)
