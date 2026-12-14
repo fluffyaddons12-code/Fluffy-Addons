@@ -2,6 +2,12 @@
 # "## <version>" starts a release. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top.
 
+## 1.0.05
+* Behind-the-scenes optimisation: less work per frame and per chat message, no feature changes
+- Performance: text patterns used every frame or on every chat message (Mask Timers, Custom Scoreboard, Commission HUD, Compact Damage, Item Value, Pet Display, Party Slayer, Music Display lyrics, area detection) are now prepared once instead of on every use
+- Performance: timer HUDs (Mask Timers, Rag Axe, Skyblock Kick, Dungeon Score, Splits, Tick Timers, F7 timers) build their text once per frame instead of twice
+- Code cleanup: removed unused code, settings fields nobody read, and unused imports. Nothing you can see or set has changed
+
 ## 1.0.04
 * New mod icon
 * Cleaner, bigger menus you can resize by dragging their edges, and Corner roundness that works
