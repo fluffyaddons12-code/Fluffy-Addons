@@ -7,7 +7,7 @@ All-in-one Hypixel Skyblock client mod. Fabric, Minecraft Java 26.3, needs Fabri
 
 ## Install
 Download:
-- **[⬇ Fluffy Addons for Minecraft 26.3](https://github.com/fluffypawjob12-Vibe/Fluffy-Addons/releases/latest/download/Fluffy-Addons-26.3.jar)**
+- **[⬇ Fluffy Addons for Minecraft 26.3](https://github.com/fluffyaddons12-code/Fluffy-Addons/releases/latest/download/Fluffy-Addons-26.3.jar)**
 
 Put it in your `mods` folder with [Fabric API](https://modrinth.com/mod/fabric-api) for the same Minecraft version. One jar has every module.
 

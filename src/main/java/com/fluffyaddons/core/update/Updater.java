@@ -26,7 +26,7 @@ import com.fluffyaddons.FluffyAddons;
 
 public final class Updater {
    /** Release folder in the repo: holds version.json and the current jar. */
-   private static final String BASE = "https://raw.githubusercontent.com/fluffypawjob12-Vibe/Fluffy-Addons/main/fluffy%20addons/";
+   private static final String BASE = "https://raw.githubusercontent.com/fluffyaddons12-code/Fluffy-Addons/main/fluffy%20addons/";
    private static volatile Updater.State state = Updater.State.IDLE;
    private static volatile String latestVersion = "";
    private static volatile String latestJar = "";
