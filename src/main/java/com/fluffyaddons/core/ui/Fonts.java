@@ -11,23 +11,19 @@ import net.minecraft.network.chat.FontDescription;
  * assets/fluffyaddons/font; each falls back to the Minecraft font for symbols it lacks.
  */
 public final class Fonts {
-   public static final String[] NAMES = {"Match style", "Minecraft", "Monocraft", "Departure Mono", "Pixelify Sans", "Jersey 15", "Chakra Petch",
-      "Tektur", "Old Standard TT", "Courgette",
-      // Added after 1.10.03, kept at the end so saved font choices keep their index.
-      "Silkscreen", "DotGothic16", "VT323", "Press Start 2P", "Micro 5", "Jersey 10", "Bytesized", "Doto", "Handjet", "Iceland",
-      "Oxanium", "Share Tech Mono", "Rajdhani", "Electrolize", "Orbitron", "Audiowide", "Russo One", "Michroma"};
+   public static final String[] NAMES = {"Match style", "Minecraft", "Jersey 15", "Departure Mono", "Chakra Petch", "Tektur", "Old Standard TT",
+      "Courgette", "Jersey 10", "Oxanium", "Rajdhani", "Audiowide", "Russo One"};
    /** HUD font choices: the same list, where the first entry follows the menu font. */
    public static final String[] HUD_NAMES = hudNames();
    public static final int MATCH = 0;
    public static final int MINECRAFT = 1;
    /** The clean, non-pixel font the smooth menu styles use. */
-   public static final int SLEEK = 6;
+   public static final int SLEEK = 4;
    /** Kept so older code still compiles: Inter was removed in 1.0.04, its place is taken by {@link #SLEEK}. */
    @Deprecated
    public static final int INTER = SLEEK;
-   private static final String[] IDS = {null, null, "monocraft", "departure", "pixelify", "jersey", "chakra", "tektur", "oldstandard", "courgette",
-      "silkscreen", "dotgothic16", "vt323", "pressstart2p", "micro5", "jersey10", "bytesized", "doto", "handjet", "iceland",
-      "oxanium", "sharetechmono", "rajdhani", "electrolize", "orbitron", "audiowide", "russoone", "michroma"};
+   private static final String[] IDS = {null, null, "jersey", "departure", "chakra", "tektur", "oldstandard", "courgette", "jersey10", "oxanium",
+      "rajdhani", "audiowide", "russoone"};
    /** True while the in-game HUD is drawn (see GuiFontMixin), so HUD text can use its own font. */
    private static boolean hud;
    private static final FontDescription[] DESC = new FontDescription[IDS.length];
@@ -48,13 +44,32 @@ public final class Fonts {
    private Fonts() {
    }
 
-   /** Maps a font index saved before 1.0.04 (the old 15-font list) to the current list. */
+   /** Maps a font index saved before 1.0.04 (the old 15-font list) to the 1.0.04-1.10.04 list (see {@link #migrateV2}). */
    public static int migrateV1(int old) {
       return switch (old) {
          case 0 -> MATCH;
-         case 2 -> SLEEK; // Inter
+         case 2 -> 6; // Inter -> Chakra Petch
          case 4 -> 8; // Old Standard TT
          case 7 -> 9; // Courgette
+         default -> MINECRAFT;
+      };
+   }
+
+   /** Maps a font index from the 1.0.04-1.10.04 list (28 entries) to the current one; removed fonts go to the closest kept one. */
+   public static int migrateV2(int old) {
+      return switch (old) {
+         case 0 -> MATCH;
+         case 4, 5 -> 2; // Pixelify Sans, Jersey 15 -> Jersey 15
+         case 2, 3, 11, 12, 13, 17 -> 3; // Monocraft, Departure, DotGothic16, VT323, Press Start 2P, Doto -> Departure Mono
+         case 6 -> 4; // Chakra Petch
+         case 7 -> 5; // Tektur
+         case 8 -> 6; // Old Standard TT
+         case 9 -> 7; // Courgette
+         case 10, 14, 15, 16, 18, 19 -> 8; // Silkscreen, Micro 5, Jersey 10, Bytesized, Handjet, Iceland -> Jersey 10
+         case 20, 21, 23 -> 9; // Oxanium, Share Tech Mono, Electrolize -> Oxanium
+         case 22 -> 10; // Rajdhani
+         case 24, 25, 27 -> 11; // Orbitron, Audiowide, Michroma -> Audiowide
+         case 26 -> 12; // Russo One
          default -> MINECRAFT;
       };
    }

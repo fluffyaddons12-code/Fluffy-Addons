@@ -1,6 +1,0 @@
-{
-  "providers": [
-    {"type": "ttf", "file": "fluffyaddons:handjet.ttf", "size": 10.8, "oversample": 6.0, "shift": [0.0, 1.0]},
-    {"type": "reference", "id": "minecraft:default"}
-  ]
-}

@@ -1,6 +1,0 @@
-{
-  "providers": [
-    {"type": "ttf", "file": "fluffyaddons:dotgothic16.ttf", "size": 8.9, "oversample": 6.0, "shift": [0.0, 1.0]},
-    {"type": "reference", "id": "minecraft:default"}
-  ]
-}

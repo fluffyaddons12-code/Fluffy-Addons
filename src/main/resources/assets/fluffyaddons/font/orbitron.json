@@ -1,6 +1,0 @@
-{
-  "providers": [
-    {"type": "ttf", "file": "fluffyaddons:orbitron.ttf", "size": 8.75, "oversample": 6.0, "shift": [0.0, 1.0]},
-    {"type": "reference", "id": "minecraft:default"}
-  ]
-}

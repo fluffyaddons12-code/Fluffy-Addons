@@ -1,6 +1,0 @@
-{
-  "providers": [
-    {"type": "ttf", "file": "fluffyaddons:silkscreen.ttf", "size": 11.2, "oversample": 6.0, "shift": [0.0, 1.0]},
-    {"type": "reference", "id": "minecraft:default"}
-  ]
-}

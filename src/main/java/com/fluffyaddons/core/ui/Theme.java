@@ -50,7 +50,7 @@ public final class Theme {
       public int font = Fonts.MINECRAFT;
       /** HUD font (Fonts index; 0 = same as the menu font). */
       public int hudFont = 0;
-      /** Settings version for the font defaults: 0 = saved before the Minecraft font became the default, 1 = before the 1.0.04 font list. */
+      /** Settings version for the font defaults: 0 = saved before the Minecraft font became the default, 1 = before the 1.0.04 font list, 2 = before the 1.10.05 font list. */
       public int fontsVersion = 0;
       /** Use the menu font for all game text (chat, HUD, everything). */
       public boolean fontEverywhere = false;
@@ -95,6 +95,13 @@ public final class Theme {
             config.font = Fonts.migrateV1(config.font);
             config.hudFont = Fonts.migrateV1(config.hudFont);
             config.fontsVersion = 2;
+            save();
+         }
+         if (config.fontsVersion < 3) {
+            // 1.10.05 trimmed the font list to the fonts Akame kept.
+            config.font = Fonts.migrateV2(config.font);
+            config.hudFont = Fonts.migrateV2(config.hudFont);
+            config.fontsVersion = 3;
             save();
          }
          if (config.radiusVersion < 1) {
