@@ -4,7 +4,8 @@ One Cloudflare Worker with a D1 database. It runs on Cloudflare, so it stays up 
 
 | Page | What it is |
 | --- | --- |
-| `/` | Public page: type a Minecraft name, see its license key and name key, or get the Discord link |
+| `/` | Public page: type a Minecraft name. No key: "Buy a Key" (Discord link) and a box to activate a key. A key: opens `/home` |
+| `/home` | Square menu: Home, Name Customization (needs a name key, else "Buy a Name Key"), Changelog, My Keys, Discord |
 | `/admin` | Developer dashboard (password protected): settings, key generator, searchable key lists, custom names |
 | `/v1/...` | API the mod uses |
 
@@ -45,6 +46,13 @@ The Discord bot sends `Authorization: Bearer <BOT_TOKEN>` and can call the dashb
 - `GET /admin/api/keys?type=license|name&q=<search>`
 - `POST /admin/api/key` `{"key": "...", "action": "unbind" | "delete"}`
 - `GET /v1/lookup?name=<minecraft name>` (public)
+
+## Website API
+
+- `GET /v1/lookup?name=` key status, `hasAccess`, `canCustomize`, current custom name
+- `POST /v1/web/activate` `{name, key}` binds a key to that account
+- `POST /v1/web/name` `{uuid, key, name, rank}` saves a custom name with the player's own name key
+- `GET /v1/changelog` the Fluffy changelog. After a mod release run `node tools/changelog.mjs` and redeploy.
 
 ## Mod API
 
