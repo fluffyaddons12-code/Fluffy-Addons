@@ -2,6 +2,12 @@
 # "## <version>" starts a release. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top.
 
+## 1.10.02
+* Custom Scoreboard: solid colour and gradient backgrounds (pick any colours, Chroma too), in every HUD style
+* Custom Scoreboard: colour and format codes (& or §) in the title and bottom line, plus a pop-out list of the codes
+- Custom Scoreboard: Background type now offers Default, Picture, Solid colour and Gradient. The gradient runs top to bottom or left to right, and the box shape follows the HUD style (Fluffy uses Corner roundness, Wabi has its soft shadow, NA and SkyHanni are square)
+- Custom Scoreboard: the title and bottom line boxes take & or § codes (0-9, a-f, k-o, r). The new "Colour & format codes" row opens a pop-out listing every code, and clicking a code copies it so you can paste it with Ctrl+V
+
 ## 1.10.01
 * Nametags with custom names and ranks are now centred on Hypixel
 * Tunnel Maps list no longer shows in Edit GUI while Tunnel Maps is off
