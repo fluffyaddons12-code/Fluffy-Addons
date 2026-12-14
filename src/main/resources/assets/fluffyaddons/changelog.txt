@@ -2,6 +2,10 @@
 # "## <version>" starts a release. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top.
 
+## 1.1.08
+* Nametags with custom names and prefixes are centred over the player again
+- Nametags: custom names and prefixes were swapped in only when the text was drawn, while the game placed the tag using the width of the original name, so tags with a longer or shorter custom name sat off to one side. Text widths are now measured on the custom name, which centres player nametags, the score line under them, text displays and the mod's own world labels
+
 ## 1.1.07
 * Lyrics: fixed lines showing at the wrong time on some songs (e.g. Feuer frei!, Puppe)
 * Module descriptions and the mod info cleaned up
