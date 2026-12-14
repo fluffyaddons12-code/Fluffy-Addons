@@ -87,27 +87,45 @@ public final class LyricsTranslation {
                texts.add(s);
             }
          }
+         // Repeated lines (choruses) are sent once.
+         List<String> uniq = new ArrayList<>(new java.util.LinkedHashSet<>(texts));
+         // Pass 1: auto-detect each line.
+         List<String[]> first = translateAll(uniq, "auto", code);
+         // The song's language is what most lines are in. Short lines ("fire free", "oh na na") get misdetected
+         // on their own, which gives nonsense, so those are translated again from the song's language.
+         java.util.Map<String, Integer> votes = new java.util.HashMap<>();
+         for (int k = 0; k < uniq.size(); k++) {
+            votes.merge(first.get(k)[1], uniq.get(k).length(), Integer::sum);
+         }
+         String song = votes.entrySet().stream().max(java.util.Map.Entry.comparingByValue()).map(java.util.Map.Entry::getKey).orElse("");
+         java.util.Map<String, String> tr = new java.util.HashMap<>();
          String[] out = new String[ls.size()];
-         boolean any = false;
-         int from = 0;
-         while (from < texts.size()) {
-            int to = from;
-            int len = 0;
-            while (to < texts.size() && (to == from || len + texts.get(to).length() + 1 <= CHUNK)) {
-               len += texts.get(to).length() + 1;
-               to++;
-            }
-            List<String> part = texts.subList(from, to);
-            List<String> tr = translate(part, code);
-            for (int k = 0; k < part.size() && k < tr.size(); k++) {
-               String t = tr.get(k).trim();
-               // Skip lines that come back unchanged (names, "oh oh", lines already in the target language).
-               if (!t.isEmpty() && !t.equalsIgnoreCase(part.get(k))) {
-                  out[idx.get(from + k)] = t;
-                  any = true;
+         if (!song.isEmpty() && !sameLang(song, code)) {
+            List<String> again = new ArrayList<>();
+            for (int k = 0; k < uniq.size(); k++) {
+               String lang = first.get(k)[1];
+               if (lang.equals(song)) {
+                  tr.put(uniq.get(k), first.get(k)[0]);
+               } else if (!sameLang(lang, code)) {
+                  again.add(uniq.get(k));
                }
             }
-            from = to;
+            if (!again.isEmpty()) {
+               List<String[]> second = translateAll(again, song, code);
+               for (int k = 0; k < again.size(); k++) {
+                  tr.put(again.get(k), second.get(k)[0]);
+               }
+            }
+         }
+         boolean any = false;
+         for (int k = 0; k < texts.size(); k++) {
+            String t = tr.get(texts.get(k));
+            t = t == null ? "" : t.trim();
+            // Skip lines that come back unchanged (names, "oh oh").
+            if (!t.isEmpty() && !norm(t).equals(norm(texts.get(k)))) {
+               out[idx.get(k)] = t;
+               any = true;
+            }
          }
          if (ls == forLines && code.equals(forLang)) {
             result = any ? out : null;
@@ -120,17 +138,34 @@ public final class LyricsTranslation {
       }
    }
 
-   /**
-    * One translation per input line ("" for a line already in {@code code}). Uses the multi-text endpoint so every
-    * line comes back separately with its own detected language.
-    */
-   private static List<String> translate(List<String> lines, String code) throws Exception {
+   private static String norm(String s) {
+      return s.toLowerCase().replaceAll("[^\\p{L}\\p{N}]", "");
+   }
+
+   /** [translation, detected language] per line, in chunks of about {@link #CHUNK} characters. */
+   private static List<String[]> translateAll(List<String> texts, String from, String code) throws Exception {
+      List<String[]> out = new ArrayList<>();
+      int i = 0;
+      while (i < texts.size()) {
+         int to = i;
+         int len = 0;
+         while (to < texts.size() && (to == i || len + texts.get(to).length() + 3 <= CHUNK)) {
+            len += texts.get(to).length() + 3;
+            to++;
+         }
+         out.addAll(translate(texts.subList(i, to), from, code));
+         i = to;
+      }
+      return out;
+   }
+
+   private static List<String[]> translate(List<String> lines, String from, String code) throws Exception {
       StringBuilder body = new StringBuilder();
       for (String l : lines) {
          body.append(body.isEmpty() ? "" : "&").append("q=").append(URLEncoder.encode(l, StandardCharsets.UTF_8));
       }
       HttpRequest req = HttpRequest.newBuilder(URI.create(
-            "https://translate.googleapis.com/translate_a/t?client=gtx&sl=auto&tl=" + code))
+            "https://translate.googleapis.com/translate_a/t?client=gtx&sl=" + from + "&tl=" + code))
          .timeout(Duration.ofSeconds(15))
          .header("User-Agent", "FluffyAddons/" + FluffyAddons.version())
          .header("Content-Type", "application/x-www-form-urlencoded;charset=UTF-8")
@@ -140,20 +175,24 @@ public final class LyricsTranslation {
       if (r.statusCode() != 200) {
          throw new Exception("HTTP " + r.statusCode());
       }
-      return parse(r.body(), code, lines.size());
+      return parse(r.body(), from, lines.size());
    }
 
-   /** Response: [[translation, detectedLang], ...] (or plain strings when the source language is fixed). */
-   static List<String> parse(String json, String code, int expected) throws Exception {
-      JsonArray root = JsonParser.parseString(json).getAsJsonArray();
-      List<String> out = new ArrayList<>();
-      for (JsonElement e : root) {
-         if (e.isJsonArray() && !e.getAsJsonArray().isEmpty()) {
-            JsonArray p = e.getAsJsonArray();
-            String lang = p.size() > 1 && p.get(1).isJsonPrimitive() ? p.get(1).getAsString() : "";
-            out.add(sameLang(lang, code) ? "" : p.get(0).getAsString());
-         } else if (e.isJsonPrimitive()) {
-            out.add(e.getAsString());
+   /** Response: [[translation, detectedLang], ...] with sl=auto; plain strings (or a bare string) with a fixed sl. */
+   static List<String[]> parse(String json, String from, int expected) throws Exception {
+      JsonElement rootEl = JsonParser.parseString(json);
+      List<String[]> out = new ArrayList<>();
+      if (rootEl.isJsonPrimitive()) {
+         out.add(new String[]{rootEl.getAsString(), from});
+      } else {
+         for (JsonElement e : rootEl.getAsJsonArray()) {
+            if (e.isJsonArray() && !e.getAsJsonArray().isEmpty()) {
+               JsonArray p = e.getAsJsonArray();
+               String lang = p.size() > 1 && p.get(1).isJsonPrimitive() ? p.get(1).getAsString() : from;
+               out.add(new String[]{p.get(0).getAsString(), lang});
+            } else if (e.isJsonPrimitive()) {
+               out.add(new String[]{e.getAsString(), from});
+            }
          }
       }
       if (out.size() != expected) {

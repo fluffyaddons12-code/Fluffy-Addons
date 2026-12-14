@@ -1,5 +1,10 @@
 # Fluffy-Addons changelog, shown in the menu's Changelog tab. Newest first.
-# "## 1.1.03
+# "## 1.1.04
+* Lyrics translation: more accurate, short lines are no longer mistranslated
+- Lyrics translation: the song's language is worked out from all its lines, and short lines that got misdetected on their own are translated again from that language, so they stop turning into nonsense
+- Lyrics translation: repeated lines (choruses) are translated once, so they always match; a song already in your language shows no translation
+
+## 1.1.03
 * Lyrics: lines slide up and down smoothly instead of snapping
 - Lyrics: when the song moves to the next line, the lyrics glide up with an ease-out slide; seeking back a line glides down. Bigger jumps (skipping around the song) still switch instantly
 
