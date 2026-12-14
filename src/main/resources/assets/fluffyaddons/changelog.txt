@@ -2,6 +2,12 @@
 # "## <version>" starts a release. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top.
 
+## 1.11.00
+* Command Shortcuts: give your own shortcuts names and sort them into folders
+- Each shortcut has a Name box; the list shows that name (or its /shortcut) instead of "#1", and opens to show its settings
+- New folder button: rename folders, open and close them, add shortcuts straight into one, or move a shortcut with its Folder setting
+- Deleting a folder keeps its shortcuts (they move back out of the folder)
+
 ## 1.10.09
 * New Slayer Timer module: times your whole slayer quest and the boss kill, and sends both in chat
 - When the boss dies, chat shows the boss kill time (spawn to kill) and the total quest time (start to kill)
