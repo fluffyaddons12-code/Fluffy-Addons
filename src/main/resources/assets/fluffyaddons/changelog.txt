@@ -2,6 +2,12 @@
 # "## <version>" starts a release. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top.
 
+## 1.10.08
+* New Low Health Alert module: big red LOW HEALTH in the middle of the screen when your health drops below a % of your max
+- Pick the % of max health that triggers it (5-95%, default 30%)
+- Custom text, colour, size and height on screen, with pulse, and your health shown underneath
+- Optional red glowing screen edges and a repeating warning sound, plus an Only on SkyBlock switch and a Preview button
+
 ## 1.10.07
 * Auto Terminal removed from Terminal Solvers, and the Auto Sell module removed
 - Terminal Solvers no longer has Auto Terminal, its click delays and click orders, Melody skip or the Fake InvWalk HUD; the solver, custom menu, sounds and /termsim are unchanged
