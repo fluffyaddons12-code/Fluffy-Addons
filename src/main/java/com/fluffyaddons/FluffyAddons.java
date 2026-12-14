@@ -203,7 +203,8 @@ public final class FluffyAddons implements ClientModInitializer {
          }
          if (Updater.state() == Updater.State.AVAILABLE && !announced && client.player != null) {
             announced = true;
-            HudMessage.show(Draw.title("§dFluffy Addons V" + Updater.latestVersion() + " is out §7- open any menu or /fluffy update"), 8000L);
+            // Chat line instead of the on-screen text; the corner bubble (UpdatePopup) still shows in menus.
+            com.fluffyaddons.core.util.Chat.mod("§fUpdate available: §dV" + Updater.latestVersion() + " §7(you have V" + Updater.currentVersion() + "). §fType §d/fluffy update §for open any menu to install it.");
          }
       });
    }
