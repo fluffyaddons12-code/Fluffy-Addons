@@ -2,6 +2,10 @@
 # "## <version>" starts a release. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top.
 
+## 1.0.07
+* Edit GUI: the panel switches now only hide a HUD from the editor view; the module stays on
+- Edit GUI: the switches in the category panels show or hide a HUD in the editor view only, so you can clear the screen while you place the others; they no longer turn the module off. Only HUDs that are on are listed, and the choice is remembered
+
 ## 1.0.06
 * Mod author is now F1zz3y_ & Six
 - Mod author is now F1zz3y_ & Six (shown in Mod Menu and the mod list)

@@ -25,6 +25,22 @@ public final class HudConfig {
       public boolean hidden;
    }
 
+   /** Elements hidden from the Edit GUI view only (module id, or "el:" + element name for core elements). */
+   public java.util.Set<String> editorHidden = new java.util.HashSet<>();
+
+   public boolean editorHidden(String key) {
+      return this.editorHidden != null && this.editorHidden.contains(key);
+   }
+
+   public void toggleEditorHidden(String key) {
+      if (this.editorHidden == null) {
+         this.editorHidden = new java.util.HashSet<>();
+      }
+      if (!this.editorHidden.remove(key)) {
+         this.editorHidden.add(key);
+      }
+   }
+
    public Panel panel(String id) {
       if (this.editorPanels == null) {
          this.editorPanels = new java.util.HashMap<>();
