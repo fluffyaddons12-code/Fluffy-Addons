@@ -9,7 +9,7 @@ import java.nio.file.Path;
  * A server.txt file in the config folder overrides it, e.g. for testing a second server.
  */
 public final class Api {
-   public static final String DEFAULT = "https://fluffy-addons.workers.dev";
+   public static final String DEFAULT = "https://fluffy-addons.fluffy-addons-server.workers.dev";
    private static String base;
 
    private Api() {

@@ -7,8 +7,8 @@ workers_dev = true
 [[d1_databases]]
 binding = "DB"
 database_name = "fluffy-addons"
-# Paste the id that "npx wrangler d1 create fluffy-addons" prints:
-database_id = "00000000-0000-0000-0000-000000000000"
+# Akame's D1 database (created 2026-12-14). A new account needs: npx wrangler d1 create fluffy-addons
+database_id = "b166fb12-9548-4bd8-a814-4fc6372bde3e"
 
 [vars]
 # Fallback only: the Discord link set on the dashboard wins.
