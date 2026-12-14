@@ -177,11 +177,12 @@ public final class Lyrics {
             return;
          }
          JsonObject hit;
+         List<JsonObject> others = new ArrayList<>();
          try {
-            hit = lookup(title, artist, t.album(), t.duration());
+            hit = lookup(title, artist, t.album(), t.duration(), others);
             // Video-style "Artist - Song" titles, where the "artist" is just the channel.
             if (hit == null && dash0 > 0) {
-               hit = lookup(title.substring(dash0 + 3).trim(), title.substring(0, dash0).trim(), "", t.duration());
+               hit = lookup(title.substring(dash0 + 3).trim(), title.substring(0, dash0).trim(), "", t.duration(), others);
             }
          } catch (Exception e) {
             if (words == null) {
@@ -192,15 +193,34 @@ public final class Lyrics {
          if (!key.equals(forKey)) {
             return;
          }
+         // Every timed copy of this song (word-synced + all LRCLIB uploads of the same length) votes: the timing
+         // that most copies agree with wins. One badly timed copy (timed for another cut, or just wrong) can't win
+         // against the rest, whichever source it comes from.
+         List<List<Line>> cands = new ArrayList<>();
          if (words != null) {
-            // Word timing is only trusted when it lines up with LRCLIB's line timing (when LRCLIB has any): some
-            // word-synced copies are timed for another cut of the song and start a minute late.
-            String lrc = hit == null ? "" : str(hit, "syncedLyrics");
-            if (lrc.isEmpty() || agrees(words, parseLrc(lrc))) {
-               lines = words;
-               state = State.SYNCED;
-               return;
+            cands.add(words);
+         }
+         java.util.Set<String> seen = new java.util.HashSet<>();
+         List<JsonObject> pool = new ArrayList<>();
+         if (hit != null) {
+            pool.add(hit);
+         }
+         pool.addAll(others);
+         for (JsonObject o : pool) {
+            String lrc = str(o, "syncedLyrics");
+            if (lrc.isEmpty() || !seen.add(o.has("id") ? o.get("id").toString() : lrc)) {
+               continue;
             }
+            List<Line> ls = parseLrc(lrc);
+            if (!ls.isEmpty()) {
+               cands.add(ls);
+            }
+         }
+         List<Line> pick = vote(cands);
+         if (pick != null) {
+            lines = pick;
+            state = State.SYNCED;
+            return;
          }
          if (hit == null) {
             state = State.NOT_FOUND;
@@ -396,6 +416,28 @@ public final class Lyrics {
       return out;
    }
 
+   /**
+    * The candidate the most other candidates agree with; ties go to the earlier one (word-synced first, then LRCLIB's
+    * exact match). Null when there are none.
+    */
+   static List<Line> vote(List<List<Line>> cands) {
+      List<Line> best = null;
+      int bestScore = -1;
+      for (List<Line> c : cands) {
+         int score = 0;
+         for (List<Line> d : cands) {
+            if (d != c && agrees(c, d)) {
+               score++;
+            }
+         }
+         if (score > bestScore) {
+            bestScore = score;
+            best = c;
+         }
+      }
+      return best;
+   }
+
    /** True when two timings put the first and last sung lines within 3 seconds of each other. */
    static boolean agrees(List<Line> a, List<Line> b) {
       long[] x = span(a);
@@ -422,9 +464,22 @@ public final class Lyrics {
    }
 
    /** Exact match first (title + artist + album + length), then a search. */
-   private static JsonObject lookup(String title, String artist, String album, long duration) throws Exception {
+   private static JsonObject lookup(String title, String artist, String album, long duration, List<JsonObject> others) throws Exception {
       if (title.isEmpty()) {
          return null;
+      }
+      // All uploads of this song with the right length, for the timing vote.
+      JsonElement all = get("https://lrclib.net/api/search?track_name=" + enc(title) + (artist.isEmpty() ? "" : "&artist_name=" + enc(artist)));
+      if (all != null && all.isJsonArray()) {
+         for (JsonElement el : all.getAsJsonArray()) {
+            if (el.isJsonObject() && others.size() < 12) {
+               JsonObject o = el.getAsJsonObject();
+               double d = o.has("duration") && !o.get("duration").isJsonNull() ? o.get("duration").getAsDouble() : -1.0;
+               if (!str(o, "syncedLyrics").isEmpty() && (duration <= 0L || d > 0.0 && Math.abs(d - duration / 1000.0) <= 3.0)) {
+                  others.add(o);
+               }
+            }
+         }
       }
       if (!artist.isEmpty()) {
          StringBuilder q = new StringBuilder("https://lrclib.net/api/get?track_name=").append(enc(title)).append("&artist_name=").append(enc(artist));
@@ -439,8 +494,7 @@ public final class Lyrics {
             return e.getAsJsonObject();
          }
       }
-      JsonElement e = get("https://lrclib.net/api/search?track_name=" + enc(title) + (artist.isEmpty() ? "" : "&artist_name=" + enc(artist)));
-      return e != null && e.isJsonArray() ? best(e.getAsJsonArray(), duration) : null;
+      return all != null && all.isJsonArray() ? best(all.getAsJsonArray(), duration) : null;
    }
 
    /** Prefers synced lyrics; skips results whose length is more than 10s off (probably a different version). */
