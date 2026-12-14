@@ -217,6 +217,11 @@ public final class Lyrics {
             }
          }
          List<Line> pick = vote(cands);
+         if (pick != null && words != null && pick != words) {
+            // The word-synced copy lost on line timing, but its word-by-word rhythm is still real: fit it onto the
+            // winning line times so karaoke follows the words instead of an estimate.
+            pick = graft(pick, words);
+         }
          if (pick != null) {
             lines = pick;
             state = State.SYNCED;
@@ -412,6 +417,61 @@ public final class Lyrics {
          if (next > 0L && line.end() > 0L && next - line.end() >= BREAK_MIN && !ls.get(i + 1).text().isEmpty()) {
             out.add(dots(line.end() + 500L, next));
          }
+      }
+      return out;
+   }
+
+   private static String norm(String s) {
+      return s.toLowerCase().replaceAll("[^\\p{L}\\p{N}]", "");
+   }
+
+   /**
+    * For each line of {@code base} whose words match a line of {@code words} (in order), uses that line's word timing,
+    * moved to start when {@code base}'s line does and squeezed if it would run into the next line.
+    */
+   static List<Line> graft(List<Line> base, List<Line> words) {
+      List<Line> out = new ArrayList<>(base.size());
+      int j = 0;
+      for (int i = 0; i < base.size(); i++) {
+         Line b = base.get(i);
+         Line w = null;
+         if (!b.instrumental() && !norm(b.text()).isEmpty()) {
+            String key = norm(b.text());
+            // Look a few lines ahead, so one missing or extra line doesn't break the matching.
+            for (int k = j; k < Math.min(words.size(), j + 6); k++) {
+               Line c = words.get(k);
+               if (!c.instrumental() && c.wordTime() != null && norm(c.text()).equals(key)) {
+                  w = c;
+                  j = k + 1;
+                  break;
+               }
+            }
+         }
+         if (w == null) {
+            out.add(b);
+            continue;
+         }
+         long next = Long.MAX_VALUE;
+         for (int k = i + 1; k < base.size(); k++) {
+            if (base.get(k).time() > b.time()) {
+               next = base.get(k).time();
+               break;
+            }
+         }
+         long w0 = w.wordTime()[0];
+         long span = Math.max(1L, w.end() - w0);
+         long room = next == Long.MAX_VALUE ? span : Math.max(1L, next - b.time() - 50L);
+         double scale = span > room ? room / (double)span : 1.0;
+         int n = w.wordAt().length;
+         long[] t = new long[n];
+         long[] e = w.wordEnd() == null ? null : new long[n];
+         for (int k = 0; k < n; k++) {
+            t[k] = b.time() + Math.round((w.wordTime()[k] - w0) * scale);
+            if (e != null) {
+               e[k] = b.time() + Math.round((w.wordEnd()[k] - w0) * scale);
+            }
+         }
+         out.add(new Line(b.time(), w.text(), false, w.wordAt(), t, b.time() + Math.round(span * scale), e));
       }
       return out;
    }
