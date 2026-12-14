@@ -4,7 +4,8 @@
 	"compatibilityLevel": "JAVA_25",
 	"client": [
 		"itemanimations.FirstPersonHandsAndItemsMixin",
-		"input.InputConstantsMixin"
+		"input.InputConstantsMixin",
+		"zoom.ZoomHandMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

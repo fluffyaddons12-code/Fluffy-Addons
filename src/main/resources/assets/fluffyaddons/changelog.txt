@@ -13,6 +13,7 @@
 - Body Shape module removed
 - Changelog shows Fluffy Addons releases only
 - Fixed a crash when joining a server or world on a fresh install (some unbound keys were saved with an invalid key code)
+- Zoom: your hand no longer zooms with the view; it sinks and shrinks out of sight as you zoom in and comes back when you let go (toggle: Hide hand while zoomed)
 - A new update is announced with a chat message instead of text on the screen (the corner update bubble stays)
 
 ## 1.0.03
