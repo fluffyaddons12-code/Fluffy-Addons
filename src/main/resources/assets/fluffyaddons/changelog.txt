@@ -1,7 +1,21 @@
 # Fluffy Addons changelog, shown in the menu's Changelog tab. Newest first.
-# "## <version>" starts a release, "- " lines are its changes. Every release adds an entry at the top.
+# "## <version>" starts a release. "* " lines are the short summary shown in game; "- " lines are the full
+# patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top.
 
 ## 1.0.04
+* New mod icon
+* Cleaner, bigger menus you can resize by dragging their edges, and Corner roundness that works
+* Edit GUI: category panels to show or hide HUDs, double-click a HUD for its settings
+* New HUD styles: NA and SkyHanni
+* New sleek fonts: Monocraft, Departure Mono, Pixelify Sans, Jersey 15, Chakra Petch and Tektur
+* Karaoke lyrics follow each word's real timing
+* New Cat Ears and Cat Tail cosmetics with flowing animation
+* Zoom hides your hand, update notices go to chat, Custom Scoreboard text is editable
+* Crash fixes (joining worlds, Particle Hider) and a Galaxy Hand item fix
+- New mod icon
+- New fonts: Monocraft, Departure Mono, Pixelify Sans, Jersey 15, Chakra Petch and Tektur (all free, SIL OFL). Old Standard TT and Courgette stay; the other 1.0.03 fonts are removed and saved picks move to the closest one
+- Music Display karaoke: lyrics follow each word's real timing, so long and short words highlight at their own speed
+- New Cat Ears and Cat Tail cosmetics (Cosmetics): animated ears that react to your movement and a tail that flows behind you, seen by other Fluffy users
 - Edit GUI: solid category panels sit above the HUDs and list each category's HUD modules with a switch to show or hide them. Drag a panel by its title, hide it with "–", and bring hidden panels back from the buttons in the bottom left
 - Edit GUI: double-click a HUD (or its name in a panel) to open that module's settings
 - New HUD styles: NA (solid dark slab with an accent bar) and SkyHanni (clean shadowed text, no box)
@@ -17,8 +31,12 @@
 - Fixed a crash from Particle Hider when fireworks went off near you
 - Zoom: your hand no longer zooms with the view; it sinks and shrinks out of sight as you zoom in and comes back when you let go (toggle: Hide hand while zoomed)
 - A new update is announced with a chat message instead of text on the screen (the corner update bubble stays)
+- Changelog menu shows a short summary per version, with a link to the full patch notes on Discord
+- Galaxy Hand: fix for held items
 
 ## 1.0.03
+* Custom names, prefixes and name keys are saved per Minecraft account
+* Separate menu and HUD fonts, Minecraft font by default
 - Custom Names: your name, prefix and name key are saved separately for each Minecraft account, so swapping accounts never asks for the key again or copies one account's name onto another (license keys already worked this way)
 - Custom Names: a name or prefix made on the website shows up in the in-game settings, and joining the game no longer wipes it
 - Custom Names: the settings show which account you're editing, and the name and prefix boxes take long colour-code strings from the website
@@ -27,6 +45,8 @@
 - Long dropdowns open upwards when they would run off the bottom of the screen
 
 ## 1.0.02
+* Fluffy's own key and cosmetics server
+* Custom Names: your own name and rank prefix, seen by other Fluffy users
 - Fluffy Addons now has its own server for license keys, name keys, custom names and shared cosmetics (capes, scale, galaxy hand, Kippy hat)
 - Custom Names: set your own custom name and a prefix that replaces your Hypixel rank, with colour, gradient, bold, italic, underline, strikethrough and obfuscated options, plus a live preview
 - Custom Names: prefixes show in place of ranks in chat, tab and above heads, and can be added in front of players with no rank
@@ -35,6 +55,8 @@
 - When keys are turned off on the server, the mod unlocks without a key
 
 ## 1.0.01
+* New modules: Skyblock Kick and Auto Claim Commission
+* Better Party Finder Helper, pinned HUD positions and dungeon fixes
 - New module: Skyblock Kick (Misc). Countdown until you can rejoin SkyBlock after being kicked to a lobby, plus a Warp Cooldown timer, with bubble alerts
 - Party Finder Helper is now a port of NoammAddons': missing class letters and level requirement on each party, members coloured by class level and a Missing list in tooltips, your class read from the Catacombs Gate. Still highlights parties that need your class, and dims ones you can't join
 - Menu Settings: one opacity for every HUD and bubble at once (or keep setting them one by one)
@@ -48,5 +70,6 @@
 - New Auto Claim Commission (Mining): claims finished commissions in the Royal Pigeon menu, and can use the pigeon automatically when a commission completes. Automates clicks, may be bannable.
 
 ## 1.0.00
+* First Fluffy Addons release
 - First Fluffy Addons release: /fluffy menu, Minecraft 26.3 only
 - All web requests share one connection pool
