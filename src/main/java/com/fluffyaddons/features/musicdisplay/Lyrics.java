@@ -269,6 +269,15 @@ public final class Lyrics {
             }
          }
          List<Line> out = parseMux(o.getAsJsonArray("lines"));
+         // Timing made for a different cut of the song (KuGou often has these): lines that run past the end of the
+         // song we're playing would show every line far too early. LRCLIB's timing matches the length, so use that.
+         if (duration > 0L && !out.isEmpty()) {
+            Line last = out.get(out.size() - 1);
+            long lastAt = last.instrumental() ? last.time() : Math.max(last.time(), last.end());
+            if (lastAt > duration + 3000L) {
+               return null;
+            }
+         }
          return out.isEmpty() ? null : out;
       } catch (Exception ex) {
          return null;
