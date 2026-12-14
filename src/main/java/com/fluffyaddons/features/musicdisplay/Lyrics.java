@@ -18,7 +18,11 @@ import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/** Lyrics from LRCLIB (lrclib.net, free, no key). Synced (timed) lyrics when available, plain text otherwise. */
+/**
+ * Lyrics, free and keyless. Word-synced lyrics (each word's own start and end) from LRCMux (lrcmux.dev, which pulls
+ * from Deezer and KuGou) when it has them; otherwise LRCLIB (lrclib.net): line-synced lyrics, with each word's timing
+ * estimated, or plain text.
+ */
 public final class Lyrics {
    private static final Pattern WORD = Pattern.compile("\\S+");
    private static final Pattern PAUSE_AFTER = Pattern.compile(".*[,;:.!?\u2014-]$");
@@ -27,12 +31,17 @@ public final class Lyrics {
 
    /**
     * One lyric line. For timed lyrics, {@code wordAt[k]} is the char index where word k starts and {@code wordTime[k]}
-    * when it's sung; {@code end} is when the last word finishes. Real times come from enhanced LRC word tags
-    * ({@code <mm:ss.xx>}), otherwise they're estimated from syllables.
+    * when it's sung; {@code end} is when the last word finishes. {@code wordEnd[k]}, when known, is when word k stops
+    * (the highlight then waits until the next word instead of creeping through the gap). Real times come from
+    * word-synced sources (LRCMux) or enhanced LRC word tags ({@code <mm:ss.xx>}); otherwise they're estimated.
     */
-   public record Line(long time, String text, boolean instrumental, int[] wordAt, long[] wordTime, long end) {
+   public record Line(long time, String text, boolean instrumental, int[] wordAt, long[] wordTime, long end, long[] wordEnd) {
       public Line(long time, String text) {
-         this(time, text, false, null, null, -1L);
+         this(time, text, false, null, null, -1L, null);
+      }
+
+      public Line(long time, String text, boolean instrumental, int[] wordAt, long[] wordTime, long end) {
+         this(time, text, instrumental, wordAt, wordTime, end, null);
       }
 
       /** How many characters have been sung at {@code pos} ms (fractional). */
@@ -46,11 +55,20 @@ public final class Lyrics {
             if (pos < t0) {
                return this.wordAt[k];
             }
-            long t1 = k + 1 < this.wordAt.length ? this.wordTime[k + 1] : this.end;
+            boolean last = k + 1 >= this.wordAt.length;
+            long t1 = this.wordEnd != null ? this.wordEnd[k] : last ? this.end : this.wordTime[k + 1];
+            int c0 = this.wordAt[k];
+            int c1 = last ? n : this.wordAt[k + 1];
+            // Sweep the letters only; the space after a word fills the moment the word is done.
+            int vis = c1;
+            while (vis > c0 + 1 && Character.isWhitespace(this.text.charAt(vis - 1))) {
+               vis--;
+            }
             if (pos < t1) {
-               int c0 = this.wordAt[k];
-               int c1 = k + 1 < this.wordAt.length ? this.wordAt[k + 1] : n;
-               return c0 + (c1 - c0) * (pos - t0) / (float)Math.max(1L, t1 - t0);
+               return c0 + (vis - c0) * (pos - t0) / (float)Math.max(1L, t1 - t0);
+            }
+            if (!last && pos < this.wordTime[k + 1]) {
+               return c1; // between words: hold
             }
          }
          return n;
@@ -126,6 +144,20 @@ public final class Lyrics {
       try {
          String title = cleanTitle(t.title());
          String artist = cleanArtist(t.artist());
+         int dash0 = title.indexOf(" - ");
+         // Word-synced first: real timing for every word beats any estimate.
+         List<Line> words = mux(title, artist, t.album(), t.duration());
+         if (words == null && dash0 > 0) {
+            words = mux(title.substring(dash0 + 3).trim(), title.substring(0, dash0).trim(), "", t.duration());
+         }
+         if (!key.equals(forKey)) {
+            return;
+         }
+         if (words != null) {
+            lines = words;
+            state = State.SYNCED;
+            return;
+         }
          JsonObject hit = lookup(title, artist, t.album(), t.duration());
          // Video-style "Artist - Song" titles, where the "artist" is just the channel.
          int dash = title.indexOf(" - ");
@@ -165,6 +197,144 @@ public final class Lyrics {
             retryAt = System.currentTimeMillis() + 30000L;
          }
       }
+   }
+
+   /**
+    * Word-synced lyrics from LRCMux, or null when it has none (only line timing, nothing found, wrong song, busy or
+    * down). Never throws, so LRCLIB still gets a try.
+    */
+   private static List<Line> mux(String title, String artist, String album, long duration) {
+      if (title.isEmpty() || artist.isEmpty()) {
+         return null;
+      }
+      try {
+         StringBuilder q = new StringBuilder("https://api.lrcmux.dev/get?title=").append(enc(title)).append("&artist=").append(enc(artist));
+         if (!album.isEmpty()) {
+            q.append("&album=").append(enc(album));
+         }
+         if (duration > 0L) {
+            q.append("&duration=").append(Math.round(duration / 1000.0));
+         }
+         JsonElement e = get(q.toString());
+         if (e == null || !e.isJsonObject()) {
+            return null;
+         }
+         JsonObject o = e.getAsJsonObject();
+         JsonObject meta = o.has("meta") && o.get("meta").isJsonObject() ? o.getAsJsonObject("meta") : new JsonObject();
+         if (!"word".equals(str(meta, "level")) || !o.has("lines") || !o.get("lines").isJsonArray()) {
+            return null;
+         }
+         // A version more than 10s longer or shorter is probably a different recording (live, extended...).
+         if (duration > 0L && o.has("track") && o.get("track").isJsonObject()) {
+            JsonObject tr = o.getAsJsonObject("track");
+            if (tr.has("duration") && !tr.get("duration").isJsonNull()) {
+               double d = tr.get("duration").getAsDouble();
+               if (d > 0.0 && Math.abs(d - duration / 1000.0) > 10.0) {
+                  return null;
+               }
+            }
+         }
+         List<Line> out = parseMux(o.getAsJsonArray("lines"));
+         return out.isEmpty() ? null : out;
+      } catch (Exception ex) {
+         return null;
+      }
+   }
+
+   private static long num(JsonObject o, String k, long def) {
+      return o.has(k) && !o.get(k).isJsonNull() ? o.get(k).getAsLong() : def;
+   }
+
+   /** LRCMux lines: {text, start, end, words: [{text, start, end}]}, times in ms; word texts carry their trailing space. */
+   static List<Line> parseMux(JsonArray arr) {
+      record L(long start, long end, String text, int[] at, long[] wt, long[] we) {
+      }
+      List<L> ls = new ArrayList<>();
+      for (JsonElement el : arr) {
+         if (!el.isJsonObject()) {
+            continue;
+         }
+         JsonObject o = el.getAsJsonObject();
+         long start = num(o, "start", -1L);
+         if (start < 0L) {
+            continue;
+         }
+         long end = num(o, "end", -1L);
+         StringBuilder sb = new StringBuilder();
+         List<Integer> at = new ArrayList<>();
+         List<Long> wt = new ArrayList<>();
+         List<Long> we = new ArrayList<>();
+         if (o.has("words") && o.get("words").isJsonArray()) {
+            for (JsonElement we0 : o.getAsJsonArray("words")) {
+               if (!we0.isJsonObject()) {
+                  continue;
+               }
+               JsonObject w = we0.getAsJsonObject();
+               String txt = str(w, "text");
+               long ws = num(w, "start", -1L);
+               if (txt.isBlank() || ws < 0L) {
+                  sb.append(txt);
+                  continue;
+               }
+               // Times only move forward; a word ends no earlier than it starts.
+               long prev = wt.isEmpty() ? Long.MIN_VALUE : wt.get(wt.size() - 1);
+               ws = Math.max(ws, prev);
+               int lead = txt.length() - txt.stripLeading().length();
+               sb.append(txt, 0, lead);
+               at.add(sb.length());
+               sb.append(txt.substring(lead));
+               wt.add(ws);
+               we.add(Math.max(ws, num(w, "end", ws)));
+            }
+         }
+         String text = sb.toString();
+         if (at.isEmpty()) {
+            text = str(o, "text");
+         }
+         int lead = text.length() - text.stripLeading().length();
+         text = text.trim();
+         if (text.isEmpty()) {
+            ls.add(new L(start, end, "", null, null, null));
+            continue;
+         }
+         if (at.isEmpty()) {
+            ls.add(new L(start, end, text, null, null, null));
+            continue;
+         }
+         int[] a = new int[at.size()];
+         long[] t = new long[at.size()];
+         long[] e = new long[at.size()];
+         for (int k = 0; k < a.length; k++) {
+            a[k] = Math.max(0, Math.min(text.length() - 1, at.get(k) - lead));
+            t[k] = wt.get(k);
+            e[k] = we.get(k);
+         }
+         a[0] = 0;
+         long lineEnd = Math.max(end, e[e.length - 1]);
+         ls.add(new L(Math.min(start, t[0]), lineEnd, text, a, t, e));
+      }
+      ls.sort(Comparator.comparingLong(L::start));
+      List<Line> out = new ArrayList<>();
+      long firstSung = ls.stream().filter(l -> !l.text().isEmpty()).mapToLong(L::start).findFirst().orElse(-1L);
+      if (firstSung >= BREAK_MIN && !ls.isEmpty() && !ls.get(0).text().isEmpty()) {
+         out.add(dots(0L, firstSung));
+      }
+      for (int i = 0; i < ls.size(); i++) {
+         L l = ls.get(i);
+         long next = i + 1 < ls.size() ? ls.get(i + 1).start() : -1L;
+         if (l.text().isEmpty()) {
+            out.add(dots(l.start(), next > l.start() ? next : l.start() + 8000L));
+            continue;
+         }
+         Line line = l.at() != null
+            ? new Line(l.start(), l.text(), false, l.at(), l.wt(), l.end(), l.we())
+            : timed(new Raw(l.start(), l.text(), List.of(), List.of()), next);
+         out.add(line);
+         if (next > 0L && line.end() > 0L && next - line.end() >= BREAK_MIN && !ls.get(i + 1).text().isEmpty()) {
+            out.add(dots(line.end() + 500L, next));
+         }
+      }
+      return out;
    }
 
    /** Exact match first (title + artist + album + length), then a search. */
@@ -343,15 +513,24 @@ public final class Lyrics {
       int total = 0;
       while (m.find()) {
          String word = m.group();
-         int wgt = syllables(word) * 2 + (PAUSE_AFTER.matcher(word).matches() ? 1 : 0);
+         // Long words (many letters per syllable, like "through", "strength") take a bit longer too.
+         int letters = word.replaceAll("[^\\p{L}]", "").length();
+         int syl = syllables(word);
+         int wgt = syl * 4 + Math.max(0, letters - syl * 3) + (PAUSE_AFTER.matcher(word).matches() ? 2 : 0);
          starts.add(m.start());
          weights.add(wgt);
          total += wgt;
       }
+      if (!weights.isEmpty()) {
+         // Singers usually hold the last word of a line.
+         int lastW = weights.get(weights.size() - 1);
+         weights.set(weights.size() - 1, lastW + 3);
+         total += 3;
+      }
       if (starts.isEmpty()) {
          return new Line(r.time(), text);
       }
-      long est = Math.max(600L, total * MS_PER_SYLLABLE / 2L);
+      long est = Math.max(600L, total * MS_PER_SYLLABLE / 4L);
       long gap = next > r.time() ? next - r.time() : Long.MAX_VALUE;
       // If the line fills most of the gap, it's sung across it; otherwise it's sung at a normal pace then held.
       long dur = gap <= est * 3L / 2L ? gap * 92L / 100L : est;
