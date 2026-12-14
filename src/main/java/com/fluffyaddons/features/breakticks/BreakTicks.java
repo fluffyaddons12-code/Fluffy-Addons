@@ -547,6 +547,7 @@ public final class BreakTicks extends Feature {
          Config c = Config.get();
          this.rows.add(new Toggle("Enabled", INSTANCE::isEnabled, INSTANCE::setEnabled));
          this.rows.add(new Link("Move / resize", () -> "Edit GUI", () -> new HudEditorScreen(this)));
+         this.rows.add(new Toggle("Only when holding a mining tool (pickaxe, shovel, drill)", () -> c.onlyWithTool, v -> c.onlyWithTool = v));
          this.rows.add(new Header("Break countdown (ping glide)"));
          this.rows.add(new Toggle("Count down while breaking", () -> c.countdown, v -> c.countdown = v));
          this.rows.add(new Toggle("Extra countdown by crosshair", () -> c.countBig, v -> c.countBig = v));
@@ -566,7 +567,6 @@ public final class BreakTicks extends Feature {
          this.rows.add(new Toggle("Milliseconds", () -> c.showMs, v -> c.showMs = v));
          this.rows.add(new Toggle("Ping line", () -> c.showPing, v -> c.showPing = v));
          this.rows.add(new Toggle("Strength and speed", () -> c.showDetails, v -> c.showDetails = v));
-         this.rows.add(new Toggle("Only with a mining tool in hand", () -> c.onlyWithTool, v -> c.onlyWithTool = v));
          this.rows.add(new Toggle("Unknown blocks too", () -> c.showUnknown, v -> c.showUnknown = v));
          this.rows.add(new Header("Look"));
          this.rows.add(new ColorPicker("Label colour", () -> c.nameColor, v -> c.nameColor = v));
