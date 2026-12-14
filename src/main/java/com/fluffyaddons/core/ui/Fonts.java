@@ -11,15 +11,18 @@ import net.minecraft.network.chat.FontDescription;
  * assets/fluffyaddons/font; each falls back to the Minecraft font for symbols it lacks.
  */
 public final class Fonts {
-   public static final String[] NAMES = {"Match style", "Minecraft", "Inter", "Cardo", "Old Standard TT", "Pinyon Script", "Sue Ellen Francisco",
-      "Courgette", "League Spartan", "Tangerine", "Cinzel", "Marcellus", "Italianno", "Playfair Display", "Courier Prime"};
+   public static final String[] NAMES = {"Match style", "Minecraft", "Monocraft", "Departure Mono", "Pixelify Sans", "Jersey 15", "Chakra Petch",
+      "Tektur", "Old Standard TT", "Courgette"};
    /** HUD font choices: the same list, where the first entry follows the menu font. */
    public static final String[] HUD_NAMES = hudNames();
    public static final int MATCH = 0;
    public static final int MINECRAFT = 1;
-   public static final int INTER = 2;
-   private static final String[] IDS = {null, null, "inter", "cardo", "oldstandard", "pinyon", "sueellen", "courgette", "spartan", "tangerine",
-      "cinzel", "marcellus", "italianno", "playfair", "courier"};
+   /** The clean, non-pixel font the smooth menu styles use. */
+   public static final int SLEEK = 6;
+   /** Kept so older code still compiles: Inter was removed in 1.0.04, its place is taken by {@link #SLEEK}. */
+   @Deprecated
+   public static final int INTER = SLEEK;
+   private static final String[] IDS = {null, null, "monocraft", "departure", "pixelify", "jersey", "chakra", "tektur", "oldstandard", "courgette"};
    /** True while the in-game HUD is drawn (see GuiFontMixin), so HUD text can use its own font. */
    private static boolean hud;
    private static final FontDescription[] DESC = new FontDescription[IDS.length];
@@ -38,6 +41,17 @@ public final class Fonts {
    }
 
    private Fonts() {
+   }
+
+   /** Maps a font index saved before 1.0.04 (the old 15-font list) to the current list. */
+   public static int migrateV1(int old) {
+      return switch (old) {
+         case 0 -> MATCH;
+         case 2 -> SLEEK; // Inter
+         case 4 -> 8; // Old Standard TT
+         case 7 -> 9; // Courgette
+         default -> MINECRAFT;
+      };
    }
 
    private static String[] hudNames() {

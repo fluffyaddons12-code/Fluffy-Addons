@@ -26,14 +26,14 @@ public final class Theme {
    }
 
    public static final StyleDef[] STYLE_DEFS = {
-      new StyleDef("Modern", Fonts.INTER, -1, true, 0x12FFFFFF, 0x22FFFFFF, 0.20F, 1.0F, 0x1AFFFFFF, 0x40FFFFFF, 0.70F, false, false),
-      new StyleDef("Bubble", Fonts.INTER, -1, true, 0xA0101014, 0xB01A1A22, 0.35F, 0.25F, 0x30FFFFFF, 0x60FFFFFF, 0.85F, true, true),
+      new StyleDef("Modern", Fonts.SLEEK, -1, true, 0x12FFFFFF, 0x22FFFFFF, 0.20F, 1.0F, 0x1AFFFFFF, 0x40FFFFFF, 0.70F, false, false),
+      new StyleDef("Bubble", Fonts.SLEEK, -1, true, 0xA0101014, 0xB01A1A22, 0.35F, 0.25F, 0x30FFFFFF, 0x60FFFFFF, 0.85F, true, true),
       new StyleDef("Pixel", Fonts.MINECRAFT, 2, false, 0xD10C0C10, 0xD1201828, 0.55F, 0.70F, 0x40FFFFFF, 0x60FFFFFF, 1.0F, false, false),
-      new StyleDef("Neon", Fonts.INTER, 3, true, 0xE0050508, 0xE00B0B14, 0.25F, 0.50F, 0x50FFFFFF, 0x80FFFFFF, 1.0F, true, false),
+      new StyleDef("Neon", Fonts.SLEEK, 3, true, 0xE0050508, 0xE00B0B14, 0.25F, 0.50F, 0x50FFFFFF, 0x80FFFFFF, 1.0F, true, false),
       new StyleDef("Terminal", Fonts.MINECRAFT, 0, false, 0xF0000000, 0xF00A0F0A, 0.20F, 0.50F, 0x30FFFFFF, 0x50FFFFFF, 0.9F, false, true),
-      new StyleDef("Soft", Fonts.INTER, 10, true, 0x26FFFFFF, 0x36FFFFFF, 0.35F, 0.80F, 0, 0x30FFFFFF, 0.5F, false, false),
-      new StyleDef("Minimal", Fonts.INTER, 4, true, 0x06FFFFFF, 0x14FFFFFF, 0.14F, 1.0F, 0, 0, 0.0F, false, true),
-      new StyleDef("Midnight", Fonts.INTER, -1, true, 0xC0080B1A, 0xC0111733, 0.30F, 0.45F, 0x283C5AFF, 0x50607AFF, 0.85F, true, false)
+      new StyleDef("Soft", Fonts.SLEEK, 10, true, 0x26FFFFFF, 0x36FFFFFF, 0.35F, 0.80F, 0, 0x30FFFFFF, 0.5F, false, false),
+      new StyleDef("Minimal", Fonts.SLEEK, 4, true, 0x06FFFFFF, 0x14FFFFFF, 0.14F, 1.0F, 0, 0, 0.0F, false, true),
+      new StyleDef("Midnight", Fonts.SLEEK, -1, true, 0xC0080B1A, 0xC0111733, 0.30F, 0.45F, 0x283C5AFF, 0x50607AFF, 0.85F, true, false)
    };
    public static final String[] STYLES = java.util.Arrays.stream(STYLE_DEFS).map(StyleDef::name).toArray(String[]::new);
 
@@ -46,7 +46,7 @@ public final class Theme {
       public int font = Fonts.MINECRAFT;
       /** HUD font (Fonts index; 0 = same as the menu font). */
       public int hudFont = 0;
-      /** Settings version for the font defaults: 0 = saved before the Minecraft font became the default. */
+      /** Settings version for the font defaults: 0 = saved before the Minecraft font became the default, 1 = before the 1.0.04 font list. */
       public int fontsVersion = 0;
       /** Use the menu font for all game text (chat, HUD, everything). */
       public boolean fontEverywhere = false;
@@ -84,6 +84,13 @@ public final class Theme {
                config.font = Fonts.MINECRAFT;
             }
             config.fontsVersion = 1;
+            save();
+         }
+         if (config.fontsVersion < 2) {
+            // 1.0.04 replaced the font list; move saved picks to the same font in the new list, or Minecraft if it was removed.
+            config.font = Fonts.migrateV1(config.font);
+            config.hudFont = Fonts.migrateV1(config.hudFont);
+            config.fontsVersion = 2;
             save();
          }
       }

@@ -1,6 +1,0 @@
-{
-  "providers": [
-    {"type": "ttf", "file": "fluffyaddons:cinzel.ttf", "size": 7.5, "oversample": 6.0, "shift": [0.0, 1.0]},
-    {"type": "reference", "id": "minecraft:default"}
-  ]
-}
