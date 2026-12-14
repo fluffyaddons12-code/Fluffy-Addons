@@ -2,6 +2,11 @@
 # "## <version>" starts a release. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top.
 
+## 1.10.07
+* Auto Terminal removed from Terminal Solvers, and the Auto Sell module removed
+- Terminal Solvers no longer has Auto Terminal, its click delays and click orders, Melody skip or the Fake InvWalk HUD; the solver, custom menu, sounds and /termsim are unchanged
+- Auto Sell, its /autosell command and its keybind are gone
+
 ## 1.10.06
 * Break Ticks only shows while holding a real mining tool (pickaxe, drill, gauntlet or shovel), never swords or staffs
 - SkyBlock items are judged by what they are, not the vanilla item they look like, so a sword or staff drawn as a shovel no longer shows tick timers
