@@ -176,19 +176,31 @@ public final class Lyrics {
          if (!key.equals(forKey)) {
             return;
          }
-         if (words != null) {
-            lines = words;
-            state = State.SYNCED;
-            return;
-         }
-         JsonObject hit = lookup(title, artist, t.album(), t.duration());
-         // Video-style "Artist - Song" titles, where the "artist" is just the channel.
-         int dash = title.indexOf(" - ");
-         if (hit == null && dash > 0) {
-            hit = lookup(title.substring(dash + 3).trim(), title.substring(0, dash).trim(), "", t.duration());
+         JsonObject hit;
+         try {
+            hit = lookup(title, artist, t.album(), t.duration());
+            // Video-style "Artist - Song" titles, where the "artist" is just the channel.
+            if (hit == null && dash0 > 0) {
+               hit = lookup(title.substring(dash0 + 3).trim(), title.substring(0, dash0).trim(), "", t.duration());
+            }
+         } catch (Exception e) {
+            if (words == null) {
+               throw e;
+            }
+            hit = null;
          }
          if (!key.equals(forKey)) {
             return;
+         }
+         if (words != null) {
+            // Word timing is only trusted when it lines up with LRCLIB's line timing (when LRCLIB has any): some
+            // word-synced copies are timed for another cut of the song and start a minute late.
+            String lrc = hit == null ? "" : str(hit, "syncedLyrics");
+            if (lrc.isEmpty() || agrees(words, parseLrc(lrc))) {
+               lines = words;
+               state = State.SYNCED;
+               return;
+            }
          }
          if (hit == null) {
             state = State.NOT_FOUND;
@@ -382,6 +394,31 @@ public final class Lyrics {
          }
       }
       return out;
+   }
+
+   /** True when two timings put the first and last sung lines within 3 seconds of each other. */
+   static boolean agrees(List<Line> a, List<Line> b) {
+      long[] x = span(a);
+      long[] y = span(b);
+      if (x == null || y == null) {
+         return true;
+      }
+      return Math.abs(x[0] - y[0]) <= 3000L && Math.abs(x[1] - y[1]) <= 3000L;
+   }
+
+   /** Start of the first and last sung (non-instrumental) line, or null. */
+   private static long[] span(List<Line> ls) {
+      long first = -1L;
+      long last = -1L;
+      for (Line l : ls) {
+         if (!l.instrumental() && l.time() >= 0L) {
+            if (first < 0L) {
+               first = l.time();
+            }
+            last = l.time();
+         }
+      }
+      return first < 0L ? null : new long[]{first, last};
    }
 
    /** Exact match first (title + artist + album + length), then a search. */
