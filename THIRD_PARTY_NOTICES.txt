@@ -26,3 +26,5 @@ CC0-1.0 (public domain, no notice required; listed for reference)
   Vibe Addons. Data from the SkyHanni-REPO, NotEnoughUpdates repo and SkyCofl.
 
 Fonts: SIL Open Font License, texts in src/main/resources/licenses/fonts/.
+  Some fonts without a Reserved Font Name are cut down to the characters the mod uses (and variable
+  fonts fixed to one weight); fonts with a Reserved Font Name ship unmodified.

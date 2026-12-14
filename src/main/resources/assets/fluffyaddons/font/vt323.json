@@ -1,0 +1,6 @@
+{
+  "providers": [
+    {"type": "ttf", "file": "fluffyaddons:vt323.ttf", "size": 12.5, "oversample": 6.0, "shift": [0.0, 1.0]},
+    {"type": "reference", "id": "minecraft:default"}
+  ]
+}

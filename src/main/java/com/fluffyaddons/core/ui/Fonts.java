@@ -12,7 +12,10 @@ import net.minecraft.network.chat.FontDescription;
  */
 public final class Fonts {
    public static final String[] NAMES = {"Match style", "Minecraft", "Monocraft", "Departure Mono", "Pixelify Sans", "Jersey 15", "Chakra Petch",
-      "Tektur", "Old Standard TT", "Courgette"};
+      "Tektur", "Old Standard TT", "Courgette",
+      // Added after 1.10.03, kept at the end so saved font choices keep their index.
+      "Silkscreen", "DotGothic16", "VT323", "Press Start 2P", "Micro 5", "Jersey 10", "Bytesized", "Doto", "Handjet", "Iceland",
+      "Oxanium", "Share Tech Mono", "Rajdhani", "Electrolize", "Orbitron", "Audiowide", "Russo One", "Michroma"};
    /** HUD font choices: the same list, where the first entry follows the menu font. */
    public static final String[] HUD_NAMES = hudNames();
    public static final int MATCH = 0;
@@ -22,7 +25,9 @@ public final class Fonts {
    /** Kept so older code still compiles: Inter was removed in 1.0.04, its place is taken by {@link #SLEEK}. */
    @Deprecated
    public static final int INTER = SLEEK;
-   private static final String[] IDS = {null, null, "monocraft", "departure", "pixelify", "jersey", "chakra", "tektur", "oldstandard", "courgette"};
+   private static final String[] IDS = {null, null, "monocraft", "departure", "pixelify", "jersey", "chakra", "tektur", "oldstandard", "courgette",
+      "silkscreen", "dotgothic16", "vt323", "pressstart2p", "micro5", "jersey10", "bytesized", "doto", "handjet", "iceland",
+      "oxanium", "sharetechmono", "rajdhani", "electrolize", "orbitron", "audiowide", "russoone", "michroma"};
    /** True while the in-game HUD is drawn (see GuiFontMixin), so HUD text can use its own font. */
    private static boolean hud;
    private static final FontDescription[] DESC = new FontDescription[IDS.length];

@@ -1043,6 +1043,27 @@ public abstract class FluffyScreen extends FluffyBaseScreen {
          }
       }
 
+      /** Columns the open list uses: a long list (like the font list) wraps into more columns instead of running off screen. */
+      int cols() {
+         int fit = Math.max(1, (FluffyScreen.this.height - 8 - 4) / ITEM_H);
+         int maxCols = Math.max(1, (FluffyScreen.this.width - 8) / Math.max(1, this.w));
+         return Math.max(1, Math.min(maxCols, (this.options.length + fit - 1) / fit));
+      }
+
+      int rows() {
+         int c = this.cols();
+         return (this.options.length + c - 1) / c;
+      }
+
+      int listW() {
+         return this.w * this.cols();
+      }
+
+      /** Left edge of the open list: a wide (multi-column) list is moved left so it stays on screen. */
+      int listX() {
+         return Math.max(4, Math.min(this.x, FluffyScreen.this.width - 4 - this.listW()));
+      }
+
       int listY() {
          // Open upwards (or as high as needed) when a long list would run off the bottom of the screen.
          int below = this.y + this.h + 2;
@@ -1055,33 +1076,42 @@ public abstract class FluffyScreen extends FluffyBaseScreen {
       }
 
       int listH() {
-         return this.options.length * ITEM_H + 4;
+         return this.rows() * ITEM_H + 4;
       }
 
       public int hoveredItem(double mx, double my) {
          int ly = this.listY() + 2;
-         return mx >= this.x && mx < this.x + this.w && my >= ly && my < ly + this.options.length * ITEM_H ? (int)((my - ly) / ITEM_H) : -1;
+         int lx = this.listX();
+         if (mx < lx || mx >= lx + this.listW() || my < ly || my >= ly + this.rows() * ITEM_H) {
+            return -1;
+         }
+         int i = (int)((mx - lx) / this.w) * this.rows() + (int)((my - ly) / ITEM_H);
+         return i < this.options.length ? i : -1;
       }
 
       void drawList(GuiGraphicsExtractor g, float anim, int mx, int my, boolean interactive) {
          float e = ease(anim);
          int vis = Math.max(1, Math.round(this.listH() * e));
          int ly = this.listY();
+         int lx = this.listX();
+         int lw = this.listW();
+         int rows = this.rows();
          int slide = Math.round((1.0F - e) * -6.0F);
-         Draw.roundFill(g, this.x, ly, this.w, vis, Theme.radius(), alpha(0xF60E0E14, e));
-         Draw.roundOutline(g, this.x, ly, this.w, vis, Theme.radius(), alpha(0x30FFFFFF, e));
-         g.enableScissor(this.x, ly, this.x + this.w, ly + vis);
+         Draw.roundFill(g, lx, ly, lw, vis, Theme.radius(), alpha(0xF60E0E14, e));
+         Draw.roundOutline(g, lx, ly, lw, vis, Theme.radius(), alpha(0x30FFFFFF, e));
+         g.enableScissor(lx, ly, lx + lw, ly + vis);
          int hov = interactive ? this.hoveredItem(mx, my) : -1;
          for (int i = 0; i < this.options.length; i++) {
-            int iy = ly + 2 + i * ITEM_H + slide;
+            int ix = lx + i / rows * this.w;
+            int iy = ly + 2 + i % rows * ITEM_H + slide;
             boolean sel = i == this.get.getAsInt();
             if (sel) {
-               Draw.roundFill(g, this.x + 2, iy, this.w - 4, ITEM_H, 3, alpha(ENABLED, e));
+               Draw.roundFill(g, ix + 2, iy, this.w - 4, ITEM_H, 3, alpha(ENABLED, e));
             }
             if (i == hov) {
-               Draw.roundFill(g, this.x + 2, iy, this.w - 4, ITEM_H, 3, alpha(HOVER, e));
+               Draw.roundFill(g, ix + 2, iy, this.w - 4, ITEM_H, 3, alpha(HOVER, e));
             }
-            Fonts.text(g, FluffyScreen.this.font, Draw.title(this.options[i]), this.x + 10, iy + 4, alpha(!sel && i != hov ? TEXT_DIM : TEXT, e), false);
+            Fonts.text(g, FluffyScreen.this.font, Draw.title(this.options[i]), ix + 10, iy + 4, alpha(!sel && i != hov ? TEXT_DIM : TEXT, e), false);
          }
          g.disableScissor();
       }
