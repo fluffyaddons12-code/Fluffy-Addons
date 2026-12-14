@@ -2,6 +2,13 @@
 # "## <version>" starts a release. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top.
 
+## 1.1.07
+* Lyrics: fixed lines showing at the wrong time on some songs (e.g. Feuer frei!, Puppe)
+* Module descriptions and the mod info cleaned up
+- Lyrics: word-synced timing that was made for a longer cut of the song (it ran past the song's end, like Rammstein's Feuer frei!) showed chorus lines during the verses; such timing is now skipped and the line timing that matches the song's length is used
+- Lyrics: word-synced timing is only used when its first and last lines line up (within 3 seconds) with the regular line timing; otherwise the regular timing is shown. Fixes songs like Rammstein's Puppe, where the words started almost a minute late
+- Module descriptions, the Mod Menu description and the README no longer name other mods; licence notices for the open-source code the mod uses are kept in the jar
+
 ## 1.1.06
 * Fixed: you can type in mod text boxes again (Custom Scoreboard title and bottom line, and every other settings text box)
 - Fixed: text boxes in the mod's settings menus didn't take any typing on Minecraft 26.3, because the game only sends typed letters while text input is switched on. The mod now switches it on while one of its text boxes (or a colour hex field) is selected
