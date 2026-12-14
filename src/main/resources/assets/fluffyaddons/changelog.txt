@@ -2,6 +2,12 @@
 # "## <version>" starts a release. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top.
 
+## 1.10.09
+* New Slayer Timer module: times your whole slayer quest and the boss kill, and sends both in chat
+- When the boss dies, chat shows the boss kill time (spawn to kill) and the total quest time (start to kill)
+- Personal best per boss and tier, with a NEW PERSONAL BEST message, and a message when a quest fails
+- Optional live HUD with the running quest and boss times, movable in Edit GUI
+
 ## 1.10.08
 * New Low Health Alert module: big red LOW HEALTH in the middle of the screen when your health drops below a % of your max
 - Pick the % of max health that triggers it (5-95%, default 30%)
