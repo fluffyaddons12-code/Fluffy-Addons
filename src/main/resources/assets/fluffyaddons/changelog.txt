@@ -2,6 +2,10 @@
 # "## <version>" starts a release. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top.
 
+## 1.10.03
+* Fixed the game crashing when the Etherwarp box (and other world outlines) was drawn
+- Fixed a crash on 26.3 when Etherwarp Overlay drew its outline. The same fix covers every outline box in the world (Pickobulus, waypoints, ESP boxes, tracers) and the Tunnel Maps path lines
+
 ## 1.10.02
 * Custom Scoreboard: solid colour and gradient backgrounds (pick any colours, Chroma too), in every HUD style
 * Custom Scoreboard: colour and format codes (& or §) in the title and bottom line, plus a pop-out list of the codes
