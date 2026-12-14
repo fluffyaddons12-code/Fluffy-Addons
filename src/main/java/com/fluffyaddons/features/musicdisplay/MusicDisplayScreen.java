@@ -31,6 +31,14 @@ public class MusicDisplayScreen extends FluffyScreen {
       this.rows.add(new Header("Lyrics"));
       this.rows.add(new Toggle("Show lyrics", () -> c.showLyrics, v -> c.showLyrics = v));
       this.rows.add(new Toggle("Karaoke style", () -> c.karaoke, v -> c.karaoke = v));
+      this.rows.add(new Toggle("Show translated", () -> c.translate, v -> {
+         c.translate = v;
+         this.rebuild();
+      }));
+      if (c.translate) {
+         this.rows.add(new Dropdown("Translate to", LyricsTranslation.NAMES, () -> c.translateTo, v -> c.translateTo = v));
+         this.rows.add(new Dropdown("Show as", new String[]{"Main", "Parentheses"}, () -> c.translateUnder ? 1 : 0, v -> c.translateUnder = v == 1));
+      }
       this.rows.add(new Slider("Lines around current", 0.0, 3.0, 1.0, () -> c.lyricsAround, v -> c.lyricsAround = (int)Math.round(v), v -> Long.toString(Math.round(v))));
       this.rows.add(new Slider("Lyrics timing", -5.0, 5.0, 0.1, () -> c.lyricsOffset, v -> c.lyricsOffset = (float)(Math.round(v * 10.0) / 10.0),
          v -> (v > 0.0 ? "+" : "") + String.format("%.1fs", v)));

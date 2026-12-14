@@ -73,6 +73,7 @@ public final class MusicDisplay extends Feature {
          boolean on = this.isEnabled();
          NowPlaying.tick(on);
          Lyrics.tick(NowPlaying.track(), on && c().showLyrics);
+         LyricsTranslation.tick(on && c().showLyrics && c().translate, c().translateTo);
       });
       HudPos defMain = new HudPos();
       defMain.copy(new MusicDisplayConfig().pos);
@@ -158,7 +159,12 @@ public final class MusicDisplay extends Feature {
 
    static int lyricsHeight(MusicDisplayConfig c) {
       // Normal size fits one row per line; it grows when long lines wrap onto extra rows.
-      return Math.max(c.lyricsAround * 2 + 1, lastRows) * LINE + PAD * 2 - 2;
+      return Math.max(baseRows(c), lastRows) * LINE + PAD * 2 - 2;
+   }
+
+   /** Normal row count: one per line, two when translations go under each line. */
+   private static int baseRows(MusicDisplayConfig c) {
+      return (c.lyricsAround * 2 + 1) * (c.translate && c.translateUnder ? 2 : 1);
    }
 
    // ------------------------------------------------------------------ music HUD
@@ -302,7 +308,7 @@ public final class MusicDisplay extends Feature {
    }
 
    private static void drawRows(GuiGraphicsExtractor g, MusicDisplayConfig c, List<Row> rows) {
-      int base = c.lyricsAround * 2 + 1;
+      int base = baseRows(c);
       lyricsBox(g, c, rows.size());
       // Centre the rows in the box when there are fewer than its normal size.
       int y = PAD + Math.max(0, base - rows.size()) * LINE / 2;
@@ -373,11 +379,19 @@ public final class MusicDisplay extends Feature {
          if (i < 0 || i >= ls.size()) {
             continue;
          }
+         String tr = !c.translate ? null : ls == SAMPLE_LYRICS ? "Translated line" : LyricsTranslation.get(ls, i);
+         // Not under the line: the translation takes the line's place (no karaoke sweep, the timing is the original's).
+         String text = tr != null && !c.translateUnder ? tr : ls.get(i).text();
+         float lineSung = tr != null && !c.translateUnder ? (sung > 0.0F ? Float.MAX_VALUE : 0.0F) : sung;
          if (r == 0) {
-            addRows(rows, ls.get(i).text(), Colors.argb(c.lyricsColor), 0xFFFFFFFF, sung);
+            addRows(rows, text, Colors.argb(c.lyricsColor), 0xFFFFFFFF, lineSung);
          } else {
             int a = Math.max(0x50, 0xC0 - (Math.abs(r) - 1) * 0x40);
-            addRows(rows, ls.get(i).text(), a << 24 | 0xAAAAAA, 0, Float.MAX_VALUE);
+            addRows(rows, text, a << 24 | 0xAAAAAA, 0, Float.MAX_VALUE);
+         }
+         if (tr != null && c.translateUnder) {
+            int a = r == 0 ? 0xE0 : Math.max(0x40, 0xA0 - (Math.abs(r) - 1) * 0x30);
+            addRows(rows, "(" + tr + ")", a << 24 | 0x88BBFF, 0, Float.MAX_VALUE);
          }
       }
       drawRows(g, c, rows);

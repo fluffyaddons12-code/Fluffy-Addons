@@ -31,6 +31,12 @@ public final class MusicDisplayConfig {
    public int lyricsColor = 13;
    /** Fill the current line with colour as it's sung, karaoke style (timed lyrics only). */
    public boolean karaoke = false;
+   /** Show the lyrics translated into {@link #translateTo}. */
+   public boolean translate = false;
+   /** Translation goes under each original line in parentheses; off = the translation replaces the line. */
+   public boolean translateUnder = true;
+   /** Index into LyricsTranslation.NAMES (English). */
+   public int translateTo = 0;
    public HudPos lyricsPos = new HudPos(0.35F, 0.05F);
 
    public static MusicDisplayConfig get() {
