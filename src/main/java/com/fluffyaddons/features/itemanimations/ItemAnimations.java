@@ -138,38 +138,26 @@ public final class ItemAnimations extends Feature {
       return useHeld(mc) && isSword(p.getMainHandItem());
    }
 
-   /** A press shorter than this is a click (Hyperion spam), not a hold. */
-   private static final long CLICK_MS = 150L;
-   /** How long a click keeps showing the block after release, so spam clicking looks like one solid block. */
-   private static final long CLICK_LINGER_MS = 100L;
+   /**
+    * A click shorter than a frame or two would never be drawn, so every press shows for at least this long.
+    * Short enough that spam clicking shows each click separately instead of one held block.
+    */
+   private static final long MIN_SHOW_MS = 35L;
 
    private static long pressedAt;
-   private static long releasedAt;
-   private static boolean lastWasClick;
 
-   /**
-    * Read every frame straight from the key state. Holding right-click blocks exactly while the key is down
-    * and stops the instant it is let go. Only a short click lingers a moment, so it is visible at all and
-    * spam clicks don't flicker.
-    */
+   /** Read every frame straight from the key state: blocks exactly while right-click is down, like 1.8. */
    private static boolean useHeld(Minecraft mc) {
-      if (mc.options.keyUse.isDown()) {
-         return true;
-      }
-      long now = System.currentTimeMillis();
-      return lastWasClick && now - releasedAt < CLICK_LINGER_MS;
+      return mc.options.keyUse.isDown() || System.currentTimeMillis() - pressedAt < MIN_SHOW_MS;
    }
 
    /** The use key went down (from the input event, not the game tick). */
    public static void onUsePressed() {
       pressedAt = System.currentTimeMillis();
-      lastWasClick = false;
    }
 
    /** The use key went up. */
    public static void onUseReleased() {
-      releasedAt = System.currentTimeMillis();
-      lastWasClick = releasedAt - pressedAt < CLICK_MS;
    }
 
    public static boolean swordBlocking(InteractionHand hand) {
