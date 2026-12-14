@@ -102,7 +102,7 @@ public final class TerminalSolvers extends Feature {
    private static Integer humanLast;
 
    private TerminalSolvers() {
-      super("terminalsolvers", "Terminal Solvers", "NoammAddons' F7 terminal solver: custom menu, sounds, auto terminal and a simulator", Category.DUNGEONS, false);
+      super("terminalsolvers", "Terminal Solvers", "F7 terminal solver: custom menu, sounds, auto terminal and a simulator", Category.DUNGEONS, false);
    }
 
    @Override
