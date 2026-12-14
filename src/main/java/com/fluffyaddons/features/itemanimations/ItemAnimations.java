@@ -309,14 +309,30 @@ public final class ItemAnimations extends Feature {
       return INSTANCE.prevAttackAnim + d * pt;
    }
 
-   public static void onSwing() {
+   /** Starts the modded swing; returns false if the current swing is too early to restart (same rule as vanilla). */
+   public static boolean onSwing() {
       if (!active()) {
-         return;
+         return false;
       }
       if (INSTANCE.swinging && INSTANCE.swingTimeTick >= 0 && INSTANCE.swingTimeTick * speed() < currentSwingDuration() / 2) {
-         return;
+         return false;
       }
       INSTANCE.swingTimeTick = -1;
       INSTANCE.swinging = true;
+      return true;
+   }
+
+   /**
+    * True while the modded first-person swing is still on screen (including the last tick that eases it back to rest).
+    * Vanilla ends its own swing after its normal length, so with a slower swing speed the renderer would drop the
+    * swing pose half way through and the item flickers between the finished vanilla swing and the slowed one.
+    */
+   public static boolean ownSwingVisible() {
+      return active() && !c().noSwing && (INSTANCE.swinging || INSTANCE.prevAttackAnim > 0.0F);
+   }
+
+   /** True while another player's slowed third-person swing is still playing. */
+   public static boolean thirdPersonSwingActive(int playerId) {
+      return shouldApplyThirdPerson(playerId) && INSTANCE.thirdPersonSwings.containsKey(playerId);
    }
 }
