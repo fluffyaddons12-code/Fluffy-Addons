@@ -173,7 +173,7 @@ public final class BreakTicks extends Feature {
          }
          tickCountdown(mc);
          this.blockName = null;
-         if (c().onlyWithTool && !holdingMiningTool(mc.player.getMainHandItem())) {
+         if (!holdingMiningTool(mc.player.getMainHandItem())) {
             countPos = null;
             return;
          }
@@ -192,32 +192,41 @@ public final class BreakTicks extends Feature {
    }
 
    /**
-    * A pickaxe, shovel, drill or gauntlet: vanilla pickaxes/shovels, SkyBlock tools with "Breaking Power" in the lore,
-    * or a SkyBlock id / rarity line naming a drill, pickaxe, gauntlet, shovel or spade.
+    * A real mining tool: pickaxe, drill, gauntlet or shovel. On SkyBlock the item's own type decides, not the vanilla item
+    * it is drawn as, so swords, staffs, wands and bows that happen to be shovels or pickaxes never count.
     */
    static boolean holdingMiningTool(net.minecraft.world.item.ItemStack st) {
       if (st == null || st.isEmpty()) {
          return false;
       }
-      if (st.is(net.minecraft.tags.ItemTags.PICKAXES) || st.is(net.minecraft.tags.ItemTags.SHOVELS)) {
-         return true;
-      }
-      if (isToolWord(com.fluffyaddons.core.util.ItemData.id(st))) {
-         return true;
-      }
+      String id = com.fluffyaddons.core.util.ItemData.id(st);
       List<String> lore = com.fluffyaddons.core.util.ItemData.lore(st);
+      if (id.isEmpty() && lore.isEmpty()) {
+         // Plain vanilla item (not a SkyBlock item): trust the item tags.
+         return st.is(net.minecraft.tags.ItemTags.PICKAXES) || st.is(net.minecraft.tags.ItemTags.SHOVELS);
+      }
+      // Rarity line at the bottom, e.g. "LEGENDARY DRILL" or "EPIC DUNGEON SWORD".
+      String type = lore.isEmpty() ? "" : Skyblock.strip(lore.get(lore.size() - 1)).toUpperCase(Locale.ROOT);
+      if (isWeaponWord(type)) {
+         return false;
+      }
       for (String line : lore) {
          if (Skyblock.strip(line).contains("Breaking Power")) {
             return true;
          }
       }
-      // Rarity line at the bottom, e.g. "LEGENDARY DRILL".
-      return !lore.isEmpty() && isToolWord(Skyblock.strip(lore.get(lore.size() - 1)));
+      return isToolWord(type) || isToolWord(id) && !isWeaponWord(id);
    }
 
    private static boolean isToolWord(String s) {
       String u = s.toUpperCase(Locale.ROOT);
       return u.contains("DRILL") || u.contains("PICKAXE") || u.contains("GAUNTLET") || u.contains("SHOVEL") || u.contains("SPADE");
+   }
+
+   private static boolean isWeaponWord(String s) {
+      String u = s.toUpperCase(Locale.ROOT);
+      return u.contains("SWORD") || u.contains("STAFF") || u.contains("WAND") || u.contains("SCEPTRE") || u.contains("BOW")
+         || u.contains("DAGGER") || u.contains("ROD") || u.contains("HOE") || u.contains("AXE") && !u.contains("PICKAXE");
    }
 
    /** From the start-breaking hook: begins (or restarts) the countdown for this block. */
@@ -226,7 +235,7 @@ public final class BreakTicks extends Feature {
       if (!INSTANCE.isEnabled() || !c().countdown || mc.level == null || mc.player == null || pos == null) {
          return;
       }
-      if (c().onlyWithTool && !holdingMiningTool(mc.player.getMainHandItem())) {
+      if (!holdingMiningTool(mc.player.getMainHandItem())) {
          return;
       }
       BlockState st = mc.level.getBlockState(pos);
@@ -513,8 +522,6 @@ public final class BreakTicks extends Feature {
       public HudPos countPos = new HudPos(0.505F, 0.52F);
       public boolean showDetails = false;
       public boolean showUnknown = false;
-      /** Only show while holding a pickaxe, shovel, drill or gauntlet. */
-      public boolean onlyWithTool = false;
       public int nameColor = 11;
       public int valueColor = 15;
       public boolean background = true;
@@ -547,7 +554,6 @@ public final class BreakTicks extends Feature {
          Config c = Config.get();
          this.rows.add(new Toggle("Enabled", INSTANCE::isEnabled, INSTANCE::setEnabled));
          this.rows.add(new Link("Move / resize", () -> "Edit GUI", () -> new HudEditorScreen(this)));
-         this.rows.add(new Toggle("Only when holding a mining tool (pickaxe, shovel, drill)", () -> c.onlyWithTool, v -> c.onlyWithTool = v));
          this.rows.add(new Header("Break countdown (ping glide)"));
          this.rows.add(new Toggle("Count down while breaking", () -> c.countdown, v -> c.countdown = v));
          this.rows.add(new Toggle("Extra countdown by crosshair", () -> c.countBig, v -> c.countBig = v));
