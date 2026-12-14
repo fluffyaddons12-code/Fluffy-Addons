@@ -31,7 +31,6 @@ import org.slf4j.LoggerFactory;
 public final class CapeFeature extends Feature {
    public static final CapeFeature INSTANCE = new CapeFeature();
    private static final Logger LOG = LoggerFactory.getLogger("fluffyaddons");
-   private static final String API = "https://api.vibeaddons.workers.dev/v1/";
    private static final long REFRESH_MS = 300000L;
    private static final long UNUSED_MS = 120000L;
    private static final HttpClient HTTP = com.fluffyaddons.core.util.Http.CLIENT;
@@ -196,7 +195,7 @@ public final class CapeFeature extends Feature {
          return;
       }
       this.fetching = true;
-      HttpRequest req = HttpRequest.newBuilder(URI.create(API + "capes")).timeout(Duration.ofSeconds(10)).GET().build();
+      HttpRequest req = HttpRequest.newBuilder(com.fluffyaddons.core.Api.uri("/v1/capes")).timeout(Duration.ofSeconds(10)).GET().build();
       HTTP.sendAsync(req, HttpResponse.BodyHandlers.ofString()).whenComplete((res, err) -> {
          this.fetching = false;
          if (err != null || res.statusCode() != 200) {
@@ -337,7 +336,7 @@ public final class CapeFeature extends Feature {
    private void upload(String url) {
       Minecraft mc = Minecraft.getInstance();
       String key = License.key();
-      if (mc.player == null || key.isEmpty()) {
+      if (mc.player == null || !License.canSync()) {
          this.syncStatus = "Not shared (no key)";
          return;
       }
@@ -347,7 +346,7 @@ public final class CapeFeature extends Feature {
       body.addProperty("uuid", mc.player.getUUID().toString());
       CapeCrop crop = CapeConfig.get().crop();
       body.addProperty("url", url.isEmpty() || crop == null ? url : url + crop.suffix());
-      HttpRequest req = HttpRequest.newBuilder(URI.create(API + "cape")).timeout(Duration.ofSeconds(10))
+      HttpRequest req = HttpRequest.newBuilder(com.fluffyaddons.core.Api.uri("/v1/cape")).timeout(Duration.ofSeconds(10))
          .header("Content-Type", "application/json").POST(HttpRequest.BodyPublishers.ofString(body.toString())).build();
       HTTP.sendAsync(req, HttpResponse.BodyHandlers.ofString()).whenComplete((res, err) -> {
          if (err != null) {

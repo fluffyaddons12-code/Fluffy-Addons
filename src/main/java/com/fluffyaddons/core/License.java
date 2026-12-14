@@ -2,7 +2,6 @@ package com.fluffyaddons.core;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
@@ -22,7 +21,6 @@ import org.slf4j.LoggerFactory;
 public final class License {
    public enum State { NO_KEY, CHECKING, VALID, INVALID, OFFLINE }
 
-   private static final URI CHECK = URI.create("https://api.vibeaddons.workers.dev/v1/license/check");
    private static final long RECHECK_MS = 30L * 60000L;
    private static final long GRACE_S = 72L * 3600L;
    private static final HttpClient HTTP = com.fluffyaddons.core.util.Http.CLIENT;
@@ -40,6 +38,10 @@ public final class License {
    private static UUID checkedFor;
    private static long nextCheck;
    private static boolean told;
+   /** Set by the server: license keys are turned off, everyone may use the mod. */
+   private static volatile boolean keysOff;
+   /** Set by the server: custom names need a name key. */
+   private static volatile boolean nameKeysRequired = true;
 
    private License() {
    }
@@ -53,8 +55,23 @@ public final class License {
       if (s == State.VALID) {
          return true;
       }
-      // Keep working through short API outages if the key was valid recently.
-      return (s == State.OFFLINE || s == State.CHECKING) && !key.isEmpty() && System.currentTimeMillis() / 1000L - lastValid < GRACE_S;
+      // Keep working through short API outages if the account was allowed recently.
+      return (s == State.OFFLINE || s == State.CHECKING) && lastValid > 0L && System.currentTimeMillis() / 1000L - lastValid < GRACE_S;
+   }
+
+   /** True when keys are turned off on the server (so no key is needed). */
+   public static boolean keysOff() {
+      return keysOff;
+   }
+
+   /** Whether the server wants a name key for custom names (last known answer). */
+   public static boolean nameKeysRequired() {
+      return nameKeysRequired;
+   }
+
+   /** Whether this client may upload its cosmetics: it has a key, or keys are off. */
+   public static boolean canSync() {
+      return !key.isEmpty() || keysOff;
    }
 
    /** The saved key ("" if none). Used by modules that prove account ownership to the Fluffy API. */
@@ -90,7 +107,7 @@ public final class License {
          }
       } catch (Exception ignored) {
       }
-      state = key.isEmpty() ? State.NO_KEY : State.CHECKING;
+      state = key.isEmpty() && lastValid == 0L ? State.NO_KEY : State.CHECKING;
       ClientTickEvents.END_CLIENT_TICK.register(mc -> {
          if (mc.player == null) {
             return;
@@ -100,17 +117,11 @@ public final class License {
          if (!id.equals(checkedFor)) {
             switchTo(id);
          }
-         if (!key.isEmpty() && (!id.equals(checkedFor) || now >= nextCheck)) {
+         // Checked even without a key: the server may have keys turned off.
+         if (!id.equals(checkedFor) || now >= nextCheck) {
             checkedFor = id;
             nextCheck = now + RECHECK_MS;
             check(id, false);
-         }
-         if (key.isEmpty()) {
-            checkedFor = id;
-         }
-         if (!told && state == State.NO_KEY) {
-            told = true;
-            say("§dFluffy Addons §7needs a license key. Type §f/fluffy key <your key>");
          }
       });
    }
@@ -134,7 +145,7 @@ public final class License {
       load(lastUuid);
       told = false;
       reason = "";
-      state = key.isEmpty() ? State.NO_KEY : State.CHECKING;
+      state = key.isEmpty() && lastValid == 0L ? State.NO_KEY : State.CHECKING;
       save();
    }
 
@@ -162,7 +173,7 @@ public final class License {
    private static void check(UUID id, boolean report) {
       state = State.CHECKING;
       String body = "{\"key\":\"" + key.replaceAll("[^A-Z0-9-]", "") + "\",\"uuid\":\"" + id + "\"}";
-      HttpRequest req = HttpRequest.newBuilder(CHECK).timeout(Duration.ofSeconds(10))
+      HttpRequest req = HttpRequest.newBuilder(Api.uri("/v1/license/check")).timeout(Duration.ofSeconds(10))
          .header("Content-Type", "application/json").POST(HttpRequest.BodyPublishers.ofString(body)).build();
       HTTP.sendAsync(req, HttpResponse.BodyHandlers.ofString()).whenComplete((res, err) -> {
          if (!id.equals(checkedFor)) {
@@ -179,6 +190,10 @@ public final class License {
          }
          try {
             JsonObject o = JsonParser.parseString(res.body()).getAsJsonObject();
+            keysOff = o.has("keysOff") && o.get("keysOff").getAsBoolean();
+            if (o.has("nameKeysRequired")) {
+               nameKeysRequired = o.get("nameKeysRequired").getAsBoolean();
+            }
             if (o.has("valid") && o.get("valid").getAsBoolean()) {
                state = State.VALID;
                reason = "";
@@ -191,14 +206,27 @@ public final class License {
                store();
                save();
                if (report) {
-                  say("§aLicense key accepted. Fluffy Addons is unlocked.");
+                  say(keysOff ? "§aKeys are turned off right now, so Fluffy Addons is unlocked for everyone." : "§aLicense key accepted. Fluffy Addons is unlocked.");
+               }
+            } else if (key.isEmpty()) {
+               // No key and the server wants one.
+               state = State.NO_KEY;
+               lastValid = 0L;
+               store();
+               save();
+               if (!told) {
+                  told = true;
+                  say("§dFluffy Addons §7needs a license key. Type §f/fluffy key <your key>");
                }
             } else if (tryingPending) {
                // An old/unbound key that belongs to another account: don't drop it, just ask this account for its own key.
                key = "";
                tryingPending = false;
                state = State.NO_KEY;
-               told = false;
+               if (!told) {
+                  told = true;
+                  say("§dFluffy Addons §7needs a license key. Type §f/fluffy key <your key>");
+               }
             } else {
                state = State.INVALID;
                reason = o.has("reason") ? o.get("reason").getAsString().replace('_', ' ') : "invalid key";

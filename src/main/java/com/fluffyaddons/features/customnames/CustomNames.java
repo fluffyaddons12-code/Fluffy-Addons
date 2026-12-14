@@ -3,10 +3,11 @@ package com.fluffyaddons.features.customnames;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.fluffyaddons.core.Api;
 import com.fluffyaddons.core.Category;
 import com.fluffyaddons.core.Feature;
 import com.fluffyaddons.core.FeatureConfig;
-import java.net.URI;
+import com.fluffyaddons.core.License;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
@@ -17,22 +18,33 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-/** Custom names set on the Fluffy dashboard, shown in chat, tab, scoreboard, menus and above heads. */
+/**
+ * Custom names and prefixes from the Fluffy server, shown in chat, tab, scoreboard, menus and above heads.
+ * Each player sets their own in this module's settings; a prefix takes the place of the Hypixel rank.
+ */
 public final class CustomNames extends Feature {
    public static final CustomNames INSTANCE = new CustomNames();
    private static final Logger LOG = LoggerFactory.getLogger("fluffyaddons");
-   private static final URI API = URI.create("https://api.vibeaddons.workers.dev/v1/names");
-   private static final long REFRESH_MS = 300000L;
+   private static final long REFRESH_MS = 120000L;
    private static final HttpClient HTTP = com.fluffyaddons.core.util.Http.CLIENT;
    private volatile String lastBody;
    private volatile boolean fetching;
    private long nextFetch;
+   private volatile boolean uploadPending = true;
+   private volatile boolean uploading;
+   public volatile String syncStatus = "";
+
+   /** A player's custom look. Either part may be null (keep their own name / rank). */
+   public record Entry(List<NameFormat.Glyph> name, List<NameFormat.Glyph> rank) {
+   }
 
    private CustomNames() {
-      super("customnames", "Custom Names", "Shows custom names from the Fluffy dashboard in chat, tab, scoreboard and above heads.", Category.VISUAL, true);
+      super("customnames", "Custom Names", "Custom names and a prefix that replaces your Hypixel rank, shown to every Fluffy Addons user.", Category.VISUAL, true);
    }
 
    @Override
@@ -46,20 +58,43 @@ public final class CustomNames extends Feature {
          LOG.warn("Custom Names: cache unreadable", e);
       }
       ClientTickEvents.END_CLIENT_TICK.register(client -> {
+         if (!this.isEnabled()) {
+            return;
+         }
          long now = System.currentTimeMillis();
-         if (now >= this.nextFetch && this.isEnabled()) {
+         if (now >= this.nextFetch) {
             this.nextFetch = now + REFRESH_MS;
             this.fetch();
+         }
+         if (this.uploadPending && client.player != null) {
+            this.uploadPending = false;
+            this.upload(false);
          }
       });
    }
 
    @Override
+   public Screen createSettingsScreen(Screen parent) {
+      return new CustomNamesScreen(parent);
+   }
+
+   @Override
    protected void onToggle(boolean enabled) {
-      NameReplacer.setNames(this.lastBody == null ? Map.of() : parse(this.lastBody));
+      this.reapply();
       if (enabled) {
          this.nextFetch = 0L;
+         this.uploadPending = true;
       }
+   }
+
+   /** Call after your own name/prefix settings change. */
+   public void share() {
+      this.uploadPending = true;
+   }
+
+   /** Re-reads display settings without fetching. */
+   public void reapply() {
+      NameReplacer.setNames(this.lastBody == null ? Map.of() : parse(this.lastBody));
    }
 
    /** Fetches now (also used by the refresh key path). */
@@ -68,7 +103,7 @@ public final class CustomNames extends Feature {
          return;
       }
       this.fetching = true;
-      HttpRequest req = HttpRequest.newBuilder(API).timeout(Duration.ofSeconds(10)).GET().build();
+      HttpRequest req = HttpRequest.newBuilder(Api.uri("/v1/names")).timeout(Duration.ofSeconds(10)).GET().build();
       HTTP.sendAsync(req, HttpResponse.BodyHandlers.ofString()).whenComplete((res, err) -> {
          this.fetching = false;
          if (err != null || res.statusCode() != 200) {
@@ -90,9 +125,70 @@ public final class CustomNames extends Feature {
       });
    }
 
+   /** Sends your name and prefix to the server. force = send even if unchanged. */
+   public void upload(boolean force) {
+      Minecraft mc = Minecraft.getInstance();
+      if (mc.player == null || this.uploading) {
+         return;
+      }
+      CustomNamesConfig c = CustomNamesConfig.get();
+      String uuid = mc.player.getUUID().toString();
+      String name = c.nameCodes();
+      String rank = c.rankCodes();
+      String sig = uuid + "|" + name + "|" + rank;
+      if (!force && sig.equals(c.synced)) {
+         return;
+      }
+      if (!License.canSync()) {
+         this.syncStatus = "Needs a license key first";
+         return;
+      }
+      JsonObject body = new JsonObject();
+      body.addProperty("key", License.key());
+      body.addProperty("nameKey", c.nameKey.trim().toUpperCase());
+      body.addProperty("uuid", uuid);
+      body.addProperty("name", name);
+      body.addProperty("rank", rank);
+      this.uploading = true;
+      this.syncStatus = "Saving...";
+      HttpRequest req = HttpRequest.newBuilder(Api.uri("/v1/name")).timeout(Duration.ofSeconds(10))
+         .header("Content-Type", "application/json").POST(HttpRequest.BodyPublishers.ofString(body.toString())).build();
+      HTTP.sendAsync(req, HttpResponse.BodyHandlers.ofString()).whenComplete((res, err) -> {
+         this.uploading = false;
+         if (err != null) {
+            this.syncStatus = "Couldn't reach the server";
+            return;
+         }
+         String error = "";
+         try {
+            JsonObject o = JsonParser.parseString(res.body()).getAsJsonObject();
+            if (o.has("error")) {
+               error = o.get("error").getAsString();
+            }
+         } catch (Exception e) {
+            error = "HTTP " + res.statusCode();
+         }
+         if (res.statusCode() == 200 && error.isEmpty()) {
+            c.synced = sig;
+            c.save();
+            this.syncStatus = name.isEmpty() && rank.isEmpty() ? "Removed" : "Saved, everyone sees it within 2 minutes";
+            this.nextFetch = 0L;
+         } else {
+            this.syncStatus = switch (error) {
+               case "needs_name_key" -> "Needs a name key (/fluffy namekey <key>)";
+               case "invalid_name_key" -> "That name key doesn't exist";
+               case "key_used_by_another_account" -> "That key belongs to another account";
+               case "key_expired" -> "That key has expired";
+               case "no_license_key", "invalid_key" -> "Needs a valid license key";
+               default -> "Not saved: " + error.replace('_', ' ');
+            };
+         }
+      });
+   }
+
    private boolean apply(String body) {
       try {
-         Map<String, List<NameFormat.Glyph>> map = parse(body);
+         Map<String, Entry> map = parse(body);
          this.lastBody = body;
          NameReplacer.setNames(map);
          return true;
@@ -102,23 +198,37 @@ public final class CustomNames extends Feature {
       }
    }
 
-   private static Map<String, List<NameFormat.Glyph>> parse(String body) {
-      Map<String, List<NameFormat.Glyph>> map = new HashMap<>();
+   private static Map<String, Entry> parse(String body) {
+      CustomNamesConfig c = CustomNamesConfig.get();
+      Map<String, Entry> map = new HashMap<>();
       JsonObject players = JsonParser.parseString(body).getAsJsonObject().getAsJsonObject("players");
       if (players == null) {
          return map;
       }
+      Minecraft mc = Minecraft.getInstance();
+      String own = mc.player != null ? mc.player.getGameProfile().name().toLowerCase() : "";
       for (Map.Entry<String, JsonElement> e : players.entrySet()) {
          JsonObject p = e.getValue().getAsJsonObject();
          String user = str(p, "username");
-         String name = str(p, "name");
-         if (user.isEmpty() || name.isEmpty()) {
+         if (user.isEmpty()) {
             continue;
          }
+         if (!c.showOwn && user.equalsIgnoreCase(own)) {
+            continue;
+         }
+         String name = str(p, "name");
+         // Old-style entries had prefix/suffix glued onto the name.
          String prefix = str(p, "prefix");
          String suffix = str(p, "suffix");
-         String full = (prefix.isEmpty() ? "" : prefix + "&r") + name + (suffix.isEmpty() ? "" : "&r" + suffix);
-         map.put(user.toLowerCase(), List.copyOf(NameFormat.parse(full)));
+         if (!name.isEmpty() && (!prefix.isEmpty() || !suffix.isEmpty())) {
+            name = (prefix.isEmpty() ? "" : prefix + "&r") + name + (suffix.isEmpty() ? "" : "&r" + suffix);
+         }
+         String rank = str(p, "rank");
+         List<NameFormat.Glyph> n = c.showNames && !name.isEmpty() ? List.copyOf(NameFormat.parse(name)) : null;
+         List<NameFormat.Glyph> r = c.showPrefixes && !rank.isEmpty() ? List.copyOf(NameFormat.parse(rank)) : null;
+         if (n != null || r != null) {
+            map.put(user.toLowerCase(), new Entry(n, r));
+         }
       }
       return map;
    }

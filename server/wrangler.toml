@@ -1,0 +1,15 @@
+# Fluffy Addons server. Deploy: see README.md in this folder.
+name = "fluffy-addons"
+main = "src/worker.js"
+compatibility_date = "2025-09-01"
+workers_dev = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "fluffy-addons"
+# Paste the id that "npx wrangler d1 create fluffy-addons" prints:
+database_id = "00000000-0000-0000-0000-000000000000"
+
+[vars]
+# Fallback only: the Discord link set on the dashboard wins.
+DISCORD_URL = ""

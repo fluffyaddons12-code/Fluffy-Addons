@@ -1,6 +1,14 @@
 # Fluffy Addons changelog, shown in the menu's Changelog tab. Newest first.
 # "## <version>" starts a release, "- " lines are its changes. Every release adds an entry at the top.
 
+## 1.0.02
+- Fluffy Addons now has its own server for license keys, name keys, custom names and shared cosmetics (capes, scale, galaxy hand, Kippy hat, body shape), replacing Vibe's
+- Custom Names: set your own custom name and a prefix that replaces your Hypixel rank, with colour, gradient, bold, italic, underline, strikethrough and obfuscated options, plus a live preview
+- Custom Names: prefixes show in place of ranks in chat, tab and above heads, and can be added in front of players with no rank
+- Custom Names: toggles for showing other players' names, their prefixes and your own
+- New /fluffy namekey <key> for name keys
+- When keys are turned off on the server, the mod unlocks without a key
+
 ## 1.0.01
 - Brings in Vibe Addons 1.33.13 and 1.33.14
 - New module: Skyblock Kick (Misc). Countdown until you can rejoin SkyBlock after being kicked to a lobby, plus a Warp Cooldown timer, with bubble alerts

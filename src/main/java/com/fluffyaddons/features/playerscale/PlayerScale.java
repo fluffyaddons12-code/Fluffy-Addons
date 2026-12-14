@@ -32,7 +32,6 @@ public final class PlayerScale extends Feature {
    public static final float MAX = 3.0F;
    public static final float MAX_SPIN = 720.0F;
    private static final Logger LOG = LoggerFactory.getLogger("fluffyaddons");
-   private static final String API = "https://api.vibeaddons.workers.dev/v1/";
    private static final long REFRESH_MS = 60000L;
    private static final HttpClient HTTP = com.fluffyaddons.core.util.Http.CLIENT;
 
@@ -165,7 +164,7 @@ public final class PlayerScale extends Feature {
          return;
       }
       this.fetching = true;
-      HttpRequest req = HttpRequest.newBuilder(URI.create(API + "scales")).timeout(Duration.ofSeconds(10)).GET().build();
+      HttpRequest req = HttpRequest.newBuilder(com.fluffyaddons.core.Api.uri("/v1/scales")).timeout(Duration.ofSeconds(10)).GET().build();
       HTTP.sendAsync(req, HttpResponse.BodyHandlers.ofString()).whenComplete((res, err) -> {
          this.fetching = false;
          if (err != null || res.statusCode() != 200) {
@@ -207,7 +206,7 @@ public final class PlayerScale extends Feature {
    private void upload() {
       Minecraft mc = Minecraft.getInstance();
       String key = License.key();
-      if (mc.player == null || key.isEmpty()) {
+      if (mc.player == null || !License.canSync()) {
          this.syncStatus = "Not synced (no license key)";
          return;
       }
@@ -223,7 +222,7 @@ public final class PlayerScale extends Feature {
       body.addProperty("y", l.y);
       body.addProperty("z", l.z);
       body.addProperty("spin", l.spin);
-      HttpRequest req = HttpRequest.newBuilder(URI.create(API + "scale")).timeout(Duration.ofSeconds(10))
+      HttpRequest req = HttpRequest.newBuilder(com.fluffyaddons.core.Api.uri("/v1/scale")).timeout(Duration.ofSeconds(10))
          .header("Content-Type", "application/json").POST(HttpRequest.BodyPublishers.ofString(body.toString())).build();
       HTTP.sendAsync(req, HttpResponse.BodyHandlers.ofString()).whenComplete((res, err) -> {
          if (err != null) {

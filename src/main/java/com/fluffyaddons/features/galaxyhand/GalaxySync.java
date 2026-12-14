@@ -28,7 +28,6 @@ public final class GalaxySync {
    public static final int HAND = 1;
    public static final int BODY = 2;
    private static final Logger LOG = LoggerFactory.getLogger("fluffyaddons");
-   private static final String API = "https://api.vibeaddons.workers.dev/v1/galaxy";
    private static final long REFRESH_MS = 60000L;
    private static final HttpClient HTTP = com.fluffyaddons.core.util.Http.CLIENT;
 
@@ -200,7 +199,7 @@ public final class GalaxySync {
          return;
       }
       fetching = true;
-      HttpRequest req = HttpRequest.newBuilder(URI.create(API)).timeout(Duration.ofSeconds(10)).GET().build();
+      HttpRequest req = HttpRequest.newBuilder(com.fluffyaddons.core.Api.uri("/v1/galaxy")).timeout(Duration.ofSeconds(10)).GET().build();
       HTTP.sendAsync(req, HttpResponse.BodyHandlers.ofString()).whenComplete((res, err) -> {
          fetching = false;
          if (err != null || res.statusCode() != 200) {
@@ -247,7 +246,7 @@ public final class GalaxySync {
    private static void upload() {
       Minecraft mc = Minecraft.getInstance();
       String key = License.key();
-      if (mc.player == null || key.isEmpty()) {
+      if (mc.player == null || !License.canSync()) {
          syncStatus = "Not synced (no license key)";
          return;
       }
@@ -263,7 +262,7 @@ public final class GalaxySync {
       body.addProperty("uuid", mc.player.getUUID().toString());
       body.addProperty("mode", mode);
       body.add("settings", settings);
-      HttpRequest req = HttpRequest.newBuilder(URI.create(API)).timeout(Duration.ofSeconds(10))
+      HttpRequest req = HttpRequest.newBuilder(com.fluffyaddons.core.Api.uri("/v1/galaxy")).timeout(Duration.ofSeconds(10))
          .header("Content-Type", "application/json").POST(HttpRequest.BodyPublishers.ofString(body.toString())).build();
       HTTP.sendAsync(req, HttpResponse.BodyHandlers.ofString()).whenComplete((res, err) -> {
          if (err != null) {

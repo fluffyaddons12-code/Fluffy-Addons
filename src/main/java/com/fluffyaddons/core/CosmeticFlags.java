@@ -24,7 +24,6 @@ public final class CosmeticFlags {
    /** Body Shape on; its two 0-15 sizes ride in bits 2-5 (chest) and 6-9 (hips). */
    public static final int BODY_SHAPE = 2;
    private static final Logger LOG = LoggerFactory.getLogger("fluffyaddons");
-   private static final String API = "https://api.vibeaddons.workers.dev/v1/flags";
    private static final long REFRESH_MS = 60000L;
    private static final HttpClient HTTP = com.fluffyaddons.core.util.Http.CLIENT;
 
@@ -98,7 +97,7 @@ public final class CosmeticFlags {
          return;
       }
       fetching = true;
-      HttpRequest req = HttpRequest.newBuilder(URI.create(API)).timeout(Duration.ofSeconds(10)).GET().build();
+      HttpRequest req = HttpRequest.newBuilder(Api.uri("/v1/flags")).timeout(Duration.ofSeconds(10)).GET().build();
       HTTP.sendAsync(req, HttpResponse.BodyHandlers.ofString()).whenComplete((res, err) -> {
          fetching = false;
          if (err != null || res.statusCode() != 200) {
@@ -135,14 +134,14 @@ public final class CosmeticFlags {
       Minecraft mc = Minecraft.getInstance();
       String key = License.key();
       int flags = own();
-      if (mc.player == null || key.isEmpty() || (lastSent != null && lastSent == flags)) {
+      if (mc.player == null || !License.canSync() || (lastSent != null && lastSent == flags)) {
          return;
       }
       JsonObject body = new JsonObject();
       body.addProperty("key", key);
       body.addProperty("uuid", mc.player.getUUID().toString());
       body.addProperty("flags", flags);
-      HttpRequest req = HttpRequest.newBuilder(URI.create(API)).timeout(Duration.ofSeconds(10))
+      HttpRequest req = HttpRequest.newBuilder(Api.uri("/v1/flags")).timeout(Duration.ofSeconds(10))
          .header("Content-Type", "application/json").POST(HttpRequest.BodyPublishers.ofString(body.toString())).build();
       HTTP.sendAsync(req, HttpResponse.BodyHandlers.ofString()).whenComplete((res, err) -> {
          if (err == null && res.statusCode() == 200) {
