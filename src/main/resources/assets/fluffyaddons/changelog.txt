@@ -2,6 +2,10 @@
 # "## <version>" starts a release. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top.
 
+## 1.0.06
+* Mod author is now F1zz3y_ & Six
+- Mod author is now F1zz3y_ & Six (shown in Mod Menu and the mod list)
+
 ## 1.0.05
 * Behind-the-scenes optimisation: less work per frame and per chat message, no feature changes
 - Performance: text patterns used every frame or on every chat message (Mask Timers, Custom Scoreboard, Commission HUD, Compact Damage, Item Value, Pet Display, Party Slayer, Music Display lyrics, area detection) are now prepared once instead of on every use
