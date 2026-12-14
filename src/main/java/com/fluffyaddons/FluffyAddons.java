@@ -123,6 +123,7 @@ public final class FluffyAddons implements ClientModInitializer {
       FeatureManager.register(com.fluffyaddons.features.togglesprint.ToggleSprint.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.enchantcolors.EnchantColors.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.abilityalert.MiningAbilityAlert.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.lowhealth.LowHealthAlert.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.particlehider.ParticleHider.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.breaksounds.BreakSounds.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.deployables.DeployableTimer.INSTANCE);

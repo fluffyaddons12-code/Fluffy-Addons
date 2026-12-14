@@ -65,6 +65,7 @@ The whole mod needs a license key. Make keys on the Fluffy dashboard (License ke
 | Toggle Sprint (`togglesprint`) | Misc | Always sprint when moving forward. |
 | Enchant Colours (`enchantcolors`) | Visual | Colours enchants in item lore by level (max, above good, good, below good), bold or rainbow max level, levels as numbers. |
 | Mining Ability Alert (`abilityalert`) | Mining | Big title and a sound when your pickaxe ability is available again. |
+| Low Health Alert (`lowhealth`) | Combat | Big red "LOW HEALTH" in the middle of the screen when your health drops to a chosen % of your max (5-95%). Custom text, colour, size and height, pulse, health shown underneath, red screen edges and a repeating warning sound. |
 | Auto Fish (`autofish`) | Fishing | Reels in when the "!!!" bite marker appears over your own bobber, after a random delay, and casts again. Off in Dungeons and Kuudra; stops if you swap items or open a menu. |
 | Particle Hider (`particlehider`) | Visual | Hide all particles, or turn particles off one by one from a searchable list. |
 | Custom Break Sounds (`breaksounds`) | Mining | Replace, mute or keep block break and mining sounds with a preset (incl. the bundled creamy mining sound and a clay/stone-hit preset) or any sound id. Optional: only on break / Hypixel's XP-pickup ding, never while digging. |
