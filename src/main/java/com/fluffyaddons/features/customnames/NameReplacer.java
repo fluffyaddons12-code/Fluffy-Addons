@@ -3,7 +3,6 @@ package com.fluffyaddons.features.customnames;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.WeakHashMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -11,6 +10,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
 import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.util.StringDecomposer;
 
 /** Swaps usernames for custom names in any rendered text, and the Hypixel rank in front of them for custom prefixes. */
 public final class NameReplacer {
@@ -103,24 +103,22 @@ public final class NameReplacer {
       if (hit != null) {
          return hit == SAME ? c : (Component)hit;
       }
+      // Walk the text the way it is drawn: legacy "§" colour codes (Hypixel's team prefixes use them) become styles
+      // instead of letters. Reading them as letters hid names ("§bName" has a letter right before the name) and
+      // ranks ("[MVP§c+§b]"), so the width of a name tag was measured on different text than was drawn.
       StringBuilder plain = new StringBuilder();
-      c.visit((style, text) -> {
-         text.codePoints().forEach(cp -> appendKey(plain, cp));
-         return Optional.empty();
-      }, Style.EMPTY);
+      List<Integer> cps = new ArrayList<>();
+      List<Style> styles = new ArrayList<>();
+      StringDecomposer.iterateFormatted(c, Style.EMPTY, (idx, style, cp) -> {
+         appendKey(plain, cp);
+         cps.add(cp);
+         styles.add(style);
+         return true;
+      });
       if (!mayMatch(plain)) {
          store(c, c);
          return c;
       }
-      List<Integer> cps = new ArrayList<>();
-      List<Style> styles = new ArrayList<>();
-      c.visit((style, text) -> {
-         text.codePoints().forEach(cp -> {
-            cps.add(cp);
-            styles.add(style);
-         });
-         return Optional.empty();
-      }, Style.EMPTY);
       Component result = c;
       if (rewrite(cps, styles)) {
          MutableComponent out = Component.empty();

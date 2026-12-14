@@ -304,6 +304,12 @@ public final class InventoryOverlay {
          }
       }
 
+      /** Only in Edit GUI while Tunnel Maps is turned on. */
+      @Override
+      public boolean visible() {
+         return TunnelMapsFeature.INSTANCE.isEnabled();
+      }
+
       @Override
       public void reset() {
          TunnelMapsConfig d = new TunnelMapsConfig();
