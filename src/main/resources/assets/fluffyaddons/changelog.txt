@@ -1,6 +1,18 @@
 # Fluffy Addons changelog, shown in the menu's Changelog tab. Newest first.
 # "## <version>" starts a release, "- " lines are its changes. Every release adds an entry at the top.
 
+## 1.0.04
+- Edit GUI: solid category panels sit above the HUDs and list each category's HUD modules with a switch to show or hide them. Drag a panel by its title, hide it with "–", and bring hidden panels back from the buttons in the bottom left
+- Edit GUI: double-click a HUD (or its name in a panel) to open that module's settings
+- New HUD styles: NA (solid dark slab with an accent bar) and SkyHanni (clean shadowed text, no box)
+- Cleaner, roomier menus: bigger main window and settings panels, more space between cards
+- Drag the menu's edges or corners to resize it, like a window (Menu Settings > Reset menu size puts it back)
+- Corner roundness now works with every style, and also rounds Fluffy-style HUD boxes
+- Menu Settings: the Layout option is gone (one menu layout), and the options are grouped into Menu look, Fonts, HUD and Behaviour
+- Custom Scoreboard: set your own title text and bottom line text ("&" colour codes work)
+- Body Shape module removed
+- Changelog shows Fluffy Addons releases only
+
 ## 1.0.03
 - Custom Names: your name, prefix and name key are saved separately for each Minecraft account, so swapping accounts never asks for the key again or copies one account's name onto another (license keys already worked this way)
 - Custom Names: a name or prefix made on the website shows up in the in-game settings, and joining the game no longer wipes it
