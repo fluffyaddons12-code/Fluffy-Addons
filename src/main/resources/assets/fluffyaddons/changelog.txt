@@ -2,6 +2,10 @@
 # "## <version>" starts a release. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top.
 
+## 1.11.18
+* Fixed download errors when updating in game
+- Updater: downloads the new version from its GitHub release (falls back to the repo copy) and retries, so updating no longer fails while a newer release is being published.
+
 ## 1.11.15
 * New Rift modules: Rift Time, Motes Tracker, Effigy Status, Vampire Slayer Helper, Rift Highlight
 - Rift: Rift Time shows how much Rift time you have left.

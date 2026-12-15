@@ -25,6 +25,7 @@ import com.fluffyaddons.FluffyAddons;
 
 public final class Updater {
    /** Release folder in the repo: holds version.json and the current jar. */
+   private static final String RELEASES = "https://github.com/fluffyaddons12-code/Fluffy-Addons/releases/download/";
    private static final String BASE = "https://raw.githubusercontent.com/fluffyaddons12-code/Fluffy-Addons/main/fluffy%20addons/";
    private static volatile Updater.State state = Updater.State.IDLE;
    private static volatile String latestVersion = "";
@@ -212,14 +213,39 @@ public final class Updater {
                   String fileName = Path.of(latestJar).getFileName().toString();
                   Path finalJar = dir.resolve(fileName);
                   Path tmp = dir.resolve(fileName + ".download");
-                  String url = BASE + URLEncoder.encode(fileName, StandardCharsets.UTF_8).replace("+", "%20");
-                  HttpRequest req = HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofMinutes(2L)).GET().build();
-                  HttpResponse<Path> res = client().send(req, BodyHandlers.ofFile(tmp));
-                  if (res.statusCode() != 200) {
-                     throw new IllegalStateException("Download failed (" + res.statusCode() + ")");
+                  // The GitHub release asset never moves; the raw copy in the repo is replaced by every
+                  // newer release, so a stale cache or a release in progress makes it 404. Try both, a few times.
+                  String[] urls = {
+                     RELEASES + "v" + latestVersion + "/Fluffy-Addons-" + minecraftVersion() + ".jar",
+                     BASE + URLEncoder.encode(fileName, StandardCharsets.UTF_8).replace("+", "%20") + "?t=" + System.currentTimeMillis()
+                  };
+                  String error = "no response";
+                  boolean ok = false;
+                  for (int attempt = 0; attempt < 3 && !ok; attempt++) {
+                     if (attempt > 0) {
+                        Thread.sleep(2000L * attempt);
+                     }
+                     for (String url : urls) {
+                        try {
+                           HttpRequest req = HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofMinutes(2L))
+                              .header("Cache-Control", "no-cache").GET().build();
+                           HttpResponse<Path> res = client().send(req, BodyHandlers.ofFile(tmp));
+                           if (res.statusCode() != 200) {
+                              error = "HTTP " + res.statusCode();
+                              continue;
+                           }
+                           verify(tmp);
+                           ok = true;
+                           break;
+                        } catch (Exception e) {
+                           error = e.getMessage();
+                        }
+                     }
                   }
-
-                  verify(tmp);
+                  if (!ok) {
+                     Files.deleteIfExists(tmp);
+                     throw new IllegalStateException("Download failed (" + error + ")");
+                  }
                   Path pending = dir.resolve(fileName + ".pending");
                   Files.move(tmp, pending, StandardCopyOption.REPLACE_EXISTING);
                   scheduleSwap(oldJar, pending, finalJar);
