@@ -69,6 +69,11 @@ jobs:
           git commit -m "Release Fluffy-Addons $V"
           git push
           CHANGES=$(awk -v v="## $V" '$0==v{f=1;next} /^## /{f=0} f&&/^- /' src/main/resources/assets/fluffyaddons/changelog.txt)
+          # No changelog entry: list the commit messages since the last tag instead of an empty section.
+          if [ -z "$CHANGES" ]; then
+            PREV=$(git describe --tags --abbrev=0 HEAD^ 2>/dev/null || true)
+            CHANGES=$(git log --no-merges --format='- %s' ${PREV:+$PREV..}HEAD | grep -v -i '^- release' | head -20)
+          fi
           # One release per mod version with a jar per Minecraft version, named Fluffy-Addons-<mc>.jar.
           {
             echo "## Downloads"

@@ -1,5 +1,22 @@
 # Fluffy-Addons changelog, shown in the menu's Changelog tab. Newest first.
-# "## 1.11.13
+# "## <version>" starts a release. "* " lines are the short summary shown in game; "- " lines are the full
+# patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top.
+
+## 1.11.15
+* New Rift modules: Rift Time, Motes Tracker, Effigy Status, Vampire Slayer Helper, Rift Highlight
+- Rift: Rift Time shows how much Rift time you have left.
+- Rift: Motes Tracker counts motes gained this session and per hour.
+- Rift: Effigy Status shows which Blood Effigies are up or broken.
+- Rift: Vampire Slayer Helper for the Vampire boss mechanics.
+- Rift: Rift Highlight marks important Rift mobs and objects.
+
+## 1.11.14
+* Item search typing fixed, Experiment Solver reworked
+- Item List: the search box takes typing again.
+- Experiments: Experiment Solver reworked with new settings.
+- Experiments: Superpairs shows the items hidden under cards you already flipped.
+
+## 1.11.13
 * Profile Viewer redesigned: category tabs on top, page tabs on the side, General overview with Info, Skills, Slayer and Essence panels
 * Type a player name in the bottom-right box and press Enter to look them up; pick profiles from the bottom-left menu
 - New /pv layout: icon tabs for General, Skills, Dungeons, Slayer, Inventories, Loadouts, Pets, Collections, Bestiary and Rift.
@@ -7,8 +24,10 @@
 - Bestiary, Kills and Deaths pages, and a Rift page with motes, Enigma Souls, Timecharms and the Rift inventory.
 - Bottom bar: profile picker (bottom left), page name, and a searchable player name box (bottom right).
 
-## <version>" starts a release. "* " lines are the short summary shown in game; "- " lines are the full
-# patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top.
+## 1.11.12
+* New Rift category; 8 modules that were missing now show in the menu
+- Rift: new menu category; Mirrorverse Helper moved there.
+- Menu: Bobber Timer, Chocolate Factory Helper, Crystal Hollows Map, Crystal Hollows Waypoints, Fancy Tab List, Full Inventory Warning, Sign Calculator and Wardrobe Keys now show up and work.
 
 ## 1.11.11
 - Fishing: Bobber Timer shows how long your bobber is out and flashes red when a fish bites.
