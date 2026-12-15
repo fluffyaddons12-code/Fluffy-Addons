@@ -55,6 +55,11 @@ public final class ChestProfit extends Feature {
       ContainerHooks.OVERLAYS.add(this::chestPanel);
    }
 
+   private record Cached(Value value, long at) {
+   }
+
+   private static final Map<List<String>, Cached> CACHE = new HashMap<>();
+
    private record Value(double value, double cost, int unknown) {
       double profit() {
          return this.value - this.cost;
@@ -68,7 +73,16 @@ public final class ChestProfit extends Feature {
       String name = st.getHoverName().getString();
       if (!CHEST.matcher(name).matches()) return;
       List<String> lore = ItemData.lore(st);
-      Value v = fromLore(lore);
+      long now = System.currentTimeMillis();
+      Cached hit = CACHE.get(lore);
+      Value v;
+      if (hit != null && now - hit.at() < 2000L) {
+         v = hit.value();
+      } else {
+         v = fromLore(lore);
+         if (CACHE.size() > 200) CACHE.clear();
+         CACHE.put(lore, new Cached(v, now));
+      }
       if (v == null) return;
       Font font = Minecraft.getInstance().font;
       String t = short_(v.profit());

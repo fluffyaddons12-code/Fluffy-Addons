@@ -32,6 +32,8 @@ final class PvScreen extends FluffyBaseScreen {
    private int page;
    private int scroll;
    private final Map<String, List<ItemStack>> items = new java.util.HashMap<>();
+   private List<String> lines = List.of();
+   private int linesKey = -1;
 
    PvScreen(JsonObject data) {
       super(Component.literal("Profile Viewer"), null);
@@ -177,9 +179,13 @@ final class PvScreen extends FluffyBaseScreen {
       int cx = x + SIDE + 6, cy = y + 26, cw = w - SIDE - 14, ch = h - 32;
       Draw.roundFill(g, cx - 2, cy - 2, cw + 4, ch + 4, 5, 0x30000000);
       g.enableScissor(cx, cy, cx + cw, cy + ch);
-      List<String> lines = new ArrayList<>();
       ItemStack hovered = ItemStack.EMPTY;
+      int key = this.profile * 100 + this.page;
+      boolean textPage = this.page == 0 || this.page == 2 || this.page == 3 || this.page == 8 || this.page == 9;
+      List<String> lines = textPage && key == this.linesKey ? this.lines : new ArrayList<>();
+      boolean build = !(textPage && key == this.linesKey);
       try {
+      if (build || !textPage)
       switch (this.page) {
          case 0 -> this.overview(lines);
          case 1 -> this.skills(g, cx, cy - this.scroll, cw);
@@ -196,6 +202,10 @@ final class PvScreen extends FluffyBaseScreen {
       }
       } catch (Exception ex) {
          lines.add("§8Nothing to show here for this profile.");
+      }
+      if (textPage) {
+         this.lines = lines;
+         this.linesKey = key;
       }
       int ly = cy + 2 - this.scroll;
       for (String l : lines) {

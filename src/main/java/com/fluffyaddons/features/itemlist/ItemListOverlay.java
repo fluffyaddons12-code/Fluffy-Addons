@@ -59,6 +59,7 @@ final class ItemListOverlay {
          ScreenKeyboardEvents.allowCharType(screen).register((s, e) -> !active() || !type(e));
          ScreenEvents.remove(screen).register(s -> {
             focused = false;
+            MATCHES.clear();
             ItemListConfig c = ItemListConfig.get();
             if (!c.lastSearch.equals(search)) {
                c.lastSearch = search;
@@ -128,7 +129,7 @@ final class ItemListOverlay {
       filteredFilter = c.filter;
       filteredSize = all.size();
       String q = search.trim().toLowerCase(Locale.ROOT);
-      boolean calc = c.calculator && ItemListCalc.eval(search) != null;
+      boolean calc = calc() != null;
       List<ItemRepo.Entry> starts = new ArrayList<>();
       List<ItemRepo.Entry> rest = new ArrayList<>();
       for (ItemRepo.Entry e : all) {
@@ -203,14 +204,38 @@ final class ItemListOverlay {
       return true;
    }
 
+   private static String calcFor;
+   private static Double calcValue;
+   private static final java.util.Map<ItemStack, Boolean> MATCHES = new java.util.IdentityHashMap<>();
+   private static String matchesFor = "";
+
+   /** Calculator result for the current search, worked out once per change of the text. */
+   static Double calc() {
+      if (!ItemListConfig.get().calculator) return null;
+      if (!search.equals(calcFor)) {
+         calcFor = search;
+         calcValue = ItemListCalc.eval(search);
+      }
+      return calcValue;
+   }
+
    private static boolean searchingInventory() {
       ItemListConfig c = ItemListConfig.get();
-      return c.inventorySearch && !search.isBlank() && !(c.calculator && ItemListCalc.eval(search) != null);
+      return c.inventorySearch && !search.isBlank() && calc() == null;
+   }
+
+   /** Inventory search result per stack, kept until the search text changes. */
+   private static boolean cachedMatch(ItemStack s) {
+      if (!search.equals(matchesFor) || MATCHES.size() > 4000) {
+         MATCHES.clear();
+         matchesFor = search;
+      }
+      return MATCHES.computeIfAbsent(s, ItemListOverlay::stackMatches);
    }
 
    private static void slotHighlight(AbstractContainerScreen<?> s, GuiGraphicsExtractor g, Slot slot) {
       if (!active() || !searchingInventory()) return;
-      if (stackMatches(slot.getItem())) {
+      if (cachedMatch(slot.getItem())) {
          Draw.roundOutline(g, slot.x - 1, slot.y - 1, 18, 18, 3, Theme.accentLight() | 0xFF000000);
       } else {
          g.fill(slot.x, slot.y, slot.x + 16, slot.y + 16, 0xA0101016);
@@ -228,7 +253,7 @@ final class ItemListOverlay {
       int border = focused ? Theme.accentLight() | 0xFF000000 : 0x40FFFFFF;
       Draw.roundFill(g, sb.x(), sb.y(), sb.w(), sb.h(), 5, 0xE0101016);
       Draw.roundOutline(g, sb.x(), sb.y(), sb.w(), sb.h(), 5, border);
-      Double calc = c.calculator ? ItemListCalc.eval(search) : null;
+      Double calc = calc();
       String shown = search.isEmpty() && !focused ? "§8Search..." : search;
       String text = font.plainSubstrByWidth(shown, sb.w() - 10, true);
       g.text(font, text, sb.x() + 5, sb.y() + 4, 0xFFFFFFFF, false);
@@ -455,7 +480,7 @@ final class ItemListOverlay {
                return true;
             }
             case GLFW.GLFW_KEY_ENTER, GLFW.GLFW_KEY_KP_ENTER -> {
-               Double v = c.calculator ? ItemListCalc.eval(search) : null;
+               Double v = calc();
                if (v != null && c.replaceWithEnter) search = (search.trim().startsWith("=") ? "=" : "") + stripZeros(v);
                else focused = false;
                return true;

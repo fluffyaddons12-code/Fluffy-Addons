@@ -176,8 +176,16 @@ public final class ItemRepo {
                status = "Loading items...";
                parse(zip);
             }
+            // Check GitHub for a newer copy at most once a day: the repo changes often and the download is large.
+            boolean fresh = Files.exists(zip) && System.currentTimeMillis() - Files.getLastModifiedTime(zip).toMillis() < 86_400_000L;
+            if (fresh && !forceDownload) {
+               return;
+            }
             String latest = latestSha();
             String have = Files.exists(shaFile) ? Files.readString(shaFile).trim() : "";
+            if (Files.exists(zip) && !forceDownload && (latest == null || latest.equals(have))) {
+               Files.setLastModifiedTime(zip, java.nio.file.attribute.FileTime.fromMillis(System.currentTimeMillis()));
+            }
             if (forceDownload || !Files.exists(zip) || (latest != null && !latest.equals(have))) {
                status = "Downloading items...";
                HttpRequest req = HttpRequest.newBuilder(URI.create("https://github.com/" + REPO + "/archive/refs/heads/master.zip"))
@@ -189,6 +197,7 @@ public final class ItemRepo {
                   if (latest != null) {
                      Files.writeString(shaFile, latest);
                   }
+                  Files.setLastModifiedTime(zip, java.nio.file.attribute.FileTime.fromMillis(System.currentTimeMillis()));
                   status = "Loading items...";
                   parse(zip);
                } else {

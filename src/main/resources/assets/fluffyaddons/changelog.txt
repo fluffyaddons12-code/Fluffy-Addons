@@ -2,6 +2,13 @@
 # "## <version>" starts a release. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top.
 
+## 1.11.07
+* Optimisation pass on the newest modules
+- Item List: the calculator and inventory search work out their results once per change of the search text instead of every frame; the item data is checked for updates at most once a day
+- Chest Profit: chest values are reused for 2 seconds instead of being priced every frame
+- Profile Viewer: text pages are built once instead of every frame
+- Waypoints does no work at all while the module is off
+
 ## 1.11.06
 * Chest Profit: value, cost and profit of every dungeon reward chest
 * Mob Highlight: your slayer boss and any mobs you name glow through walls
