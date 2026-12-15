@@ -258,9 +258,25 @@ public final class ExperimentSolver extends Feature {
       return false;
    }
 
-   private static boolean isLit(ItemStack s) {
-      String id = id(s);
-      return s.hasFoil() || (id.endsWith("_stained_glass"));
+   /**
+    * The colour flashing right now, or "". A lit slot glows, or switches block type (glass vs terracotta):
+    * the block type held by fewer slots is the flashing one.
+    */
+   private static String litColour(AbstractContainerScreen<?> s) {
+      int glass = 0, terra = 0;
+      for (Slot slot : s.getMenu().slots) {
+         if (!board(slot) || !slot.hasItem()) continue;
+         if (slot.getItem().hasFoil()) return colour(slot.getItem());
+         String id = id(slot.getItem());
+         if (id.endsWith("_stained_glass")) glass++;
+         else if (id.endsWith("_terracotta")) terra++;
+      }
+      if (glass == 0 || terra == 0 || glass == terra) return "";
+      String want = glass < terra ? "_stained_glass" : "_terracotta";
+      for (Slot slot : s.getMenu().slots) {
+         if (board(slot) && slot.hasItem() && id(slot.getItem()).endsWith(want)) return colour(slot.getItem());
+      }
+      return "";
    }
 
    private static boolean overrideHeld() {
@@ -315,13 +331,7 @@ public final class ExperimentSolver extends Feature {
          }
          if (this.showing) {
             // keep reading on the tick the clock appears: the newest flash is often still lit then
-            String lit = "";
-            for (Slot slot : s.getMenu().slots) {
-               if (board(slot) && slot.hasItem() && isLit(slot.getItem())) {
-                  lit = colour(slot.getItem());
-                  break;
-               }
-            }
+            String lit = litColour(s);
             if (!lit.isEmpty() && !lit.equals(this.lastLit)) {
                int pos = this.seen++;
                if (pos >= this.order.size()) this.order.add(lit);
