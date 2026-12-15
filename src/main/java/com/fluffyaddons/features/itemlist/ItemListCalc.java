@@ -31,7 +31,7 @@ public final class ItemListCalc {
    }
 
    /** Result, or null when the text isn't a calculation. */
-   static Double eval(String text) {
+   public static Double eval(String text) {
       ItemListConfig c = ItemListConfig.get();
       String t = text.trim();
       if (t.startsWith("=")) {
