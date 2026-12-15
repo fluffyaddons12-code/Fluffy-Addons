@@ -7,6 +7,8 @@ import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.world.inventory.Slot;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
+import net.minecraft.world.inventory.ContainerInput;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -14,6 +16,20 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(AbstractContainerScreen.class)
 public abstract class ContainerScreenMixin {
+   @Shadow
+   protected abstract void slotClicked(Slot slot, int slotId, int button, ContainerInput input);
+
+   @Inject(method = "slotClicked(Lnet/minecraft/world/inventory/Slot;IILnet/minecraft/world/inventory/ContainerInput;)V", at = @At("HEAD"), cancellable = true)
+   private void fluffy$middleClick(Slot slot, int slotId, int button, ContainerInput input, CallbackInfo ci) {
+      if (!com.fluffyaddons.features.middleclick.MiddleClick.INSTANCE.isEnabled() || slot == null) return;
+      if ((Object)this instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen) return;
+      if (slot.container instanceof net.minecraft.world.entity.player.Inventory) return;
+      if ((button == 0 || button == 1) && (input == ContainerInput.PICKUP || input == ContainerInput.QUICK_MOVE)) {
+         ci.cancel();
+         this.slotClicked(slot, slotId, 2, ContainerInput.CLONE);
+      }
+   }
+
    private AbstractContainerScreen<?> fluffy$self() {
       return (AbstractContainerScreen<?>)(Object)this;
    }
