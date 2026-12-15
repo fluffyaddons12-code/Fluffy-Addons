@@ -29,7 +29,7 @@ final class PvScreen extends FluffyBaseScreen {
    }
 
    private static final Tab[] TABS = {
-      new Tab("General", Items.PLAYER_HEAD, new String[]{"General"}, new Item[]{Items.PLAYER_HEAD}),
+      new Tab("General", Items.PLAYER_HEAD, new String[]{"General", "Networth"}, new Item[]{Items.PLAYER_HEAD, Items.GOLD_INGOT}),
       new Tab("Skills", Items.DIAMOND_PICKAXE, new String[]{"Skills"}, new Item[]{Items.DIAMOND_PICKAXE}),
       new Tab("Dungeons", Items.WITHER_SKELETON_SKULL, new String[]{"Dungeons"}, new Item[]{Items.WITHER_SKELETON_SKULL}),
       new Tab("Slayer", Items.ROTTEN_FLESH, new String[]{"Slayer"}, new Item[]{Items.ROTTEN_FLESH}),
@@ -304,6 +304,7 @@ final class PvScreen extends FluffyBaseScreen {
       try {
          switch (page) {
             case "General/General" -> this.general(g, cx, sy, cw, ch, mx, my);
+            case "General/Networth" -> hovered = this.networthPage(g, cx, sy, cw, mx, my);
             case "Skills/Skills" -> this.skills(g, cx, sy, cw);
             case "Inventories/Inventory" -> hovered = this.invPage(g, cx, sy, cw, mx, my, this.inventory(), 9);
             case "Inventories/Ender Chest" -> hovered = this.paged(g, cx, sy, cw, mx, my, this.chunks(this.items("inventory.ender_chest_contents.data"), 45), null, Items.ENDER_CHEST);
@@ -401,6 +402,102 @@ final class PvScreen extends FluffyBaseScreen {
    }
 
    private boolean modelBroken;
+   private PvNetworth nw;
+   private int nwProfile = -1;
+   private long nwAt;
+
+   /** Networth of the selected profile, recomputed when the profile changes or prices may have loaded (every 10s). */
+   private PvNetworth networth() {
+      if (this.nw == null || this.nwProfile != this.profile || System.currentTimeMillis() - this.nwAt > 10_000L) {
+         PvNetworth n = new PvNetworth();
+         try {
+            List<ItemStack> armor = this.items("inventory.inv_armor.data");
+            n.items("Armor", armor);
+            n.items("Equipment", this.items("inventory.equipment_contents.data"));
+            n.items("Inventory", this.items("inventory.inv_contents.data"));
+            n.items("Ender Chest", this.items("inventory.ender_chest_contents.data"));
+            n.items("Backpacks", this.backpacks());
+            n.items("Wardrobe", this.items("inventory.wardrobe_contents.data"));
+            n.items("Accessories", this.items("inventory.bag_contents.talisman_bag.data"));
+            n.items("Personal Vault", this.items("inventory.personal_vault_contents.data"));
+            n.items("Bags", this.items("inventory.bag_contents.potion_bag.data"));
+            n.items("Bags", this.items("inventory.bag_contents.fishing_bag.data"));
+            n.items("Bags", this.items("inventory.bag_contents.quiver.data"));
+            n.items("Rift", this.items("rift.inventory.inv_contents.data"));
+            n.items("Rift", this.items("rift.inventory.inv_armor.data"));
+            n.items("Rift", this.items("rift.inventory.equipment_contents.data"));
+            for (Map.Entry<String, JsonElement> e : this.obj("inventory.sacks_counts").entrySet()) {
+               if (e.getValue().isJsonPrimitive() && e.getValue().getAsJsonPrimitive().isNumber()) {
+                  n.add("Sacks", e.getValue().getAsDouble() * PvNetworth.price(e.getKey()));
+               }
+            }
+            for (String es : ESSENCE) {
+               n.add("Essence", this.num("currencies.essence." + es + ".current") * PvNetworth.price("ESSENCE_" + es));
+            }
+            JsonElement arr = at(this.member(), "pets_data.pets");
+            if (arr != null && arr.isJsonArray()) {
+               for (JsonElement e : arr.getAsJsonArray()) {
+                  JsonObject p = e.getAsJsonObject();
+                  if (p.has("type") && p.has("tier")) {
+                     int r = java.util.Arrays.asList(RARITIES).indexOf(p.get("tier").getAsString());
+                     double v = PvNetworth.price(p.get("type").getAsString() + ";" + Math.max(0, r));
+                     if (p.has("heldItem") && !p.get("heldItem").isJsonNull()) {
+                        v += PvNetworth.price(p.get("heldItem").getAsString());
+                     }
+                     if (p.has("skin") && !p.get("skin").isJsonNull()) {
+                        v += PvNetworth.price("PET_SKIN_" + p.get("skin").getAsString());
+                     }
+                     n.add("Pets", v);
+                  }
+               }
+            }
+            n.add("Purse", this.num("currencies.coin_purse"));
+            JsonElement bank = this.prof().get("bank");
+            if (bank != null && !bank.isJsonNull()) {
+               n.add("Bank", bank.getAsDouble());
+            }
+         } catch (Exception ignored) {
+         }
+         n.done();
+         this.nw = n;
+         this.nwProfile = this.profile;
+         this.nwAt = System.currentTimeMillis();
+      }
+      return this.nw;
+   }
+
+   private ItemStack networthPage(GuiGraphicsExtractor g, int x, int y, int w, int mx, int my) {
+      PvNetworth n = this.networth();
+      int lw = (w - 8) / 3;
+      List<String> lines = new ArrayList<>();
+      lines.add("§6" + String.format(Locale.ROOT, "%,.0f", n.total) + " coins");
+      lines.add("");
+      List<Map.Entry<String, Double>> cats = new ArrayList<>(n.categories.entrySet());
+      cats.sort((a, b) -> Double.compare(b.getValue(), a.getValue()));
+      for (Map.Entry<String, Double> c : cats) {
+         lines.add("§7" + c.getKey() + ": §6" + PvLevels.fmt(c.getValue()));
+      }
+      lines.add("");
+      lines.add("§8Estimate from Bazaar / lowest BIN.");
+      this.textBox(g, "Networth", x, y, lw, lines);
+      int gx = x + lw + 8, gw = w - lw - 8;
+      int cols = Math.max(1, (gw - 8) / 22);
+      List<ItemStack> top = new ArrayList<>();
+      for (PvNetworth.Valued v : n.top) {
+         top.add(v.stack());
+      }
+      int rows = Math.max(1, (top.size() + cols - 1) / cols);
+      this.box(g, "Most valuable items", gx, y, gw, 22 + rows * 20);
+      ItemStack hov = this.grid(g, gx, y + 16, mx, my, top, cols);
+      if (!hov.isEmpty()) {
+         for (PvNetworth.Valued v : n.top) {
+            if (v.stack() == hov) {
+               this.fit(g, "§7" + hov.getHoverName().getString() + " §8= §6" + String.format(Locale.ROOT, "%,.0f", v.value()) + " coins", gx + 6, y + 26 + rows * 20, gw - 12, true);
+            }
+         }
+      }
+      return hov;
+   }
 
    private void general(GuiGraphicsExtractor g, int x, int y, int w, int h, int mx, int my) {
       int side = (w - 16) * 3 / 8, mid = w - 2 * side - 16;
@@ -438,7 +535,8 @@ final class PvScreen extends FluffyBaseScreen {
             "§7Cookie Buff: " + (cookie ? "§aActive" : "§cInactive")),
          List.of("§7Purse: §6" + String.format(Locale.ROOT, "%,.0f", this.num("currencies.coin_purse")),
             "§7Bank: §6" + (p.get("bank").isJsonNull() ? "§8API off" : String.format(Locale.ROOT, "%,.0f", p.get("bank").getAsDouble())),
-            "§7Motes: §d" + String.format(Locale.ROOT, "%,.0f", this.num("currencies.motes_purse"))),
+            "§7Motes: §d" + String.format(Locale.ROOT, "%,.0f", this.num("currencies.motes_purse")),
+            "§7Networth: §6" + String.format(Locale.ROOT, "%,.0f", this.networth().total) + " §8(" + PvLevels.fmt(this.networth().total) + ")"),
          List.of("§7Skill Average: §a" + String.format(Locale.ROOT, "%.2f", n == 0 ? 0 : avg / n),
             "§7Catacombs: §c" + String.format(Locale.ROOT, "%.2f", cata),
             "§7Slayer XP: §5" + String.format(Locale.ROOT, "%,d", slayerXp),

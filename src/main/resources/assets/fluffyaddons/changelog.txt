@@ -1,5 +1,10 @@
 # Fluffy-Addons changelog, shown in the menu's Changelog tab. Newest first.
-# "## 1.13.00
+# "## 1.13.06
+* Profile Viewer networth: shown in the Wealth section, with a full breakdown on the new Networth page
+- Networth counts items (base price plus recombobulator, potato books, art of war, enchantments and gemstones), pets, sacks, essence, purse and bank, using Bazaar / lowest BIN prices.
+- General tab has a Networth side page: total, value per category and the most valuable items.
+
+## 1.13.00
 * Profile Viewer General page split into Profile, Wealth, Stats and Gear & Mining panels that fill the window; skin fixes; full magical power number
 - General page: the Info box is now four sections, the player card and Skills/Slayer/Essence panels stretch over the whole height.
 - Player skin: if the 3D model can't be drawn the page no longer stops halfway; it falls back to a flat front view of the real skin.
