@@ -1,5 +1,13 @@
 # Fluffy-Addons changelog, shown in the menu's Changelog tab. Newest first.
-# "## <version>" starts a release. "* " lines are the short summary shown in game; "- " lines are the full
+# "## 1.11.13
+* Profile Viewer redesigned: category tabs on top, page tabs on the side, General overview with Info, Skills, Slayer and Essence panels
+* Type a player name in the bottom-right box and press Enter to look them up; pick profiles from the bottom-left menu
+- New /pv layout: icon tabs for General, Skills, Dungeons, Slayer, Inventories, Loadouts, Pets, Collections, Bestiary and Rift.
+- Inventories show armor and equipment beside the grid; new pages for Backpacks, Wardrobe, Potion Bag, Fishing Bag and Quiver.
+- Bestiary, Kills and Deaths pages, and a Rift page with motes, Enigma Souls, Timecharms and the Rift inventory.
+- Bottom bar: profile picker (bottom left), page name, and a searchable player name box (bottom right).
+
+## <version>" starts a release. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top.
 
 ## 1.11.11
