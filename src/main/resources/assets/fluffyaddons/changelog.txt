@@ -2,6 +2,13 @@
 # "## <version>" starts a release. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top.
 
+## 1.11.09
+- Farming: Pest Tracker marks Garden pests through walls with a line to each.
+- Mining: Powder Display shows your Mithril, Gemstone and Glacite powder.
+- Mining: Powder Tracker shows powder gained this session and per hour.
+- Mining: Crystal Hollows Map with the zones, you and your marked places.
+- Visual: Fancy Tab List shows the tab list as clean panels without empty lines.
+
 ## 1.11.08
 - Item List: Craft helper shows how many of each ingredient you have and need, beside the recipe.
 - Mining: Puzzler & Fetchur solver (marks the Puzzler's block, says what Fetchur wants today).
