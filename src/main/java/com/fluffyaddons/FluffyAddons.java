@@ -181,6 +181,15 @@ public final class FluffyAddons implements ClientModInitializer {
       FeatureManager.register(com.fluffyaddons.features.timers.MaskTimers.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.partyfinder.PartyFinderHelper.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.timers.SkyblockKick.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.bobber.BobberTimer.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.chocolate.ChocolateFactory.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.crystalhollows.CrystalMap.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.crystalhollows.CrystalWaypoints.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.fancytab.FancyTabList.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.fullinv.FullInventory.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.signcalc.SignCalculator.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.wardrobekeys.WardrobeKeys.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.mirrorverse.Mirrorverse.INSTANCE);
       com.fluffyaddons.core.util.PartyTracker.register();
       com.fluffyaddons.core.util.Ticks.register();
       com.fluffyaddons.core.util.F7.register();

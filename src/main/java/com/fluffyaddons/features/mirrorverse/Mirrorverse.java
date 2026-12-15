@@ -26,7 +26,7 @@ public final class Mirrorverse extends Feature {
    private long at;
 
    private Mirrorverse() {
-      super("mirrorverse", "Mirrorverse Helper", "Shows the Dance Room moves big and clear in the Rift's Mirrorverse", Category.MISC, false);
+      super("mirrorverse", "Mirrorverse Helper", "Shows the Dance Room moves big and clear in the Rift's Mirrorverse", Category.RIFT, false);
    }
 
    @Override
