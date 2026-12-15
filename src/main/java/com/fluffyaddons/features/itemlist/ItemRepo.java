@@ -459,6 +459,8 @@ public final class ItemRepo {
       }
    }
 
+   private static final String[] DYES_BANNER = {"white", "orange", "magenta", "light_blue", "yellow", "lime", "pink", "gray", "light_gray", "cyan", "purple", "blue", "brown", "green", "red", "black"};
+
    private static Item item(String itemId, int damage) {
       String n = itemId.startsWith("minecraft:") ? itemId.substring(10) : itemId;
       int d = Math.max(0, Math.min(15, damage));
@@ -486,12 +488,21 @@ public final class ItemRepo {
          case "prismarine" -> new String[]{"prismarine", "prismarine_bricks", "dark_prismarine"}[Math.min(2, d)];
          case "stonebrick" -> new String[]{"stone_bricks", "mossy_stone_bricks", "cracked_stone_bricks", "chiseled_stone_bricks"}[d & 3];
          case "spawn_egg" -> "pig_spawn_egg";
+         case "banner" -> DYES_BANNER[15 - d] + "_banner";
+         case "bed" -> "red_bed";
+         case "stone_slab2" -> "red_sandstone_slab";
+         case "trapdoor" -> "oak_trapdoor";
+         case "skull" -> new String[]{"skeleton_skull", "wither_skeleton_skull", "zombie_head", "player_head", "creeper_head", "player_head"}[Math.min(5, d)];
          case "potion" -> "potion";
          default -> null;
       };
       if (mod != null) {
          Item it = BuiltInRegistries.ITEM.getValue(Identifier.withDefaultNamespace(mod));
          if (it != Items.AIR) return it;
+      }
+      if (n.startsWith("record_")) {
+         Item disc = BuiltInRegistries.ITEM.getValue(Identifier.withDefaultNamespace("music_disc_" + n.substring(7)));
+         if (disc != Items.AIR) return disc;
       }
       Item it = LEGACY.get(n);
       if (it != null) return it;

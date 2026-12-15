@@ -30,7 +30,7 @@ public class ItemListScreen extends FluffyScreen {
       this.rows.add(new Toggle("Prioritize prefix matches", () -> c.prioritizePrefixMatches, v -> c.prioritizePrefixMatches = v));
       this.rows.add(new Toggle("Fuzzy search", () -> c.fuzzySearch, v -> c.fuzzySearch = v));
       this.rows.add(new Toggle("Clear search on restart", () -> c.clearSearchOnRestart, v -> c.clearSearchOnRestart = v));
-      this.rows.add(new Toggle("Inventory search (highlight matches in menus)", () -> c.inventorySearch, v -> c.inventorySearch = v));
+      this.rows.add(new Toggle("Inventory search (double-click the search bar to highlight matches)", () -> c.inventorySearch, v -> c.inventorySearch = v));
       this.rows.add(new Header("Favorites"));
       this.rows.add(new Toggle("Enable favorites", () -> c.enableFavorites, v -> c.enableFavorites = v));
       this.rows.add(new Slider("Favorites item size", 8, 48, 2, () -> c.favoritesItemSize, v -> c.favoritesItemSize = (int) Math.round(v), v -> Math.round(v) + "px"));

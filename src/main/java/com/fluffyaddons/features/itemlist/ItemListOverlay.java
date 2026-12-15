@@ -28,6 +28,11 @@ import org.lwjgl.glfw.GLFW;
 /** The item panel beside container screens, the favorites panel on the other side and the shared search bar. */
 final class ItemListOverlay {
    static String search = "";
+   /** Text cursor position in the search bar. */
+   private static int cursor = -1;
+   /** Inventory highlight, toggled by double-clicking the search bar. */
+   static boolean invHighlight = false;
+   private static long lastBarClick;
    static boolean focused;
    private static int page;
    private static int favPage;
@@ -232,7 +237,7 @@ final class ItemListOverlay {
 
    private static boolean searchingInventory() {
       ItemListConfig c = ItemListConfig.get();
-      return c.inventorySearch && !search.isBlank() && calc() == null;
+      return c.inventorySearch && invHighlight && !search.isBlank() && calc() == null;
    }
 
    /** Inventory search result per stack, kept until the search text changes. */
@@ -261,15 +266,25 @@ final class ItemListOverlay {
       hoveredFavorite = null;
       Box sb = searchBox(s);
       // search bar
-      int border = focused ? Theme.accentLight() | 0xFF000000 : 0x40FFFFFF;
+      int border = invHighlight ? 0xFFFFD040 : focused ? Theme.accentLight() | 0xFF000000 : 0x40FFFFFF;
       Draw.roundFill(g, sb.x(), sb.y(), sb.w(), sb.h(), 5, 0xE0101016);
       Draw.roundOutline(g, sb.x(), sb.y(), sb.w(), sb.h(), 5, border);
       Double calc = calc();
-      String shown = search.isEmpty() && !focused ? "§8Search..." : search;
-      String text = font.plainSubstrByWidth(shown, sb.w() - 10, true);
+      clampCursor();
+      int avail = sb.w() - 10;
+      String text;
+      int cx;
+      if (search.isEmpty()) {
+         text = focused ? "" : "§8Search...";
+         cx = sb.x() + 5;
+      } else {
+         scrollFrom = Math.min(scrollFrom, cursor);
+         while (scrollFrom < cursor && font.width(search.substring(scrollFrom, cursor)) > avail) scrollFrom++;
+         text = font.plainSubstrByWidth(search.substring(scrollFrom), avail);
+         cx = sb.x() + 5 + font.width(search.substring(scrollFrom, cursor));
+      }
       g.text(font, text, sb.x() + 5, sb.y() + 4, 0xFFFFFFFF, false);
       if (focused && (Util.getMillis() / 500) % 2 == 0) {
-         int cx = sb.x() + 5 + font.width(text);
          g.fill(cx, sb.y() + 3, cx + 1, sb.y() + 13, 0xFFFFFFFF);
       }
       if (calc != null) {
@@ -292,7 +307,7 @@ final class ItemListOverlay {
       if (!hideList) {
          ItemStack h = drawPanel(s, g, font, mainBox(s), filtered(), false, mx, my);
          if (h != null) {
-            g.setTooltipForNextFrame(font, h, mx, my);
+            itemTooltip(g, font, h, mx, my);
          }
       }
       if (c.enableFavorites && !c.favorites.isEmpty()) {
@@ -303,9 +318,46 @@ final class ItemListOverlay {
          }
          ItemStack h = drawPanel(s, g, font, favBox(s), favs, true, mx, my);
          if (h != null) {
-            g.setTooltipForNextFrame(font, h, mx, my);
+            itemTooltip(g, font, h, mx, my);
          }
       }
+   }
+
+   private static int scrollFrom;
+
+   private static void clampCursor() {
+      if (cursor < 0 || cursor > search.length()) cursor = search.length();
+      scrollFrom = Math.max(0, Math.min(scrollFrom, search.length()));
+   }
+
+   /** Draws the item's name and lore right away (a deferred tooltip set this late in the frame never shows). */
+   private static void itemTooltip(GuiGraphicsExtractor g, Font font, ItemStack h, int mx, int my) {
+      List<net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent> lines = new ArrayList<>();
+      for (net.minecraft.network.chat.Component line : net.minecraft.client.gui.screens.Screen.getTooltipFromItem(Minecraft.getInstance(), h)) {
+         lines.add(net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent.create(line.getVisualOrderText()));
+      }
+      g.nextStratum();
+      g.tooltip(font, lines, mx, my, net.minecraft.client.gui.screens.inventory.tooltip.DefaultTooltipPositioner.INSTANCE, null, true);
+   }
+
+   private static int wordLeft(int i) {
+      while (i > 0 && search.charAt(i - 1) == ' ') i--;
+      while (i > 0 && search.charAt(i - 1) != ' ') i--;
+      return i;
+   }
+
+   private static int wordRight(int i) {
+      int n = search.length();
+      while (i < n && search.charAt(i) == ' ') i++;
+      while (i < n && search.charAt(i) != ' ') i++;
+      return i;
+   }
+
+   private static void insert(String t) {
+      clampCursor();
+      t = t.substring(0, Math.min(t.length(), Math.max(0, 256 - search.length())));
+      search = search.substring(0, cursor) + t + search.substring(cursor);
+      cursor += t.length();
    }
 
    private static int perPage(Box b, boolean fav) {
@@ -374,7 +426,23 @@ final class ItemListOverlay {
          setFocused(true);
          if (e.button() == GLFW.GLFW_MOUSE_BUTTON_RIGHT) {
             search = "";
+            cursor = 0;
+            return true;
          }
+         long now = Util.getMillis();
+         if (now - lastBarClick < 300) {
+            invHighlight = !invHighlight;
+            lastBarClick = 0;
+         } else {
+            lastBarClick = now;
+         }
+         // place the cursor where the bar was clicked
+         clampCursor();
+         Font font = Minecraft.getInstance().font;
+         int rel = (int) mx - (sb.x() + 5);
+         int pos = scrollFrom;
+         while (pos < search.length() && font.width(search.substring(scrollFrom, pos + 1)) - font.width(String.valueOf(search.charAt(pos))) / 2 <= rel) pos++;
+         cursor = pos;
          return true;
       }
       setFocused(false);
@@ -486,23 +554,53 @@ final class ItemListOverlay {
                return true;
             }
             case GLFW.GLFW_KEY_BACKSPACE -> {
-               if (ctrl) search = search.replaceAll("\\S*\\s*$", "");
-               else if (!search.isEmpty()) search = search.substring(0, search.length() - 1);
+               clampCursor();
+               int from = ctrl ? wordLeft(cursor) : Math.max(0, cursor - 1);
+               search = search.substring(0, from) + search.substring(cursor);
+               cursor = from;
+               return true;
+            }
+            case GLFW.GLFW_KEY_DELETE -> {
+               clampCursor();
+               int to = ctrl ? wordRight(cursor) : Math.min(search.length(), cursor + 1);
+               search = search.substring(0, cursor) + search.substring(to);
+               return true;
+            }
+            case GLFW.GLFW_KEY_LEFT -> {
+               clampCursor();
+               cursor = ctrl ? wordLeft(cursor) : Math.max(0, cursor - 1);
+               return true;
+            }
+            case GLFW.GLFW_KEY_RIGHT -> {
+               clampCursor();
+               cursor = ctrl ? wordRight(cursor) : Math.min(search.length(), cursor + 1);
+               return true;
+            }
+            case GLFW.GLFW_KEY_HOME -> {
+               cursor = 0;
+               return true;
+            }
+            case GLFW.GLFW_KEY_END -> {
+               cursor = search.length();
                return true;
             }
             case GLFW.GLFW_KEY_ENTER, GLFW.GLFW_KEY_KP_ENTER -> {
                Double v = calc();
-               if (v != null && c.replaceWithEnter) search = (search.trim().startsWith("=") ? "=" : "") + stripZeros(v);
+               if (v != null && c.replaceWithEnter) {
+                  search = (search.trim().startsWith("=") ? "=" : "") + stripZeros(v);
+                  cursor = search.length();
+               }
                else setFocused(false);
                return true;
             }
             default -> {
                if (ctrl && e.key() == GLFW.GLFW_KEY_A) {
                   search = "";
+                  cursor = 0;
                   return true;
                }
                if (ctrl && e.key() == GLFW.GLFW_KEY_V) {
-                  search += Minecraft.getInstance().keyboardHandler.getClipboard().replace("\n", " ");
+                  insert(Minecraft.getInstance().keyboardHandler.getClipboard().replace("\n", " "));
                   return true;
                }
                return true; // swallow every other key while typing (no closing the menu with E)
@@ -536,7 +634,7 @@ final class ItemListOverlay {
    private static boolean type(CharacterEvent e) {
       if (!focused) return false;
       if (e.isAllowedChatCharacter() && search.length() < 256) {
-         search += e.codepointAsString();
+         insert(e.codepointAsString());
       }
       return true;
    }
