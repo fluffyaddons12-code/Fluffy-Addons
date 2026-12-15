@@ -1,7 +1,7 @@
 package com.fluffyaddons.features.profileviewer;
 
 /** XP tables for SkyBlock skills, dungeons, slayers and pets. */
-final class PvLevels {
+public final class PvLevels {
    static final long[] SKILL = {50, 125, 200, 300, 500, 750, 1000, 1500, 2000, 3500, 5000, 7500, 10000, 15000, 20000, 30000, 50000, 75000,
       100000, 200000, 300000, 400000, 500000, 600000, 700000, 800000, 900000, 1000000, 1100000, 1200000, 1300000, 1400000, 1500000,
       1600000, 1700000, 1800000, 1900000, 2000000, 2100000, 2200000, 2300000, 2400000, 2500000, 2600000, 2750000, 2900000, 3100000,
@@ -38,6 +38,49 @@ final class PvLevels {
          return lvl;
       }
       return lvl + left / table[lvl];
+   }
+
+   /**
+    * Overflow level: past the cap, every further level costs the same XP as the last real level.
+    * Returns the level including overflow (e.g. 63.4 for 60 + 3.4 overflow levels) and is public for the skills-menu tooltip.
+    */
+   public static double overflowLevel(double xp, long[] table, int cap) {
+      double left = xp;
+      int lvl = 0;
+      while (lvl < cap && lvl < table.length && left >= table[lvl]) {
+         left -= table[lvl];
+         lvl++;
+      }
+      if (lvl < cap) {
+         return lvl + (lvl < table.length ? left / table[lvl] : 0);
+      }
+      return lvl + left / table[Math.min(cap, table.length) - 1];
+   }
+
+   /** XP past the cap (0 if not maxed). */
+   public static double overflowXp(double xp, long[] table, int cap) {
+      double need = 0;
+      for (int i = 0; i < cap && i < table.length; i++) {
+         need += table[i];
+      }
+      return Math.max(0, xp - need);
+   }
+
+   public static long[] skillTable(String id) {
+      return switch (id) {
+         case "runecrafting" -> RUNECRAFTING;
+         case "social" -> SOCIAL;
+         default -> SKILL;
+      };
+   }
+
+   public static int skillCap(String id) {
+      return switch (id) {
+         case "runecrafting", "social" -> 25;
+         case "fishing", "alchemy", "carpentry", "taming", "hunting" -> 50;
+         case "foraging" -> 54;
+         default -> 60;
+      };
    }
 
    static int petLevel(double xp, String rarity, int maxLevel) {

@@ -71,6 +71,7 @@ final class PvScreen extends FluffyBaseScreen {
       super(Component.literal("Profile Viewer"), null);
       this.data = data;
       this.profiles = data.getAsJsonArray("profiles");
+      com.fluffyaddons.features.itemlist.ItemRepo.load(false);
       for (int i = 0; i < this.profiles.size(); i++) {
          if (this.profiles.get(i).getAsJsonObject().get("selected").getAsBoolean()) {
             this.profile = i;
@@ -81,7 +82,7 @@ final class PvScreen extends FluffyBaseScreen {
    @Override
    protected void init() {
       super.init();
-      int bw = 110;
+      int bw = 130;
       this.nameBox = new EditBox(this.font, this.px() + this.pw() - bw - 4, this.barY() + 2, bw, 14, Component.literal("Player"));
       this.nameBox.setMaxLength(16);
       this.nameBox.setHint(Component.literal("§8Search player..."));
@@ -167,11 +168,11 @@ final class PvScreen extends FluffyBaseScreen {
 
    // ----- layout -----
    private int pw() {
-      return Math.min(480, this.width - 40);
+      return Math.min(640, this.width - 60);
    }
 
    private int ph() {
-      return Math.min(290, this.height - 50);
+      return Math.min(360, this.height - 56);
    }
 
    private int px() {
@@ -200,7 +201,23 @@ final class PvScreen extends FluffyBaseScreen {
    private void box(GuiGraphicsExtractor g, String title, int x, int y, int w, int h) {
       Draw.roundFill(g, x, y, w, h, 4, 0x50000000);
       Draw.roundFill(g, x, y, w, 14, 4, Theme.accent(0.45F));
-      g.text(this.font, title, x + (w - this.font.width(title)) / 2, y + 3, 0xFFFFFFFF, true);
+      int tw = Math.min(w - 8, this.font.width(title));
+      this.fit(g, title, x + (w - tw) / 2, y + 3, w - 8, true);
+   }
+
+   /** Draws text, shrinking it so it never runs past maxW. */
+   private void fit(GuiGraphicsExtractor g, String s, int x, int y, int maxW, boolean shadow) {
+      int tw = this.font.width(s);
+      if (tw <= maxW || maxW <= 0) {
+         g.text(this.font, s, x, y, 0xFFFFFFFF, shadow);
+         return;
+      }
+      float sc = maxW / (float) tw;
+      g.pose().pushMatrix();
+      g.pose().translate(x, y + 4 * (1 - sc));
+      g.pose().scale(sc, sc);
+      g.text(this.font, s, 0, 0, 0xFFFFFFFF, shadow);
+      g.pose().popMatrix();
    }
 
    /** Rows of small "icon value" chips centred inside a box; returns the height used. */
@@ -220,7 +237,7 @@ final class PvScreen extends FluffyBaseScreen {
             boolean hov = this.in(mx, my, cx, cy, chipW, 18);
             Draw.roundFill(g, cx, cy, chipW, 18, 3, hov ? 0x40FFFFFF : 0x30000000);
             this.icon(g, icons[k], cx + 1, cy + 1);
-            g.text(this.font, vals[k], cx + 18, cy + 5, 0xFFFFFFFF, true);
+            this.fit(g, vals[k], cx + 18, cy + 5, chipW - 19, true);
             if (hov && tips != null) {
                g.setTooltipForNextFrame(this.font, Component.literal(tips[k]), mx, my);
             }
@@ -264,7 +281,7 @@ final class PvScreen extends FluffyBaseScreen {
       ItemStack hovered = ItemStack.EMPTY;
       String page = t.name() + "/" + t.subs()[this.sub];
       int key = this.profile * 1000 + this.tab * 20 + this.sub;
-      boolean textPage = !(page.startsWith("General") || page.startsWith("Skills") || page.startsWith("Inventories") || page.startsWith("Loadouts") || page.equals("Rift/Rift Inventory"));
+      boolean textPage = page.startsWith("Bestiary");
       boolean cached = textPage && key == this.linesKey;
       List<String> lines = cached ? this.lines : new ArrayList<>();
       int sy = cy - this.scroll;
@@ -281,18 +298,18 @@ final class PvScreen extends FluffyBaseScreen {
             case "Inventories/Fishing Bag" -> hovered = this.invPage(g, cx, sy, cw, mx, my, this.items("inventory.bag_contents.fishing_bag.data"), 9);
             case "Inventories/Quiver" -> hovered = this.invPage(g, cx, sy, cw, mx, my, this.items("inventory.bag_contents.quiver.data"), 9);
             case "Loadouts/Loadout" -> hovered = this.gear(g, cx, sy, mx, my);
-            case "Rift/Rift Inventory" -> hovered = this.invPage(g, cx, sy, cw, mx, my, this.items("rift.inventory.inv_contents.data"), 9);
+            case "Dungeons/Dungeons" -> this.dungeons(g, cx, sy, cw, mx, my);
+            case "Slayer/Slayer" -> this.slayers(g, cx, sy, cw, mx, my);
+            case "Pets/Pets" -> this.pets(g, cx, sy, cw, mx, my);
+            case "Collections/Collections" -> this.collections(g, cx, sy, cw, mx, my);
+            case "Rift/Rift" -> this.rift(g, cx, sy, cw, mx, my);
+            case "Rift/Rift Inventory" -> hovered = this.invPage(g, cx, sy, cw, mx, my, this.riftInv(), 9, "rift.inventory.");
             default -> {
                if (!cached) {
                   switch (page) {
-                     case "Dungeons/Dungeons" -> this.dungeons(lines);
-                     case "Slayer/Slayer" -> this.slayers(lines);
-                     case "Pets/Pets" -> this.pets(lines);
-                     case "Collections/Collections" -> this.collections(lines);
                      case "Bestiary/Bestiary" -> this.counts(lines, "bestiary.kills", "§7Bestiary kills");
                      case "Bestiary/Kills" -> this.counts(lines, "player_stats.kills", "§7Kills");
                      case "Bestiary/Deaths" -> this.counts(lines, "player_stats.deaths", "§7Deaths");
-                     case "Rift/Rift" -> this.rift(lines);
                      default -> {
                      }
                   }
@@ -307,7 +324,7 @@ final class PvScreen extends FluffyBaseScreen {
          this.linesKey = key;
          int ly = sy + 2;
          for (String l : lines) {
-            g.text(this.font, l, cx + 4, ly, 0xFFFFFFFF, false);
+            this.fit(g, l, cx + 4, ly, cw - 8, false);
             ly += 11;
          }
       }
@@ -320,7 +337,7 @@ final class PvScreen extends FluffyBaseScreen {
       JsonObject p = this.prof();
       String label = "§n" + this.profileLabel(this.profile);
       Draw.roundFill(g, x, by, 100, 18, 4, this.in(mx, my, x, by, 100, 18) ? Theme.accent(0.45F) : 0xC0202028);
-      g.text(this.font, label, x + 5, by + 5, 0xFFFFFFFF, true);
+      this.fit(g, label, x + 5, by + 5, 82, true);
       g.text(this.font, this.pickerOpen ? "▼" : "▲", x + 90, by + 5, 0xFFAAAAAA, false);
       String pn = t.subs()[this.sub];
       g.text(this.font, pn, x + (w - this.font.width(pn)) / 2, by + 5, 0xFFCCCCCC, true);
@@ -336,7 +353,7 @@ final class PvScreen extends FluffyBaseScreen {
             if (hov || i == this.profile) {
                Draw.roundFill(g, x + 2, ly + i * 16, 96, 15, 3, i == this.profile ? Theme.accent(0.45F) : 0x30FFFFFF);
             }
-            g.text(this.font, this.profileLabel(i), x + 6, ly + i * 16 + 4, 0xFFFFFFFF, false);
+            this.fit(g, this.profileLabel(i), x + 6, ly + i * 16 + 4, 88, false);
          }
       }
    }
@@ -360,12 +377,12 @@ final class PvScreen extends FluffyBaseScreen {
       this.box(g, "Info", x, y, side, 18 + info.size() * 10);
       int ly = y + 18;
       for (String l : info) {
-         g.text(this.font, l, x + 6, ly, 0xFFFFFFFF, true);
+         this.fit(g, l, x + 6, ly, side - 12, true);
          ly += 10;
       }
       // Player card (middle)
       int mxx = x + side + 6;
-      Draw.roundFill(g, mxx, y + 30, mid, 110, 4, 0x50000000);
+      Draw.roundFill(g, mxx, y + 30, mid, 120, 4, 0x50000000);
       String name = Draw.title(this.data.get("name").getAsString());
       g.pose().pushMatrix();
       float sc = Math.min(1.5F, (mid - 6) / (float) Math.max(1, this.font.width(name)));
@@ -373,13 +390,18 @@ final class PvScreen extends FluffyBaseScreen {
       g.pose().scale(sc, sc);
       g.text(this.font, name, -this.font.width(name) / 2, 0, 0xFFFFFFFF, true);
       g.pose().popMatrix();
-      g.pose().pushMatrix();
-      g.pose().translate(mxx + mid / 2F - 16, y + 72);
-      g.pose().scale(2F, 2F);
-      this.icon(g, Items.PLAYER_HEAD, 0, 0);
-      g.pose().popMatrix();
+      net.minecraft.client.player.RemotePlayer model = PvSkin.model(PvSkin.parse(this.data.has("uuid") ? this.data.get("uuid").getAsString() : ""), this.data.get("name").getAsString());
+      if (model != null) {
+         net.minecraft.client.gui.screens.inventory.InventoryScreen.extractEntityInInventoryFollowsMouse(g, mxx + 4, y + 58, mxx + mid - 4, y + 132, 34, 0.0625F, mx, my, model);
+      } else {
+         g.pose().pushMatrix();
+         g.pose().translate(mxx + mid / 2F - 16, y + 72);
+         g.pose().scale(2F, 2F);
+         this.icon(g, Items.PLAYER_HEAD, 0, 0);
+         g.pose().popMatrix();
+      }
       String cls = at(this.member(), "dungeons.selected_dungeon_class") instanceof JsonElement e && e.isJsonPrimitive() ? nice(e.getAsString()) : "No class";
-      g.text(this.font, "§7" + cls, mxx + (mid - this.font.width(cls)) / 2, y + 112, 0xFFFFFFFF, false);
+      g.text(this.font, "§7" + cls, mxx + (mid - this.font.width(cls)) / 2, y + 138, 0xFFFFFFFF, false);
       // Skills / Slayer / Essence (right)
       int rx = x + side + mid + 12, ry = y;
       String[] sv = new String[SKILLS.length], st = new String[SKILLS.length];
@@ -423,9 +445,13 @@ final class PvScreen extends FluffyBaseScreen {
 
    /** Armor + equipment column on the left, the item grid on the right, like the reference layout. */
    private ItemStack invPage(GuiGraphicsExtractor g, int x, int y, int w, int mx, int my, List<ItemStack> list, int cols) {
-      List<ItemStack> armor = new ArrayList<>(this.items("inventory.inv_armor.data"));
+      return this.invPage(g, x, y, w, mx, my, list, cols, "inventory.");
+   }
+
+   private ItemStack invPage(GuiGraphicsExtractor g, int x, int y, int w, int mx, int my, List<ItemStack> list, int cols, String root) {
+      List<ItemStack> armor = new ArrayList<>(this.items(root + "inv_armor.data"));
       java.util.Collections.reverse(armor);
-      List<ItemStack> equip = this.items("inventory.equipment_contents.data");
+      List<ItemStack> equip = this.items(root + "equipment_contents.data");
       List<ItemStack> side = new ArrayList<>();
       for (int i = 0; i < 4; i++) {
          side.add(i < armor.size() ? armor.get(i) : ItemStack.EMPTY);
@@ -440,6 +466,16 @@ final class PvScreen extends FluffyBaseScreen {
       int rows = Math.max(1, (list.size() + cols - 1) / cols);
       Draw.roundFill(g, gx, y + 2, gridW, rows * 19 + 8 + (list.size() == 36 ? 5 : 0), 4, 0x50000000);
       return this.or(hov, this.grid(g, gx, y + 2, mx, my, list, cols));
+   }
+
+   private List<ItemStack> riftInv() {
+      List<ItemStack> inv = this.items("rift.inventory.inv_contents.data");
+      if (inv.size() < 36) {
+         return inv;
+      }
+      List<ItemStack> out = new ArrayList<>(inv.subList(9, 36));
+      out.addAll(inv.subList(0, 9));
+      return out;
    }
 
    private List<ItemStack> backpacks() {
@@ -457,7 +493,7 @@ final class PvScreen extends FluffyBaseScreen {
          return;
       }
       List<Map.Entry<String, JsonElement>> list = new ArrayList<>(o.entrySet());
-      list.removeIf(e -> !e.getValue().isJsonPrimitive());
+      list.removeIf(e -> !e.getValue().isJsonPrimitive() || !e.getValue().getAsJsonPrimitive().isNumber());
       list.sort((a, b) -> Double.compare(b.getValue().getAsDouble(), a.getValue().getAsDouble()));
       double sum = 0;
       for (Map.Entry<String, JsonElement> e : list) {
@@ -468,14 +504,6 @@ final class PvScreen extends FluffyBaseScreen {
       for (Map.Entry<String, JsonElement> e : list) {
          l.add("§f" + nice(e.getKey()) + " §7" + PvLevels.fmt(e.getValue().getAsDouble()));
       }
-   }
-
-   private void rift(List<String> l) {
-      l.add("§7Motes §d" + PvLevels.fmt(this.num("currencies.motes_purse")));
-      l.add("§7Lifetime Motes §d" + PvLevels.fmt(this.num("player_stats.rift.lifetime_motes_earned")));
-      l.add("§7Enigma Souls §5" + this.size("rift.enigma.found_souls") + "§8/52");
-      l.add("§7Timecharms §a" + this.size("rift.gallery.secured_trophies") + "§8/8");
-      l.add("§7Burgers eaten §6" + (int) this.num("rift.castle.grubber_stacks") + "§8/5");
    }
 
    private int size(String path) {
@@ -522,64 +550,27 @@ final class PvScreen extends FluffyBaseScreen {
 
    private void skills(GuiGraphicsExtractor g, int x, int y, int w) {
       int colW = (w - 12) / 2;
+      this.box(g, "Skills §7(with overflow XP)", x, y, w, 22 + ((SKILLS.length + 1) / 2) * 30);
       for (int i = 0; i < SKILLS.length; i++) {
-         int bx = x + 4 + (i % 2) * (colW + 4);
-         int by = y + 2 + (i / 2) * 26;
-         double lvl = this.skillLevel(SKILLS[i][0]);
+         String id = SKILLS[i][0];
+         int bx = x + 6 + (i % 2) * (colW + 2);
+         int by = y + 18 + (i / 2) * 30;
+         double xp = this.skillXp(id);
+         int cap = PvLevels.skillCap(id);
+         double lvl = PvLevels.overflowLevel(xp, PvLevels.skillTable(id), cap);
          int whole = (int) lvl;
-         double frac = lvl - whole;
-         g.text(this.font, "§f" + SKILLS[i][1] + " §b" + whole, bx, by, 0xFFFFFFFF, false);
-         String xp = "§7" + PvLevels.fmt(this.skillXp(SKILLS[i][0])) + " xp";
-         g.text(this.font, xp, bx + colW - this.font.width(xp), by, 0xFFFFFFFF, false);
-         Draw.roundFill(g, bx, by + 11, colW, 6, 3, 0x40FFFFFF);
-         boolean max = frac == 0 && whole > 0;
-         int fw = max ? colW : (int) (colW * frac);
-         if (fw > 0) {
-            Draw.roundFill(g, bx, by + 11, Math.max(6, fw), 6, 3, max ? 0xFFFFC94D : Theme.accentLight() | 0xFF000000);
+         boolean maxed = whole >= cap;
+         this.icon(g, SKILL_ICONS[i], bx, by + 2);
+         String head = "§f" + SKILLS[i][1] + " " + (maxed ? "§6" + cap + (whole > cap ? " §d(+" + (whole - cap) + ")" : "") : "§b" + whole);
+         String xpS = "§7" + PvLevels.fmt(xp) + " xp";
+         int xw = this.font.width(xpS);
+         this.fit(g, head, bx + 19, by, colW - 30 - xw, true);
+         g.text(this.font, xpS, bx + colW - 8 - xw, by, 0xFFFFFFFF, true);
+         this.bar(g, bx + 19, by + 11, colW - 28, maxed ? 1 : lvl - whole);
+         if (maxed) {
+            double over = PvLevels.overflowXp(xp, PvLevels.skillTable(id), cap);
+            this.fit(g, "§dOverflow: §f" + PvLevels.fmt(over) + " xp §8(lvl " + String.format(Locale.ROOT, "%.2f", lvl) + ")", bx + 19, by + 17, colW - 28, false);
          }
-      }
-   }
-
-   private void dungeons(List<String> l) {
-      double cata = PvLevels.level(this.num("dungeons.dungeon_types.catacombs.experience"), PvLevels.DUNGEON, 99, 200_000_000L);
-      l.add("§7Catacombs §c" + String.format(Locale.ROOT, "%.2f", cata) + " §8(" + PvLevels.fmt(this.num("dungeons.dungeon_types.catacombs.experience")) + " xp)");
-      l.add("§7Secrets §f" + PvLevels.fmt(this.num("dungeons.secrets")) + "   §7Selected class §f" + nice(at(this.member(), "dungeons.selected_dungeon_class") instanceof JsonElement e && e.isJsonPrimitive() ? e.getAsString() : "none"));
-      StringBuilder cls = new StringBuilder("§7");
-      double clsAvg = 0;
-      for (String c : new String[]{"healer", "mage", "berserk", "archer", "tank"}) {
-         double lv = PvLevels.level(this.num("dungeons.player_classes." + c + ".experience"), PvLevels.DUNGEON, 50, 0);
-         clsAvg += lv;
-         cls.append(nice(c)).append(" §e").append((int) lv).append("  §7");
-      }
-      l.add(cls.toString());
-      l.add("§7Class Average §e" + String.format(Locale.ROOT, "%.2f", clsAvg / 5));
-      l.add("");
-      l.add("§fFloor   §7Comps   §7Best S+    §cMaster  §7Comps   §7Best S+");
-      for (int f = 0; f <= 7; f++) {
-         String k = String.valueOf(f);
-         int comps = (int) this.num("dungeons.dungeon_types.catacombs.tier_completions." + k);
-         long best = (long) this.num("dungeons.dungeon_types.catacombs.fastest_time_s_plus." + k);
-         String line = String.format(Locale.ROOT, "§f%-7s §a%-7d §b%-9s", f == 0 ? "Entr" : "F" + f, comps, PvLevels.time(best));
-         if (f > 0) {
-            int mc = (int) this.num("dungeons.dungeon_types.master_catacombs.tier_completions." + k);
-            long mb = (long) this.num("dungeons.dungeon_types.master_catacombs.fastest_time_s_plus." + k);
-            line += String.format(Locale.ROOT, " §c%-7s §a%-7d §b%s", "M" + f, mc, PvLevels.time(mb));
-         }
-         l.add(line);
-      }
-   }
-
-   private void slayers(List<String> l) {
-      String[][] bosses = {{"zombie", "Revenant Horror", "§2"}, {"spider", "Tarantula Broodfather", "§4"}, {"wolf", "Sven Packmaster", "§f"},
-         {"enderman", "Voidgloom Seraph", "§5"}, {"blaze", "Inferno Demonlord", "§6"}, {"vampire", "Riftstalker Bloodfiend", "§c"}};
-      for (String[] b : bosses) {
-         double xp = this.num("slayer.slayer_bosses." + b[0] + ".xp");
-         l.add(b[2] + b[1] + " §7Level §f" + PvLevels.slayerLevel(b[0], xp) + " §8(" + PvLevels.fmt(xp) + " xp)");
-         StringBuilder t = new StringBuilder("   §7Kills: ");
-         for (int i = 0; i < 5; i++) {
-            t.append("§8T").append(i + 1).append(" §f").append((int) this.num("slayer.slayer_bosses." + b[0] + ".boss_kills_tier_" + i)).append("  ");
-         }
-         l.add(t.toString());
       }
    }
 
@@ -642,38 +633,219 @@ final class PvScreen extends FluffyBaseScreen {
       return hov;
    }
 
-   private void pets(List<String> l) {
-      JsonElement arr = at(this.member(), "pets_data.pets");
-      if (arr == null || !arr.isJsonArray() || arr.getAsJsonArray().isEmpty()) {
-         l.add("§8No pets.");
-         return;
-      }
-      List<JsonObject> pets = new ArrayList<>();
-      arr.getAsJsonArray().forEach(e -> pets.add(e.getAsJsonObject()));
-      pets.removeIf(p -> !p.has("type") || !p.has("tier") || !p.has("exp"));
-      pets.sort((a, b) -> Double.compare(b.get("exp").getAsDouble(), a.get("exp").getAsDouble()));
-      for (JsonObject p : pets) {
-         String type = p.get("type").getAsString();
-         String tier = p.get("tier").getAsString();
-         int max = type.equals("GOLDEN_DRAGON") || type.equals("JADE_DRAGON") ? 200 : 100;
-         int lvl = PvLevels.petLevel(p.get("exp").getAsDouble(), tier, max);
-         boolean active = p.has("active") && p.get("active").getAsBoolean();
-         String held = p.has("heldItem") && !p.get("heldItem").isJsonNull() ? " §8(" + nice(p.get("heldItem").getAsString().replace("PET_ITEM_", "")) + ")" : "";
-         l.add((active ? "§a▶ " : "§8• ") + "§7[Lvl " + lvl + "] " + rarity(tier) + nice(type) + held);
+   // ----- panel pages -----
+   private static final int GREEN = 0xFF55FF55, GOLD = 0xFFFFC94D;
+
+   /** A thin progress bar; full bars turn gold. */
+   private void bar(GuiGraphicsExtractor g, int x, int y, int w, double frac) {
+      Draw.roundFill(g, x, y, w, 3, 1, 0x40FFFFFF);
+      int fw = (int) (w * Math.max(0, Math.min(1, frac)));
+      if (fw > 0) {
+         Draw.roundFill(g, x, y, Math.max(2, fw), 3, 1, frac >= 1 ? GOLD : GREEN);
       }
    }
 
-   private void collections(List<String> l) {
-      JsonObject c = this.obj("collection");
-      if (c.isEmpty()) {
-         l.add("§8Collections API is off for this player.");
+   /** Draws a titled box holding text lines; returns its height. */
+   private int textBox(GuiGraphicsExtractor g, String title, int x, int y, int w, List<String> lines) {
+      int h = 20 + lines.size() * 10;
+      this.box(g, title, x, y, w, h);
+      int ly = y + 18;
+      for (String l : lines) {
+         this.fit(g, l, x + 6, ly, w - 12, true);
+         ly += 10;
+      }
+      return h;
+   }
+
+   private void dungeons(GuiGraphicsExtractor g, int x, int y, int w, int mx, int my) {
+      int bw = (w - 16) / 3;
+      double cataXp = this.num("dungeons.dungeon_types.catacombs.experience");
+      double cata = PvLevels.level(cataXp, PvLevels.DUNGEON, 99, 200_000_000L);
+      String[] classes = {"healer", "mage", "berserk", "archer", "tank"};
+      double clsAvg = 0;
+      for (String c : classes) {
+         clsAvg += PvLevels.level(this.num("dungeons.player_classes." + c + ".experience"), PvLevels.DUNGEON, 50, 0);
+      }
+      int runs = 0;
+      for (int f = 0; f <= 7; f++) {
+         runs += (int) this.num("dungeons.dungeon_types.catacombs.tier_completions." + f) + (int) this.num("dungeons.dungeon_types.master_catacombs.tier_completions." + f);
+      }
+      double secrets = this.num("dungeons.secrets");
+      String sel = at(this.member(), "dungeons.selected_dungeon_class") instanceof JsonElement e && e.isJsonPrimitive() ? nice(e.getAsString()) : "None";
+      this.textBox(g, "Dungeon Info", x, y, bw, List.of(
+         "§7Class Average: §e" + String.format(Locale.ROOT, "%.2f", clsAvg / 5),
+         "§7Selected Class: §f" + sel,
+         "§7Secrets: §f" + PvLevels.fmt(secrets),
+         "§7Secrets/Run: §f" + String.format(Locale.ROOT, "%.2f", runs == 0 ? 0 : secrets / runs),
+         "§7Total Runs: §f" + PvLevels.fmt(runs)));
+      // Levels with bars
+      int lx = x + bw + 8;
+      this.box(g, "Dungeon Levels", lx, y, bw, 20 + 6 * 16);
+      int ly = y + 18;
+      this.fit(g, "§cCatacombs: " + (int) cata, lx + 6, ly, bw - 12, true);
+      this.bar(g, lx + 6, ly + 10, bw - 12, cata >= 50 ? 1 : cata - (int) cata);
+      ly += 16;
+      for (String c : classes) {
+         double lv = PvLevels.level(this.num("dungeons.player_classes." + c + ".experience"), PvLevels.DUNGEON, 50, 0);
+         this.fit(g, (nice(c).equals(sel) ? "§a" : "§7") + nice(c) + ": " + (int) lv, lx + 6, ly, bw - 12, true);
+         this.bar(g, lx + 6, ly + 10, bw - 12, lv >= 50 ? 1 : lv - (int) lv);
+         ly += 16;
+      }
+      // Runs table
+      int rx = lx + bw + 8;
+      List<String> rows = new ArrayList<>();
+      String[] fl = {"Entrance", "Bonzo", "Scarf", "Professor", "Thorn", "Livid", "Sadan", "Necron"};
+      int tc = 0, tm = 0;
+      for (int f = 0; f <= 7; f++) {
+         int comps = (int) this.num("dungeons.dungeon_types.catacombs.tier_completions." + f);
+         int mc = f == 0 ? 0 : (int) this.num("dungeons.dungeon_types.master_catacombs.tier_completions." + f);
+         tc += comps;
+         tm += mc;
+         rows.add("§7" + fl[f] + "|§a" + comps + "|§c" + (f == 0 ? "-" : String.valueOf(mc)));
+      }
+      rows.add("§fTotal|§a" + tc + "|§c" + tm);
+      int h = 30 + rows.size() * 10;
+      this.box(g, "Dungeon Runs", rx, y, bw, h);
+      int c1 = rx + bw / 2, c2 = rx + bw * 3 / 4;
+      g.text(this.font, "§7Cata", c1 - this.font.width("Cata") / 2, y + 18, 0xFFFFFFFF, true);
+      g.text(this.font, "§7Master", c2 - this.font.width("Master") / 2, y + 18, 0xFFFFFFFF, true);
+      int ry = y + 29;
+      for (String r : rows) {
+         String[] p = r.split("\\|");
+         this.fit(g, p[0], rx + 6, ry, bw / 2 - 18, true);
+         g.text(this.font, p[1], c1 - this.font.width(p[1]) / 2 + 2, ry, 0xFFFFFFFF, true);
+         g.text(this.font, p[2], c2 - this.font.width(p[2]) / 2 + 2, ry, 0xFFFFFFFF, true);
+         ry += 10;
+      }
+      // Fastest S+ times under the tables
+      List<String> best = new ArrayList<>();
+      for (int f = 1; f <= 7; f++) {
+         best.add("§7F" + f + " §b" + PvLevels.time((long) this.num("dungeons.dungeon_types.catacombs.fastest_time_s_plus." + f))
+            + "  §7M" + f + " §b" + PvLevels.time((long) this.num("dungeons.dungeon_types.master_catacombs.fastest_time_s_plus." + f)));
+      }
+      this.textBox(g, "Fastest S+", x, y + 80, bw, best);
+   }
+
+   private void slayers(GuiGraphicsExtractor g, int x, int y, int w, int mx, int my) {
+      int bw = (w - 16) / 3, bh = 92;
+      for (int i = 0; i < SLAYERS.length; i++) {
+         int bx = x + (i % 3) * (bw + 8), by = y + (i / 3) * (bh + 8);
+         String[] b = SLAYERS[i];
+         double xp = this.num("slayer.slayer_bosses." + b[0] + ".xp");
+         int lvl = PvLevels.slayerLevel(b[0], xp);
+         this.box(g, b[2] + b[1], bx, by, bw, bh);
+         this.icon(g, SLAYER_ICONS[i], bx + 6, by + 18);
+         this.fit(g, "§7Level §f" + lvl, bx + 26, by + 18, bw - 32, true);
+         this.fit(g, "§7XP §d" + PvLevels.fmt(xp), bx + 26, by + 28, bw - 32, true);
+         int kills = 0;
+         StringBuilder t1 = new StringBuilder(), t2 = new StringBuilder();
+         for (int t = 0; t < 5; t++) {
+            int k = (int) this.num("slayer.slayer_bosses." + b[0] + ".boss_kills_tier_" + t);
+            kills += k;
+            (t < 3 ? t1 : t2).append("§7T").append(t + 1).append(" §f").append(PvLevels.fmt(k)).append("  ");
+         }
+         this.fit(g, t1.toString(), bx + 6, by + 44, bw - 12, true);
+         this.fit(g, t2.toString(), bx + 6, by + 54, bw - 12, true);
+         this.fit(g, "§7Total Kills §f" + PvLevels.fmt(kills), bx + 6, by + 66, bw - 12, true);
+         this.bar(g, bx + 6, by + 80, bw - 12, lvl >= 9 ? 1 : (lvl / 9.0));
+      }
+   }
+
+   private void pets(GuiGraphicsExtractor g, int x, int y, int w, int mx, int my) {
+      JsonElement arr = at(this.member(), "pets_data.pets");
+      List<JsonObject> pets = new ArrayList<>();
+      if (arr != null && arr.isJsonArray()) {
+         arr.getAsJsonArray().forEach(e -> pets.add(e.getAsJsonObject()));
+      }
+      pets.removeIf(p -> !p.has("type") || !p.has("tier") || !p.has("exp"));
+      pets.sort((a, b) -> Double.compare(b.get("exp").getAsDouble(), a.get("exp").getAsDouble()));
+      if (pets.isEmpty()) {
+         this.fit(g, "§8No pets.", x + 4, y + 4, w, false);
          return;
       }
-      List<Map.Entry<String, JsonElement>> list = new ArrayList<>(c.entrySet());
-      list.sort((a, b) -> Long.compare(b.getValue().getAsLong(), a.getValue().getAsLong()));
-      for (Map.Entry<String, JsonElement> e : list) {
-         l.add("§f" + nice(e.getKey().replace(":", " ")) + " §7" + PvLevels.fmt(e.getValue().getAsDouble()));
+      int cols = 4, cw = (w - (cols - 1) * 4) / cols, chh = 30;
+      this.box(g, "Pets §7(" + pets.size() + ")", x, y, w, 20 + ((pets.size() + cols - 1) / cols) * (chh + 4));
+      for (int i = 0; i < pets.size(); i++) {
+         JsonObject p = pets.get(i);
+         int px = x + 4 + (i % cols) * (cw + 2) - 2, py = y + 18 + (i / cols) * (chh + 4);
+         String type = p.get("type").getAsString(), tier = p.get("tier").getAsString();
+         int max = type.equals("GOLDEN_DRAGON") || type.equals("JADE_DRAGON") ? 200 : 100;
+         int lvl = PvLevels.petLevel(p.get("exp").getAsDouble(), tier, max);
+         boolean active = p.has("active") && p.get("active").getAsBoolean();
+         boolean hov = this.in(mx, my, px, py, cw - 4, chh);
+         Draw.roundFill(g, px, py, cw - 4, chh, 3, active ? Theme.accent(0.40F) : hov ? 0x40FFFFFF : 0x30000000);
+         this.fit(g, rarity(tier) + nice(type), px + 4, py + 4, cw - 12, true);
+         this.fit(g, "§7Lvl " + lvl + (active ? " §a(active)" : ""), px + 4, py + 15, cw - 12, true);
+         this.bar(g, px + 4, py + 25, cw - 12, lvl >= max ? 1 : 0);
+         if (hov) {
+            String held = p.has("heldItem") && !p.get("heldItem").isJsonNull() ? nice(p.get("heldItem").getAsString().replace("PET_ITEM_", "")) : "None";
+            g.setTooltipForNextFrame(this.font, List.of(Component.literal(rarity(tier) + nice(type) + " §7[Lvl " + lvl + "]").getVisualOrderText(),
+               Component.literal("§7XP: §f" + PvLevels.fmt(p.get("exp").getAsDouble())).getVisualOrderText(),
+               Component.literal("§7Held item: §f" + held).getVisualOrderText()), mx, my);
+         }
       }
+   }
+
+   private static Item itemFor(String id) {
+      String k = id.toLowerCase(Locale.ROOT).replace(":", "_");
+      Item it = net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(net.minecraft.resources.Identifier.withDefaultNamespace(k));
+      return it == null || it == Items.AIR ? Items.PAPER : it;
+   }
+
+   private void collections(GuiGraphicsExtractor g, int x, int y, int w, int mx, int my) {
+      PvCollections.load();
+      JsonObject have = this.obj("collection");
+      if (have.isEmpty()) {
+         this.fit(g, "§8Collections API is off for this player.", x + 4, y + 4, w, false);
+         return;
+      }
+      Map<String, List<PvCollections.Coll>> cats;
+      synchronized (PvCollections.CATEGORIES) {
+         cats = new java.util.LinkedHashMap<>(PvCollections.CATEGORIES);
+      }
+      if (cats.isEmpty()) {
+         this.fit(g, "§7Loading collection tiers...", x + 4, y + 4, w, false);
+         return;
+      }
+      int colW = (w - 8) / 2, cy = y;
+      for (Map.Entry<String, List<PvCollections.Coll>> cat : cats.entrySet()) {
+         List<PvCollections.Coll> list = cat.getValue();
+         int rows = (list.size() + 1) / 2;
+         this.box(g, cat.getKey(), x, cy, w, 20 + rows * 22);
+         for (int i = 0; i < list.size(); i++) {
+            PvCollections.Coll c = list.get(i);
+            int ix = x + 6 + (i % 2) * (colW + 4), iy = cy + 18 + (i / 2) * 22;
+            long amt = have.has(c.id()) ? have.get(c.id()).getAsLong() : 0;
+            int tier = 0;
+            while (tier < c.tiers().length && amt >= c.tiers()[tier]) {
+               tier++;
+            }
+            boolean maxed = tier >= c.tiers().length;
+            this.icon(g, itemFor(c.id()), ix, iy);
+            String right = maxed ? "§6Maxed" : String.format(Locale.ROOT, "§7%.1f%% to %d", 100.0 * amt / c.tiers()[tier], tier + 1);
+            int rw = this.font.width(right);
+            this.fit(g, "§f" + c.name() + ": §e" + PvLevels.fmt(amt), ix + 19, iy + 1, colW - 30 - rw, true);
+            g.text(this.font, right, ix + colW - 8 - rw, iy + 1, 0xFFFFFFFF, true);
+            this.bar(g, ix + 19, iy + 12, colW - 28, maxed ? 1 : (double) amt / c.tiers()[tier]);
+         }
+         cy += 24 + rows * 22;
+      }
+   }
+
+   private void rift(GuiGraphicsExtractor g, int x, int y, int w, int mx, int my) {
+      int bw = (w - 16) / 3;
+      this.textBox(g, "Rift Stats", x, y, bw, List.of(
+         "§7Motes: §d" + PvLevels.fmt(this.num("currencies.motes_purse")),
+         "§7Lifetime Motes: §d" + PvLevels.fmt(this.num("player_stats.rift.lifetime_motes_earned")),
+         "§7Burgers: §6" + (int) this.num("rift.castle.grubber_stacks") + "§8/5"));
+      int souls = this.size("rift.enigma.found_souls");
+      this.box(g, "Enigma Souls", x + bw + 8, y, bw, 40);
+      this.fit(g, "§5" + souls + "§8/52", x + bw + 14, y + 18, bw - 12, true);
+      this.bar(g, x + bw + 14, y + 30, bw - 12, souls / 52.0);
+      int charms = this.size("rift.gallery.secured_trophies");
+      this.box(g, "Timecharms", x + 2 * bw + 16, y, bw, 40);
+      this.fit(g, "§a" + charms + "§8/8", x + 2 * bw + 22, y + 18, bw - 12, true);
+      this.bar(g, x + 2 * bw + 22, y + 30, bw - 12, charms / 8.0);
    }
 
    // ----- input -----

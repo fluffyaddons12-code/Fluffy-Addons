@@ -75,14 +75,36 @@ final class PvItems {
       return out;
    }
 
+   private static CompoundTag display0(CompoundTag tag) {
+      return tag.getCompoundOrEmpty("display");
+   }
+
    private static ItemStack stack(CompoundTag c) {
       if (c.isEmpty() || !c.contains("id")) {
          return ItemStack.EMPTY;
       }
       int id = c.getShortOr("id", (short) 0);
       Item item = OLD.getOrDefault(id, Items.PAPER);
-      ItemStack s = new ItemStack(item, Math.max(1, c.getByteOr("Count", (byte) 1)));
       CompoundTag tag = c.getCompoundOrEmpty("tag");
+      CompoundTag extra = tag.getCompoundOrEmpty("ExtraAttributes");
+      String sbId = extra.getStringOr("id", "");
+      int count = Math.max(1, c.getByteOr("Count", (byte) 1));
+      // Use the SkyBlock item's own look (model, head texture) from the item repo when we know it.
+      com.fluffyaddons.features.itemlist.ItemRepo.Entry repo = sbId.isEmpty() ? null : com.fluffyaddons.features.itemlist.ItemRepo.get(sbId);
+      ItemStack s;
+      if (repo != null) {
+         s = repo.stack().copyWithCount(count);
+         item = s.getItem();
+      } else {
+         s = new ItemStack(item, count);
+      }
+      if (!extra.isEmpty()) {
+         s.set(DataComponents.CUSTOM_DATA, net.minecraft.world.item.component.CustomData.of(extra.copy()));
+      }
+      int color = display0(tag).getIntOr("color", -1);
+      if (color >= 0) {
+         s.set(DataComponents.DYED_COLOR, new net.minecraft.world.item.component.DyedItemColor(color));
+      }
       CompoundTag display = tag.getCompoundOrEmpty("display");
       String name = display.getStringOr("Name", "");
       if (!name.isEmpty()) {

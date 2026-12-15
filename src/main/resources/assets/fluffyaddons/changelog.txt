@@ -1,5 +1,17 @@
 # Fluffy-Addons changelog, shown in the menu's Changelog tab. Newest first.
-# "## <version>" starts a release. "* " lines are the short summary shown in game; "- " lines are the full
+# "## 1.12.05
+* Profile Viewer: bigger window, panel layouts for Dungeons, Slayer, Pets, Collections and Rift, the player's real skin, and overflow XP on Skills
+* New Skill Overflow module: overflow level and XP in SkyBlock's Your Skills menu
+- Profile Viewer window is larger, and text now shrinks to fit its box instead of spilling out.
+- Dungeons: Dungeon Info, Dungeon Levels (with bars), Dungeon Runs table and Fastest S+ panels.
+- Slayer: one panel per boss with level, XP, tier kills and a level bar.
+- Pets: cards with rarity colour, level and held item on hover. Collections: grouped by category with tier progress bars (tiers from Hypixel).
+- Rift: stats, Enigma Souls and Timecharms panels; Rift Inventory now shows rift armor and equipment.
+- General page shows the player's 3D model with their real skin.
+- Items use their SkyBlock id and look (model and head texture from the item repo), and leather armor shows its real dye colour.
+- Bestiary, Kills and Deaths pages now load (a text field in the data broke them).
+
+## <version>" starts a release. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top.
 
 ## 1.11.18
