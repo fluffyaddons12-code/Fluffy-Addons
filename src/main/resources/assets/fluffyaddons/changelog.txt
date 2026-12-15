@@ -1,5 +1,9 @@
 # Fluffy-Addons changelog, shown in the menu's Changelog tab. Newest first.
-# "## 1.13.06
+# "## 1.13.08
+* /pv suggests the names of players in your current lobby as you type
+- Press Tab after /pv to autofill names from the tab list (Hypixel's fake tab entries are skipped).
+
+## 1.13.06
 * Profile Viewer networth: shown in the Wealth section, with a full breakdown on the new Networth page
 - Networth counts items (base price plus recombobulator, potato books, art of war, enchantments and gemstones), pets, sacks, essence, purse and bank, using Bazaar / lowest BIN prices.
 - General tab has a Networth side page: total, value per category and the most valuable items.

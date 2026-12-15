@@ -41,7 +41,16 @@ public final class ProfileViewer extends Feature {
          for (String cmd : new String[]{"pv", "fluffypv"}) {
             d.register(ClientCommands.literal(cmd)
                .executes(c -> open(Minecraft.getInstance().getUser().getName()))
-               .then(ClientCommands.argument("player", StringArgumentType.word()).executes(c -> open(StringArgumentType.getString(c, "player")))));
+               .then(ClientCommands.argument("player", StringArgumentType.word()).suggests((c, b) -> {
+                  // Names of players in the current lobby (tab list), skipping Hypixel's fake tab entries.
+                  var conn = Minecraft.getInstance().getConnection();
+                  String rem = b.getRemaining().toLowerCase(java.util.Locale.ROOT);
+                  if (conn != null) {
+                     conn.getOnlinePlayers().stream().map(i -> i.getProfile().name()).filter(n -> n != null && n.matches("[A-Za-z0-9_]{3,16}"))
+                        .filter(n -> n.toLowerCase(java.util.Locale.ROOT).startsWith(rem)).distinct().sorted(String.CASE_INSENSITIVE_ORDER).forEach(b::suggest);
+                  }
+                  return b.buildFuture();
+               }).executes(c -> open(StringArgumentType.getString(c, "player")))));
          }
       });
    }
