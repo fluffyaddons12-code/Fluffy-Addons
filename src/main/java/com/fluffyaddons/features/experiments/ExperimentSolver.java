@@ -68,6 +68,7 @@ public final class ExperimentSolver extends Feature {
       public boolean pairsHighlightMatches = true;
       public boolean pairsHighlightPowerups = true;
       public boolean pairsNames = true;
+      public boolean pairsPanel = true;
       public boolean blockWrongClicks = true;
       public int overrideKey = 341;
       public boolean maxClicksMessage = true;
@@ -115,6 +116,7 @@ public final class ExperimentSolver extends Feature {
             this.rows.add(new Toggle("Solve Superpairs", () -> c.superpairs, v -> c.superpairs = v));
             this.rows.add(new Toggle("Show hidden items", () -> c.pairsShowItems, v -> c.pairsShowItems = v));
             this.rows.add(new Toggle("Show item names", () -> c.pairsNames, v -> c.pairsNames = v));
+            this.rows.add(new Toggle("Show Collected / Found panel", () -> c.pairsPanel, v -> c.pairsPanel = v));
             this.rows.add(new Toggle("Highlight matching pairs", () -> c.pairsHighlightMatches, v -> c.pairsHighlightMatches = v));
             this.rows.add(new Toggle("Highlight power-ups", () -> c.pairsHighlightPowerups, v -> c.pairsHighlightPowerups = v));
             this.rows.add(new Header("General"));
@@ -197,33 +199,78 @@ public final class ExperimentSolver extends Feature {
          this.onSlotClicked(h.index);
          return false;
       });
+      net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.AFTER_INIT.register((mc, screen, w, h) -> {
+         if (screen instanceof AbstractContainerScreen<?> acs) {
+            net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.afterExtract(screen).register((sc, g, mx, my, pt) -> this.drawPanel(acs, g));
+         }
+      });
       ContainerHooks.SLOT_POST.add((screen, g, slot) -> {
          if (!this.active() || !top(slot)) return;
          Config c = c();
          if (this.game == Game.PAIRS) {
+            // sleek look: hidden cards show the remembered item with a thin coloured outline instead of a filled box
             ItemStack seen = this.pairsSeen.get(slot.index);
-            if (seen != null && c.pairsShowItems && (isGlass(slot.getItem()) || isPane(slot.getItem()))) {
-               g.fill(slot.x, slot.y, slot.x + 16, slot.y + 16, 0xFF8B8B8B);
+            boolean hidden = isGlass(slot.getItem()) || isPane(slot.getItem());
+            if (seen != null && c.pairsShowItems && hidden) {
+               g.fill(slot.x, slot.y, slot.x + 16, slot.y + 16, 0xC0101018);
                g.item(seen, slot.x, slot.y);
                if (c.pairsNames) {
                   String n = seen.getHoverName().getString().replaceAll("\u00a7.", "").trim();
                   if (n.length() > 12) n = n.substring(0, 12);
                   g.pose().pushMatrix();
-                  g.pose().translate(slot.x + 1, slot.y + 11);
+                  g.pose().translate(slot.x + 1, slot.y + 12);
                   g.pose().scale(0.5f, 0.5f);
                   g.text(Minecraft.getInstance().font, n, 0, 0, 0xFFFFFFFF, true);
                   g.pose().popMatrix();
                }
             }
+            int pc = this.pairColor.getOrDefault(slot.index, 0);
+            if (pc != 0) outline(g, slot.x, slot.y, pc | 0xFF000000);
+            return;
          }
-         int col = this.colorFor(slot.index);
-         if (col != 0) g.fill(slot.x, slot.y, slot.x + 16, slot.y + 16, col);
          if (this.game == Game.ULTRA && !this.remember && c.ultraNumbers) {
             for (int[] u : this.ultra) {
                if (u[1] == slot.index) g.text(Minecraft.getInstance().font, String.valueOf(u[0]), slot.x + 1, slot.y + 1, 0xFFFFFFFF, true);
             }
          }
       });
+   }
+
+   private static void outline(net.minecraft.client.gui.GuiGraphicsExtractor g, int x, int y, int c) {
+      g.fill(x, y, x + 16, y + 1, c);
+      g.fill(x, y + 15, x + 16, y + 16, c);
+      g.fill(x, y + 1, x + 1, y + 15, c);
+      g.fill(x + 15, y + 1, x + 16, y + 15, c);
+   }
+
+   /** Popout beside the Superpairs menu: collected pairs and single items found so far. */
+   private void drawPanel(AbstractContainerScreen<?> s, net.minecraft.client.gui.GuiGraphicsExtractor g) {
+      if (!this.active() || this.game != Game.PAIRS || !c().pairsPanel) return;
+      Map<String, Integer> collected = new LinkedHashMap<>();
+      Map<String, Integer> singles = new LinkedHashMap<>();
+      for (Map.Entry<Integer, ItemStack> e : this.pairsSeen.entrySet()) {
+         String n = e.getValue().getHoverName().getString().replaceAll("\u00a7.", "").trim();
+         int pc = this.pairColor.getOrDefault(e.getKey(), 0);
+         if (pc == MATCHED) collected.merge(n, 1, Integer::sum);
+         else if (pc != MATCH) singles.merge(n, 1, Integer::sum);
+      }
+      var font = Minecraft.getInstance().font;
+      List<String> lines = new ArrayList<>();
+      lines.add("\u00a7a\u00a7lCollected");
+      if (collected.isEmpty()) lines.add("\u00a78  none yet");
+      collected.forEach((n, k) -> lines.add("\u00a77  " + n + (k > 2 ? " \u00a78x" + k / 2 : "")));
+      lines.add("");
+      lines.add("\u00a7e\u00a7lFound (singular)");
+      if (singles.isEmpty()) lines.add("\u00a78  none yet");
+      singles.forEach((n, k) -> lines.add("\u00a77  " + n + (k > 1 ? " \u00a78x" + k : "")));
+      int w = 0;
+      for (String l : lines) w = Math.max(w, font.width(l));
+      int x = ContainerHooks.left(s) + s.imageWidth + 6, y = ContainerHooks.top(s);
+      if (x + w + 12 > s.width) x = Math.max(2, ContainerHooks.left(s) - w - 18);
+      int h = lines.size() * 10 + 8;
+      g.fill(x, y, x + w + 12, y + h, 0xD0101018);
+      g.fill(x, y, x + 2, y + h, 0xFFAA55FF);
+      for (int i = 0; i < lines.size(); i++) g.text(font, lines.get(i), x + 7, y + 5 + i * 10, 0xFFFFFFFF, true);
    }
 
    /** null = no solution known, else whether this slot is the next correct one. */
