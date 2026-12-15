@@ -30,6 +30,7 @@
 		"zoom.CameraFovMixin",
 		"zoom.MouseHandlerMixin",
 		"chatpeek.HudChatMixin",
+		"chatextender.ChatHistoryMixin",
 		"chatpeek.ChatHeightMixin",
 		"core.PacketProcessorMixin",
 		"core.PingMonitorMixin",
