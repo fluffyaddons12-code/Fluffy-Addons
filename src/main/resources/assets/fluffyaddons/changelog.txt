@@ -2,6 +2,11 @@
 # "## <version>" starts a release. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top.
 
+## 1.11.10
+- Misc: Full Inventory Warning shows a title and plays a sound when your inventory fills up.
+- Misc: Wardrobe Keys: press 1-9 in the Wardrobe to equip that slot.
+- Misc: Sign Calculator does maths on auction/bazaar price signs (1.5m*3, 250k/4) and fills in the result.
+
 ## 1.11.09
 - Farming: Pest Tracker marks Garden pests through walls with a line to each.
 - Mining: Powder Display shows your Mithril, Gemstone and Glacite powder.
