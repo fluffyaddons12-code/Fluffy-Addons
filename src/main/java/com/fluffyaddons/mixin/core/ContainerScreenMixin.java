@@ -28,7 +28,7 @@ public abstract class ContainerScreenMixin {
       if (!((Object)this instanceof net.minecraft.client.gui.screens.inventory.ContainerScreen)) return;
       if (!slot.hasItem() || !((AbstractContainerScreen<?>)(Object)this).getMenu().getCarried().isEmpty()) return;
       String t = ((AbstractContainerScreen<?>)(Object)this).getTitle().getString();
-      if (t.contains("Anvil") || t.contains("Enchant") || t.contains("Reforge") || t.contains("Craft") || t.contains("Salvage")) return;
+      if (t.contains("Anvil") || t.contains("Enchant") || t.contains("Reforge") || t.contains("Craft") || t.contains("Salvage") || t.contains("Hex") || t.contains("Gemstone") || t.contains("Rune") || t.contains("Upgrade") || t.contains("Combine") || t.contains("Fusion") || t.contains("Trade") || t.contains("Auction") || t.contains("Bazaar") || t.contains("Sack")) return;
       if ((button == 0 || button == 1) && (input == ContainerInput.PICKUP || input == ContainerInput.QUICK_MOVE)) {
          ci.cancel();
          this.slotClicked(slot, slotId, 2, ContainerInput.CLONE);
