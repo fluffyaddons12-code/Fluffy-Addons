@@ -1,5 +1,16 @@
 # Fluffy-Addons changelog, shown in the menu's Changelog tab. Newest first.
-# "## 1.12.07
+# "## 1.12.09
+* Profile Viewer: ender chest pages and each backpack separately, magical power on Accessories, new Bestiary with islands and mob search, pet icons with skins and candies
+- Ender Chest, Backpacks and Wardrobe have page buttons on top (backpacks use their own icon).
+- Accessories shows Magical Power, Power Stone and Tuning.
+- Bestiary: island/event cards with progress, click one to see its mobs (kills, tier, bar), or search any mob.
+- Pets show their item icon (with the pet skin if applied), candy used and skin.
+- New Crimson Isle tab: Dojo, Kuudra and Reputation panels.
+- Loadouts redone as panels (Armor, Equipment, Weapons & Tools, active pet).
+- Item slots scale up to fill the window.
+- Player skin: loads signed skin data now; shows the real-skin head while the 3D model loads.
+
+## 1.12.07
 * Profile Viewer items use Hypixel's SkyBlock pack models when Pack Disabler is off
 - Items in /pv now get the SkyBlock resource pack's model for their SkyBlock id, so they look like they do in game. With Pack Disabler on they keep the classic look.
 

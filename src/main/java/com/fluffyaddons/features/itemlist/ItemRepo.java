@@ -142,6 +142,26 @@ public final class ItemRepo {
       return status;
    }
 
+   /** A file from the repo's constants folder (e.g. "bestiary.json"), or null if the repo isn't downloaded yet. */
+   public static String constant(String name) {
+      Path zip = dir().resolve("repo.zip");
+      if (!Files.exists(zip)) {
+         load(false);
+         return null;
+      }
+      try (java.util.zip.ZipFile z = new java.util.zip.ZipFile(zip.toFile())) {
+         var en = z.entries();
+         while (en.hasMoreElements()) {
+            ZipEntry e = en.nextElement();
+            if (e.getName().endsWith("/constants/" + name)) {
+               return new String(z.getInputStream(e).readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+            }
+         }
+      } catch (Exception ignored) {
+      }
+      return null;
+   }
+
    public static Entry get(String id) {
       return items.get(id);
    }

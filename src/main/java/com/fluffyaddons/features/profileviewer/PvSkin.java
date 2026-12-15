@@ -35,17 +35,23 @@ final class PvSkin {
          return null;
       }
       PlayerSkin skin = SKINS.get(id);
+      if (skin == null && mc.getConnection() != null) {
+         var info = mc.getConnection().getPlayerInfo(id);
+         if (info != null) {
+            skin = info.getSkin();
+         }
+      }
       if (skin == null) {
          if (LOADING.putIfAbsent(id, true) == null) {
             CompletableFuture.supplyAsync(() -> {
-               var r = mc.services().sessionService().fetchProfile(id, false);
+               var r = mc.services().sessionService().fetchProfile(id, true);
                return r == null ? null : r.profile();
             }).thenCompose(p -> p == null ? CompletableFuture.completedFuture(java.util.Optional.<PlayerSkin>empty()) : mc.getSkinManager().get(p))
                .whenComplete((o, err) -> {
                   if (o != null && o.isPresent()) {
                      SKINS.put(id, o.get());
                   } else {
-                     LOADING.remove(id);
+                     org.slf4j.LoggerFactory.getLogger("fluffyaddons").warn("PV skin load failed for {}", id, err);
                   }
                });
          }
