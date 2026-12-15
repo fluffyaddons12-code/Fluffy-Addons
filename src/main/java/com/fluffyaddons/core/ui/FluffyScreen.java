@@ -361,9 +361,12 @@ public abstract class FluffyScreen extends FluffyBaseScreen {
       g.enableScissor(this.px, this.listTop, this.px + PANEL_W, this.listTop + this.listH);
       for (Row r : this.rows) {
          boolean hover = this.dragging == r || this.dragging == null && !overList && this.inList(mx, my) && r.contains(mx, my);
-         r.tickHover(hover);
+         r.tickHover(hover && !r.locked.getAsBoolean());
          if (r.y + ROW_H >= this.listTop && r.y < this.listTop + this.listH) {
             r.draw(g);
+            if (r.locked.getAsBoolean()) {
+               Draw.roundFill(g, r.x, r.y, r.w, r.h, Theme.radius(), 0xA0101014);
+            }
             this.drawHighlight(g, r);
          }
       }
@@ -533,7 +536,7 @@ public abstract class FluffyScreen extends FluffyBaseScreen {
       if (this.inList(mx, my)) {
          for (Row r : this.rows) {
             if (r.contains(mx, my)) {
-               r.click(mx, my);
+               if (!r.locked.getAsBoolean()) r.click(mx, my);
                return true;
             }
          }
@@ -622,6 +625,8 @@ public abstract class FluffyScreen extends FluffyBaseScreen {
       public int w;
       public int h = ROW_H;
       protected float hoverAnim;
+      /** Greyed out and can't be clicked while this is true. */
+      public java.util.function.BooleanSupplier locked = () -> false;
 
       protected Row(String label) {
          this.label = label;

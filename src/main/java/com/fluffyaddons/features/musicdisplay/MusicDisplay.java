@@ -390,7 +390,7 @@ public final class MusicDisplay extends Feature {
             }
             int idx;
             long raw = c.autoSync ? Math.round(t.position() * Lyrics.rate()) : t.position();
-            long pos = raw + Math.round(c.lyricsOffset * 1000.0F);
+            long pos = c.autoSync ? raw : raw + Math.round(c.lyricsOffset * 1000.0F);
             if (Lyrics.state() == Lyrics.State.SYNCED) {
                idx = Lyrics.current(ls, pos);
             } else {
