@@ -190,6 +190,11 @@ public final class FluffyAddons implements ClientModInitializer {
       FeatureManager.register(com.fluffyaddons.features.signcalc.SignCalculator.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.wardrobekeys.WardrobeKeys.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.mirrorverse.Mirrorverse.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.rift.Rift.Time.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.rift.Rift.Motes.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.rift.Rift.Effigies.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.rift.Rift.Vampire.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.rift.Rift.Highlight.INSTANCE);
       com.fluffyaddons.core.util.PartyTracker.register();
       com.fluffyaddons.core.util.Ticks.register();
       com.fluffyaddons.core.util.F7.register();
