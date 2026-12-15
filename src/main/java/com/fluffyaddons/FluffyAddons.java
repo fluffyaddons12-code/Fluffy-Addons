@@ -149,6 +149,7 @@ public final class FluffyAddons implements ClientModInitializer {
       FeatureManager.register(com.fluffyaddons.features.compactdamage.CompactDamage.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.breakticks.BreakTicks.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.profittracker.ProfitTracker.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.slayerprofit.SlayerProfit.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.partyslayer.PartySlayer.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.soundtoggles.SoundToggles.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.scrolltooltips.ScrollableTooltips.INSTANCE);

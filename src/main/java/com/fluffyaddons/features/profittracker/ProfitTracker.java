@@ -258,7 +258,7 @@ public final class ProfitTracker extends Feature {
    }
 
    /** Item display name (lowercase) to SkyBlock id, from Hypixel's public item list; null until loaded. */
-   private static Map<String, String> names() {
+   public static Map<String, String> names() {
       if (nameToId == null && !loadingNames) {
          loadingNames = true;
          CompletableFuture.runAsync(() -> {
