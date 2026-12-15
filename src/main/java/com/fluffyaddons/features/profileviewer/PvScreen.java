@@ -400,69 +400,164 @@ final class PvScreen extends FluffyBaseScreen {
       return (pr.get("selected").getAsBoolean() ? "§a✦ §f" : "§f") + pr.get("cute").getAsString() + icon;
    }
 
+   private boolean modelBroken;
+
    private void general(GuiGraphicsExtractor g, int x, int y, int w, int h, int mx, int my) {
-      int side = (w - 12) * 2 / 5, mid = w - 2 * side - 12;
-      // Info panel (left)
-      List<String> info = new ArrayList<>();
-      this.overview(info);
-      this.box(g, "Info", x, y, side, 18 + info.size() * 10);
-      int ly = y + 18;
-      for (String l : info) {
-         this.fit(g, l, x + 6, ly, side - 12, true);
-         ly += 10;
+      int side = (w - 16) * 3 / 8, mid = w - 2 * side - 16;
+      JsonObject p = this.prof();
+      // ---- left column: Info split into sections ----
+      double sbXp = this.num("leveling.experience");
+      long firstJoin = (long) this.num("profile.first_join");
+      boolean cookie = at(this.member(), "profile.cookie_buff_active") instanceof JsonElement ce && ce.isJsonPrimitive() && ce.getAsBoolean();
+      double avg = 0;
+      int n = 0;
+      for (String[] s : SKILLS) {
+         if (!s[0].equals("runecrafting") && !s[0].equals("social") && !s[0].equals("hunting")) {
+            avg += Math.min(PvLevels.skillCap(s[0]), Math.floor(this.skillLevel(s[0])));
+            n++;
+         }
       }
-      // Player card (middle)
-      int mxx = x + side + 6;
-      Draw.roundFill(g, mxx, y + 30, mid, 120, 4, 0x50000000);
+      double cata = PvLevels.level(this.num("dungeons.dungeon_types.catacombs.experience"), PvLevels.DUNGEON, 99, 200_000_000L);
+      long slayerXp = 0;
+      for (String[] b : SLAYERS) {
+         slayerXp += (long) this.num("slayer.slayer_bosses." + b[0] + ".xp");
+      }
+      double kills = 0, deaths = 0;
+      for (Map.Entry<String, JsonElement> e : this.obj("player_stats.kills").entrySet()) {
+         kills += e.getValue().isJsonPrimitive() && e.getValue().getAsJsonPrimitive().isNumber() ? e.getValue().getAsDouble() : 0;
+      }
+      for (Map.Entry<String, JsonElement> e : this.obj("player_stats.deaths").entrySet()) {
+         deaths += e.getValue().isJsonPrimitive() && e.getValue().getAsJsonPrimitive().isNumber() ? e.getValue().getAsDouble() : 0;
+      }
+      String power = at(this.member(), "accessory_bag_storage.selected_power") instanceof JsonElement e && e.isJsonPrimitive() ? nice(e.getAsString()) : "None";
+      int members = p.get("members").getAsInt();
+      List<List<String>> secs = List.of(
+         List.of("§7SkyBlock Level: §b" + (int) (sbXp / 100) + " §8(" + (int) (sbXp % 100) + "/100)",
+            "§7Profile: §f" + p.get("cute").getAsString() + " §8(" + p.get("mode").getAsString() + ", " + members + " member" + (members == 1 ? "" : "s") + ")",
+            "§7First Join: §f" + (firstJoin > 0 ? new java.text.SimpleDateFormat("yyyy.MM.dd").format(new java.util.Date(firstJoin)) : "?"),
+            "§7Cookie Buff: " + (cookie ? "§aActive" : "§cInactive")),
+         List.of("§7Purse: §6" + String.format(Locale.ROOT, "%,.0f", this.num("currencies.coin_purse")),
+            "§7Bank: §6" + (p.get("bank").isJsonNull() ? "§8API off" : String.format(Locale.ROOT, "%,.0f", p.get("bank").getAsDouble())),
+            "§7Motes: §d" + String.format(Locale.ROOT, "%,.0f", this.num("currencies.motes_purse"))),
+         List.of("§7Skill Average: §a" + String.format(Locale.ROOT, "%.2f", n == 0 ? 0 : avg / n),
+            "§7Catacombs: §c" + String.format(Locale.ROOT, "%.2f", cata),
+            "§7Slayer XP: §5" + String.format(Locale.ROOT, "%,d", slayerXp),
+            "§7Fairy Souls: §d" + (int) this.num("fairy_soul.total_collected"),
+            "§7K/D: §f" + PvLevels.fmt(kills) + "/" + PvLevels.fmt(deaths) + " §8(" + String.format(Locale.ROOT, "%.2f", deaths == 0 ? kills : kills / deaths) + ")"),
+         List.of("§7Magical Power: §b" + String.format(Locale.ROOT, "%,d", (int) this.num("accessory_bag_storage.highest_magical_power")),
+            "§7Power Stone: §f" + power,
+            "§7HOTM: §2" + (int) PvLevels.level(this.num("skill_tree.experience.mining"), new long[]{0, 3000, 9000, 25000, 60000, 100000, 150000, 210000, 290000, 400000}, 10, 0),
+            "§7Powder: §2" + PvLevels.fmt(this.num("mining_core.powder_mithril") + this.num("mining_core.powder_spent_mithril"))
+               + " §d" + PvLevels.fmt(this.num("mining_core.powder_gemstone") + this.num("mining_core.powder_spent_gemstone"))
+               + " §b" + PvLevels.fmt(this.num("mining_core.powder_glacite") + this.num("mining_core.powder_spent_glacite"))));
+      String[] titles = {"Profile", "Wealth", "Stats", "Gear & Mining"};
+      int lines = 0;
+      for (List<String> l : secs) {
+         lines += l.size();
+      }
+      // spread the boxes over the full height: extra space goes between lines
+      int gaps = (secs.size() - 1) * 6, fixed = secs.size() * 20;
+      int lh = Math.max(10, Math.min(16, (h - gaps - fixed) / Math.max(1, lines)));
+      int ly = y;
+      for (int i = 0; i < secs.size(); i++) {
+         List<String> l = secs.get(i);
+         int bh = 20 + l.size() * lh;
+         this.box(g, titles[i], x, ly, side, bh);
+         int ty = ly + 18 + (lh - 10) / 2;
+         for (String s : l) {
+            this.fit(g, s, x + 6, ty, side - 12, true);
+            ty += lh;
+         }
+         ly += bh + 6;
+      }
+      // ---- middle: player card, full height ----
+      int mxx = x + side + 8;
+      Draw.roundFill(g, mxx, y, mid, h, 4, 0x50000000);
       String name = Draw.title(this.data.get("name").getAsString());
       g.pose().pushMatrix();
-      float sc = Math.min(1.5F, (mid - 6) / (float) Math.max(1, this.font.width(name)));
-      g.pose().translate(mxx + mid / 2F, y + 50);
+      float sc = Math.min(1.5F, (mid - 8) / (float) Math.max(1, this.font.width(name)));
+      g.pose().translate(mxx + mid / 2F, y + 10);
       g.pose().scale(sc, sc);
       g.text(this.font, name, -this.font.width(name) / 2, 0, 0xFFFFFFFF, true);
       g.pose().popMatrix();
-      net.minecraft.client.player.RemotePlayer model = PvSkin.model(PvSkin.parse(this.data.has("uuid") ? this.data.get("uuid").getAsString() : ""), this.data.get("name").getAsString());
-      if (model != null) {
-         net.minecraft.client.gui.screens.inventory.InventoryScreen.extractEntityInInventoryFollowsMouse(g, mxx + 4, y + 58, mxx + mid - 4, y + 132, 34, 0.0625F, mx, my, model);
-      } else {
-         g.pose().pushMatrix();
-         g.pose().translate(mxx + mid / 2F - 16, y + 72);
-         g.pose().scale(2F, 2F);
-         g.item(this.headItem(), 0, 0);
-         g.pose().popMatrix();
-      }
+      int top = y + 28, bot = y + h - 22;
+      this.drawPlayer(g, mxx + 4, top, mid - 8, bot - top, mx, my);
       String cls = at(this.member(), "dungeons.selected_dungeon_class") instanceof JsonElement e && e.isJsonPrimitive() ? nice(e.getAsString()) : "No class";
-      g.text(this.font, "§7" + cls, mxx + (mid - this.font.width(cls)) / 2, y + 138, 0xFFFFFFFF, false);
-      // Skills / Slayer / Essence (right)
-      int rx = x + side + mid + 12, ry = y;
+      g.text(this.font, "§7" + cls, mxx + (mid - this.font.width(cls)) / 2, y + h - 14, 0xFFFFFFFF, true);
+      // ---- right column: Skills / Slayer / Essence, spread over the height ----
+      int rx = mxx + mid + 8, ry = y;
       String[] sv = new String[SKILLS.length], st = new String[SKILLS.length];
       for (int i = 0; i < SKILLS.length; i++) {
-         sv[i] = String.valueOf((int) this.skillLevel(SKILLS[i][0]));
+         sv[i] = String.valueOf((int) PvLevels.overflowLevel(this.skillXp(SKILLS[i][0]), PvLevels.skillTable(SKILLS[i][0]), PvLevels.skillCap(SKILLS[i][0])));
          st[i] = SKILLS[i][1] + " " + sv[i] + " (" + PvLevels.fmt(this.skillXp(SKILLS[i][0])) + " xp)";
       }
-      int hh = this.chipsHeight(sv, side);
-      this.box(g, "Skills", rx, ry, side, 20 + hh);
-      this.chips(g, rx, ry + 17, side, SKILL_ICONS, sv, st, mx, my);
-      ry += 24 + hh;
       String[] lv = new String[SLAYERS.length], lt = new String[SLAYERS.length];
       for (int i = 0; i < SLAYERS.length; i++) {
          double xp = this.num("slayer.slayer_bosses." + SLAYERS[i][0] + ".xp");
          lv[i] = String.valueOf(PvLevels.slayerLevel(SLAYERS[i][0], xp));
          lt[i] = SLAYERS[i][1] + " " + lv[i] + " (" + PvLevels.fmt(xp) + " xp)";
       }
-      hh = this.chipsHeight(lv, side);
-      this.box(g, "Slayer", rx, ry, side, 20 + hh);
-      this.chips(g, rx, ry + 17, side, SLAYER_ICONS, lv, lt, mx, my);
-      ry += 24 + hh;
       String[] ev = new String[ESSENCE.length], et = new String[ESSENCE.length];
       for (int i = 0; i < ESSENCE.length; i++) {
          double v = this.num("currencies.essence." + ESSENCE[i] + ".current");
          ev[i] = PvLevels.fmt(v);
-         et[i] = nice(ESSENCE[i]) + " Essence: " + PvLevels.fmt(v);
+         et[i] = nice(ESSENCE[i]) + " Essence: " + String.format(Locale.ROOT, "%,.0f", v);
       }
-      hh = this.chipsHeight(ev, side);
-      this.box(g, "Essence", rx, ry, side, 20 + hh);
-      this.chips(g, rx, ry + 17, side, ESSENCE_ICONS, ev, et, mx, my);
+      int h1 = this.chipsHeight(sv, side), h2 = this.chipsHeight(lv, side), h3 = this.chipsHeight(ev, side);
+      int spare = Math.max(0, h - (h1 + h2 + h3 + 3 * 22 + 12)) / 3;
+      this.box(g, "Skills", rx, ry, side, 22 + h1 + spare);
+      this.chips(g, rx, ry + 18 + spare / 2, side, SKILL_ICONS, sv, st, mx, my);
+      ry += 28 + h1 + spare;
+      this.box(g, "Slayer", rx, ry, side, 22 + h2 + spare);
+      this.chips(g, rx, ry + 18 + spare / 2, side, SLAYER_ICONS, lv, lt, mx, my);
+      ry += 28 + h2 + spare;
+      this.box(g, "Essence", rx, ry, side, 22 + h3 + spare);
+      this.chips(g, rx, ry + 18 + spare / 2, side, ESSENCE_ICONS, ev, et, mx, my);
+   }
+
+   /** 3D model with the real skin; if that fails, a flat front view drawn from the skin texture; else the head. */
+   private void drawPlayer(GuiGraphicsExtractor g, int x, int y, int w, int h, int mx, int my) {
+      java.util.UUID id = PvSkin.parse(this.data.has("uuid") ? this.data.get("uuid").getAsString() : "");
+      net.minecraft.client.player.RemotePlayer model = null;
+      try {
+         model = PvSkin.model(id, this.data.get("name").getAsString());
+      } catch (Throwable t) {
+         this.modelBroken = true;
+         org.slf4j.LoggerFactory.getLogger("fluffyaddons").warn("PV model failed", t);
+      }
+      if (model != null && !this.modelBroken) {
+         try {
+            int size = Math.max(20, Math.min(h * 30 / 72, w * 30 / 36));
+            net.minecraft.client.gui.screens.inventory.InventoryScreen.extractEntityInInventoryFollowsMouse(g, x, y, x + w, y + h, size, 0.0625F, mx, my, model);
+            return;
+         } catch (Throwable t) {
+            this.modelBroken = true;
+            org.slf4j.LoggerFactory.getLogger("fluffyaddons").warn("PV model render failed", t);
+         }
+      }
+      net.minecraft.world.entity.player.PlayerSkin skin = PvSkin.skin(id);
+      if (skin != null) {
+         this.flatSkin(g, skin.body().texturePath(), x, y, w, h);
+         return;
+      }
+      int s = Math.max(2, Math.min(w, h) / 24);
+      g.pose().pushMatrix();
+      g.pose().translate(x + w / 2F - 8 * s, y + h / 2F - 8 * s);
+      g.pose().scale(s, s);
+      g.item(this.headItem(), 0, 0);
+      g.pose().popMatrix();
+   }
+
+   /** Front view of a 64x64 skin: head, body, arms and legs, each with its outer layer. */
+   private void flatSkin(GuiGraphicsExtractor g, net.minecraft.resources.Identifier tex, int x, int y, int w, int h) {
+      int s = Math.max(1, Math.min(h / 32, w / 16));
+      int ox = x + (w - 16 * s) / 2, oy = y + (h - 32 * s) / 2;
+      int[][] parts = {
+         {8, 8, 8, 8, 4, 0}, {20, 20, 8, 12, 4, 8}, {44, 20, 4, 12, 0, 8}, {36, 52, 4, 12, 12, 8}, {4, 20, 4, 12, 4, 20}, {20, 52, 4, 12, 8, 20},
+         {40, 8, 8, 8, 4, 0}, {20, 36, 8, 12, 4, 8}, {44, 36, 4, 12, 0, 8}, {52, 52, 4, 12, 12, 8}, {4, 36, 4, 12, 4, 20}, {4, 52, 4, 12, 8, 20}};
+      for (int[] p : parts) {
+         g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, tex, ox + p[4] * s, oy + p[5] * s, p[0], p[1], p[2] * s, p[3] * s, p[2], p[3], 64, 64);
+      }
    }
 
    private int chipsHeight(String[] vals, int w) {
@@ -768,7 +863,7 @@ final class PvScreen extends FluffyBaseScreen {
       }
       int bw = (w - 16) / 3;
       this.box(g, "Magical Power", x, y, bw, 32);
-      this.fit(g, "§b" + PvLevels.fmt(mp) + " MP", x + 6, y + 18, bw - 12, true);
+      this.fit(g, "§b" + String.format(Locale.ROOT, "%,d", mp) + " Magical Power", x + 6, y + 18, bw - 12, true);
       this.box(g, "Power Stone", x + bw + 8, y, bw, 32);
       this.fit(g, "§f" + power + "  §7(" + count + " accessories)", x + bw + 14, y + 18, bw - 12, true);
       this.box(g, "Tuning", x + 2 * bw + 16, y, bw, 32);
@@ -997,7 +1092,7 @@ final class PvScreen extends FluffyBaseScreen {
    }
 
    private void slayers(GuiGraphicsExtractor g, int x, int y, int w, int mx, int my) {
-      int bw = (w - 16) / 3, bh = 92;
+      int bw = (w - 16) / 3, bh = Math.max(92, (this.contentH - 8) / 2);
       for (int i = 0; i < SLAYERS.length; i++) {
          int bx = x + (i % 3) * (bw + 8), by = y + (i / 3) * (bh + 8);
          String[] b = SLAYERS[i];

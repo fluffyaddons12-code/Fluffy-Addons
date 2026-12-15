@@ -28,10 +28,15 @@ final class PvSkin {
       }
    }
 
+   /** The loaded skin, or null (starts loading through model()). */
+   static PlayerSkin skin(UUID id) {
+      return id == null ? null : SKINS.get(id);
+   }
+
    /** The model for this player, or null while the skin loads or outside a world. */
    static RemotePlayer model(UUID id, String name) {
       Minecraft mc = Minecraft.getInstance();
-      if (id == null || mc.level == null) {
+      if (id == null) {
          return null;
       }
       PlayerSkin skin = SKINS.get(id);
@@ -55,6 +60,9 @@ final class PvSkin {
                   }
                });
          }
+         return null;
+      }
+      if (mc.level == null) {
          return null;
       }
       if (cached == null || !id.equals(cachedId) || cached.level() != mc.level) {

@@ -1,5 +1,11 @@
 # Fluffy-Addons changelog, shown in the menu's Changelog tab. Newest first.
-# "## 1.12.09
+# "## 1.13.00
+* Profile Viewer General page split into Profile, Wealth, Stats and Gear & Mining panels that fill the window; skin fixes; full magical power number
+- General page: the Info box is now four sections, the player card and Skills/Slayer/Essence panels stretch over the whole height.
+- Player skin: if the 3D model can't be drawn the page no longer stops halfway; it falls back to a flat front view of the real skin.
+- Accessories shows the full Magical Power number. Slayer panels stretch to fill the page.
+
+## 1.12.09
 * Profile Viewer: ender chest pages and each backpack separately, magical power on Accessories, new Bestiary with islands and mob search, pet icons with skins and candies
 - Ender Chest, Backpacks and Wardrobe have page buttons on top (backpacks use their own icon).
 - Accessories shows Magical Power, Power Stone and Tuning.
