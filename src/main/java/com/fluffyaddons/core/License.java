@@ -66,10 +66,10 @@ public final class License {
    public static boolean allowed() {
       State s = state;
       if (s == State.VALID) {
-         return true;
+         return LicenseProof.good();
       }
       // Keep working through short API outages if the account was allowed recently.
-      return (s == State.OFFLINE || s == State.CHECKING) && lastValid > 0L && System.currentTimeMillis() / 1000L - lastValid < GRACE_S;
+      return (s == State.OFFLINE || s == State.CHECKING) && LicenseProof.good() && lastValid > 0L && System.currentTimeMillis() / 1000L - lastValid < GRACE_S;
    }
 
    /** True when keys are turned off on the server (so no key is needed). */
@@ -101,6 +101,7 @@ public final class License {
    }
 
    public static void register() {
+      LicenseProof.load();
       try {
          if (Files.exists(file())) {
             JsonObject o = JsonParser.parseString(Files.readString(file())).getAsJsonObject();
@@ -185,7 +186,8 @@ public final class License {
 
    private static void check(UUID id, boolean report) {
       state = State.CHECKING;
-      String body = "{\"key\":\"" + key.replaceAll("[^A-Z0-9-]", "") + "\",\"uuid\":\"" + id + "\"}";
+      String nonce = LicenseProof.nonce();
+      String body = "{\"key\":\"" + key.replaceAll("[^A-Z0-9-]", "") + "\",\"uuid\":\"" + id + "\",\"nonce\":\"" + nonce + "\"}";
       HttpRequest req = HttpRequest.newBuilder(Api.uri("/v1/license/check")).timeout(Duration.ofSeconds(10))
          .header("Content-Type", "application/json").POST(HttpRequest.BodyPublishers.ofString(body)).build();
       HTTP.sendAsync(req, HttpResponse.BodyHandlers.ofString()).whenComplete((res, err) -> {
@@ -207,7 +209,12 @@ public final class License {
             if (o.has("nameKeysRequired")) {
                nameKeysRequired = o.get("nameKeysRequired").getAsBoolean();
             }
-            if (o.has("valid") && o.get("valid").getAsBoolean()) {
+            if (o.has("valid") && o.get("valid").getAsBoolean() && !LicenseProof.accept(id, nonce, o)) {
+               state = State.INVALID;
+               reason = "the license server's answer couldn't be verified";
+               lastValid = 0L;
+               say("§cLicense check failed: the answer wasn't signed by the Fluffy-Addons server.");
+            } else if (o.has("valid") && o.get("valid").getAsBoolean()) {
                state = State.VALID;
                reason = "";
                lastValid = System.currentTimeMillis() / 1000L;
