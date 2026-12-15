@@ -2,6 +2,18 @@
 # "## <version>" starts a release. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top.
 
+## 1.11.04
+* Item List: every SkyBlock item beside your inventory, with recipes, usages, favorites and a calculator
+* Inventory search: the Item List's search bar highlights matching items in any menu
+- New Item List module (Misc): a page of every SkyBlock item, pet, mob, NPC and enchantment next to your inventory and every menu. Ctrl+O hides it
+- Search bar under the list: type to filter, # searches item ids, $ searches lore. Click the filter name to show only items, pets, mobs, NPCs or enchantments
+- Hover an item and press R for its recipes or U for its usages: crafting, forge, NPC shops, trades, Kat upgrades and mob drops. Click ingredients to follow them, Backspace goes back
+- F adds an item to your favorites panel on the other side of the screen
+- Ctrl+scroll resizes the items; scroll turns pages
+- Calculator: type a sum like 64*1.5k or bz(ENCHANTED_DIAMOND)*32 (also lb() and npc()); Enter replaces it with the answer
+- Inventory search: while you type, matching items in the open menu glow and the rest are dimmed
+- Every setting from the original item list: side, width, click actions, prefix-first and fuzzy search, favorites size, calculator options, custom constants and keys
+
 ## 1.11.03
 * Profile Viewer: /pv <name> shows any player's SkyBlock profile
 - New Profile Viewer module (Misc): /pv <name> (or /pv for yourself) opens a window with every profile of that player

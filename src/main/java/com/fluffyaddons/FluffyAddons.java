@@ -81,6 +81,7 @@ public final class FluffyAddons implements ClientModInitializer {
       FeatureManager.register(GalaxyHandFeature.INSTANCE);
       FeatureManager.register(TunnelMapsFeature.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.profileviewer.ProfileViewer.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.itemlist.ItemList.INSTANCE);
       FeatureManager.register(RenderOptimiser.INSTANCE);
       FeatureManager.register(ItemAnimations.INSTANCE);
       FeatureManager.register(PlayerDisplay.INSTANCE);
