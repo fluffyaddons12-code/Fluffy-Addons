@@ -16,8 +16,9 @@ import java.util.Map;
  * Search bar calculator: + - * / ^ %, brackets, k/m/b suffixes, custom constants, and price functions
  * bz(ITEM_ID) (Bazaar instant buy), lb(ITEM_ID) (lowest BIN) and npc(ITEM_ID) (NPC sell price).
  */
-final class ItemListCalc {
+public final class ItemListCalc {
    private static volatile Map<String, Double> bazaar = Map.of();
+   private static volatile Map<String, Double> bazaarSell = Map.of();
    private static volatile Map<String, Double> lowest = Map.of();
    private static volatile Map<String, Double> npc = Map.of();
    private static long fetched;
@@ -147,10 +148,20 @@ final class ItemListCalc {
       this.pos++;
    }
 
+   /** Bazaar instant-buy, lowest BIN or NPC price, or null when unknown. Starts a refresh when stale. */
+   public static Double priceOrNull(String fn, String id) {
+      try {
+         return price(fn, id);
+      } catch (Exception e) {
+         return null;
+      }
+   }
+
    private static double price(String fn, String id) {
       refresh();
       Double v = switch (fn) {
          case "bz" -> bazaar.get(id);
+         case "bzs" -> bazaarSell.get(id);
          case "lb", "bin" -> lowest.get(id);
          case "npc" -> npc.get(id);
          default -> throw new IllegalArgumentException(fn);
@@ -166,11 +177,16 @@ final class ItemListCalc {
       fetched = now;
       get("https://api.hypixel.net/v2/skyblock/bazaar", o -> {
          Map<String, Double> m = new HashMap<>();
+         Map<String, Double> sell = new HashMap<>();
          for (Map.Entry<String, JsonElement> e : o.getAsJsonObject("products").entrySet()) {
             JsonObject q = e.getValue().getAsJsonObject().getAsJsonObject("quick_status");
-            if (q != null) m.put(e.getKey(), q.get("buyPrice").getAsDouble());
+            if (q != null) {
+               m.put(e.getKey(), q.get("buyPrice").getAsDouble());
+               sell.put(e.getKey(), q.get("sellPrice").getAsDouble());
+            }
          }
          bazaar = m;
+         bazaarSell = sell;
       });
       get("https://moulberry.codes/lowestbin.json", o -> {
          Map<String, Double> m = new HashMap<>();
@@ -197,7 +213,7 @@ final class ItemListCalc {
       });
    }
 
-   static String format(double v) {
+   public static String format(double v) {
       if (v == Math.rint(v) && Math.abs(v) < 1e15) return String.format(Locale.ROOT, "%,d", (long) v);
       return String.format(Locale.ROOT, "%,.2f", v);
    }

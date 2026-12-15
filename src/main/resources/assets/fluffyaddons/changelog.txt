@@ -2,6 +2,12 @@
 # "## <version>" starts a release. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top.
 
+## 1.11.06
+* Chest Profit: value, cost and profit of every dungeon reward chest
+* Mob Highlight: your slayer boss and any mobs you name glow through walls
+- New Chest Profit module (Dungeons): profit under each chest in Croesus, and a price list with value, cost and profit beside an opened reward chest. Bazaar sell price, else lowest BIN
+- New Mob Highlight module (Combat): highlights your own slayer boss and every mob whose name you type (for example Zealot, Voidling), as a glow, a box or both, with colours, range, line width and fill
+
 ## 1.11.05
 * Waypoints: routes and waypoints with a full route editor, imports from every waypoint mod
 - New Waypoints module (Visual), based on Waypointer: per-island routes, a route browser and editor, subwaypoints, waypoint painting, keybinds and custom waypoint looks

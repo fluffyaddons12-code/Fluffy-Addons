@@ -159,10 +159,13 @@ public final class ItemRepo {
    }
 
    /** Loads the cached copy, then checks GitHub for a newer one. */
+   private static long lastAttempt;
+
    public static synchronized void load(boolean forceDownload) {
-      if (loading) {
+      if (loading || (!forceDownload && System.currentTimeMillis() - lastAttempt < 300_000L)) {
          return;
       }
+      lastAttempt = System.currentTimeMillis();
       loading = true;
       Thread t = new Thread(() -> {
          try {
