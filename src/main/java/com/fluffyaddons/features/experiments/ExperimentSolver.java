@@ -54,6 +54,10 @@ public final class ExperimentSolver extends Feature {
       public boolean pairsHighlightPowerups = true;
       public boolean pairsNames = true;
       public boolean blockWrongClicks = true;
+      public int overrideKey = 341;
+      public boolean maxClicksMessage = true;
+      public int chronoMaxRound = 12;
+      public int ultraMaxRound = 9;
 
       public static Config get() {
          if (instance == null) instance = JsonConfig.load("experimentsolver", Config.class, Config::new);
@@ -100,6 +104,10 @@ public final class ExperimentSolver extends Feature {
             this.rows.add(new Toggle("Highlight power-ups", () -> c.pairsHighlightPowerups, v -> c.pairsHighlightPowerups = v));
             this.rows.add(new Header("General"));
             this.rows.add(new Toggle("Block wrong clicks", () -> c.blockWrongClicks, v -> c.blockWrongClicks = v));
+            this.rows.add(new KeyCapture("  Hold to allow any click", () -> c.overrideKey, v -> c.overrideKey = v));
+            this.rows.add(new Toggle("Message at max clicks", () -> c.maxClicksMessage, v -> c.maxClicksMessage = v));
+            this.rows.add(new Slider("  Chronomatron max round", 1, 20, 1, () -> c.chronoMaxRound, v -> c.chronoMaxRound = (int) v, v -> String.valueOf((int) v)));
+            this.rows.add(new Slider("  Ultrasequencer max round", 1, 20, 1, () -> c.ultraMaxRound, v -> c.ultraMaxRound = (int) v, v -> String.valueOf((int) v)));
          }
 
          @Override
@@ -169,7 +177,7 @@ public final class ExperimentSolver extends Feature {
          if (h == null || !board(h) || this.showing) return false;
          if (this.game == Game.PAIRS) return false;
          Integer want = this.expectedSlotOk(h);
-         if (want != null && want == 0 && c().blockWrongClicks) return true;
+         if (want != null && want == 0 && c().blockWrongClicks && !overrideHeld()) return true;
          this.clicks++;
          return false;
       });
@@ -250,7 +258,29 @@ public final class ExperimentSolver extends Feature {
       return false;
    }
 
+   private static boolean isLit(ItemStack s) {
+      String id = id(s);
+      return s.hasFoil() || (id.endsWith("_stained_glass"));
+   }
+
+   private static boolean overrideHeld() {
+      int k = c().overrideKey;
+      if (k <= 0) return false;
+      return com.mojang.blaze3d.platform.InputConstants.isKeyDown(k);
+   }
+
+   private int announced;
+
+   private void roundDone(int round, int max, String name) {
+      if (!c().maxClicksMessage || round < max || this.announced >= max) return;
+      this.announced = max;
+      var p = Minecraft.getInstance().player;
+      if (p != null) p.sendSystemMessage(net.minecraft.network.chat.Component.literal("\u00a7d[Fluffy-Addons] \u00a7a" + name + ": max clicks reached (round " + round + "), you can leave now!"));
+      Minecraft.getInstance().getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(net.minecraft.sounds.SoundEvents.PLAYER_LEVELUP, 1.0f));
+   }
+
    private void reset() {
+      this.announced = 0;
       this.order.clear();
       this.ultra.clear();
       this.pairs.clear();
@@ -283,10 +313,11 @@ public final class ExperimentSolver extends Feature {
             this.seen = 0;
             this.lastLit = "";
          }
-         if (remember) {
+         if (this.showing) {
+            // keep reading on the tick the clock appears: the newest flash is often still lit then
             String lit = "";
             for (Slot slot : s.getMenu().slots) {
-               if (board(slot) && slot.hasItem() && slot.getItem().hasFoil()) {
+               if (board(slot) && slot.hasItem() && isLit(slot.getItem())) {
                   lit = colour(slot.getItem());
                   break;
                }
@@ -297,9 +328,13 @@ public final class ExperimentSolver extends Feature {
                else this.order.set(pos, lit);
             }
             this.lastLit = lit;
-         } else if (this.showing) {
+         }
+         if (!remember && this.showing) {
             this.showing = false;
             this.clicks = 0;
+            // the replay is exactly as long as this round: drop anything left over
+            while (this.order.size() > this.seen && this.seen > 0) this.order.remove(this.order.size() - 1);
+            this.roundDone(this.order.size(), c().chronoMaxRound, "Chronomatron");
          }
       } else if (g == Game.ULTRA) {
          if (remember) {
@@ -313,6 +348,7 @@ public final class ExperimentSolver extends Feature {
          } else if (this.showing) {
             this.showing = false;
             this.clicks = 0;
+            this.roundDone(this.ultra.size(), c().ultraMaxRound, "Ultrasequencer");
          }
       } else {
          for (Slot slot : s.getMenu().slots) {
