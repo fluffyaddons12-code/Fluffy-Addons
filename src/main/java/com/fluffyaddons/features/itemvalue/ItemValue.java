@@ -51,6 +51,11 @@ public final class ItemValue extends Feature {
    private static long binsAt;
    private static boolean bazaarBusy;
    private static boolean binsBusy;
+   private static final String ITEMS = "https://api.hypixel.net/v2/resources/skyblock/items";
+   /** id → motes sell price (Rift and Rift-transferable items). */
+   private static volatile Map<String, Double> motes = Map.of();
+   private static long motesAt;
+   private static boolean motesBusy;
 
    private ItemValue() {
       super("itemvalue", "Item Value", "Adds SkyCofl prices to item tooltips: lowest BIN, value of similar auctions, volume and full craft cost, or Bazaar buy / sell", Category.MISC, false);
@@ -131,6 +136,45 @@ public final class ItemValue extends Feature {
          binsAt = now;
          CompletableFuture.runAsync(ItemValue::loadBins).whenComplete((v, t) -> binsBusy = false);
       }
+   }
+
+   private static void refreshMotes() {
+      long now = System.currentTimeMillis();
+      if (!motesBusy && now - motesAt > 3_600_000L) {
+         motesBusy = true;
+         motesAt = now;
+         CompletableFuture.runAsync(ItemValue::loadMotes).whenComplete((v, t) -> motesBusy = false);
+      }
+   }
+
+   private static void loadMotes() {
+      try {
+         String body = get(ITEMS);
+         if (body == null) {
+            motesAt = System.currentTimeMillis() - 3_540_000L;
+            return;
+         }
+         Map<String, Double> out = new HashMap<>();
+         for (JsonElement e : GSON.fromJson(body, JsonObject.class).getAsJsonArray("items")) {
+            JsonObject o = e.getAsJsonObject();
+            if (o.has("id") && o.has("motes_sell_price")) {
+               out.put(o.get("id").getAsString(), o.get("motes_sell_price").getAsDouble());
+            }
+         }
+         motes = out;
+      } catch (Exception ignored) {
+         motesAt = System.currentTimeMillis() - 3_540_000L; // retry in a minute
+      }
+   }
+
+   /** "Motes: 1.2K" line for Rift and Rift-transferable items, or null. */
+   private static Component moteLine(ItemStack stack, int n) {
+      refreshMotes();
+      Double m = motes.get(ItemData.id(stack));
+      if (m == null || m <= 0) {
+         return null;
+      }
+      return Component.literal("§dMotes: §5" + (n > 1 ? shortNum(m * n) + " §7(§5" + shortNum(m) + " each§7)" : shortNum(m)));
    }
 
    private static String get(String url) throws Exception {
@@ -246,6 +290,22 @@ public final class ItemValue extends Feature {
    }
 
    private static void append(ItemStack stack, List<Component> lines) {
+      List<Component> before = new ArrayList<>(lines);
+      appendPrices(stack, lines);
+      Config c = c();
+      if (!c.showMotes) {
+         return;
+      }
+      Component mote = moteLine(stack, c.multiplyStack ? Math.max(1, stack.getCount()) : 1);
+      if (mote != null) {
+         if (c.blankLine && lines.size() == before.size()) {
+            lines.add(Component.empty());
+         }
+         lines.add(mote);
+      }
+   }
+
+   private static void appendPrices(ItemStack stack, List<Component> lines) {
       String tag = coflTag(stack);
       if (tag == null || !CoflPrices.tagsLoaded()) {
          CoflPrices.start();
@@ -352,6 +412,8 @@ public final class ItemValue extends Feature {
       /** Short lbin / median (7.59M) instead of full numbers (7,587,900). */
       public boolean shortNumbers = false;
       public boolean blankLine = true;
+      /** Motes sell price on Rift and Rift-transferable items. */
+      public boolean showMotes = true;
 
       public static Config get() {
          if (instance == null) {
@@ -381,6 +443,7 @@ public final class ItemValue extends Feature {
          this.rows.add(new Toggle("Full craft cost", () -> c.showCraft, v -> c.showCraft = v));
          this.rows.add(new Toggle("Bazaar instant buy price", () -> c.showBuy, v -> c.showBuy = v));
          this.rows.add(new Toggle("Bazaar instant sell price", () -> c.showSell, v -> c.showSell = v));
+         this.rows.add(new Toggle("Mote value (Rift items)", () -> c.showMotes, v -> c.showMotes = v));
          this.rows.add(new Toggle("Price for the whole stack", () -> c.multiplyStack, v -> c.multiplyStack = v));
          this.rows.add(new Toggle("Short lbin / Med (7.59M)", () -> c.shortNumbers, v -> c.shortNumbers = v));
          this.rows.add(new Toggle("Empty line above price", () -> c.blankLine, v -> c.blankLine = v));
