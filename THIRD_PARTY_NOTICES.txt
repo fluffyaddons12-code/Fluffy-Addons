@@ -30,3 +30,6 @@ CC0-1.0 (public domain, no notice required; listed for reference)
 Fonts: SIL Open Font License, texts in src/main/resources/licenses/fonts/.
   Some fonts without a Reserved Font Name are cut down to the characters the mod uses (and variable
   fonts fixed to one weight); fonts with a Reserved Font Name ship unmodified.
+
+Rift waypoint positions (Enigma Souls, Blood Effigies, Mirrorverse lava maze and upside-down parkour) come from
+  SkyHanni-REPO (https://github.com/hannibal002/SkyHanni-REPO), MIT License, see licenses/LICENSE-SkyHanni-REPO-MIT.txt.
