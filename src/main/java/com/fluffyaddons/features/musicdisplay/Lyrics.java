@@ -129,6 +129,13 @@ public final class Lyrics {
       return lines;
    }
 
+   /** Auto Sync: how much faster the lyrics' copy runs than the song playing (lyric time = song time * rate). */
+   private static volatile double rate = 1.0;
+
+   public static double rate() {
+      return rate;
+   }
+
    /** Called every tick with the current track; starts a lookup when the song changes. */
    static void tick(NowPlaying.Track t, boolean wanted) {
       if (!wanted || t == null) {
@@ -146,6 +153,7 @@ public final class Lyrics {
       forKey = key;
       state = State.LOADING;
       lines = List.of();
+      rate = 1.0;
       Thread th = new Thread(() -> fetch(t, key), "Fluffy Lyrics");
       th.setDaemon(true);
       th.start();
@@ -226,6 +234,26 @@ public final class Lyrics {
             lines = pick;
             state = State.SYNCED;
             return;
+         }
+         if (MusicDisplayConfig.get().autoSync && t.duration() > 0L) {
+            // Auto Sync: no copy of this exact length (sped up, slowed, nightcore, another cut). Take the closest timed
+            // copy of the song and stretch its timing to fit the length of the one playing.
+            JsonObject fit = autoFit(title, artist, t.duration());
+            if (fit == null && dash0 > 0) {
+               fit = autoFit(title.substring(dash0 + 3).trim(), title.substring(0, dash0).trim(), t.duration());
+            }
+            if (!key.equals(forKey)) {
+               return;
+            }
+            if (fit != null) {
+               List<Line> parsed = parseLrc(str(fit, "syncedLyrics"));
+               if (!parsed.isEmpty()) {
+                  rate = fit.get("duration").getAsDouble() * 1000.0 / t.duration();
+                  lines = parsed;
+                  state = State.SYNCED;
+                  return;
+               }
+            }
          }
          if (hit == null) {
             state = State.NOT_FOUND;
@@ -555,6 +583,38 @@ public final class Lyrics {
          }
       }
       return all != null && all.isJsonArray() ? best(all.getAsJsonArray(), duration) : null;
+   }
+
+   /** Closest-length timed copy of the song, at most 40% faster or slower than the one playing. */
+   private static JsonObject autoFit(String title, String artist, long duration) throws Exception {
+      if (title.isEmpty()) {
+         return null;
+      }
+      JsonElement all = get("https://lrclib.net/api/search?track_name=" + enc(title) + (artist.isEmpty() ? "" : "&artist_name=" + enc(artist)));
+      if (all == null || !all.isJsonArray()) {
+         return null;
+      }
+      JsonObject best = null;
+      double bestDiff = Double.MAX_VALUE;
+      for (JsonElement e : all.getAsJsonArray()) {
+         if (!e.isJsonObject()) {
+            continue;
+         }
+         JsonObject o = e.getAsJsonObject();
+         if (str(o, "syncedLyrics").isEmpty() || !o.has("duration") || o.get("duration").isJsonNull()) {
+            continue;
+         }
+         double r = o.get("duration").getAsDouble() * 1000.0 / duration;
+         if (r < 0.6 || r > 1.4) {
+            continue;
+         }
+         double diff = Math.abs(Math.log(r));
+         if (diff < bestDiff) {
+            bestDiff = diff;
+            best = o;
+         }
+      }
+      return best;
    }
 
    /** Prefers synced lyrics; skips results whose length is more than 10s off (probably a different version). */

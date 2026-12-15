@@ -40,6 +40,7 @@ public class MusicDisplayScreen extends FluffyScreen {
          this.rows.add(new Dropdown("Show as", new String[]{"Main", "Parentheses"}, () -> c.translateUnder ? 1 : 0, v -> c.translateUnder = v == 1));
       }
       this.rows.add(new Slider("Lines around current", 0.0, 3.0, 1.0, () -> c.lyricsAround, v -> c.lyricsAround = (int)Math.round(v), v -> Long.toString(Math.round(v))));
+      this.rows.add(new Toggle("Auto sync", () -> c.autoSync, v -> c.autoSync = v));
       this.rows.add(new Slider("Lyrics timing", -5.0, 5.0, 0.1, () -> c.lyricsOffset, v -> c.lyricsOffset = (float)(Math.round(v * 10.0) / 10.0),
          v -> (v > 0.0 ? "+" : "") + String.format("%.1fs", v)));
       this.rows.add(new Toggle("Center lyrics", () -> c.lyricsCentered, v -> c.lyricsCentered = v));

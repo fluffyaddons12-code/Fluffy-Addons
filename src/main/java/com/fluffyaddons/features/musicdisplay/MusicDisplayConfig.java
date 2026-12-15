@@ -25,6 +25,8 @@ public final class MusicDisplayConfig {
    public boolean showLyrics = false;
    public int lyricsAround = 1;
    public float lyricsOffset = 0.0F;
+   /** Find lyrics for sped-up / slowed versions too and stretch their timing to the song's length. */
+   public boolean autoSync = true;
    public boolean lyricsCentered = true;
    public int lyricsBackground = 40;
    /** Colour index of the line being sung (Light Purple). */
