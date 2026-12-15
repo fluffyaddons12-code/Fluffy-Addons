@@ -375,6 +375,37 @@ public final class MusicDisplay extends Feature {
       drawRows(g, c, rows);
    }
 
+   private static double clock = -1.0;
+   private static long clockAt;
+   private static String clockKey = "";
+
+   /**
+    * Auto sync's lyric clock. It runs smoothly on its own and is pulled toward where the song says it should be:
+    * a big gap closes in big steps, and the steps get smaller as it gets closer, so it hones in instead of jumping
+    * past. Tiny gaps (under 15 ms) are left alone. Huge gaps (a seek or song change) snap straight there.
+    */
+   static long autoClock(NowPlaying.Track t) {
+      long now = System.nanoTime();
+      double target = t.position() * Lyrics.rate();
+      double dt = clock < 0.0 ? 0.0 : Math.min(0.25, (now - clockAt) / 1.0E9);
+      clockAt = now;
+      if (clock < 0.0 || !t.key().equals(clockKey) || Math.abs(target - clock) > 2500.0) {
+         clockKey = t.key();
+         clock = target;
+         return Math.round(clock);
+      }
+      if (t.playing()) {
+         clock += dt * 1000.0 * Lyrics.rate();
+      }
+      double err = target - clock;
+      if (Math.abs(err) > 15.0) {
+         // Close ~1/3 of the gap per second near the target, faster when far off.
+         double speed = Math.abs(err) > 500.0 ? 1.5 : 0.4;
+         clock += err * Math.min(1.0, dt * speed);
+      }
+      return Math.round(clock);
+   }
+
    static void drawLyrics(GuiGraphicsExtractor g, NowPlaying.Track t) {
       MusicDisplayConfig c = c();
       switch (Lyrics.state()) {
@@ -389,7 +420,7 @@ public final class MusicDisplay extends Feature {
                return;
             }
             int idx;
-            long raw = c.autoSync ? Math.round(t.position() * Lyrics.rate()) : t.position();
+            long raw = c.autoSync ? autoClock(t) : t.position();
             long pos = c.autoSync ? raw : raw + Math.round(c.lyricsOffset * 1000.0F);
             if (Lyrics.state() == Lyrics.State.SYNCED) {
                idx = Lyrics.current(ls, pos);
