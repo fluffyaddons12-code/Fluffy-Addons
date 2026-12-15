@@ -154,6 +154,8 @@ public final class FluffyAddons implements ClientModInitializer {
       FeatureManager.register(com.fluffyaddons.features.endermanferocity.EndermanFerocity.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.keepcursor.KeepCursor.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.dungeons.StarMobHighlight.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.dungeons.BloodCampHelper.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.garden.VisitorHelper.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.dungeons.DoorEsp.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.dungeons.LeapMenu.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.dungeons.MageBeam.INSTANCE);

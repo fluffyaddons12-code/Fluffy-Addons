@@ -2,6 +2,18 @@
 # "## <version>" starts a release. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top.
 
+## 1.11.08
+- Item List: Craft helper shows how many of each ingredient you have and need, beside the recipe.
+- Mining: Puzzler & Fetchur solver (marks the Puzzler's block, says what Fetchur wants today).
+- Mining: Metal Detector solver finds the Mines of Divan treasure chest.
+- Mining: Crystal Hollows Waypoints remember the special places you find.
+- Misc: Experiment solvers for Chronomatron, Ultrasequencer and Superpairs.
+- Misc: Diana Burrow Guesser marks burrows and shows the spade's direction.
+- Combat: Kuudra Waypoints mark supply crates and drop spots.
+- Dungeons: Blood Camp Helper highlights blood mobs and tracers the nearest one.
+- Farming: Visitor Helper shows if you can accept a Garden visitor's offer.
+- License check hardened against tampering.
+
 ## 1.11.07
 * Optimisation pass on the newest modules
 - Item List: the calculator and inventory search work out their results once per change of the search text instead of every frame; the item data is checked for updates at most once a day

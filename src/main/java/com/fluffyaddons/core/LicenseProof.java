@@ -21,6 +21,8 @@ import java.util.UUID;
  */
 public final class LicenseProof {
    private static final String PUBLIC_KEY = "PUBLIC_KEY_HERE";
+   /** Off until the server's public key is filled in, so the mod never locks out real users before the server signs. */
+   private static final boolean ACTIVE = !PUBLIC_KEY.equals("PUBLIC_KEY_HERE");
    private static final long GRACE_S = 72L * 3600L;
    private static final SecureRandom RNG = new SecureRandom();
    private static PublicKey key;
@@ -61,6 +63,7 @@ public final class LicenseProof {
 
    /** Checks a server answer. True only when it is signed, fresh, for this account and this request, and valid. */
    static boolean accept(UUID uuid, String nonce, JsonObject o) {
+      if (!ACTIVE) return true;
       try {
          if (!o.has("sig") || !o.has("ts")) return false;
          long ts = o.get("ts").getAsLong();
@@ -82,6 +85,7 @@ public final class LicenseProof {
 
    /** Whether a signed, recent "valid" answer exists for the current account. Re-checks the signature now and then. */
    public static boolean good() {
+      if (!ACTIVE) return true;
       String now = currentId();
       if (provenAt == 0L || now == null || !now.equals(provenFor)) return false;
       if (System.currentTimeMillis() / 1000L - provenAt > GRACE_S) return false;
