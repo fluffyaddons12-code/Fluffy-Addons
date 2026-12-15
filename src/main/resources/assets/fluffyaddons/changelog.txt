@@ -2,6 +2,12 @@
 # "## <version>" starts a release. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top.
 
+## 1.11.03
+* Profile Viewer: /pv <name> shows any player's SkyBlock profile
+- New Profile Viewer module (Misc): /pv <name> (or /pv for yourself) opens a window with every profile of that player
+- Pages: Overview (SkyBlock level, purse, bank, skill average, Catacombs, slayer XP, magical power, HOTM and powder), Skills, Dungeons (floor and Master Mode completions and best S+ times, class levels), Slayers, Gear, Inventory, Ender Chest, Accessories, Pets and Collections
+- Hover items to see their full SkyBlock tooltip; switch profiles with the tabs at the top
+
 ## 1.11.00
 * Command Shortcuts: give your own shortcuts names and sort them into folders
 - Each shortcut has a Name box; the list shows that name (or its /shortcut) instead of "#1", and opens to show its settings

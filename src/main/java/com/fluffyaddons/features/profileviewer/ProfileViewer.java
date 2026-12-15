@@ -1,0 +1,93 @@
+package com.fluffyaddons.features.profileviewer;
+
+import com.fluffyaddons.core.Api;
+import com.fluffyaddons.core.Category;
+import com.fluffyaddons.core.Feature;
+import com.fluffyaddons.core.util.Http;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import com.mojang.brigadier.arguments.StringArgumentType;
+import java.net.URLEncoder;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
+import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
+
+/** Profile Viewer: /pv [name] opens a player's SkyBlock profile. Data comes through the Fluffy-Addons server. */
+public final class ProfileViewer extends Feature {
+   public static final ProfileViewer INSTANCE = new ProfileViewer();
+
+   private ProfileViewer() {
+      super("profileviewer", "Profile Viewer", "/pv <name>: skills, dungeons, slayers, gear, inventory, pets and collections of any player", Category.MISC, true);
+   }
+
+   @Override
+   public String icon() {
+      return "☺";
+   }
+
+   @Override
+   public int iconColor() {
+      return 0xFFB98CFF;
+   }
+
+   @Override
+   public void init() {
+      ClientCommandRegistrationCallback.EVENT.register((d, ctx) -> {
+         for (String cmd : new String[]{"pv", "fluffypv"}) {
+            d.register(ClientCommands.literal(cmd)
+               .executes(c -> open(Minecraft.getInstance().getUser().getName()))
+               .then(ClientCommands.argument("player", StringArgumentType.word()).executes(c -> open(StringArgumentType.getString(c, "player")))));
+         }
+      });
+   }
+
+   static void msg(String s) {
+      Minecraft mc = Minecraft.getInstance();
+      if (mc.player != null) {
+         mc.player.sendSystemMessage(Component.literal("§d[Fluffy-Addons] §7" + s));
+      }
+   }
+
+   public int open(String name) {
+      if (!this.isEnabled()) {
+         msg("Profile Viewer is off. Turn it on in /fluffy.");
+         return 0;
+      }
+      msg("Loading §f" + name + "§7's profile...");
+      HttpRequest req = HttpRequest.newBuilder(Api.uri("/v1/pv?name=" + URLEncoder.encode(name, StandardCharsets.UTF_8)))
+         .timeout(Duration.ofSeconds(20)).GET().build();
+      Http.CLIENT.sendAsync(req, HttpResponse.BodyHandlers.ofString()).whenComplete((res, err) -> {
+         JsonObject o = null;
+         try {
+            if (err == null) {
+               o = JsonParser.parseString(res.body()).getAsJsonObject();
+            }
+         } catch (Exception ignored) {
+         }
+         JsonObject data = o;
+         Minecraft.getInstance().execute(() -> {
+            if (data == null) {
+               msg("§cCouldn't reach the Fluffy-Addons server.");
+            } else if (!data.has("ok") || !data.get("ok").getAsBoolean()) {
+               String r = data.has("reason") ? data.get("reason").getAsString() : "error";
+               msg("§c" + switch (r) {
+                  case "unknown_player" -> "No player called " + name + ".";
+                  case "no_api_key" -> "The profile viewer isn't set up on the server yet.";
+                  case "rate_limited" -> "Too many lookups right now, try again in a minute.";
+                  default -> "Couldn't load that profile (" + r + ").";
+               });
+            } else if (data.getAsJsonArray("profiles").isEmpty()) {
+               msg("§c" + name + " has no SkyBlock profiles.");
+            } else {
+               Minecraft.getInstance().gui.setScreen(new PvScreen(data));
+            }
+         });
+      });
+      return 1;
+   }
+}
