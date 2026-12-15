@@ -36,6 +36,10 @@ public final class CrystalWaypoints extends Feature {
 
    private final Map<String, Vec3> found = new LinkedHashMap<>();
 
+   Map<String, Vec3> found() {
+      return this.found;
+   }
+
    private CrystalWaypoints() {
       super("crystalwaypoints", "Crystal Hollows Waypoints", "Remembers and marks the special locations you find in the Crystal Hollows", Category.MINING, false);
    }
