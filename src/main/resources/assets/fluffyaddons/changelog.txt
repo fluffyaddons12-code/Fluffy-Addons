@@ -2,6 +2,14 @@
 # "## <version>" starts a release. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top.
 
+## 1.11.05
+* Waypoints: routes and waypoints with a full route editor, imports from every waypoint mod
+- New Waypoints module (Visual), based on Waypointer: per-island routes, a route browser and editor, subwaypoints, waypoint painting, keybinds and custom waypoint looks
+- Import routes from Skytils, Skyblocker, SkyHanni, Odin, ColeWeight / Nebula, Soopy, Firmament and SkySoft: paste a code or a JSON route
+- Export to Odin, Nebula / ColeWeight, Skyblocker, Skytils, SkyHanni and SkySoft
+- Mineshaft corpses, dungeon room routes, Crystal Hollows structures, Wishing Compass solver and Metal Detector solver built in
+- Open it from the module's settings button in /fluffy
+
 ## 1.11.04
 * Item List: every SkyBlock item beside your inventory, with recipes, usages, favorites and a calculator
 * Inventory search: the Item List's search bar highlights matching items in any menu

@@ -26,6 +26,10 @@
 			"environment": "client"
 		},
 		{
+			"config": "fluffyaddons.waypointer.mixins.json",
+			"environment": "client"
+		},
+		{
 			"config": "fluffyaddons.mc.mixins.json",
 			"environment": "client"
 		}

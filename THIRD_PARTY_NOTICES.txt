@@ -8,6 +8,8 @@ GPL-3.0 (full text: features/quoi/LICENSE-GPL-3.0.txt and the other LICENSE-GPL-
   Used in: Render Optimiser, Item Animations, Auto Book Combine, Chat Replacements, Dojo, Auto Fish,
   Auto Close Chest, Mining Ability Alert, Splits, Tick Timers, Score Calculator, Dungeon Map, F7 Devices,
   and the packet hook (mixin/core/PacketProcessorMixin).
+  Waypointer by Babbur (https://github.com/ethanrjs/waypointer), GPL-3.0-only.
+  Used in: Waypoints (features/waypointer, its mixins and assets/waypointer).
 
 LGPL-2.1 (full text: features/tunnelmaps/LICENSE-LGPL-2.1.txt)
   SkyHanni's Tunnel Maps by Thunderblade73 and the SkyHanni contributors (https://github.com/hannibal002/SkyHanni).
