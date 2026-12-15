@@ -2,6 +2,11 @@
 # "## <version>" starts a release. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top.
 
+## 1.11.11
+- Fishing: Bobber Timer shows how long your bobber is out and flashes red when a fish bites.
+- Misc: Chocolate Factory Helper marks the best-value rabbit upgrade and flashes stray rabbits.
+- Misc: Mirrorverse Helper shows the Dance Room moves big and clear.
+
 ## 1.11.10
 - Misc: Full Inventory Warning shows a title and plays a sound when your inventory fills up.
 - Misc: Wardrobe Keys: press 1-9 in the Wardrobe to equip that slot.
