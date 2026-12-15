@@ -2,6 +2,7 @@ package com.fluffyaddons.features.experiments;
 
 import com.fluffyaddons.core.Category;
 import com.fluffyaddons.core.Feature;
+import com.fluffyaddons.core.JsonConfig;
 import com.fluffyaddons.core.ui.FluffyScreen;
 import com.fluffyaddons.core.util.ContainerHooks;
 import java.util.ArrayList;
@@ -10,6 +11,7 @@ import java.util.List;
 import java.util.Map;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.world.inventory.Slot;
@@ -24,22 +26,52 @@ public final class ExperimentSolver extends Feature {
    private enum Game { NONE, CHRONO, ULTRA, PAIRS }
 
    private Game game = Game.NONE;
-   /** Chronomatron: slots in flash order. Ultrasequencer: slot for each number. */
-   private final List<Integer> order = new ArrayList<>();
+   /** Chronomatron: colour of each flash, in order. */
+   private final List<String> order = new ArrayList<>();
+   /** Ultrasequencer: number -> slot. */
    private final Map<Integer, Integer> ultra = new HashMap<>();
-   private int lastLit = -1;
+   private String lastLit = "";
+   private int seen;
    private boolean showing;
    private int clicks;
    /** Superpairs: slot -> revealed item. */
    private final Map<Integer, ItemStack> pairs = new HashMap<>();
+   private final Map<Integer, Boolean> claimed = new HashMap<>();
 
    private ExperimentSolver() {
       super("experimentsolver", "Experiment Solvers", "Solves Chronomatron, Ultrasequencer and Superpairs at the Experimentation Table", Category.MISC, false);
    }
 
+   public static final class Config {
+      private static Config instance;
+      public boolean chronomatron = true;
+      public boolean chronoShowNext = true;
+      public boolean ultrasequencer = true;
+      public boolean ultraNumbers = true;
+      public boolean superpairs = true;
+      public boolean pairsShowItems = true;
+      public boolean pairsHighlightMatches = true;
+      public boolean pairsHighlightPowerups = true;
+      public boolean pairsNames = true;
+      public boolean blockWrongClicks = true;
+
+      public static Config get() {
+         if (instance == null) instance = JsonConfig.load("experimentsolver", Config.class, Config::new);
+         return instance;
+      }
+
+      public void save() {
+         JsonConfig.save("experimentsolver", this);
+      }
+   }
+
+   private static Config c() {
+      return Config.get();
+   }
+
    @Override
    public String icon() {
-      return "✎";
+      return "\u270e";
    }
 
    @Override
@@ -52,11 +84,27 @@ public final class ExperimentSolver extends Feature {
       return new FluffyScreen("Experiment Solvers", parent) {
          @Override
          protected void buildRows() {
+            Config c = c();
             this.rows.add(new Toggle("Enabled", INSTANCE::isEnabled, INSTANCE::setEnabled));
+            this.rows.add(new Header("Chronomatron"));
+            this.rows.add(new Toggle("Solve Chronomatron", () -> c.chronomatron, v -> c.chronomatron = v));
+            this.rows.add(new Toggle("Show the colour after next", () -> c.chronoShowNext, v -> c.chronoShowNext = v));
+            this.rows.add(new Header("Ultrasequencer"));
+            this.rows.add(new Toggle("Solve Ultrasequencer", () -> c.ultrasequencer, v -> c.ultrasequencer = v));
+            this.rows.add(new Toggle("Show numbers on slots", () -> c.ultraNumbers, v -> c.ultraNumbers = v));
+            this.rows.add(new Header("Superpairs"));
+            this.rows.add(new Toggle("Solve Superpairs", () -> c.superpairs, v -> c.superpairs = v));
+            this.rows.add(new Toggle("Show hidden items", () -> c.pairsShowItems, v -> c.pairsShowItems = v));
+            this.rows.add(new Toggle("Show item names", () -> c.pairsNames, v -> c.pairsNames = v));
+            this.rows.add(new Toggle("Highlight matching pairs", () -> c.pairsHighlightMatches, v -> c.pairsHighlightMatches = v));
+            this.rows.add(new Toggle("Highlight power-ups", () -> c.pairsHighlightPowerups, v -> c.pairsHighlightPowerups = v));
+            this.rows.add(new Header("General"));
+            this.rows.add(new Toggle("Block wrong clicks", () -> c.blockWrongClicks, v -> c.blockWrongClicks = v));
          }
 
          @Override
          protected void save() {
+            c().save();
          }
       };
    }
@@ -68,13 +116,43 @@ public final class ExperimentSolver extends Feature {
       return Game.NONE;
    }
 
-   private static String status(AbstractContainerScreen<?> s) {
-      var slots = s.getMenu().slots;
-      return slots.size() > 49 ? slots.get(49).getItem().getHoverName().getString() : "";
+   private boolean on(Game g) {
+      Config c = c();
+      return switch (g) {
+         case CHRONO -> c.chronomatron;
+         case ULTRA -> c.ultrasequencer;
+         case PAIRS -> c.superpairs;
+         default -> false;
+      };
    }
 
-   private static boolean top(AbstractContainerScreen<?> s, Slot slot) {
+   /** The game shows its pattern while slot 49 is glowstone ("Remember the pattern!"); a clock means it's your turn. */
+   private static boolean remembering(AbstractContainerScreen<?> s) {
+      var slots = s.getMenu().slots;
+      if (slots.size() <= 49) return false;
+      ItemStack st = slots.get(49).getItem();
+      return id(st).contains("glowstone") || st.getHoverName().getString().contains("Remember");
+   }
+
+   private static String id(ItemStack s) {
+      return BuiltInRegistries.ITEM.getKey(s.getItem()).getPath();
+   }
+
+   /** Colour part of a glass/terracotta/dye id ("red_stained_glass" -> "red"). */
+   private static String colour(ItemStack s) {
+      String p = id(s);
+      for (String suf : new String[] {"_stained_glass_pane", "_stained_glass", "_terracotta", "_dye", "_wool", "_concrete"}) {
+         if (p.endsWith(suf)) return p.substring(0, p.length() - suf.length());
+      }
+      return p;
+   }
+
+   private static boolean top(Slot slot) {
       return slot.container != Minecraft.getInstance().player.getInventory();
+   }
+
+   private static boolean board(Slot slot) {
+      return top(slot) && slot.index < 45;
    }
 
    @Override
@@ -86,43 +164,88 @@ public final class ExperimentSolver extends Feature {
          }
       });
       ContainerHooks.CLICKS.add((screen, e) -> {
+         if (!this.isEnabled() || this.game == Game.NONE || !this.on(this.game)) return false;
          Slot h = ContainerHooks.hovered(screen);
-         if (this.game != Game.NONE && h != null && top(screen, h) && h.index < 45) this.clicked();
+         if (h == null || !board(h) || this.showing) return false;
+         if (this.game == Game.PAIRS) return false;
+         Integer want = this.expectedSlotOk(h);
+         if (want != null && want == 0 && c().blockWrongClicks) return true;
+         this.clicks++;
          return false;
       });
       ContainerHooks.SLOT_POST.add((screen, g, slot) -> {
-         if (!this.isEnabled() || this.game == Game.NONE || !top(screen, slot)) return;
+         if (!this.isEnabled() || this.game == Game.NONE || !this.on(this.game) || !board(slot)) return;
+         Config c = c();
          int i = slot.index;
          if (this.game == Game.CHRONO && !this.showing && this.clicks < this.order.size()) {
-            if (this.order.get(this.clicks) == i) g.fill(slot.x, slot.y, slot.x + 16, slot.y + 16, 0x8055FF55);
-            else if (this.clicks + 1 < this.order.size() && this.order.get(this.clicks + 1) == i) g.fill(slot.x, slot.y, slot.x + 16, slot.y + 16, 0x60FFFF55);
+            String col = colour(slot.getItem());
+            if (!slot.hasItem() || id(slot.getItem()).contains("pane")) return;
+            if (col.equals(this.order.get(this.clicks))) g.fill(slot.x, slot.y, slot.x + 16, slot.y + 16, 0x9055FF55);
+            else if (c.chronoShowNext && this.clicks + 1 < this.order.size() && col.equals(this.order.get(this.clicks + 1))) g.fill(slot.x, slot.y, slot.x + 16, slot.y + 16, 0x60FFFF55);
          } else if (this.game == Game.ULTRA && !this.showing) {
             for (Map.Entry<Integer, Integer> e : this.ultra.entrySet()) {
                if (e.getValue() == i) {
                   int n = e.getKey();
-                  if (n == this.clicks + 1) g.fill(slot.x, slot.y, slot.x + 16, slot.y + 16, 0x8055FF55);
-                  if (n > this.clicks) g.text(Minecraft.getInstance().font, String.valueOf(n), slot.x + 1, slot.y + 1, 0xFFFFFFFF, true);
+                  if (n == this.clicks + 1) g.fill(slot.x, slot.y, slot.x + 16, slot.y + 16, 0x9055FF55);
+                  else if (n == this.clicks + 2) g.fill(slot.x, slot.y, slot.x + 16, slot.y + 16, 0x50FFFF55);
+                  if (c.ultraNumbers && n > this.clicks) g.text(Minecraft.getInstance().font, String.valueOf(n), slot.x + 1, slot.y + 1, 0xFFFFFFFF, true);
                }
             }
          } else if (this.game == Game.PAIRS) {
             ItemStack known = this.pairs.get(i);
-            if (known != null && isHidden(slot.getItem())) {
-               g.item(known, slot.x, slot.y);
-               g.fill(slot.x, slot.y, slot.x + 16, slot.y + 16, this.hasMatch(i) ? 0x5055FF55 : 0x30000000);
+            if (known == null || !isHidden(slot.getItem()) || Boolean.TRUE.equals(this.claimed.get(i))) return;
+            if (c.pairsShowItems) g.item(known, slot.x, slot.y);
+            int col = 0x30000000;
+            if (c.pairsHighlightPowerups && isPowerup(known)) col = 0x70AA55FF;
+            else if (c.pairsHighlightMatches && this.hasMatch(i)) col = 0x6055FF55;
+            g.fill(slot.x, slot.y, slot.x + 16, slot.y + 16, col);
+            if (c.pairsNames) {
+               String n = short3(known.getHoverName().getString());
+               var f = Minecraft.getInstance().font;
+               g.pose().pushMatrix();
+               g.pose().translate(slot.x + 1, slot.y + 11);
+               g.pose().scale(0.5f, 0.5f);
+               g.text(f, n, 0, 0, 0xFFFFFFFF, true);
+               g.pose().popMatrix();
             }
          }
       });
    }
 
+   /** null = not applicable, 1 = right slot, 0 = wrong slot. */
+   private Integer expectedSlotOk(Slot h) {
+      if (this.game == Game.CHRONO) {
+         if (this.clicks >= this.order.size()) return null;
+         return colour(h.getItem()).equals(this.order.get(this.clicks)) ? 1 : 0;
+      }
+      if (this.game == Game.ULTRA) {
+         Integer want = this.ultra.get(this.clicks + 1);
+         if (want == null) return null;
+         return want == h.index ? 1 : 0;
+      }
+      return null;
+   }
+
+   private static String short3(String name) {
+      String n = name.replaceAll("\u00a7.", "").trim();
+      return n.length() > 12 ? n.substring(0, 12) : n;
+   }
+
    private static boolean isHidden(ItemStack s) {
-      String id = s.getItem().toString();
+      String id = id(s);
       return id.contains("stained_glass") && !id.contains("pane");
+   }
+
+   private static boolean isPowerup(ItemStack s) {
+      String n = s.getHoverName().getString();
+      return n.contains("Instant Find") || n.contains("Gained +") || n.contains("Clicks") || n.contains("Powerup");
    }
 
    private boolean hasMatch(int slot) {
       ItemStack a = this.pairs.get(slot);
+      String an = a.getHoverName().getString();
       for (Map.Entry<Integer, ItemStack> e : this.pairs.entrySet()) {
-         if (e.getKey() != slot && ItemStack.isSameItemSameComponents(a, e.getValue())) return true;
+         if (e.getKey() != slot && e.getValue().getHoverName().getString().equals(an) && e.getValue().getItem() == a.getItem()) return true;
       }
       return false;
    }
@@ -131,7 +254,9 @@ public final class ExperimentSolver extends Feature {
       this.order.clear();
       this.ultra.clear();
       this.pairs.clear();
-      this.lastLit = -1;
+      this.claimed.clear();
+      this.lastLit = "";
+      this.seen = 0;
       this.clicks = 0;
       this.showing = false;
    }
@@ -150,61 +275,66 @@ public final class ExperimentSolver extends Feature {
          this.reset();
       }
       if (g == Game.NONE) return;
-      boolean remember = status(s).contains("Remember");
+      boolean remember = remembering(s);
       if (g == Game.CHRONO) {
          if (remember && !this.showing) {
-            // a new round: the sequence grows by one, replay from the start
+            // a new round: the whole pattern replays, with one new colour at the end
             this.showing = true;
-            this.clicks = 0;
-            this.lastLit = -1;
+            this.seen = 0;
+            this.lastLit = "";
          }
          if (remember) {
-            int lit = -1;
+            String lit = "";
             for (Slot slot : s.getMenu().slots) {
-               if (top(s, slot) && slot.index < 45 && slot.getItem().hasFoil()) {
-                  lit = slot.index;
+               if (board(slot) && slot.hasItem() && slot.getItem().hasFoil()) {
+                  lit = colour(slot.getItem());
                   break;
                }
             }
-            if (lit != -1 && lit != this.lastLit) {
-               // record only the newest flash (the pattern repeats the old ones first)
+            if (!lit.isEmpty() && !lit.equals(this.lastLit)) {
                int pos = this.seen++;
                if (pos >= this.order.size()) this.order.add(lit);
+               else this.order.set(pos, lit);
             }
             this.lastLit = lit;
          } else if (this.showing) {
             this.showing = false;
-            this.seen = 0;
+            this.clicks = 0;
          }
       } else if (g == Game.ULTRA) {
          if (remember) {
-            if (!this.showing) {
-               this.ultra.clear();
-               this.clicks = 0;
-            }
+            if (!this.showing) this.ultra.clear();
             this.showing = true;
             for (Slot slot : s.getMenu().slots) {
-               if (top(s, slot) && slot.index < 45 && slot.hasItem() && slot.getItem().getItem().toString().contains("dye")) {
+               if (board(slot) && slot.hasItem() && !id(slot.getItem()).contains("glass")) {
                   this.ultra.put(slot.getItem().getCount(), slot.index);
                }
             }
-         } else {
+         } else if (this.showing) {
             this.showing = false;
+            this.clicks = 0;
          }
       } else {
          for (Slot slot : s.getMenu().slots) {
-            if (!top(s, slot) || slot.index >= 45 || !slot.hasItem()) continue;
+            if (!board(slot) || !slot.hasItem()) continue;
             ItemStack st = slot.getItem();
-            String id = st.getItem().toString();
-            if (!isHidden(st) && !id.contains("glass_pane")) this.pairs.put(slot.index, st.copy());
+            if (isHidden(st) || id(st).contains("glass_pane")) continue;
+            ItemStack prev = this.pairs.get(slot.index);
+            this.pairs.put(slot.index, st.copy());
+            // a revealed item that already matched another revealed one has been claimed
+            if (prev != null && this.hasMatch(slot.index)) {
+               for (Map.Entry<Integer, ItemStack> e : this.pairs.entrySet()) {
+                  if (e.getKey() != slot.index && e.getValue().getItem() == st.getItem()
+                     && e.getValue().getHoverName().getString().equals(st.getHoverName().getString())) {
+                     Slot other = s.getMenu().slots.get(e.getKey());
+                     if (!isHidden(other.getItem())) {
+                        this.claimed.put(slot.index, true);
+                        this.claimed.put(e.getKey(), true);
+                     }
+                  }
+               }
+            }
          }
       }
-   }
-
-   private int seen;
-
-   /** Called when a top-inventory slot is clicked, to advance the solver. */
-   public void clicked() {
-      if (!this.showing) this.clicks++;
    }
 }

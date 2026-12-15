@@ -58,7 +58,7 @@ final class ItemListOverlay {
          ScreenKeyboardEvents.allowKeyPress(screen).register((s, e) -> !ItemList.INSTANCE.isEnabled() || !key(acs, e));
          ScreenKeyboardEvents.allowCharType(screen).register((s, e) -> !active() || !type(e));
          ScreenEvents.remove(screen).register(s -> {
-            focused = false;
+            setFocused(false);
             MATCHES.clear();
             ItemListConfig c = ItemListConfig.get();
             if (!c.lastSearch.equals(search)) {
@@ -68,6 +68,17 @@ final class ItemListOverlay {
          });
       });
       ContainerHooks.SLOT_POST.add(ItemListOverlay::slotHighlight);
+   }
+
+   /** Minecraft 26.3 only sends typed characters while text input is started, so start/stop it with the focus. */
+   static void setFocused(boolean f) {
+      if (focused == f) return;
+      focused = f;
+      try {
+         if (f) Minecraft.getInstance().textInputManager().startTextInput(ItemListOverlay.class);
+         else Minecraft.getInstance().textInputManager().stopTextInput(ItemListOverlay.class);
+      } catch (Throwable ignored) {
+      }
    }
 
    static boolean active() {
@@ -360,13 +371,13 @@ final class ItemListOverlay {
       ItemListConfig c = ItemListConfig.get();
       Box sb = searchBox(s);
       if (sb.in(mx, my)) {
-         focused = true;
+         setFocused(true);
          if (e.button() == GLFW.GLFW_MOUSE_BUTTON_RIGHT) {
             search = "";
          }
          return true;
       }
-      focused = false;
+      setFocused(false);
       if (gearBox(s).in(mx, my)) {
          Minecraft.getInstance().gui.setScreen(new ItemListScreen(s));
          return true;
@@ -471,7 +482,7 @@ final class ItemListOverlay {
       if (focused) {
          switch (e.key()) {
             case GLFW.GLFW_KEY_ESCAPE -> {
-               focused = false;
+               setFocused(false);
                return true;
             }
             case GLFW.GLFW_KEY_BACKSPACE -> {
@@ -482,7 +493,7 @@ final class ItemListOverlay {
             case GLFW.GLFW_KEY_ENTER, GLFW.GLFW_KEY_KP_ENTER -> {
                Double v = calc();
                if (v != null && c.replaceWithEnter) search = (search.trim().startsWith("=") ? "=" : "") + stripZeros(v);
-               else focused = false;
+               else setFocused(false);
                return true;
             }
             default -> {
@@ -499,7 +510,7 @@ final class ItemListOverlay {
          }
       }
       if (ctrl && e.key() == GLFW.GLFW_KEY_F) {
-         focused = true;
+         setFocused(true);
          return true;
       }
       ItemRepo.Entry target = hovered;
