@@ -135,6 +135,9 @@ final class RecipeScreen extends Screen {
                g.text(this.font, "§7" + r.note, x + 8, y + H - 32, 0xFFFFFFFF, false);
             }
          }
+         if (r.type == ItemRepo.RecipeType.CRAFTING || r.type == ItemRepo.RecipeType.FORGE) {
+            this.craftHelper(g, r, x + W + 4, y);
+         }
          for (Hit h : this.hits) {
             if (mx >= h.x() && mx < h.x() + 18 && my >= h.y() && my < h.y() + 18) {
                hover = ItemRepo.stack(h.stack());
@@ -147,6 +150,37 @@ final class RecipeScreen extends Screen {
       g.text(this.font, fav ? "§d★" : "§8☆", x + W - 14, y + 19, 0xFFFFFFFF, false);
       if (!hover.isEmpty()) {
          g.setTooltipForNextFrame(this.font, hover, mx, my);
+      }
+   }
+
+   /** Craft helper: how many of each ingredient the player has vs needs. */
+   private void craftHelper(GuiGraphicsExtractor g, ItemRepo.Recipe r, int x, int y) {
+      java.util.LinkedHashMap<String, Double> need = new java.util.LinkedHashMap<>();
+      for (ItemRepo.Stack s : r.inputs) {
+         if (s != null && !s.id().equals("SKYBLOCK_COIN")) need.merge(s.id(), s.amount(), Double::sum);
+      }
+      if (need.isEmpty() || this.minecraft == null || this.minecraft.player == null) return;
+      java.util.HashMap<String, Integer> have = new java.util.HashMap<>();
+      var inv = this.minecraft.player.getInventory();
+      for (int i = 0; i < inv.getContainerSize(); i++) {
+         ItemStack st = inv.getItem(i);
+         if (st.isEmpty()) continue;
+         String id = ItemRepo.idOf(st);
+         if (id != null && need.containsKey(id)) have.merge(id, st.getCount(), Integer::sum);
+      }
+      int h = 16 + need.size() * 12;
+      Theme.panel(g, x, y, 120, h);
+      g.text(this.font, "Craft helper", x + 6, y + 5, 0xFFFFFFFF, true);
+      int ly = y + 17;
+      for (Map.Entry<String, Double> en : need.entrySet()) {
+         int got = have.getOrDefault(en.getKey(), 0);
+         long n = (long) Math.ceil(en.getValue());
+         ItemRepo.Entry e = ItemRepo.get(en.getKey());
+         String name = e == null ? en.getKey() : e.name;
+         String cnt = (got >= n ? "§a" : "§c") + got + "/" + n;
+         g.text(this.font, this.font.plainSubstrByWidth("§7" + name, 112 - this.font.width(cnt) - 4, true), x + 6, ly, 0xFFFFFFFF, false);
+         g.text(this.font, cnt, x + 114 - this.font.width(cnt), ly, 0xFFFFFFFF, false);
+         ly += 12;
       }
    }
 
