@@ -24,6 +24,11 @@ public abstract class ContainerScreenMixin {
       if (!com.fluffyaddons.features.middleclick.MiddleClick.INSTANCE.isEnabled() || slot == null) return;
       if ((Object)this instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen) return;
       if (slot.container instanceof net.minecraft.world.entity.player.Inventory) return;
+      // Only plain chest menus; real item slots (anvil, crafting, etc.) and placing/swapping a held item stay normal clicks
+      if (!((Object)this instanceof net.minecraft.client.gui.screens.inventory.ContainerScreen)) return;
+      if (!slot.hasItem() || !((AbstractContainerScreen<?>)(Object)this).getMenu().getCarried().isEmpty()) return;
+      String t = ((AbstractContainerScreen<?>)(Object)this).getTitle().getString();
+      if (t.contains("Anvil") || t.contains("Enchant") || t.contains("Reforge") || t.contains("Craft") || t.contains("Salvage")) return;
       if ((button == 0 || button == 1) && (input == ContainerInput.PICKUP || input == ContainerInput.QUICK_MOVE)) {
          ci.cancel();
          this.slotClicked(slot, slotId, 2, ContainerInput.CLONE);
