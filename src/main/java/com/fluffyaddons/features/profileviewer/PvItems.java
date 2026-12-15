@@ -98,6 +98,10 @@ final class PvItems {
       } else {
          s = new ItemStack(item, count);
       }
+      net.minecraft.resources.Identifier packModel = PvModels.find(sbId);
+      if (packModel != null) {
+         s.set(DataComponents.ITEM_MODEL, packModel);
+      }
       if (!extra.isEmpty()) {
          s.set(DataComponents.CUSTOM_DATA, net.minecraft.world.item.component.CustomData.of(extra.copy()));
       }

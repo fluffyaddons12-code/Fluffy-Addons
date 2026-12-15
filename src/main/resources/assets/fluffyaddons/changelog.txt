@@ -1,5 +1,9 @@
 # Fluffy-Addons changelog, shown in the menu's Changelog tab. Newest first.
-# "## 1.12.05
+# "## 1.12.07
+* Profile Viewer items use Hypixel's SkyBlock pack models when Pack Disabler is off
+- Items in /pv now get the SkyBlock resource pack's model for their SkyBlock id, so they look like they do in game. With Pack Disabler on they keep the classic look.
+
+## 1.12.05
 * Profile Viewer: bigger window, panel layouts for Dungeons, Slayer, Pets, Collections and Rift, the player's real skin, and overflow XP on Skills
 * New Skill Overflow module: overflow level and XP in SkyBlock's Your Skills menu
 - Profile Viewer window is larger, and text now shrinks to fit its box instead of spilling out.
