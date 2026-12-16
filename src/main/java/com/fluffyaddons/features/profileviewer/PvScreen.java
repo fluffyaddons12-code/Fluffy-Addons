@@ -62,6 +62,7 @@ final class PvScreen extends FluffyBaseScreen {
    private int tab;
    private int sub;
    private int pageIdx;
+   private boolean textOn;
    private String island;
    private int contentH = 200;
    private EditBox mobSearch;
@@ -263,6 +264,16 @@ final class PvScreen extends FluffyBaseScreen {
    public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float pt) {
       Theme.refresh();
       Theme.dim(g, this.width, this.height);
+      // MC 26.3 only delivers typed characters while text input is started.
+      boolean typing = this.nameBox != null && this.nameBox.isFocused() || this.mobSearch != null && this.mobSearch.visible && this.mobSearch.isFocused();
+      if (typing != this.textOn) {
+         this.textOn = typing;
+         if (typing) {
+            Minecraft.getInstance().textInputManager().startTextInput(this);
+         } else {
+            Minecraft.getInstance().textInputManager().stopTextInput(this);
+         }
+      }
       int x = this.px(), y = this.py(), w = this.pw(), h = this.ph();
       // top category tabs
       for (int i = 0; i < TABS.length; i++) {
@@ -1426,6 +1437,15 @@ final class PvScreen extends FluffyBaseScreen {
          return true;
       }
       return super.keyPressed(e);
+   }
+
+   @Override
+   public void removed() {
+      if (this.textOn) {
+         this.textOn = false;
+         Minecraft.getInstance().textInputManager().stopTextInput(this);
+      }
+      super.removed();
    }
 
    @Override
