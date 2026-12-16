@@ -93,9 +93,12 @@ namespace FluffyAudio {
          Marshal.ThrowExceptionForHR(client.Start());
       }
 
+      readonly float[] one = new float[1];
+
       double Sample(IntPtr data, long i) {
          if (isFloat) {
-            return BitConverter.Int32BitsToSingle(Marshal.ReadInt32(data, (int)(i * 4)));
+            Marshal.Copy(IntPtr.Add(data, (int)(i * 4)), one, 0, 1);
+            return one[0];
          }
          if (bits == 16) {
             return Marshal.ReadInt16(data, (int)(i * 2)) / 32768.0;

@@ -255,16 +255,17 @@ final class AudioSync {
          }
       }
       // Only trust a clear, standout match.
-      if (best < 0.12 || best - second < 0.03) {
+      if (best < 0.06 || best - second < 0.015) {
          return;
       }
       long lag = (long)bestLag * BIN;
+      LOG.info("Audio sync: lyrics best match {} ms (score {})", lag, String.format("%.3f", best));
       synchronized (bins) {
          measured.addLast(lag);
          while (measured.size() > 7) {
             measured.pollFirst();
          }
-         if (measured.size() >= 3) {
+         if (measured.size() >= 2) {
             long[] m = measured.stream().mapToLong(Long::longValue).toArray();
             Arrays.sort(m);
             long med = m[m.length / 2];
