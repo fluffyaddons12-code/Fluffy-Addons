@@ -3,6 +3,7 @@
 	"package": "com.fluffyaddons.mixin",
 	"compatibilityLevel": "JAVA_25",
 	"client": [
+		"fancytab.TabOverlayAccessor",
 		"galaxyhand.ArmorRenderTypeMixin",
 		"dungeonmap.PlayerInformationMixin",
 		"screenstretch.ProjectionMixin",

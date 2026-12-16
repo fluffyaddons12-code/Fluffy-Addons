@@ -84,102 +84,104 @@ public final class FancyTabList extends Feature {
       return Skyblock.strip(s.get(0).getString()).trim().startsWith("Players");
    }
 
+   /** Footer blocks: Cookie Buff, Active Effects (potions, mixins, god splash...) and any other footer heading. */
+   private static List<List<Component>> footerBlocks(Minecraft mc) {
+      List<List<Component>> out = new ArrayList<>();
+      Component footer = ((com.fluffyaddons.mixin.fancytab.TabOverlayAccessor) mc.gui.hud.getTabList()).fluffy$footer();
+      if (footer == null) return out;
+      List<Component> cur = null;
+      for (String rawLine : footer.getString().split("\n")) {
+         String l = Skyblock.strip(rawLine).trim();
+         if (l.isEmpty() || l.toLowerCase().contains("hypixel.net") || l.toLowerCase().contains("store.")) continue;
+         boolean head = l.matches("^(Active Effects|Cookie Buff|Mixins|Effects|Booster Cookie|Potions)$") || l.endsWith(":") && !l.contains(" ");
+         if (head || cur == null) {
+            cur = new ArrayList<>();
+            out.add(cur);
+            cur.add(Component.literal(l.endsWith(":") ? l : l + ":").withStyle(net.minecraft.ChatFormatting.GOLD, net.minecraft.ChatFormatting.BOLD));
+            if (head) continue;
+         }
+         cur.add(Component.literal(" " + l).withStyle(net.minecraft.ChatFormatting.GRAY));
+      }
+      return out;
+   }
+
    private void draw(GuiGraphicsExtractor g, Minecraft mc) {
       Font f = mc.font;
       List<List<Component>> secs = sections(mc);
       int sw = mc.getWindow().getGuiScaledWidth(), sh = mc.getWindow().getGuiScaledHeight();
-      final int gap = 4, line = 10, pad = 8;
+      final int gap = 4, line = 10;
       List<Component> players = null;
-      List<List<Component>> rest = new ArrayList<>();
-      for (List<Component> s : secs) if (players == null && isPlayers(s)) players = s; else rest.add(s);
-
-      // each panel (Info, ...) is split into its sub-blocks ("Area:", "Profile:", "Pet:" ...) laid out side by side
-      List<List<List<Component>>> blocks = new ArrayList<>();
-      int groupW = 90, maxGroups = 1;
-      for (List<Component> s : rest) {
-         List<List<Component>> gs = new ArrayList<>();
+      List<List<Component>> blocks = new ArrayList<>();
+      for (List<Component> s : secs) {
+         if (players == null && isPlayers(s)) { players = s; continue; }
+         String title = Skyblock.strip(s.get(0).getString()).trim();
+         boolean generic = title.equals("Info") || title.equals("Account Info") || title.equals("Server Info");
          List<Component> cur = null;
+         if (!generic) { cur = new ArrayList<>(); cur.add(s.get(0)); blocks.add(cur); } // e.g. Coop keeps its title
          for (int k = 1; k < s.size(); k++) {
             Component c = s.get(k);
-            String raw = Skyblock.strip(c.getString());
-            if (cur == null || !raw.startsWith(" ")) {
-               cur = new ArrayList<>();
-               gs.add(cur);
-            }
+            if (generic && (cur == null || !Skyblock.strip(c.getString()).startsWith(" "))) { cur = new ArrayList<>(); blocks.add(cur); }
             cur.add(c);
-            groupW = Math.max(groupW, f.width(c) + 14);
          }
-         blocks.add(gs);
-         maxGroups = Math.max(maxGroups, gs.size());
       }
-      int restCols = rest.isEmpty() ? 0 : Math.max(1, Math.min(maxGroups, Math.min(4, (sw - 20) / groupW)));
-      int cellW = groupW;
-      // players panel: names in a grid, roughly square overall
-      int nameW = 60, pRows = 0, pCols = 0;
+      blocks.addAll(footerBlocks(mc));
+      blocks.removeIf(List::isEmpty);
+
+      // uniform column width for the category blocks
+      int colW = 100;
+      for (List<Component> b : blocks) for (Component c : b) colW = Math.max(colW, f.width(c) + 12);
+      // players: tall and narrow (max 2 name columns, up to ~ 20 rows)
+      int nameW = 60, pCols = 0, pRows = 0, pW = 0, pH = 0;
       if (players != null) {
          for (int i = 1; i < players.size(); i++) nameW = Math.max(nameW, f.width(players.get(i)) + 10);
          int n = players.size() - 1;
-         int targetW = Math.max(restCols * (cellW + gap) - gap, nameW);
-         pCols = Math.max(1, Math.min(n, (targetW + 4) / nameW));
-         if (n > 0) pCols = Math.max(pCols, (int) Math.ceil(Math.sqrt(n / 2.0)));
-         while (pCols > 1 && pCols * nameW > sw - 20) pCols--;
+         int maxRows = Math.max(5, (sh - 60) / line - 2);
+         pCols = n > 20 ? 2 : 1;
+         while (pCols < 4 && (n + pCols - 1) / pCols > maxRows) pCols++;
          pRows = n == 0 ? 0 : (n + pCols - 1) / pCols;
+         pW = Math.max(pCols * nameW + 8, f.width(players.get(0)) + 16);
+         pH = (pRows + 1) * line + 10;
       }
-      int pW = players == null ? 0 : pCols * nameW + 8;
-      int restW = restCols == 0 ? 0 : restCols * (cellW + gap) - gap;
-      int totalW = Math.max(pW, restW);
-      if (restCols > 0) cellW = (totalW - (restCols - 1) * gap) / restCols;
-      if (players != null) nameW = (totalW - 8) / pCols;
-      int x0 = (sw - totalW) / 2, y = 12;
-
+      // number of block columns next to the players: enough that the area is roughly square
+      int area = 0;
+      for (List<Component> b : blocks) area += (b.size() * line + 8 + gap) * (colW + gap);
+      int side = Math.max(1, (int) Math.round((Math.sqrt(area + (double) pW * pH) - pW) / (colW + gap)));
+      side = Math.min(side, Math.max(1, blocks.size()));
+      while (side > 1 && pW + gap + side * (colW + gap) > sw - 16) side--;
+      int totalW = (players == null ? -gap : pW) + gap + side * (colW + gap) - gap;
+      int x0 = (sw - totalW) / 2, top = 12;
+      // columns: the players panel occupies the left; blocks go to the right, then below when that gets taller
+      int pSpan = players == null ? 0 : Math.max(1, (pW + gap + colW / 2) / (colW + gap));
+      int nCols = pSpan + side;
+      int cW = (totalW - (nCols - 1) * gap) / nCols;
+      int[] colY = new int[nCols];
+      java.util.Arrays.fill(colY, top);
       if (players != null) {
-         int h = (pRows + 1) * line + pad + 2;
-         Theme.panel(g, x0, y, totalW, h);
+         int w = pSpan * (cW + gap) - gap;
+         Theme.panel(g, x0, top, w, pH);
          Component head = players.get(0);
-         g.text(f, head, x0 + (totalW - f.width(head)) / 2, y + 4, 0xFFFFFFFF, true);
-         Draw.roundFill(g, x0 + 4, y + 13, totalW - 8, 1, 0, 0x40FFFFFF);
+         g.text(f, head, x0 + (w - f.width(head)) / 2, top + 4, 0xFFFFFFFF, true);
+         Draw.roundFill(g, x0 + 4, top + 13, w - 8, 1, 0, 0x40FFFFFF);
+         int nw = (w - 8) / pCols;
          for (int i = 1; i < players.size(); i++) {
-            int idx = i - 1, col = idx / pRows, row = idx % pRows;
-            g.text(f, players.get(i), x0 + 6 + col * nameW, y + 4 + line + 2 + row * line, 0xFFFFFFFF, true);
+            int idx = i - 1;
+            g.text(f, players.get(i), x0 + 6 + (idx / pRows) * nw, top + 16 + (idx % pRows) * line, 0xFFFFFFFF, true);
          }
-         y += h + gap;
+         for (int c = 0; c < pSpan; c++) colY[c] = top + pH + gap;
       }
-
-      for (int si = 0; si < rest.size(); si++) {
-         List<Component> s = rest.get(si);
-         List<List<Component>> gs = blocks.get(si);
-         int cols = Math.max(1, Math.min(gs.size(), (totalW - 8) / groupW));
-         int colW = (totalW - 8) / cols;
-         // fill rows left to right, then the next row below; row height = tallest block in it
-         int[][] at = new int[gs.size()][2];
-         int rowY = 0, rowH = 0;
-         for (int gi = 0; gi < gs.size(); gi++) {
-            int c = gi % cols;
-            if (c == 0 && gi > 0) {
-               rowY += rowH + 4;
-               rowH = 0;
-            }
-            at[gi][0] = c;
-            at[gi][1] = rowY;
-            rowH = Math.max(rowH, gs.get(gi).size() * line);
+      for (List<Component> b : blocks) {
+         int c = 0;
+         for (int k = 1; k < nCols; k++) if (colY[k] < colY[c]) c = k;
+         int x = x0 + c * (cW + gap), h = b.size() * line + 8;
+         Theme.panel(g, x, colY[c], cW, h);
+         int ly = colY[c] + 4;
+         for (int k = 0; k < b.size(); k++) {
+            Component t = b.get(k);
+            g.text(f, t, k == 0 && b.size() > 1 && !b.get(0).getString().contains(":") ? x + (cW - f.width(t)) / 2 : x + 6, ly, 0xFFFFFFFF, true);
+            if (k == 0 && b.size() > 1) Draw.roundFill(g, x + 4, ly + 9, cW - 8, 1, 0, 0x30FFFFFF);
+            ly += line;
          }
-         int[] colH = {rowY + rowH + 4};
-         int inner = 0;
-         for (int v : colH) inner = Math.max(inner, v);
-         int h = line + 6 + inner + 2;
-         Theme.panel(g, x0, y, totalW, h);
-         Component head = s.get(0);
-         g.text(f, head, x0 + (totalW - f.width(head)) / 2, y + 4, 0xFFFFFFFF, true);
-         Draw.roundFill(g, x0 + 4, y + 13, totalW - 8, 1, 0, 0x40FFFFFF);
-         for (int c = 1; c < cols; c++) Draw.roundFill(g, x0 + 4 + c * colW - 3, y + 17, 1, inner - 6, 0, 0x30FFFFFF);
-         for (int gi = 0; gi < gs.size(); gi++) {
-            int ly = y + line + 6 + at[gi][1];
-            for (Component t : gs.get(gi)) {
-               g.text(f, t, x0 + 6 + at[gi][0] * colW, ly, 0xFFFFFFFF, true);
-               ly += line;
-            }
-         }
-         y += h + gap;
+         colY[c] += h + gap;
       }
    }
 }
