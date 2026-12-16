@@ -40,7 +40,7 @@ public final class LeftClickEtherwarp extends Feature {
          use(mc, p);
          return;
       }
-      if (!isEnabled() || mc.screen != null) return;
+      if (!isEnabled() || mc.gui.screen() != null) return;
       if (EtherwarpOverlay.etherwarpData(p.getMainHandItem()) == null) return;
       boolean clicked = false;
       while (mc.options.keyAttack.consumeClick()) clicked = true;
@@ -55,7 +55,6 @@ public final class LeftClickEtherwarp extends Feature {
 
    private void use(Minecraft mc, LocalPlayer p) {
       mc.gameMode.useItem(p, InteractionHand.MAIN_HAND);
-      p.swing(InteractionHand.MAIN_HAND);
       stage = 2;
    }
 
