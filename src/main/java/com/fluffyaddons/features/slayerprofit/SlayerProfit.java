@@ -77,6 +77,7 @@ public final class SlayerProfit extends Feature {
       final Map<String, String> names = new HashMap<>();
       long bosses;
       long spent;
+      long activeMs;
    }
 
    private final Session[] sessions = new Session[BOSSES.length];
@@ -89,6 +90,7 @@ public final class SlayerProfit extends Feature {
    private boolean counted;
    private Map<String, Integer> lastInv;
    private boolean screenWasOpen;
+   private long lastTick;
    private int[] button = new int[4];
 
    private SlayerProfit() {
@@ -143,12 +145,18 @@ public final class SlayerProfit extends Feature {
          g.pose().popMatrix();
       });
       ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+         long nowMs = System.currentTimeMillis();
+         long dt = this.lastTick == 0L ? 0L : Math.min(1000L, nowMs - this.lastTick);
+         this.lastTick = nowMs;
          if (!this.isEnabled() || mc.player == null || mc.level == null) {
             this.lastInv = null;
             return;
          }
          if (mc.player.tickCount % 10 == 0) {
             this.readSidebar();
+         }
+         if (this.boss >= 0 && this.quest) {
+            this.sessions[this.boss].activeMs += dt;
          }
          this.diffInventory(mc);
       });
@@ -408,6 +416,7 @@ public final class SlayerProfit extends Feature {
          s.names.put("SUMMONING_EYE", "Summoning Eye");
          s.bosses = 14;
          s.spent = 700_000;
+         s.activeMs = 1_520_000L;
       }
       List<Object[]> items = new ArrayList<>();
       double total = 0.0;
@@ -433,6 +442,9 @@ public final class SlayerProfit extends Feature {
       out.add(new Object[]{"Drops: ", coins(total), c.itemColor});
       out.add(new Object[]{"Spawn cost: ", "-" + coins(s.spent), c.itemColor});
       out.add(new Object[]{"Profit: ", coins(profit), c.totalColor});
+      out.add(new Object[]{"Profit/hr: ", s.activeMs >= 60_000L ? coins(profit / (s.activeMs / 3_600_000.0)) + "/h" : "§7after 1m", c.totalColor});
+      long sec = s.activeMs / 1000L;
+      out.add(new Object[]{"Time: ", sec >= 3600 ? sec / 3600 + "h " + sec / 60 % 60 + "m" : sec / 60 + "m " + sec % 60 + "s", c.itemColor});
       if (s.bosses > 0) {
          out.add(new Object[]{"Per boss: ", coins(profit / s.bosses), c.totalColor});
       }
