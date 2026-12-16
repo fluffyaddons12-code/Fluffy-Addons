@@ -26,6 +26,9 @@ public final class ChatTweaks extends Feature {
    private static final Pattern EXPLOSIVE = Pattern.compile("^Your Explosive Shot hit (\\d+) (?:enemy|enemies) for ([\\d,.]+) damage\\.$");
 
    private boolean lastBlank;
+   private boolean compacting;
+   private String lastKey;
+   private int repeats = 1;
    private List<Pattern> custom;
 
    private ChatTweaks() {
@@ -67,6 +70,24 @@ public final class ChatTweaks extends Feature {
             this.lastBlank = true;
             return true;
          }
+         if (c.compactRepeats && !this.compacting) {
+            String key = message.getString();
+            if (key.equals(this.lastKey) && this.removeNewest()) {
+               this.repeats++;
+               this.compacting = true;
+               try {
+                  net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+                  com.fluffyaddons.features.chatcopier.ChatCopier.chat(mc).addMessage(message.copy().append(net.minecraft.network.chat.Component.literal(" §8(" + this.repeats + ")")));
+               } catch (Throwable t) {
+                  this.compacting = false;
+                  return true;
+               }
+               this.compacting = false;
+               return false;
+            }
+            this.lastKey = key;
+            this.repeats = 1;
+         }
          if (c.hideUseless) {
             for (Pattern p : RoomDb.uselessMessages()) {
                if (p.matcher(s).matches()) {
@@ -94,6 +115,35 @@ public final class ChatTweaks extends Feature {
             Chat.mod("§aExplosive Shot did §e" + format(per) + " §adamage per enemy.");
          }
       });
+   }
+
+   /** Removes the newest chat message (all its wrapped lines) so a repeat can replace it. */
+   private boolean removeNewest() {
+      try {
+         net.minecraft.client.gui.components.ChatComponent chat = com.fluffyaddons.features.chatcopier.ChatCopier.chat(net.minecraft.client.Minecraft.getInstance());
+         List<?> all = chat.allMessages;
+         List<?> lines = chat.trimmedMessages;
+         if (all.isEmpty() || lines.isEmpty()) {
+            return false;
+         }
+         Object newest = com.fluffyaddons.features.chatcopier.ChatCopier.call(all.get(0), net.minecraft.network.chat.Component.class);
+         if (newest == null) {
+            return false;
+         }
+         String text = ((net.minecraft.network.chat.Component)newest).getString();
+         if (!text.equals(this.lastKey) && !text.startsWith(this.lastKey + " (")) {
+            return false;
+         }
+         all.remove(0);
+         // Lines are newest-first; the newest message's lines run up to the next endOfEntry line.
+         lines.remove(0);
+         while (!lines.isEmpty() && !Boolean.TRUE.equals(com.fluffyaddons.features.chatcopier.ChatCopier.call(lines.get(0), boolean.class))) {
+            lines.remove(0);
+         }
+         return true;
+      } catch (Throwable t) {
+         return false;
+      }
    }
 
    private static String format(double v) {
@@ -135,6 +185,8 @@ public final class ChatTweaks extends Feature {
       public boolean hideUseless = true;
       public boolean collapseBlank = true;
       public boolean explosiveShot = true;
+      /** Repeated messages replace the old line and show a dark gray (count) after them. */
+      public boolean compactRepeats = true;
       /** Your own hiders: a message is hidden if any of these regexes is found in it. */
       public List<String> hiders = new ArrayList<>();
 
@@ -164,6 +216,7 @@ public final class ChatTweaks extends Feature {
          this.rows.add(new Toggle("Enabled", INSTANCE::isEnabled, INSTANCE::setEnabled));
          this.rows.add(new Toggle("Hide useless messages", () -> c.hideUseless, v -> c.hideUseless = v));
          this.rows.add(new Toggle("Collapse repeated blank lines", () -> c.collapseBlank, v -> c.collapseBlank = v));
+         this.rows.add(new Toggle("Compact repeated messages", () -> c.compactRepeats, v -> c.compactRepeats = v));
          this.rows.add(new Toggle("Explosive Shot damage per enemy", () -> c.explosiveShot, v -> c.explosiveShot = v));
          this.rows.add(new Header("Your hiders (regex)"));
          this.rows.add(new TextInput("New hider", "regex", 200, () -> this.draft, v -> this.draft = v));
