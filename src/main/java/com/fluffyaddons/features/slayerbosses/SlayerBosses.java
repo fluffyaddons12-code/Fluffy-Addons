@@ -233,6 +233,16 @@ public final class SlayerBosses {
       WorldBoxes.line(ctx, eye, to, argb, Cfg.get().lineWidth, true);
    }
 
+   static boolean carries(ArmorStand s, net.minecraft.world.item.Item item) {
+      for (EquipmentSlot slot : EquipmentSlot.values()) {
+         try {
+            if (s.getItemBySlot(slot).is(item)) return true;
+         } catch (Throwable ignored) {
+         }
+      }
+      return false;
+   }
+
    static boolean headIs(ArmorStand s, net.minecraft.world.item.Item item) {
       return s.getItemBySlot(EquipmentSlot.HEAD).is(item);
    }
@@ -467,6 +477,7 @@ public final class SlayerBosses {
       private final java.util.Map<BlockPos, Long> beaconSince = new java.util.HashMap<>();
       private String phase = "";
       private boolean warned;
+      private long lastBossSeen;
 
       private Voidgloom() {
          super("voidgloomslayer", "Voidgloom Slayer", "Voidgloom Seraph: highlight, line, beacon highlight/warning/line, Nukekubi skulls and phase (hits / laser / damage)", "Voidgloom Seraph");
@@ -503,32 +514,41 @@ public final class SlayerBosses {
       void tick(Minecraft mc) {
          this.flying.clear();
          this.skulls.clear();
-         if (this.boss == null) {
+         long nowMs = System.currentTimeMillis();
+         if (this.boss != null) this.lastBossSeen = nowMs;
+         boolean fight = nowMs - this.lastBossSeen < 20000L;
+         if (!fight) {
             this.beacons.clear();
             this.beaconSince.clear();
             this.phase = "";
+            this.warned = false;
             return;
          }
-         String ph = "§aDamage";
-         for (Entity t : this.nearbyTags) {
-            Matcher m = HITS.matcher(tag(t));
-            if (m.find()) ph = "§d" + m.group(1) + " Hits";
+         if (this.boss != null) {
+            String ph = "\u00a7aDamage";
+            for (Entity t : this.nearbyTags) {
+               Matcher m = HITS.matcher(tag(t));
+               if (m.find()) ph = "\u00a7d" + m.group(1) + " Hits";
+            }
+            if (this.boss.getVehicle() != null) ph = "\u00a7cLaser";
+            this.phase = ph;
          }
-         if (this.boss.getVehicle() != null) ph = "§cLaser";
-         this.phase = ph;
-         for (Entity e : mc.level.getEntities(this.boss, this.boss.getBoundingBox().inflate(16), x -> x instanceof ArmorStand)) {
+         Entity centre = this.boss != null ? this.boss : mc.player;
+         for (Entity e : mc.level.getEntities(mc.player, centre.getBoundingBox().inflate(24), x -> x instanceof ArmorStand)) {
             ArmorStand s = (ArmorStand) e;
-            if (headIs(s, Items.BEACON)) this.flying.add(s);
-            else if (headIs(s, Items.PLAYER_HEAD) && s.isInvisible() && !s.hasCustomName() && e.distanceTo(this.boss) < 12) this.skulls.add(s);
+            if (carries(s, Items.BEACON)) this.flying.add(s);
+            else if (this.boss != null && headIs(s, Items.PLAYER_HEAD) && s.isInvisible() && !s.hasCustomName() && e.distanceTo(this.boss) < 12) this.skulls.add(s);
          }
-         if (mc.player.tickCount % 5 == 0) {
-            List<BlockPos> now = new ArrayList<>();
-            BlockPos c = this.boss.blockPosition();
-            for (BlockPos p : BlockPos.betweenClosed(c.offset(-12, -4, -12), c.offset(12, 4, 12))) {
-               if (mc.level.getBlockState(p).is(Blocks.BEACON)) now.add(p.immutable());
+         if (mc.player.tickCount % 4 == 0) {
+            java.util.Set<BlockPos> now = new java.util.LinkedHashSet<>();
+            for (Entity c0 : this.boss != null ? List.of(this.boss, (Entity) mc.player) : List.of((Entity) mc.player)) {
+               BlockPos c = c0.blockPosition();
+               for (BlockPos p : BlockPos.betweenClosed(c.offset(-16, -6, -16), c.offset(16, 6, 16))) {
+                  if (mc.level.getBlockState(p).is(Blocks.BEACON)) now.add(p.immutable());
+               }
             }
             this.beaconSince.keySet().retainAll(now);
-            for (BlockPos p : now) this.beaconSince.putIfAbsent(p, System.currentTimeMillis());
+            for (BlockPos p : now) this.beaconSince.putIfAbsent(p, nowMs);
             this.beacons.clear();
             this.beacons.addAll(now);
          }
