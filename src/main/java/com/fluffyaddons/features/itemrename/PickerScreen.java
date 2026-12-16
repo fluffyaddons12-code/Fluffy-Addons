@@ -192,7 +192,7 @@ public final class PickerScreen extends Screen {
       for (int i = firstRow * cols; i < this.shown.size() && i < (firstRow + listH() / CELL + 2) * cols; i++) {
          Row r = this.shown.get(i);
          int cx = gridX() + (i % cols) * CELL, cy = listY() + (i / cols) * CELL - this.scroll;
-         g.fill(cx + 1, cy + 1, cx + CELL - 1, cy + CELL - 1, i == hi ? 0x66FFFFFF : 0x40000000);
+         if (i == hi) g.fill(cx + 1, cy + 1, cx + CELL - 1, cy + CELL - 1, 0x55FFFFFF);
          if (this.mode == Mode.DYES) {
             int c = ItemRename.dyeNow(r.value());
             if (c >= 0) g.fill(cx + 3, cy + 3, cx + CELL - 3, cy + CELL - 3, 0xFF000000 | c);
