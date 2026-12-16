@@ -35,7 +35,8 @@ public final class PickerScreen extends Screen {
    private record Row(ItemStack icon, String name, String plain, String desc, String value) {
    }
 
-   private static final int W = 280, ROW = 22;
+   private static final int CELL = 20;
+   private int W = 300;
    private final ItemRenameScreen parent;
    private final Mode mode;
    private final List<Row> all = new ArrayList<>();
@@ -111,13 +112,32 @@ public final class PickerScreen extends Screen {
       return this.ph - 68;
    }
 
+   private int cols() {
+      return Math.max(1, (W - 16) / CELL);
+   }
+
+   private int gridX() {
+      return this.px + (W - cols() * CELL) / 2;
+   }
+
    private int maxScroll() {
-      return Math.max(0, this.shown.size() * ROW - listH());
+      int rows = (this.shown.size() + cols() - 1) / cols();
+      return Math.max(0, rows * CELL - listH());
+   }
+
+   private int cellAt(double mx, double my) {
+      if (my < listY() || my >= listY() + listH()) return -1;
+      int c = (int) Math.floor((mx - gridX()) / CELL);
+      if (c < 0 || c >= cols()) return -1;
+      int r = (int) ((my - listY() + this.scroll) / CELL);
+      int i = r * cols() + c;
+      return i < this.shown.size() ? i : -1;
    }
 
    @Override
    protected void init() {
       this.ph = Math.min(this.height - 20, 320);
+      this.W = Math.min(this.width - 40, 16 + 18 * CELL);
       this.px = (this.width - W) / 2;
       this.py = (this.height - this.ph) / 2;
       String q = this.search == null ? "" : this.search.getValue();
@@ -141,15 +161,15 @@ public final class PickerScreen extends Screen {
 
    @Override
    public boolean mouseScrolled(double mx, double my, double sx, double sy) {
-      this.scroll = Math.max(0, Math.min(maxScroll(), this.scroll - (int) (sy * ROW * 2)));
+      this.scroll = Math.max(0, Math.min(maxScroll(), this.scroll - (int) (sy * CELL * 2)));
       return true;
    }
 
    @Override
    public boolean mouseClicked(MouseButtonEvent e, boolean doubled) {
-      if (e.x() >= this.px && e.x() < this.px + W && e.y() >= listY() && e.y() < listY() + listH()) {
-         int idx = (int) ((e.y() - listY() + this.scroll) / ROW);
-         if (idx >= 0 && idx < this.shown.size()) {
+      {
+         int idx = cellAt(e.x(), e.y());
+         if (idx >= 0) {
             Row r = this.shown.get(idx);
             this.parent.picked(this.mode, r.value(), r.name());
             this.onClose();
@@ -166,22 +186,21 @@ public final class PickerScreen extends Screen {
       g.text(this.font, "§d" + this.mode.title + " §8(" + this.shown.size() + ")", this.px + 8, this.py + 7, 0xFFFFFFFF, true);
       g.enableScissor(this.px, listY(), this.px + W, listY() + listH());
       Row hovered = null;
-      int first = this.scroll / ROW;
-      for (int i = first; i < this.shown.size() && i <= first + listH() / ROW + 1; i++) {
+      int hi = cellAt(mx, my);
+      int cols = cols();
+      int firstRow = this.scroll / CELL;
+      for (int i = firstRow * cols; i < this.shown.size() && i < (firstRow + listH() / CELL + 2) * cols; i++) {
          Row r = this.shown.get(i);
-         int ry = listY() + i * ROW - this.scroll;
-         boolean hov = mx >= this.px && mx < this.px + W && my >= Math.max(ry, listY()) && my < Math.min(ry + ROW, listY() + listH());
-         if (hov) {
-            g.fill(this.px + 4, ry, this.px + W - 4, ry + ROW, 0x33FFFFFF);
-            hovered = r;
-         }
-         g.item(r.icon(), this.px + 8, ry + 3);
-         g.text(this.font, this.font.plainSubstrByWidth(r.name(), W - 50), this.px + 28, ry + 2, 0xFFFFFFFF, false);
-         g.text(this.font, this.font.plainSubstrByWidth(r.desc(), W - 50), this.px + 28, ry + 12, 0xFFFFFFFF, false);
+         int cx = gridX() + (i % cols) * CELL, cy = listY() + (i / cols) * CELL - this.scroll;
+         g.fill(cx + 1, cy + 1, cx + CELL - 1, cy + CELL - 1, i == hi ? 0x66FFFFFF : 0x40000000);
          if (this.mode == Mode.DYES) {
             int c = ItemRename.dyeNow(r.value());
-            if (c >= 0) g.fill(this.px + W - 18, ry + 6, this.px + W - 8, ry + 16, 0xFF000000 | c);
+            if (c >= 0) g.fill(cx + 3, cy + 3, cx + CELL - 3, cy + CELL - 3, 0xFF000000 | c);
+            if (r.value().contains("-")) g.text(this.font, "§d✦", cx + CELL - 8, cy + 1, 0xFFFFFFFF, true);
+         } else {
+            g.item(r.icon(), cx + 2, cy + 2);
          }
+         if (i == hi) hovered = r;
       }
       g.disableScissor();
       if (this.shown.isEmpty()) {
@@ -189,7 +208,15 @@ public final class PickerScreen extends Screen {
       }
       g.text(this.font, "§7Click one to use it", this.px + 8, this.py + this.ph - 19, 0xFFFFFFFF, false);
       super.extractRenderState(g, mx, my, dt);
-      if (hovered != null) g.setTooltipForNextFrame(this.font, hovered.icon(), mx, my);
+      if (hovered != null) {
+         if (this.mode == Mode.MODELS) {
+            g.setComponentTooltipForNextFrame(this.font, List.of(Component.literal(hovered.name()), Component.literal(hovered.desc())), mx, my);
+         } else {
+            List<Component> tip = new ArrayList<>(Screen.getTooltipFromItem(Minecraft.getInstance(), hovered.icon()));
+            if (!hovered.desc().isEmpty()) tip.add(1, Component.literal(hovered.desc()));
+            g.setComponentTooltipForNextFrame(this.font, tip, mx, my);
+         }
+      }
    }
 
    @Override
