@@ -50,6 +50,15 @@ public final class ItemRenameScreen extends Screen {
       if (this.selected >= 0) load();
    }
 
+   /** Armour + offhand on the first row, then the hotbar, then the inventory. */
+   private int cx(int i) {
+      return this.gx + (i < 5 ? i : (i - 5) % 9) * CELL;
+   }
+
+   private int cy(int i) {
+      return this.gy + 12 + (i < 5 ? 0 : 6 + (1 + (i - 5) / 9) * CELL);
+   }
+
    private EditBox box(int y, String hint, int max) {
       EditBox b = new EditBox(this.font, this.fx, y, 192, 16, Component.literal(hint));
       b.setMaxLength(max);
@@ -93,6 +102,7 @@ public final class ItemRenameScreen extends Screen {
       l.dye = this.dye.getValue();
       l.model = this.model.getValue();
       l.skin = this.skin.getValue();
+      ItemRename.restoreNow(ItemRename.key(st));
       ItemRename.put(st, l);
       ItemRename.apply(st);
       this.status = "§aSaved";
@@ -101,15 +111,17 @@ public final class ItemRenameScreen extends Screen {
    private void reset() {
       ItemStack st = sel();
       if (st.isEmpty()) return;
+      String k = ItemRename.key(st);
       ItemRename.put(st, null);
+      ItemRename.restoreNow(k);
       load();
-      this.status = "§aReset §7(the real look comes back when the item updates)";
+      this.status = "§aReset";
    }
 
    @Override
    public boolean mouseClicked(MouseButtonEvent e, boolean doubled) {
       for (int i = 0; i < this.items.size(); i++) {
-         int x = this.gx + (i % 9) * CELL, y = this.gy + 12 + (i / 9) * CELL + (i >= 5 ? 6 : 0);
+         int x = cx(i), y = cy(i);
          if (e.x() >= x && e.x() < x + CELL && e.y() >= y && e.y() < y + CELL) {
             this.selected = i;
             this.status = "";
@@ -122,10 +134,10 @@ public final class ItemRenameScreen extends Screen {
 
    @Override
    public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float dt) {
-      Theme.panel(g, this.gx - 10, this.gy - 10, 9 * CELL + 200 + 30, 186);
+      Theme.panel(g, this.gx - 10, this.gy - 10, 9 * CELL + 200 + 30, 196);
       g.text(this.font, "§dItem Rename & Dyes §7- pick an item", this.gx, this.gy - 2, 0xFFFFFFFF, true);
       for (int i = 0; i < this.items.size(); i++) {
-         int x = this.gx + (i % 9) * CELL, y = this.gy + 12 + (i / 9) * CELL + (i >= 5 ? 6 : 0);
+         int x = cx(i), y = cy(i);
          g.fill(x, y, x + CELL - 1, y + CELL - 1, i == this.selected ? 0xAAFF77FF : 0x55000000);
          ItemStack st = this.items.get(i);
          if (!st.isEmpty()) {
@@ -138,10 +150,14 @@ public final class ItemRenameScreen extends Screen {
       g.text(this.font, "§7Leather dye (hex)", this.fx, y + 36, 0xFFFFFFFF, false);
       g.text(this.font, "§7Item model (e.g. minecraft_stick)", this.fx, y + 72, 0xFFFFFFFF, false);
       g.text(this.font, "§7Head skin (player name or texture)", this.fx, y + 108, 0xFFFFFFFF, false);
-      g.text(this.font, this.status, this.gx, this.gy + 12 + 5 * CELL + 6 + 2, 0xFFFFFFFF, false);
+      int sy = cy(this.items.size() - 1) + CELL + 4;
+      for (var line : this.font.split(Component.literal(this.status), 9 * CELL)) {
+         g.text(this.font, line, this.gx, sy, 0xFFFFFFFF, false);
+         sy += 10;
+      }
       super.extractRenderState(g, mx, my, dt);
       for (int i = 0; i < this.items.size(); i++) {
-         int x = this.gx + (i % 9) * CELL, yy = this.gy + 12 + (i / 9) * CELL + (i >= 5 ? 6 : 0);
+         int x = cx(i), yy = cy(i);
          ItemStack st = this.items.get(i);
          if (!st.isEmpty() && mx >= x && mx < x + CELL && my >= yy && my < yy + CELL) {
             g.setTooltipForNextFrame(this.font, st, mx, my);

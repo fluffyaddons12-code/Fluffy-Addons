@@ -2,6 +2,11 @@
 # Each release starts with a line "##" + space + version. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top, BELOW these comment lines.
 
+## 1.17.00
+* Item Rename & Dyes menu: text no longer overlaps, Reset puts the real look back right away
+- Status text sits under the item grid and wraps instead of running into the fields; armour row, hotbar and inventory are laid out in clean rows.
+- Reset (and Save after clearing a field) restores the item's real name, dye, model and skin instantly, no need to reopen a menu.
+
 ## 1.16.10
 * New Boss Health HUD (Slayers): your slayer boss's name tag and health as a movable HUD element
 - Boss Health HUD: shows the name tag lines of the boss you spawned (name, health, timer, hits) on screen. Move it in the Edit GUI.

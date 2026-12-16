@@ -130,9 +130,13 @@ public final class ItemRename extends Feature {
 
    private static final Map<String, ResolvableProfile> PROFILES = new HashMap<>();
 
+   /** The item's real name, dye, model and skin from before we changed it, by key, so Reset can put them back at once. */
+   private static final Map<String, Object[]> ORIGINAL = new HashMap<>();
+
    static void apply(ItemStack st) {
       Look l = look(st);
       if (l == null) return;
+      ORIGINAL.computeIfAbsent(key(st), k -> new Object[]{st.get(DataComponents.CUSTOM_NAME), st.get(DataComponents.DYED_COLOR), st.get(DataComponents.ITEM_MODEL), st.get(DataComponents.PROFILE)});
       if (!l.name.isBlank()) {
          Component want = Component.literal("§r" + l.name.replace('&', '§'));
          Component has = st.get(DataComponents.CUSTOM_NAME);
@@ -148,6 +152,30 @@ public final class ItemRename extends Feature {
       if (!l.skin.isBlank()) {
          ResolvableProfile p = PROFILES.computeIfAbsent(l.skin.trim(), ItemRename::profile);
          if (st.get(DataComponents.PROFILE) != p) st.set(DataComponents.PROFILE, p);
+      }
+   }
+
+   private static <T> void restore(ItemStack st, net.minecraft.core.component.DataComponentType<T> type, Object v) {
+      @SuppressWarnings("unchecked") T t = (T) v;
+      if (t != null) st.set(type, t);
+      else st.set(type, st.getItem().components().get(type));
+   }
+
+   /** Puts the real look back on every copy of this item you can see, right now. */
+   static void restoreNow(String k) {
+      Object[] o = ORIGINAL.remove(k);
+      if (o == null || k == null) return;
+      Minecraft mc = Minecraft.getInstance();
+      if (mc.player == null) return;
+      java.util.List<ItemStack> all = new java.util.ArrayList<>();
+      var inv = mc.player.getInventory();
+      for (int i = 0; i < inv.getContainerSize(); i++) all.add(inv.getItem(i));
+      for (ItemStack st : all) {
+         if (!k.equals(key(st))) continue;
+         restore(st, DataComponents.CUSTOM_NAME, o[0]);
+         restore(st, DataComponents.DYED_COLOR, o[1]);
+         restore(st, DataComponents.ITEM_MODEL, o[2]);
+         restore(st, DataComponents.PROFILE, o[3]);
       }
    }
 
