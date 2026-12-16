@@ -45,7 +45,6 @@ import net.minecraft.world.item.ItemStack;
  * A "Reset" button above the player inventory resets the shown boss's session.
  */
 public final class SlayerProfit extends Feature {
-   public static final SlayerProfit INSTANCE = new SlayerProfit();
    private static final String[] BOSSES = {
       "Revenant Horror", "Tarantula Broodfather", "Sven Packmaster", "Voidgloom Seraph", "Inferno Demonlord", "Riftstalker Bloodfiend"
    };
@@ -62,6 +61,7 @@ public final class SlayerProfit extends Feature {
    private static final Pattern SACK_LINE = Pattern.compile("^\\s*([+-])([\\d,]+) (.+?) \\(.+\\)\\s*$");
    /** Drops can land a few seconds after the quest completes. */
    private static final long GRACE_MS = 15_000L;
+   public static final SlayerProfit INSTANCE = new SlayerProfit();
 
    static final class Session {
       final Map<String, long[]> drops = new LinkedHashMap<>();
