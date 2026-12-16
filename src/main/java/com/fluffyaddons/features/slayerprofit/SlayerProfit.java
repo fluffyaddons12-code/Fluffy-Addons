@@ -61,6 +61,26 @@ public final class SlayerProfit extends Feature {
    private static final Pattern SACK_LINE = Pattern.compile("^\\s*([+-])([\\d,]+) (.+?) \\(.+\\)\\s*$");
    /** Drops can land a few seconds after the quest completes. */
    private static final long GRACE_MS = 15_000L;
+   /** Each boss's own drops (id prefixes); anything else gained during a quest is ignored. */
+   private static final String[][] DROPS = {
+      {"REVENANT_FLESH", "FOUL_FLESH", "REVENANT_VISCERA", "UNDEAD_CATALYST", "BEHEADED_HORROR", "REVENANT_CATALYST", "SCYTHE_BLADE",
+         "SHARD_OF_THE_SHREDDED", "WARDEN_HEART", "SNAKE_RUNE", "PESTILENCE_RUNE", "DYE_MATCHA", "ENCHANTMENT_SMITE"},
+      {"TARANTULA_WEB", "TOXIC_ARROW_POISON", "SPIDER_CATALYST", "BITE_RUNE", "FLY_SWATTER", "TARANTULA_TALISMAN", "DIGESTED_MOSQUITO",
+         "SHRIVELED_WASP", "ENSNARED_SNAIL", "PRIMORDIAL_EYE", "VIAL_OF_VENOM", "TARANTULA_SILK", "DYE_BRICK_RED", "ENCHANTMENT_BANE_OF_ARTHROPODS"},
+      {"WOLF_TOOTH", "HAMSTER_WHEEL", "SPIRIT_RUNE", "RED_CLAW_EGG", "COUTURE_RUNE", "GRIZZLY_BAIT", "OVERFLUX_CAPACITOR", "DYE_CELESTE",
+         "ENCHANTMENT_CRITICAL"},
+      {"NULL_SPHERE", "TWILIGHT_ARROW_POISON", "ENDERSNAKE_RUNE", "SUMMONING_EYE", "TRANSMISSION_TUNER", "NULL_ATOM", "HAZMAT_ENDERMAN",
+         "POCKET_ESPRESSO_MACHINE", "END_RUNE", "HANDY_BLOOD_CHALICE", "SINFUL_DICE", "EXCEEDINGLY_RARE_ENDER_ARTIFACT_UPGRADER",
+         "ETHERWARP_MERGER", "JUDGEMENT_CORE", "ENCHANT_RUNE", "DYE_BYZANTIUM", "NULL_OVOID", "RAW_SOULFLOW", "ENCHANTMENT_MANA_STEAL",
+         "ENCHANTMENT_SMARTY_PANTS", "ENCHANTMENT_ENDER_SLAYER"},
+      {"DERELICT_ASHE", "ENCHANTED_BLAZE_POWDER", "LAVATEARS_RUNE", "KELVIN_INVERTER", "BLAZE_ROD_DISTILLATE", "GLOWSTONE_DISTILLATE",
+         "MAGMA_CREAM_DISTILLATE", "NETHER_STALK_DISTILLATE", "GABAGOOL_DISTILLATE", "SCORCHED_BOOKS", "ARCHFIEND_DICE", "HIGH_CLASS_ARCHFIEND_DICE",
+         "FIERY_BURST_RUNE", "FLAWED_OPAL_GEM", "WILSON_ENGINEERING_PLANS", "SUBZERO_INVERTER", "MANA_DISINTEGRATOR", "DYE_FLAME",
+         "ENCHANTMENT_FIRE_ASPECT", "ENCHANTMENT_ULTIMATE_REITERATE", "ENCHANTMENT_DUPLEX"},
+      {"COVEN_SEAL", "UNFANGED_VAMPIRE_PART", "THE_ONE_BOOK", "BUBBA_BLISTER", "LUXURIOUS_SPOOL", "MCGRUBBER_BURGER", "FANGTASTIC_CHOCOLATE_CHIP",
+         "GUARDIAN_LUCKY_BLOCK", "VAMPIRE_DENTIST_RELIC", "VAMPIRE_WITCH_MASK", "ENCHANTMENT_QUANTUM", "ENCHANTMENT_HARDENED_MANA",
+         "ENCHANTMENT_STRONG_MANA", "ENCHANTMENT_MANA_VAMPIRE", "ENCHANTMENT_FEROCIOUS_MANA", "ENCHANTMENT_TRANSYLVANIAN"}
+   };
    public static final SlayerProfit INSTANCE = new SlayerProfit();
 
    static final class Session {
@@ -269,12 +289,21 @@ public final class SlayerProfit extends Feature {
    }
 
    private void add(String key, String name, long count) {
-      if (count <= 0 || key == null || !this.tracking()) {
+      if (count <= 0 || key == null || !this.tracking() || !isDrop(this.boss, key)) {
          return;
       }
       Session s = this.sessions[this.boss];
       s.drops.computeIfAbsent(key, k -> new long[1])[0] += count;
       s.names.putIfAbsent(key, name);
+   }
+
+   private static boolean isDrop(int boss, String key) {
+      for (String d : DROPS[boss]) {
+         if (key.startsWith(d)) {
+            return true;
+         }
+      }
+      return false;
    }
 
    private void diffInventory(Minecraft mc) {
