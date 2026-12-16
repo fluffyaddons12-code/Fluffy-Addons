@@ -34,6 +34,8 @@ public class HudEditorScreen extends Screen {
    private static final int PANEL_W = 124;
    private static final int PANEL_HEAD = 16;
    private static final int PANEL_ROW = 14;
+   /** "All on / All off" bar under each panel title. */
+   private static final int PANEL_BAR = 14;
    private static final int PANEL_BODY = 0xFF15151B;
    private static final int PANEL_TOP = 0xFF1E1E27;
    /** Category panels, rebuilt each frame from the registered elements. */
@@ -70,7 +72,7 @@ public class HudEditorScreen extends Screen {
       }
 
       int h() {
-         return PANEL_HEAD + this.rows() * PANEL_ROW + 4;
+         return PANEL_HEAD + PANEL_BAR + this.rows() * PANEL_ROW + 4;
       }
    }
 
@@ -108,24 +110,50 @@ public class HudEditorScreen extends Screen {
          }
       }
       HudConfig hc = HudConfig.get();
-      int nx = 8;
-      int ny = 64;
-      int rowH = 0;
+      if (hc.panelLayout < 2) {
+         // New default layout: forget old default spots once.
+         for (HudConfig.Panel st : hc.editorPanels.values()) {
+            st.x = -1;
+            st.y = -1;
+         }
+         hc.panelLayout = 2;
+         hc.save();
+      }
+      java.util.List<Panel> unplaced = new java.util.ArrayList<>();
       for (Panel p : byCat.values()) {
          p.features.sort(java.util.Comparator.comparing(f -> f.name, String.CASE_INSENSITIVE_ORDER));
          p.state = hc.panel(p.id);
          if (p.state.x < 0 || p.state.y < 0) {
-            // Default spot: a row across the top under the search bar, wrapping to the next row.
-            if (nx + PANEL_W > this.width - 8 && nx > 8) {
-               nx = 8;
-               ny += rowH + 6;
-               rowH = 0;
-            }
-            p.state.x = nx;
-            p.state.y = ny;
-            nx += PANEL_W + 6;
-            rowH = Math.max(rowH, p.h());
+            unplaced.add(p);
          }
+      }
+      // Default spots: tidy columns along the left and right edges (the middle stays free for the HUDs),
+      // tallest panels first, each going into the shortest column.
+      if (!unplaced.isEmpty()) {
+         unplaced.sort((p1, p2) -> Integer.compare(p2.h(), p1.h()));
+         int top = 30;
+         int cols = Math.max(1, (this.width - 16 + 6) / (PANEL_W + 6));
+         int[] colX = new int[cols];
+         int[] colY = new int[cols];
+         for (int i = 0; i < cols; i++) {
+            // Alternate left / right edges: 0 = far left, 1 = far right, 2 = second left...
+            int k = i / 2;
+            colX[i] = i % 2 == 0 ? 8 + k * (PANEL_W + 6) : this.width - 8 - PANEL_W - k * (PANEL_W + 6);
+            colY[i] = top;
+         }
+         for (Panel p : unplaced) {
+            int best = 0;
+            for (int i = 1; i < cols; i++) {
+               if (colY[i] + p.h() <= this.height - 26 && colY[i] < colY[best] - 20) {
+                  best = i;
+               }
+            }
+            p.state.x = colX[best];
+            p.state.y = colY[best];
+            colY[best] += p.h() + 6;
+         }
+      }
+      for (Panel p : byCat.values()) {
          p.x = Math.max(0, Math.min(this.width - PANEL_W, p.state.x));
          p.y = Math.max(0, Math.min(this.height - PANEL_HEAD, p.state.y));
          this.panels.add(p);
@@ -203,7 +231,15 @@ public class HudEditorScreen extends Screen {
             Draw.roundFill(g, x + PANEL_W - 15, y + 2, 12, 12, 3, 0x30FFFFFF);
          }
          g.text(this.font, "–", x + PANEL_W - 12, y + 4, hideHover ? 0xFFFFFFFF : 0xFFA0A0B0, false);
-         int ry = y + PANEL_HEAD + 3;
+         int by = y + PANEL_HEAD + 3;
+         int bw = (PANEL_W - 12) / 2;
+         boolean onHov = my >= by && my < by + 11 && mx >= x + 4 && mx < x + 4 + bw;
+         boolean offHov = my >= by && my < by + 11 && mx >= x + 8 + bw && mx < x + 8 + 2 * bw;
+         Draw.roundFill(g, x + 4, by, bw, 11, 3, onHov ? 0xFF34343F : 0xFF24242E);
+         Draw.roundFill(g, x + 8 + bw, by, bw, 11, 3, offHov ? 0xFF34343F : 0xFF24242E);
+         g.text(this.font, "All on", x + 4 + (bw - this.font.width("All on")) / 2, by + 2, onHov ? 0xFFFFFFFF : 0xFFB8E0B8, false);
+         g.text(this.font, "All off", x + 8 + bw + (bw - this.font.width("All off")) / 2, by + 2, offHov ? 0xFFFFFFFF : 0xFFE0B0B0, false);
+         int ry = y + PANEL_HEAD + PANEL_BAR + 3;
          for (com.fluffyaddons.core.Feature f : p.features) {
             boolean en = !HudConfig.get().editorHidden(f.id);
             boolean hov = mx >= x + 2 && mx < x + PANEL_W - 2 && my >= ry && my < ry + PANEL_ROW;
@@ -290,7 +326,24 @@ public class HudEditorScreen extends Screen {
          }
          return true;
       }
-      int i = (int)((my - (p.y + PANEL_HEAD + 3)) / PANEL_ROW);
+      if (my < p.y + PANEL_HEAD + PANEL_BAR + 2) {
+         int bw = (PANEL_W - 12) / 2;
+         boolean allOn = mx < p.x + 6 + bw;
+         HudConfig hc = HudConfig.get();
+         for (com.fluffyaddons.core.Feature f : p.features) {
+            if (hc.editorHidden(f.id) == allOn) {
+               hc.toggleEditorHidden(f.id);
+            }
+         }
+         for (Movable m : p.loose) {
+            if (hc.editorHidden(looseKey(m)) == allOn) {
+               hc.toggleEditorHidden(looseKey(m));
+            }
+         }
+         hc.save();
+         return true;
+      }
+      int i = (int)((my - (p.y + PANEL_HEAD + PANEL_BAR + 3)) / PANEL_ROW);
       if (i >= p.features.size() && i < p.rows() && mx >= p.x + PANEL_W - 28) {
          HudConfig.get().toggleEditorHidden(looseKey(p.loose.get(i - p.features.size())));
          HudConfig.get().save();

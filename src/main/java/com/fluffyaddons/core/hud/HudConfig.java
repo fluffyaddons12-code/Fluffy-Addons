@@ -17,6 +17,8 @@ public final class HudConfig {
    public float messageScale = 1.0F;
 
    /** Edit GUI category panels by category name: position and whether it's hidden. */
+   /** Version of the default panel layout last applied. */
+   public int panelLayout = 0;
    public java.util.Map<String, Panel> editorPanels = new java.util.HashMap<>();
 
    public static final class Panel {
