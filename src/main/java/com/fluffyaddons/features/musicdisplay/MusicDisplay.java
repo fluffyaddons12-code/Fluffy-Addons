@@ -387,7 +387,7 @@ public final class MusicDisplay extends Feature {
     */
    static long autoClock(NowPlaying.Track t) {
       long now = System.nanoTime();
-      double target = t.position() * Lyrics.rate();
+      double target = t.position();
       double dt = clock < 0.0 ? 0.0 : Math.min(0.25, (now - clockAt) / 1.0E9);
       clockAt = now;
       if (clock < 0.0 || !t.key().equals(clockKey) || Math.abs(target - clock) > 2500.0) {
@@ -396,7 +396,7 @@ public final class MusicDisplay extends Feature {
          return Math.round(clock);
       }
       if (t.playing()) {
-         clock += dt * 1000.0 * Lyrics.rate();
+         clock += dt * 1000.0;
       }
       double err = target - clock;
       if (Math.abs(err) > 15.0) {
@@ -423,7 +423,7 @@ public final class MusicDisplay extends Feature {
             int idx;
             // Auto sync only shifts the lyrics (word timing untouched): a little ahead for the audio output delay, plus
             // half the length difference when the lyrics were timed for a slightly longer or shorter cut.
-            long raw = c.autoSync ? t.position() + AUTO_LEAD + Lyrics.autoOffset() : t.position();
+            long raw = c.autoSync ? autoClock(t) + AUTO_LEAD + Lyrics.autoOffset() : t.position();
             long pos = c.autoSync ? raw : raw + Math.round(c.lyricsOffset * 1000.0F);
             if (Lyrics.state() == Lyrics.State.SYNCED) {
                idx = Lyrics.current(ls, pos);
