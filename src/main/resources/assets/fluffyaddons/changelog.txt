@@ -2,6 +2,10 @@
 # Each release starts with a line "##" + space + version. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top, BELOW these comment lines.
 
+## 1.18.01
+* Item Rename Dyes menu shows the real SkyBlock dye items
+- Each dye in the Dyes picker is now its actual Hypixel dye item instead of a colour square.
+
 ## 1.18.00
 * Slayer Profit Tracker & Slayer Timer hide when idle for 5 minutes
 - Slayer Profit Tracker: after 5 minutes with no quest started, boss killed or drop, the HUD hides and its timer pauses (so profit/hr isn't dragged down). It comes back on your next quest.

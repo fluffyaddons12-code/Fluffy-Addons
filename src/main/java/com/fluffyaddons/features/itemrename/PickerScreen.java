@@ -193,13 +193,7 @@ public final class PickerScreen extends Screen {
          Row r = this.shown.get(i);
          int cx = gridX() + (i % cols) * CELL, cy = listY() + (i / cols) * CELL - this.scroll;
          if (i == hi) g.fill(cx + 1, cy + 1, cx + CELL - 1, cy + CELL - 1, 0x55FFFFFF);
-         if (this.mode == Mode.DYES) {
-            int c = ItemRename.dyeNow(r.value());
-            if (c >= 0) g.fill(cx + 3, cy + 3, cx + CELL - 3, cy + CELL - 3, 0xFF000000 | c);
-            if (r.value().contains("-")) g.text(this.font, "§d✦", cx + CELL - 8, cy + 1, 0xFFFFFFFF, true);
-         } else {
-            g.item(r.icon(), cx + 2, cy + 2);
-         }
+         g.item(r.icon(), cx + 2, cy + 2);
          if (i == hi) hovered = r;
       }
       g.disableScissor();
