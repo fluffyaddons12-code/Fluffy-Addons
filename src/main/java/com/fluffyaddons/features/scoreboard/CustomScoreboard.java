@@ -136,10 +136,20 @@ public final class CustomScoreboard extends Feature {
          if (c.compactNumbers) {
             String p = Skyblock.strip(out.get(i)).trim();
             if (p.startsWith("Purse:") || p.startsWith("Piggy:") || p.startsWith("Bits:")) {
-               java.util.regex.Matcher m = java.util.regex.Pattern.compile("\\d[\\d,]*(\\.\\d+)?").matcher(out.get(i));
-               if (m.find()) {
+               // Hypixel splits the line into team prefix/suffix, so colour codes can sit inside the number: read the
+               // digits from the stripped text and rebuild the line around them.
+               String raw = out.get(i);
+               java.util.regex.Matcher m = java.util.regex.Pattern.compile("\\d[\\d,]*(\\.\\d+)?").matcher(p);
+               int first = -1;
+               for (int k = 0; k < raw.length(); k++) {
+                  if (Character.isDigit(raw.charAt(k)) && (k == 0 || raw.charAt(k - 1) != '\u00a7')) {
+                     first = k;
+                     break;
+                  }
+               }
+               if (m.find() && first >= 0) {
                   double v = Double.parseDouble(m.group().replace(",", ""));
-                  out.set(i, out.get(i).substring(0, m.start()) + compact(v) + out.get(i).substring(m.end()));
+                  out.set(i, raw.substring(0, first) + compact(v) + p.substring(m.end()));
                }
             }
          }
