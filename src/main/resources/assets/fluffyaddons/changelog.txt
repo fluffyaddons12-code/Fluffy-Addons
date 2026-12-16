@@ -2,6 +2,13 @@
 # Each release starts with a line "##" + space + version. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top, BELOW these comment lines.
 
+## 1.16.01
+* Cat Ears: the base stays on your head and only the tips bend; clearer twitches every few seconds
+* Cat Tail: looser and more fluid
+- Cat Ears: the ears no longer swing from the base. The lower part stays fixed on the head and the upper part bends, so the tips flop when you run, jump, turn or strafe
+- Cat Ears: twitches are bigger and come every 3 to 7 seconds (one ear or both); turn them off with Random twitches
+- Cat Tail: softer spring, longer delay down the tail and less fading toward the tip, so the sway rolls along the whole tail like a wave
+
 ## 1.16.00
 * Profile Viewer networth now uses the same calculation as SkyHelper and most SkyBlock bots
 - Ported skyhelper-networth: its price list, star/master star costs, gemstones and slots, enchant worth, recomb, books, reforges, scrolls, pet level pricing (lvl 1/100/200) and every other upgrade.

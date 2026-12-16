@@ -14,8 +14,8 @@ import net.minecraft.client.renderer.entity.state.AvatarRenderState;
  */
 final class CatMotion {
    static final int SEG = 10;
-   /** Tail history: 64 samples at 60 Hz, about one second. */
-   private static final int HIST = 64;
+   /** Tail history: 96 samples at 60 Hz, about 1.6 seconds. */
+   private static final int HIST = 96;
    private static final float HIST_DT = 1.0F / 60.0F;
    private static final float DEG = (float)(Math.PI / 180.0);
    private static final float STEP = 1.0F / 120.0F;
@@ -216,13 +216,13 @@ final class CatMotion {
          st.nextTwitch -= h;
          if (st.nextTwitch <= 0.0F) {
             ThreadLocalRandom r = ThreadLocalRandom.current();
-            st.nextTwitch = 2.5F + r.nextFloat() * 6.0F;
+            st.nextTwitch = 3.0F + r.nextFloat() * 4.0F;
             int ear = r.nextInt(3);
             if (ear != 1) {
-               st.twitchV[0] += 7.0F;
+               st.twitchV[0] += 13.0F;
             }
             if (ear != 0) {
-               st.twitchV[1] += 7.0F;
+               st.twitchV[1] += 13.0F;
             }
          }
       }
@@ -239,13 +239,13 @@ final class CatMotion {
       if (s.isCrouching) {
          lift = Math.max(lift, 0.2F);
       }
-      float sway = (0.16F + 0.1F * flow) * (float)Math.sin(st.time * 1.4F);
-      float walk = (float)Math.sin(s.walkAnimationPos * 0.6662F) * Math.min(1.0F, s.walkAnimationSpeed) * 0.25F;
+      float sway = (0.22F + 0.14F * flow) * (float)Math.sin(st.time * 1.3F);
+      float walk = (float)Math.sin(s.walkAnimationPos * 0.6662F) * Math.min(1.0F, s.walkAnimationSpeed) * 0.35F;
       // Strafing and turning swing the tail the other way.
       float yawT = clamp(st.vR * 0.14F - st.bodyYawRate * 0.003F, -1.0F, 1.0F) + sway + walk;
       // One spring near critical damping: follows smoothly, overshoots a little, never builds up.
-      float k = 60.0F;
-      float d = 2.0F * (float)Math.sqrt(k) * (0.95F - 0.3F * flow);
+      float k = 35.0F;
+      float d = 2.0F * (float)Math.sqrt(k) * (0.75F - 0.3F * flow);
       st.bYawV += (k * (yawT - st.bYaw) - d * st.bYawV) * h;
       st.bLiftV += (k * (lift - st.bLift) - d * st.bLiftV) * h;
       st.bYaw = clamp(st.bYaw + st.bYawV * h, -1.2F, 1.2F);
@@ -259,7 +259,7 @@ final class CatMotion {
       }
       // Segment i shows the base motion from i * delay ago, scaled down toward the tip: the wave travels down
       // the tail and fades out instead of growing.
-      float delay = (0.035F + 0.025F * flow) / HIST_DT;
+      float delay = (0.07F + 0.05F * flow) / HIST_DT;
       for (int i = 0; i < SEG; i++) {
          float t = i / (float)(SEG - 1);
          float back = Math.min(HIST - 2, i * delay);
@@ -269,7 +269,7 @@ final class CatMotion {
          int i1 = (i0 - 1 + HIST) % HIST;
          float yaw = st.histYaw[i0] + (st.histYaw[i1] - st.histYaw[i0]) * f;
          float lf = st.histLift[i0] + (st.histLift[i1] - st.histLift[i0]) * f;
-         float fade = 1.0F - 0.5F * t;
+         float fade = 1.0F - 0.2F * t;
          float rest = restPitch(i);
          st.tYaw[i] = yaw * fade;
          st.tPitch[i] = rest + (0.15F - rest) * Math.max(0.0F, lf) * fade + Math.min(0.0F, lf) * 0.4F - st.aY * 0.002F * t;
