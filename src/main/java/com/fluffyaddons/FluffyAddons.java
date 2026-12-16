@@ -195,7 +195,6 @@ public final class FluffyAddons implements ClientModInitializer {
       FeatureManager.register(com.fluffyaddons.features.crystalhollows.CrystalWaypoints.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.fancytab.FancyTabList.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.fullinv.FullInventory.INSTANCE);
-      FeatureManager.register(com.fluffyaddons.features.middleclick.MiddleClick.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.signcalc.SignCalculator.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.wardrobekeys.WardrobeKeys.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.mirrorverse.Mirrorverse.INSTANCE);
