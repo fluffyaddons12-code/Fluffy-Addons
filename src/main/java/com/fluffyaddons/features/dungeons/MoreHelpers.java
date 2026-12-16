@@ -151,7 +151,7 @@ public final class MoreHelpers {
       private int ticks;
 
       private SpringBoots() {
-         super("springboots", "Spring Boots Display", "Shows how charged your Spring Boots jump is while you sneak", Category.MISC, false);
+         super("springboots", "Spring Boots Display", "Shows how charged your Spring Boots jump is while you sneak", Category.DUNGEONS, false);
       }
 
       @Override
