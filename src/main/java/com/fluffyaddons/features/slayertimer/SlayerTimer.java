@@ -95,8 +95,8 @@ public final class SlayerTimer extends Feature {
          if (!this.isEnabled() || !c().hud || mc.player == null || mc.gui.screen() instanceof HudEditorScreen) {
             return;
          }
-         // Only while the boss is up or you're gaining slayer XP (sidebar "(x/y) Combat XP" changed in the last 5s).
-         if (!this.sidebarSpawned && System.currentTimeMillis() - this.lastXpGain > 5_000L) {
+         // Only while the boss is up or you're gaining slayer XP (sidebar "(x/y) Combat XP" changed in the last minute).
+         if (!this.sidebarSpawned && System.currentTimeMillis() - this.lastXpGain > 60_000L) {
             return;
          }
          Config c = c();

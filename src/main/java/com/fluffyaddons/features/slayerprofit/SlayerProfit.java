@@ -183,7 +183,7 @@ public final class SlayerProfit extends Feature {
          if (!this.isEnabled() || mc.player == null || this.boss < 0 || mc.gui.screen() instanceof HudEditorScreen) {
             return;
          }
-         // Only while the boss is up or slayer XP is going up on the sidebar (5s window); the timer pauses with it.
+         // Only while the boss is up or slayer XP is going up on the sidebar (1 minute window); the timer pauses with it.
          if (!this.slaying()) {
             return;
          }
@@ -306,7 +306,7 @@ public final class SlayerProfit extends Feature {
    }
 
    private boolean slaying() {
-      return this.quest && (this.spawned || System.currentTimeMillis() - this.lastXpGain <= 5_000L);
+      return this.quest && (this.spawned || System.currentTimeMillis() - this.lastXpGain <= 60_000L);
    }
 
    private boolean idle() {

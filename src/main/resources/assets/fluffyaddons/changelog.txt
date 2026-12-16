@@ -3,6 +3,7 @@
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top, BELOW these comment lines.
 
 ## 1.19.05
+- Slayer Timer and Slayer Profit Tracker now hide 1 minute (was 5 seconds) after slayer XP stops going up.
 * Slayer Profit Tracker saves across restarts + Session/Overall; scoreboard purse fix
 - Slayer Profit Tracker: saved across restarts. New Session / Overall switch next to the reset button in your inventory (Overall = all-time totals per boss); reset clears whichever view is shown.
 - Custom Scoreboard: compact purse/bits now reads the whole number (it showed 20.9k125 when Hypixel split the number with colour codes).
