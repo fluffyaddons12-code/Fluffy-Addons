@@ -2,6 +2,15 @@
 # Each release starts with a line "##" + space + version. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top, BELOW these comment lines.
 
+## 1.16.05
+* New: Carnival Helper, Galatea Helper, Heart of the Forest Display, Fossil Excavator Solver, Ghost & Creeper Highlight, Mining Event Display (all off by default)
+- Carnival Helper (Misc): Zombie Shootout zombies outlined by helmet tier (diamond, gold, iron, leather).
+- Galatea Helper (Foraging): your own waypoints on Galatea. /galateawp add <name>, remove <name>, list, clear.
+- Heart of the Forest Display (Foraging): Forest Whispers and HOTF info from the tab list as a movable HUD.
+- Fossil Excavator Solver (Mining): marks the best squares to dig next (green = best).
+- Ghost & Creeper Highlight (Mining): Dwarven Mines ghosts in blue, creepers in green, through walls.
+- Mining Event Display (Mining): current mining event and time left from the tab list as a movable HUD.
+
 ## 1.16.03
 * Updater checks for a newer version right before restarting
 - Updater: when you click restart, it checks GitHub once more; if a newer release came out after the download, it downloads that one and then restarts.
