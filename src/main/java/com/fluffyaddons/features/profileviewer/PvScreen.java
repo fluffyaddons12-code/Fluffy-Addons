@@ -428,15 +428,16 @@ final class PvScreen extends FluffyBaseScreen {
             n.items("Inventory", this.items("inventory.inv_contents.data"));
             n.items("Ender Chest", this.items("inventory.ender_chest_contents.data"));
             n.items("Backpacks", this.backpacks());
+            for (int i = 0; i < 18; i++) {
+               n.items("Backpacks", this.items("inventory.backpack_icons." + i + ".data"));
+            }
+            n.items("Bags", this.items("inventory.bag_contents.sacks_bag.data"));
             n.items("Wardrobe", this.items("inventory.wardrobe_contents.data"));
             n.items("Accessories", this.items("inventory.bag_contents.talisman_bag.data"));
             n.items("Personal Vault", this.items("inventory.personal_vault_contents.data"));
             n.items("Bags", this.items("inventory.bag_contents.potion_bag.data"));
             n.items("Bags", this.items("inventory.bag_contents.fishing_bag.data"));
             n.items("Bags", this.items("inventory.bag_contents.quiver.data"));
-            n.items("Rift", this.items("rift.inventory.inv_contents.data"));
-            n.items("Rift", this.items("rift.inventory.inv_armor.data"));
-            n.items("Rift", this.items("rift.inventory.equipment_contents.data"));
             for (Map.Entry<String, JsonElement> e : this.obj("inventory.sacks_counts").entrySet()) {
                if (e.getValue().isJsonPrimitive() && e.getValue().getAsJsonPrimitive().isNumber()) {
                   n.add("Sacks", e.getValue().getAsDouble() * PvNetworth.price(e.getKey()));
@@ -453,7 +454,11 @@ final class PvScreen extends FluffyBaseScreen {
                      int r = java.util.Arrays.asList(RARITIES).indexOf(p.get("tier").getAsString());
                      String ty = p.get("type").getAsString();
                      int lvl = p.has("exp") ? PvLevels.petLevel(p.get("exp").getAsDouble(), p.get("tier").getAsString(), ty.equals("GOLDEN_DRAGON") || ty.equals("JADE_DRAGON") ? 200 : 100) : 1;
-                     double v = PvNetworth.pet(ty, Math.max(0, r), lvl);
+                     double v = SkyNetworth.ready() ? SkyNetworth.pet(p) : PvNetworth.pet(ty, Math.max(0, r), lvl);
+                     if (SkyNetworth.ready()) {
+                        n.add("Pets", v);
+                        continue;
+                     }
                      if (p.has("heldItem") && !p.get("heldItem").isJsonNull()) {
                         v += PvNetworth.price(p.get("heldItem").getAsString());
                      }
@@ -469,6 +474,7 @@ final class PvScreen extends FluffyBaseScreen {
             if (bank != null && !bank.isJsonNull()) {
                n.add("Bank", bank.getAsDouble());
             }
+            n.add("Bank", this.num("profile.bank_account"));
          } catch (Exception ignored) {
          }
          n.done();
@@ -481,12 +487,8 @@ final class PvScreen extends FluffyBaseScreen {
 
    /** SkyCrypt's networth when it loads, else our own estimate. */
    private String networthLine() {
-      double sc = PvSkyCrypt.networth(this.data.get("name").getAsString(), this.prof().has("id") ? this.prof().get("id").getAsString() : "", this.prof().get("cute").getAsString());
-      if (sc >= 0) {
-         return "§7Networth: §6" + String.format(Locale.ROOT, "%,.0f", sc) + " §8(" + PvLevels.fmt(sc) + ", SkyCrypt)";
-      }
       double t = this.networth().total;
-      return "§7Networth: §6" + String.format(Locale.ROOT, "%,.0f", t) + " §8(" + PvLevels.fmt(t) + ", estimate)";
+      return "§7Networth: §6" + String.format(Locale.ROOT, "%,.0f", t) + " §8(" + PvLevels.fmt(t) + (SkyNetworth.ready() ? ")" : ", loading prices...)");
    }
 
    private ItemStack networthPage(GuiGraphicsExtractor g, int x, int y, int w, int mx, int my) {
@@ -494,7 +496,7 @@ final class PvScreen extends FluffyBaseScreen {
       int lw = (w - 8) / 3;
       List<String> lines = new ArrayList<>();
       lines.add(this.networthLine().replace("§7Networth: ", ""));
-      lines.add("§7Our estimate: §6" + PvLevels.fmt(n.total));
+
       lines.add("");
       List<Map.Entry<String, Double>> cats = new ArrayList<>(n.categories.entrySet());
       cats.sort((a, b) -> Double.compare(b.getValue(), a.getValue()));
@@ -502,7 +504,7 @@ final class PvScreen extends FluffyBaseScreen {
          lines.add("§7" + c.getKey() + ": §6" + PvLevels.fmt(c.getValue()));
       }
       lines.add("");
-      lines.add("§8Estimate from Bazaar / lowest BIN.");
+      lines.add("§8Same method as SkyHelper (skyhelper-networth).");
       this.textBox(g, "Networth", x, y, lw, lines);
       int gx = x + lw + 8, gw = w - lw - 8;
       int cols = Math.max(1, (gw - 8) / 22);
