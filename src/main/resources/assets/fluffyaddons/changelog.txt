@@ -2,6 +2,9 @@
 # Each release starts with a line "##" + space + version. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top, BELOW these comment lines.
 
+## 1.19.08
+* Profile Viewer shows the player's real skin; the model follows your mouse like the inventory player
+
 ## 1.19.07
 * Boss Health HUD fixed: shows your or your party's slayer boss name tag and health
 - Boss Health HUD: finds the boss by the "Spawned by" tag (your name or a party member's) and shows that boss's name tag. Wider search so it no longer shows nothing.
