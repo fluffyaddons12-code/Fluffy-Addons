@@ -174,6 +174,10 @@ public final class FluffyAddons implements ClientModInitializer {
       FeatureManager.register(com.fluffyaddons.features.dungeons.MoreHelpers.FarmingHud.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.dungeons.MoreHelpers.Jacob.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.dungeons.MoreHelpers.SeaCreatures.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.dungeons.PickedHelpers.Teammates.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.dungeons.PickedHelpers.TrophyFish.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.dungeons.PickedHelpers.SackValue.INSTANCE);
+
 
       FeatureManager.register(com.fluffyaddons.features.garden.VisitorHelper.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.garden.PestTracker.INSTANCE);
