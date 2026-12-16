@@ -97,6 +97,7 @@ public final class FluffyAddons implements ClientModInitializer {
       FeatureManager.register(ChatCommands.INSTANCE);
       FeatureManager.register(CommandKeybinds.INSTANCE);
       FeatureManager.register(EtherwarpOverlay.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.etherwarp.LeftClickEtherwarp.INSTANCE);
       FeatureManager.register(CorpseEsp.INSTANCE);
       FeatureManager.register(SlotBinding.INSTANCE);
       FeatureManager.register(ItemRarityFeature.INSTANCE);
