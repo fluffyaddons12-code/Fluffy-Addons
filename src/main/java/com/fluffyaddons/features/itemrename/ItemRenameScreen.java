@@ -21,6 +21,22 @@ public final class ItemRenameScreen extends Screen {
    private int gx, gy, fx, sx;
    private static final int SKIN_W = 170, ROW = 22, LIST_H = 6 * ROW;
    private EditBox search;
+   // Colour code popout (draggable by its title bar).
+   private static final String CODES = "0123456789abcdefklmnor";
+   private static final String[] FORMAT_NAMES = {"Obfuscated", "Bold", "Strike", "Underline", "Italic", "Reset"};
+   private static final int[] COLORS = {0x000000, 0x0000AA, 0x00AA00, 0x00AAAA, 0xAA0000, 0xAA00AA, 0xFFAA00, 0xAAAAAA, 0x555555, 0x5555FF, 0x55FF55, 0x55FFFF, 0xFF5555, 0xFF55FF, 0xFFFF55, 0xFFFFFF};
+   private static final String[] COLOR_NAMES = {"Black", "Dark Blue", "Dark Green", "Dark Aqua", "Dark Red", "Dark Purple", "Gold", "Gray", "Dark Gray", "Blue", "Green", "Aqua", "Red", "Light Purple", "Yellow", "White"};
+   private boolean pop, dragging;
+   private int popX = -1, popY, dragDX, dragDY;
+   private static final int POP_W = 8 * 18 + 8, POP_H = 14 + 3 * 18 + 6;
+
+   private int codeX(int i) {
+      return this.popX + 4 + (i % 8) * 18;
+   }
+
+   private int codeY(int i) {
+      return this.popY + 14 + (i / 8) * 18;
+   }
    private int scroll;
    private List<com.fluffyaddons.features.itemlist.ItemRepo.Entry> skins = new ArrayList<>();
    private int repoSize = -1;
@@ -87,6 +103,14 @@ public final class ItemRenameScreen extends Screen {
       this.fx = this.gx + 9 * CELL + 20;
       int y = this.gy + 12;
       this.name = box(y, "Name (& colours)", 128);
+      this.name.setWidth(172);
+      this.addRenderableWidget(Button.builder(Component.literal("§c&"), b -> {
+         this.pop = !this.pop;
+         if (this.popX < 0) {
+            this.popX = this.fx + 196;
+            this.popY = this.gy;
+         }
+      }).bounds(this.fx + 176, y, 16, 16).build());
       this.dye = box(y + 36, "#ff66cc", 7);
       this.model = box(y + 72, "minecraft_stick", 64);
       this.skin = box(y + 108, "player name or texture", 32767);
@@ -175,7 +199,44 @@ public final class ItemRenameScreen extends Screen {
    }
 
    @Override
+   public boolean mouseDragged(MouseButtonEvent e, double dx, double dy) {
+      if (this.dragging) {
+         this.popX = Math.max(0, Math.min(this.width - POP_W, (int) e.x() - this.dragDX));
+         this.popY = Math.max(0, Math.min(this.height - POP_H, (int) e.y() - this.dragDY));
+         return true;
+      }
+      return super.mouseDragged(e, dx, dy);
+   }
+
+   @Override
+   public boolean mouseReleased(MouseButtonEvent e) {
+      this.dragging = false;
+      return super.mouseReleased(e);
+   }
+
+   @Override
    public boolean mouseClicked(MouseButtonEvent e, boolean doubled) {
+      if (this.pop && e.x() >= this.popX && e.x() < this.popX + POP_W && e.y() >= this.popY && e.y() < this.popY + POP_H) {
+         if (e.y() < this.popY + 12) {
+            if (e.x() >= this.popX + POP_W - 12) {
+               this.pop = false;
+               return true;
+            }
+            this.dragging = true;
+            this.dragDX = (int) e.x() - this.popX;
+            this.dragDY = (int) e.y() - this.popY;
+            return true;
+         }
+         for (int i = 0; i < CODES.length(); i++) {
+            int x = codeX(i), y = codeY(i);
+            if (e.x() >= x && e.x() < x + 16 && e.y() >= y && e.y() < y + 16) {
+               this.name.insertText("&" + CODES.charAt(i));
+               this.setFocused(this.name);
+               return true;
+            }
+         }
+         return true;
+      }
       if (e.x() >= this.sx && e.x() < this.sx + SKIN_W && e.y() >= listY() && e.y() < listY() + LIST_H) {
          int idx = (int) ((e.y() - listY() + this.scroll) / ROW);
          if (idx >= 0 && idx < this.skins.size()) {
@@ -245,6 +306,31 @@ public final class ItemRenameScreen extends Screen {
       }
       super.extractRenderState(g, mx, my, dt);
       if (hovered != null) g.setTooltipForNextFrame(this.font, hovered.stack(), mx, my);
+      if (this.pop) {
+         g.nextStratum();
+         Theme.panel(g, this.popX, this.popY, POP_W, POP_H);
+         g.fill(this.popX, this.popY, this.popX + POP_W, this.popY + 12, 0x44000000);
+         g.text(this.font, "§fColour codes §8(drag)", this.popX + 4, this.popY + 2, 0xFFFFFFFF, false);
+         g.text(this.font, "§c✕", this.popX + POP_W - 10, this.popY + 2, 0xFFFFFFFF, false);
+         String tip = null;
+         for (int i = 0; i < CODES.length(); i++) {
+            char c = CODES.charAt(i);
+            int x = codeX(i), cy = codeY(i);
+            boolean hov = mx >= x && mx < x + 16 && my >= cy && my < cy + 16;
+            if (i < 16) {
+               int col = COLORS[i];
+               g.fill(x, cy, x + 16, cy + 16, hov ? 0xFFFFFFFF : 0xFF000000);
+               g.fill(x + 1, cy + 1, x + 15, cy + 15, 0xFF000000 | col);
+               if (hov) tip = "§" + c + "&" + c + " §7" + COLOR_NAMES[i];
+            } else {
+               g.fill(x, cy, x + 16, cy + 16, hov ? 0x88FFFFFF : 0x55000000);
+               String label = "§" + c + (c == 'r' ? "R" : "A");
+               g.text(this.font, label, x + 8 - this.font.width(label) / 2, cy + 4, 0xFFFFFFFF, true);
+               if (hov) tip = "§f&" + c + " §7" + FORMAT_NAMES[i - 16];
+            }
+         }
+         if (tip != null) g.setTooltipForNextFrame(this.font, Component.literal(tip), mx, my);
+      }
       for (int i = 0; i < this.items.size(); i++) {
          int x = cx(i), yy = cy(i);
          ItemStack st = this.items.get(i);
