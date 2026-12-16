@@ -111,6 +111,10 @@ final class RecipeScreen extends Screen {
             }
             g.text(this.font, "§7➜", gx + 70, gy + 26, 0xFFFFFFFF, false);
             this.slot(g, gx + 92, gy + 20, r.output);
+            ItemRepo.Entry oe = r.output == null ? null : ItemRepo.get(r.output.id());
+            if (oe != null && !oe.requires.isEmpty()) {
+               g.text(this.font, "§c" + oe.requires, x + 8, y + H - 32, 0xFFFFFFFF, false);
+            }
          } else if (r.type == ItemRepo.RecipeType.DROPS) {
             String mob = r.note.substring(0, Math.max(0, r.note.indexOf('|')));
             g.text(this.font, mob, x + 8, y + 30, 0xFFFFFFFF, false);
@@ -131,7 +135,13 @@ final class RecipeScreen extends Screen {
             }
             g.text(this.font, "§7➜", gx + 90, gy + 6, 0xFFFFFFFF, false);
             this.slot(g, gx + 110, gy, r.output);
-            if (!r.note.isEmpty()) {
+            if (r.type == ItemRepo.RecipeType.FORGE) {
+               g.text(this.font, "§e⌚ Forge time: §f" + r.note, x + 8, y + H - 32, 0xFFFFFFFF, false);
+               ItemRepo.Entry oe = r.output == null ? null : ItemRepo.get(r.output.id());
+               if (oe != null && !oe.requires.isEmpty()) {
+                  g.text(this.font, "§c" + oe.requires, x + 8, y + H - 44, 0xFFFFFFFF, false);
+               }
+            } else if (!r.note.isEmpty()) {
                g.text(this.font, "§7" + r.note, x + 8, y + H - 32, 0xFFFFFFFF, false);
             }
          }

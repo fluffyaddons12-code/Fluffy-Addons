@@ -67,6 +67,7 @@ public final class ItemRepo {
       public final Kind kind;
       public final String wiki;
       public final List<Recipe> recipes = new ArrayList<>();
+      public String requires = "";
       /** Leather dye colour from the repo's nbt, or -1. */
       public int color = -1;
       private ItemStack stack;
@@ -301,6 +302,7 @@ public final class ItemRepo {
             } catch (NumberFormatException ignored) {
             }
          }
+         ent.requires = str(o, "crafttext").replaceAll("§.", "");
          map.put(id, ent);
       }
       Map<String, List<Recipe>> uses = new HashMap<>();
@@ -330,6 +332,13 @@ public final class ItemRepo {
                   }
                }
             } else {
+               // Shops, trades, Kat and forge recipes live on the NPC or another item: list them on what they make too.
+               if (r.output != null && !r.output.id().equals(ent.id)) {
+                  Entry target = map.get(r.output.id());
+                  if (target != null && !target.recipes.contains(r)) {
+                     target.recipes.add(r);
+                  }
+               }
                for (Stack s : r.inputs) {
                   if (s != null && !s.id().equals("SKYBLOCK_COIN")) {
                      uses.computeIfAbsent(s.id(), k -> new ArrayList<>()).add(r);
@@ -373,7 +382,7 @@ public final class ItemRepo {
             }
             long secs = r.has("duration") ? r.get("duration").getAsLong() : 0;
             return new Recipe(RecipeType.FORGE, in, new Stack(r.has("overrideOutputId") ? str(r, "overrideOutputId") : ent.id, r.has("count") ? r.get("count").getAsDouble() : 1),
-               "Forge time: " + duration(secs), null);
+               duration(secs), null);
          }
          case "npc_shop": {
             List<Stack> in = new ArrayList<>();
