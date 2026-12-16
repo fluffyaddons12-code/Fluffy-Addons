@@ -61,25 +61,14 @@ public final class SlayerProfit extends Feature {
    private static final Pattern SACK_LINE = Pattern.compile("^\\s*([+-])([\\d,]+) (.+?) \\(.+\\)\\s*$");
    /** Drops can land a few seconds after the quest completes. */
    private static final long GRACE_MS = 15_000L;
-   /** Each boss's own drops (id prefixes); anything else gained during a quest is ignored. */
-   private static final String[][] DROPS = {
-      {"REVENANT_FLESH", "FOUL_FLESH", "REVENANT_VISCERA", "UNDEAD_CATALYST", "BEHEADED_HORROR", "REVENANT_CATALYST", "SCYTHE_BLADE",
-         "SHARD_OF_THE_SHREDDED", "WARDEN_HEART", "SNAKE_RUNE", "PESTILENCE_RUNE", "DYE_MATCHA", "ENCHANTMENT_SMITE"},
-      {"TARANTULA_WEB", "TOXIC_ARROW_POISON", "SPIDER_CATALYST", "BITE_RUNE", "FLY_SWATTER", "TARANTULA_TALISMAN", "DIGESTED_MOSQUITO",
-         "SHRIVELED_WASP", "ENSNARED_SNAIL", "PRIMORDIAL_EYE", "VIAL_OF_VENOM", "TARANTULA_SILK", "DYE_BRICK_RED", "ENCHANTMENT_BANE_OF_ARTHROPODS"},
-      {"WOLF_TOOTH", "HAMSTER_WHEEL", "SPIRIT_RUNE", "RED_CLAW_EGG", "COUTURE_RUNE", "GRIZZLY_BAIT", "OVERFLUX_CAPACITOR", "DYE_CELESTE",
-         "ENCHANTMENT_CRITICAL"},
-      {"NULL_SPHERE", "TWILIGHT_ARROW_POISON", "ENDERSNAKE_RUNE", "SUMMONING_EYE", "TRANSMISSION_TUNER", "NULL_ATOM", "HAZMAT_ENDERMAN",
-         "POCKET_ESPRESSO_MACHINE", "END_RUNE", "HANDY_BLOOD_CHALICE", "SINFUL_DICE", "EXCEEDINGLY_RARE_ENDER_ARTIFACT_UPGRADER",
-         "ETHERWARP_MERGER", "JUDGEMENT_CORE", "ENCHANT_RUNE", "DYE_BYZANTIUM", "NULL_OVOID", "RAW_SOULFLOW", "ENCHANTMENT_MANA_STEAL",
-         "ENCHANTMENT_SMARTY_PANTS", "ENCHANTMENT_ENDER_SLAYER"},
-      {"DERELICT_ASHE", "ENCHANTED_BLAZE_POWDER", "LAVATEARS_RUNE", "KELVIN_INVERTER", "BLAZE_ROD_DISTILLATE", "GLOWSTONE_DISTILLATE",
-         "MAGMA_CREAM_DISTILLATE", "NETHER_STALK_DISTILLATE", "GABAGOOL_DISTILLATE", "SCORCHED_BOOKS", "ARCHFIEND_DICE", "HIGH_CLASS_ARCHFIEND_DICE",
-         "FIERY_BURST_RUNE", "FLAWED_OPAL_GEM", "WILSON_ENGINEERING_PLANS", "SUBZERO_INVERTER", "MANA_DISINTEGRATOR", "DYE_FLAME",
-         "ENCHANTMENT_FIRE_ASPECT", "ENCHANTMENT_ULTIMATE_REITERATE", "ENCHANTMENT_DUPLEX"},
-      {"COVEN_SEAL", "UNFANGED_VAMPIRE_PART", "THE_ONE_BOOK", "BUBBA_BLISTER", "LUXURIOUS_SPOOL", "MCGRUBBER_BURGER", "FANGTASTIC_CHOCOLATE_CHIP",
-         "GUARDIAN_LUCKY_BLOCK", "VAMPIRE_DENTIST_RELIC", "VAMPIRE_WITCH_MASK", "ENCHANTMENT_QUANTUM", "ENCHANTMENT_HARDENED_MANA",
-         "ENCHANTMENT_STRONG_MANA", "ENCHANTMENT_MANA_VAMPIRE", "ENCHANTMENT_FEROCIOUS_MANA", "ENCHANTMENT_TRANSYLVANIAN"}
+   /** Each boss's own drops (SkyHanni-REPO SlayerProfitTrackerItems.json, refreshed from the web at start). */
+   private static volatile String[][] DROPS = {
+      {"ATTRIBUTE_SHARD_EXPERIENCE;1", "ATTRIBUTE_SHARD_LIFE_RECOVERY;1", "ATTRIBUTE_SHARD_MIDAS_TOUCH;1", "ATTRIBUTE_SHARD_ROTTEN_PICKAXE;1", "ATTRIBUTE_SHARD_SLAYER_DISCOUNT;1", "ATTRIBUTE_SHARD_UNDEAD_ESSENCE;1", "BEHEADED_HORROR", "DYE_MATCHA", "FESTERING_MAGGOT", "FOUL_FLESH", "GHOUL;3", "GHOUL;4", "GOLD_INGOT", "GOLDEN_POWDER", "REVENANT_CATALYST", "REVENANT_FLESH", "REVENANT_FRAGMENT", "REVENANT_VISCERA", "ROTTEN_FLESH", "SCYTHE_BLADE", "SEVERED_HAND", "SHARD_OF_THE_SHREDDED", "SMITE;6", "SMITE;7", "SNAKE_RUNE;1", "UNDEAD_CATALYST", "WARDEN_HEART", "ZOMBIE_SLAYER_RUNE;1"},
+      {"ARACHNE_KEEPER_FRAGMENT", "ATTRIBUTE_SHARD_ARACHNO;1", "ATTRIBUTE_SHARD_ARACHNO_RESISTANCE;1", "ATTRIBUTE_SHARD_COCOON_CHANCE;1", "ATTRIBUTE_SHARD_SLAYER_DISCOUNT;1", "ATTRIBUTE_SHARD_SPIDER_ESSENCE;1", "BANE_OF_ARTHROPODS;6", "BITE_RUNE;1", "BONE", "BURNING_EYE", "DARKNESS_WITHIN_RUNE;1", "DIGESTED_MOSQUITO", "DYE_BRICK_RED", "ENSNARED_SNAIL", "FLY_SWATTER", "PRIMORDIAL_EYE", "SHRIVELED_WASP", "SPIDER_CATALYST", "SPIDER_EYE", "SPIDERS_DEN_TOP_TRAVEL_SCROLL", "STRING", "TARANTULA;3", "TARANTULA;4", "TARANTULA_CATALYST", "TARANTULA_FRAGMENT", "TARANTULA_SILK", "TARANTULA_TALISMAN", "TARANTULA_WEB", "TOXIC_ARROW_POISON", "VIAL_OF_VENOM"},
+      {"ATTRIBUTE_SHARD_ANIMAL_RESISTANCE;1", "ATTRIBUTE_SHARD_COMBO;1", "ATTRIBUTE_SHARD_FRAGMENT_EXTRACT;1", "ATTRIBUTE_SHARD_SLAYER_DISCOUNT;1", "BONE", "BOWL_OF_FRESH_AIR", "BUTCHER;6", "COUTURE_RUNE;1", "CRITICAL;6", "DYE_CELESTE", "EVER_REGENERATING_HEART", "FURBALL", "GOLDEN_TOOTH", "GRIZZLY_BAIT", "HAMSTER_WHEEL", "HOUND;3", "HOUND;4", "NATURE_SPIRIT", "OVERFLUX_CAPACITOR", "PARK_CAVE_TRAVEL_SCROLL", "PET_ITEM_FORAGING_SKILL_BOOST_EPIC", "PLASMA_NUCLEUS", "POINTY_EYE", "RED_CLAW_EGG", "SLAYENT_RING", "SOUL_OF_THE_OMEGA", "SPIRIT_RUNE;1", "SVEN_FRAGMENT", "WEAK_WOLF_CATALYST", "WOLF_TALISMAN", "WOLF_TOOTH"},
+      {"ATTRIBUTE_SHARD_ENDER;1", "ATTRIBUTE_SHARD_ENDER_RESISTANCE;1", "ATTRIBUTE_SHARD_SLAYER_DISCOUNT;1", "BIG_BRAIN;3", "DRAGON_RUNE;1", "DYE_BYZANTIUM", "ENCHANT_RUNE;1", "ENCHANTED_ENDER_PEARL", "ENDER_PEARL", "ENDER_SLAYER;7", "ENDERMAN;0", "ENDERMAN;1", "ENDERMAN;2", "ENDERMAN;3", "ENDERMAN;4", "ENDERMAN_CORTEX_REWRITER", "ENDERSNAKE_RUNE;1", "ENDSTONE_IDOL", "ETHERWARP_MERGER", "EXCEEDINGLY_RARE_ENDER_ARTIFACT_UPGRADER", "HANDY_BLOOD_CHALICE", "HAZMAT_ENDERMAN", "JUDGEMENT_CORE", "MANA_STEAL;1", "NULL_ATOM", "NULL_SPHERE", "PET_SKIN_ENDERMAN_SLAYER", "POCKET_ESPRESSO_MACHINE", "SINFUL_DICE", "SMARTY_PANTS;1", "SUMMONING_EYE", "TRANSMISSION_TUNER", "TWILIGHT_ARROW_POISON", "VOIDGLOOM_FRAGMENT"},
+      {"ARCHFIEND_DICE", "ARROW_BUNDLE_MAGMA", "ATTRIBUTE_SHARD_ATTACK_SPEED;1", "ATTRIBUTE_SHARD_SLAYER_DISCOUNT;1", "BLAZE_ASHES", "BLAZE_ROD", "BLAZE_ROD_DISTILLATE", "CORRUPTED_NETHER_STAR", "CRUDE_GABAGOOL_DISTILLATE", "DERELICT_ASHE", "DYE_CYCLAMEN", "DYE_FLAME", "ENCHANTED_BLAZE_POWDER", "FIERY_BURST_RUNE;1", "FINE_OPAL_GEM", "FIRE_ASPECT;3", "FLAWED_OPAL_GEM", "ULTIMATE_REITERATE;1", "HIGH_CLASS_ARCHFIEND_DICE", "INFERNO_FRAGMENT", "KELVIN_INVERTER", "LAVATEARS_RUNE;1", "MAGMA_CREAM_DISTILLATE", "MANA_DISINTEGRATOR", "MILLENIA_OLD_BLAZE_ASHES", "NETHER_STALK_DISTILLATE", "NETHERRACK_LOOKING_SUNSHADE", "SCORCHED_BOOKS", "SCORCHED_POWER_CRYSTAL", "SHARPNESS;7", "SMOLDERING;1", "SMOLDERING;6", "SWORD_OF_BAD_HEALTH", "ULTIMATE_REITERATE;1", "WILSON_ENGINEERING_PLANS", "WISP_POTION"},
+      {"BUBBA_BLISTER", "CHOCOLATE_CHIP", "COVEN_SEAL", "DYE_SANGRIA", "ENCHANTED_BOOK_BUNDLE_QUANTUM", "ENCHANTED_BOOK_BUNDLE_THE_ONE", "GUARDIAN_LUCKY_BLOCK", "HEMOVIBE", "MCGRUBBER_BURGER", "SOULTWIST_RUNE;1", "UNFANGED_VAMPIRE_PART", "VAMPIRIC_MELON"}
    };
    public static final SlayerProfit INSTANCE = new SlayerProfit();
 
@@ -131,6 +120,7 @@ public final class SlayerProfit extends Feature {
    @Override
    public void init() {
       Config.get();
+      loadDrops();
       HudPos def = new HudPos();
       def.copy(new Config().pos);
       HudLayout.register(new PosElement("Slayer Profit", () -> c().pos, def, () -> this.size(this.lines(true))[0], () -> this.size(this.lines(true))[1],
@@ -298,12 +288,39 @@ public final class SlayerProfit extends Feature {
    }
 
    private static boolean isDrop(int boss, String key) {
+      int semi = key.indexOf(';');
+      String base = semi < 0 ? key : key.substring(0, semi);
       for (String d : DROPS[boss]) {
-         if (key.startsWith(d)) {
+         if (d.equals(key) || d.equals(base) || d.startsWith(base + ";")
+            || (key.equals("RUNE") || key.equals("UNIQUE_RUNE")) && d.endsWith("_RUNE;1")
+            || key.equals("ATTRIBUTE_SHARD") && d.startsWith("ATTRIBUTE_SHARD")) {
             return true;
          }
       }
       return false;
+   }
+
+   private static void loadDrops() {
+      java.util.concurrent.CompletableFuture.runAsync(() -> {
+         try {
+            java.net.http.HttpResponse<String> r = com.fluffyaddons.core.util.Http.CLIENT.send(java.net.http.HttpRequest.newBuilder(
+               java.net.URI.create("https://raw.githubusercontent.com/hannibal002/SkyHanni-REPO/main/constants/SlayerProfitTrackerItems.json"))
+               .timeout(java.time.Duration.ofSeconds(20)).header("User-Agent", "FluffyAddons").GET().build(),
+               java.net.http.HttpResponse.BodyHandlers.ofString());
+            if (r.statusCode() != 200) return;
+            com.google.gson.JsonObject o = new com.google.gson.Gson().fromJson(r.body(), com.google.gson.JsonObject.class).getAsJsonObject("slayers");
+            String[][] out = DROPS.clone();
+            for (int i = 0; i < BOSSES.length; i++) {
+               if (o.has(BOSSES[i])) {
+                  List<String> l = new ArrayList<>();
+                  o.getAsJsonArray(BOSSES[i]).forEach(e -> l.add(e.getAsString()));
+                  out[i] = l.toArray(new String[0]);
+               }
+            }
+            DROPS = out;
+         } catch (Exception ignored) {
+         }
+      });
    }
 
    private void diffInventory(Minecraft mc) {
