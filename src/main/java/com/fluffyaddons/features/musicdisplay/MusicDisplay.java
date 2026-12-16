@@ -73,6 +73,7 @@ public final class MusicDisplay extends Feature {
          boolean on = this.isEnabled();
          NowPlaying.tick(on);
          Lyrics.tick(NowPlaying.track(), on && c().showLyrics);
+         AudioSync.tick(on && c().showLyrics && c().autoSync, NowPlaying.track());
          LyricsTranslation.tick(on && c().showLyrics && c().translate, c().translateTo);
       });
       HudPos defMain = new HudPos();
@@ -375,7 +376,6 @@ public final class MusicDisplay extends Feature {
       drawRows(g, c, rows);
    }
 
-   private static final long AUTO_LEAD = 300L;
    private static double clock = -1.0;
    private static long clockAt;
    private static String clockKey = "";
@@ -423,7 +423,7 @@ public final class MusicDisplay extends Feature {
             int idx;
             // Auto sync only shifts the lyrics (word timing untouched): a little ahead for the audio output delay, plus
             // half the length difference when the lyrics were timed for a slightly longer or shorter cut.
-            long raw = c.autoSync ? autoClock(t) + AUTO_LEAD + Lyrics.autoOffset() : t.position();
+            long raw = c.autoSync ? autoClock(t) + AudioSync.offset() + Lyrics.autoOffset() : t.position();
             long pos = c.autoSync ? raw : raw + Math.round(c.lyricsOffset * 1000.0F);
             if (Lyrics.state() == Lyrics.State.SYNCED) {
                idx = Lyrics.current(ls, pos);
