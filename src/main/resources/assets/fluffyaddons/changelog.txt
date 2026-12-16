@@ -2,6 +2,12 @@
 # Each release starts with a line "##" + space + version. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top, BELOW these comment lines.
 
+## 1.17.07
+* Inventory Buttons: drag them anywhere, position is saved; item tooltips draw over them
+- Hold and drag any inventory button to move the whole column; the spot is saved. A normal click still runs the command.
+- Settings: "Buttons position: Reset" puts them back next to the inventory.
+- Buttons are drawn under item tooltips now.
+
 ## 1.17.06
 * Item Rename & Dyes: Skins, Dyes and Item Models buttons, each opening its own searchable menu
 - The side list is gone. Three buttons under Save/Reset/Done open their own menus: Helmet Skins, Dyes (animated ones included) and Item Models (every Minecraft item).
