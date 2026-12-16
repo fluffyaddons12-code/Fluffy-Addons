@@ -136,6 +136,13 @@ public final class Lyrics {
       return rate;
    }
 
+   /** Auto sync's offset in ms: half the length difference between the lyrics' copy and the song playing. */
+   public static long autoOffset() {
+      return offsetMs;
+   }
+
+   private static volatile long offsetMs = 0L;
+
    /** Called every tick with the current track; starts a lookup when the song changes. */
    static void tick(NowPlaying.Track t, boolean wanted) {
       if (!wanted || t == null) {
@@ -154,6 +161,7 @@ public final class Lyrics {
       state = State.LOADING;
       lines = List.of();
       rate = 1.0;
+      offsetMs = 0L;
       Thread th = new Thread(() -> fetch(t, key), "Fluffy Lyrics");
       th.setDaemon(true);
       th.start();
@@ -249,6 +257,7 @@ public final class Lyrics {
                List<Line> parsed = parseLrc(str(fit, "syncedLyrics"));
                if (!parsed.isEmpty()) {
                   rate = fit.get("duration").getAsDouble() * 1000.0 / t.duration();
+                  offsetMs = Math.round((fit.get("duration").getAsDouble() * 1000.0 - t.duration()) / 2.0);
                   lines = parsed;
                   state = State.SYNCED;
                   return;

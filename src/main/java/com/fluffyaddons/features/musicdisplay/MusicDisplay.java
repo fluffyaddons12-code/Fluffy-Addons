@@ -421,8 +421,9 @@ public final class MusicDisplay extends Feature {
                return;
             }
             int idx;
-            // Auto sync runs a little ahead: the player reports where it is a beat after you hear it (audio output buffer).
-            long raw = c.autoSync ? autoClock(t) + AUTO_LEAD : t.position();
+            // Auto sync only shifts the lyrics (word timing untouched): a little ahead for the audio output delay, plus
+            // half the length difference when the lyrics were timed for a slightly longer or shorter cut.
+            long raw = c.autoSync ? t.position() + AUTO_LEAD + Lyrics.autoOffset() : t.position();
             long pos = c.autoSync ? raw : raw + Math.round(c.lyricsOffset * 1000.0F);
             if (Lyrics.state() == Lyrics.State.SYNCED) {
                idx = Lyrics.current(ls, pos);
