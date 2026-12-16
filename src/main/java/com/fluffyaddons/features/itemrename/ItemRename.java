@@ -111,6 +111,20 @@ public final class ItemRename extends Feature {
       return Identifier.tryParse(s);
    }
 
+   /** Current colour of a dye value: "#rrggbb", or "#a-#b" which fades between the two (animated dyes). -1 if invalid. */
+   static int dyeNow(String raw) {
+      if (raw == null) return -1;
+      String[] parts = raw.split("-");
+      if (parts.length < 2) return dye(raw);
+      int a = dye(parts[0]), b = dye(parts[1]);
+      if (a < 0 || b < 0) return -1;
+      double t = (Math.sin(System.currentTimeMillis() / 3000.0 * Math.PI * 2) + 1) / 2;
+      int r = (int) (((a >> 16) & 255) * (1 - t) + ((b >> 16) & 255) * t);
+      int gg = (int) (((a >> 8) & 255) * (1 - t) + ((b >> 8) & 255) * t);
+      int bb = (int) ((a & 255) * (1 - t) + (b & 255) * t);
+      return r << 16 | gg << 8 | bb;
+   }
+
    static int dye(String raw) {
       try {
          return Integer.parseInt(raw.trim().replace("#", ""), 16) & 0xFFFFFF;
@@ -136,13 +150,13 @@ public final class ItemRename extends Feature {
    static void apply(ItemStack st) {
       Look l = look(st);
       if (l == null) return;
-      ORIGINAL.computeIfAbsent(key(st), k -> new Object[]{st.get(DataComponents.CUSTOM_NAME), st.get(DataComponents.DYED_COLOR), st.get(DataComponents.ITEM_MODEL), st.get(DataComponents.PROFILE)});
+      if (key(st) != null) ORIGINAL.computeIfAbsent(key(st), k -> new Object[]{st.get(DataComponents.CUSTOM_NAME), st.get(DataComponents.DYED_COLOR), st.get(DataComponents.ITEM_MODEL), st.get(DataComponents.PROFILE)});
       if (!l.name.isBlank()) {
          Component want = Component.literal("§r" + l.name.replace('&', '§'));
          Component has = st.get(DataComponents.CUSTOM_NAME);
          if (has == null || !has.getString().equals(want.getString())) st.set(DataComponents.CUSTOM_NAME, want);
       }
-      int d = l.dye.isBlank() ? -1 : dye(l.dye);
+      int d = l.dye.isBlank() ? -1 : dyeNow(l.dye);
       if (d >= 0) {
          DyedItemColor has = st.get(DataComponents.DYED_COLOR);
          if (has == null || has.rgb() != d) st.set(DataComponents.DYED_COLOR, new DyedItemColor(d));
@@ -197,7 +211,7 @@ public final class ItemRename extends Feature {
             if (!this.isEnabled()) Chat.mod("§7Turn on §fItem Rename & Dyes §7in /fluffy to see your changes.");
             mc.gui.setScreen(new ItemRenameScreen());
          }
-         if (!this.isEnabled() || mc.player == null || ++this.tick % 5 != 0) return;
+         if (!this.isEnabled() || mc.player == null || ++this.tick % 2 != 0) return;
          if (Cfg.get().items.isEmpty()) return;
          try {
             var inv = mc.player.getInventory();

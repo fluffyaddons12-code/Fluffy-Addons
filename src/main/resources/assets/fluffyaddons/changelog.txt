@@ -2,6 +2,13 @@
 # Each release starts with a line "##" + space + version. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top, BELOW these comment lines.
 
+## 1.17.05
+* Item Rename & Dyes: search bar shows, list is helmet skins only, new Dyes tab with animated dyes
+- The skin search bar was drawn off screen; it now sits at the top of the list.
+- Skins tab lists only helmet skins (pet and minion skins removed) and says which helmet each one is for.
+- New Dyes tab: every SkyBlock dye with its colour. Click one to put it in the Leather dye field. Animated dyes (Aurora, Lava, Warden...) fade between their two colours on your armour.
+- Leather dye field takes "#a-#b" for your own animated dye.
+
 ## 1.17.04
 * Slayer Profit Tracker: draggable reset button, tooltips draw over it
 - Drag the "Reset session" button above your inventory anywhere; its position is saved. A click without dragging still resets.
