@@ -120,7 +120,7 @@ public final class DpsMeter extends Feature {
          if (!this.isEnabled() || mc.player == null || mc.gui.screen() instanceof HudEditorScreen) {
             return;
          }
-         if (c().hideOutOfCombat && this.fightStart < 0L) {
+         if (c().hideOutOfCombat && (this.fightStart < 0L || System.currentTimeMillis() - this.lastHit > 5000L)) {
             return;
          }
          Config c = c();
