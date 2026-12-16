@@ -2,6 +2,13 @@
 # Each release starts with a line "##" + space + version. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top, BELOW these comment lines.
 
+## 1.16.06
+* New: Hide Other Bobbers, Reputation & Quest Helper, Composter Display, Minion Helper (all off by default)
+- Hide Other Bobbers (Fishing): other players' bobbers and lines are hidden; yours stays.
+- Reputation & Quest Helper (Combat): Crimson Isle faction reputation and today's faction quests as a movable HUD.
+- Composter Display (Farming): Garden composter time left, organic matter, fuel and stored compost as a movable HUD (needs the Composter tab widget).
+- Minion Helper (Misc): in a minion menu, shows what its stored items are worth and how full it is.
+
 ## 1.16.05
 * New: Carnival Helper, Galatea Helper, Heart of the Forest Display, Fossil Excavator Solver, Ghost & Creeper Highlight, Mining Event Display (all off by default)
 - Carnival Helper (Misc): Zombie Shootout zombies outlined by helmet tier (diamond, gold, iron, leather).
