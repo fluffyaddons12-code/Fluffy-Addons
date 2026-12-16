@@ -125,7 +125,12 @@ public final class ChatCopier {
             return null;
          }
          Object content = call(all.get(msg), net.minecraft.network.chat.Component.class);
-         return content == null ? null : ChatFormatting.stripFormatting(((net.minecraft.network.chat.Component)content).getString());
+         if (content == null) {
+            return null;
+         }
+         String text = ChatFormatting.stripFormatting(((net.minecraft.network.chat.Component)content).getString());
+         // Chat Tweaks' compact counter is not part of the real message.
+         return com.fluffyaddons.features.chattweaks.ChatTweaks.INSTANCE.isEnabled() ? text.replaceFirst(" \\(\\d+\\)$", "") : text;
       } catch (Throwable t) {
          return null;
       }
