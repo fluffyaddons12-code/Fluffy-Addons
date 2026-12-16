@@ -56,7 +56,9 @@ public final class FancyTabList extends Feature {
    /** Sections: a header line followed by its lines. Sections with the same header (Hypixel repeats "Players (n)" per column) are merged. */
    private static List<List<Component>> sections(Minecraft mc) {
       List<PlayerInfo> infos = new ArrayList<>(mc.getConnection().getListedOnlinePlayers());
-      infos.sort(ORDER);
+      // Hypixel's real tab lines are fake profiles named "!A-a", "!B-b"... in column order; everything else (NPCs, real entities) is skipped
+      infos.removeIf(i -> !i.getProfile().name().startsWith("!"));
+      infos.sort(Comparator.comparing(i -> i.getProfile().name()));
       java.util.LinkedHashMap<String, List<Component>> out = new java.util.LinkedHashMap<>();
       java.util.Set<String> seen = new java.util.HashSet<>();
       List<Component> cur = null;
