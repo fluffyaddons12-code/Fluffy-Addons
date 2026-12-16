@@ -18,9 +18,7 @@ public final class ItemRenameScreen extends Screen {
    private final List<ItemStack> items = new ArrayList<>();
    private int selected = -1;
    private EditBox name, dye, model, skin;
-   private int gx, gy, fx, sx;
-   private static final int SKIN_W = 170, ROW = 22, LIST_H = 6 * ROW;
-   private EditBox search;
+   private int gx, gy, fx;
    // Colour code popout (draggable by its title bar).
    private static final String CODES = "0123456789abcdefklmnor";
    private static final String[] FORMAT_NAMES = {"Obfuscated", "Bold", "Strike", "Underline", "Italic", "Reset"};
@@ -37,18 +35,6 @@ public final class ItemRenameScreen extends Screen {
    private int codeY(int i) {
       return this.popY + 14 + (i / 8) * 18;
    }
-   private int scroll;
-   private List<com.fluffyaddons.features.itemlist.ItemRepo.Entry> skins = new ArrayList<>();
-   private int repoSize = -1;
-
-   private boolean dyesTab;
-
-   private void setTab(boolean dyes) {
-      this.dyesTab = dyes;
-      this.scroll = 0;
-      filter();
-   }
-
    private static final java.util.regex.Pattern HEX = java.util.regex.Pattern.compile("#[0-9A-Fa-f]{6}");
 
    /** "#AABBCC" or, for animated dyes, "#AABBCC-#DDEEFF". Empty if the entry has no colour. */
@@ -62,52 +48,6 @@ public final class ItemRenameScreen extends Screen {
       return hex.size() == 1 ? hex.get(0) : hex.get(0) + "-" + hex.get(1);
    }
 
-   /** Helmet skins (or dyes) from the item repo, matching the search. */
-   private void filter() {
-      var all = com.fluffyaddons.features.itemlist.ItemRepo.all();
-      this.repoSize = all.size();
-      String q = this.search == null ? "" : this.search.getValue().trim().toLowerCase(java.util.Locale.ROOT);
-      List<com.fluffyaddons.features.itemlist.ItemRepo.Entry> out = new ArrayList<>();
-      for (var e : all) {
-         if (this.dyesTab) {
-            if (!e.id.startsWith("DYE_") || dyeValue(e).isEmpty()) continue;
-         } else {
-            if (e.texture == null || !(e.id.contains("SKIN") || e.plainName.contains("skin"))) continue;
-            if (e.id.startsWith("PET_SKIN") || e.id.contains("MINION") || e.plainName.contains("minion")) continue;
-            boolean pet = false;
-            for (String l : e.lore) if (l.contains("Pet skins") || l.contains(" pets.") || l.contains("Minion Skin")) pet = true;
-            if (pet) continue;
-         }
-         if (!q.isEmpty() && !e.plainName.contains(q)) continue;
-         out.add(e);
-      }
-      out.sort(java.util.Comparator.comparing(e -> e.plainName));
-      this.skins = out;
-   }
-
-   private int listY() {
-      return this.gy + 18;
-   }
-
-   private static String desc(com.fluffyaddons.features.itemlist.ItemRepo.Entry e) {
-      if (e.id.startsWith("DYE_")) {
-         String v = dyeValue(e);
-         return (v.contains("-") ? "§dAnimated §7" : "§7") + v;
-      }
-      for (int i = 0; i < e.lore.size(); i++) {
-         String p = e.lore.get(i).replaceAll("§.", "").trim();
-         if (p.contains("applied to")) {
-            String rest = p.substring(p.indexOf("applied to") + 10).trim();
-            if (rest.isEmpty() && i + 1 < e.lore.size()) rest = e.lore.get(i + 1).replaceAll("§.", "").trim();
-            return "§7For " + rest.replaceAll("[.!]$", "");
-         }
-      }
-      for (String l : e.lore) {
-         String p = l.replaceAll("§.", "").trim();
-         if (!p.isEmpty() && !p.startsWith("This skin can") && !p.contains("Consumed on use") && !p.contains("RARITY") && !p.contains("COSMETIC")) return "§7" + p;
-      }
-      return "";
-   }
    private String status = "";
 
    public ItemRenameScreen() {
@@ -125,24 +65,13 @@ public final class ItemRenameScreen extends Screen {
          for (int i = 0; i < 36; i++) this.items.add(inv.getItem(i));
       }
       int panelW = 9 * CELL + 200 + 30;
-      this.gx = (this.width - panelW - SKIN_W - 6) / 2 + 10;
+      this.gx = (this.width - panelW) / 2 + 10;
       this.gy = this.height / 2 - 70;
-      this.sx = this.gx - 10 + panelW + 6;
-      this.search = new EditBox(this.font, this.sx + 6, this.gy + 1, SKIN_W - 12, 14, Component.literal("Search skins"));
-      this.search.setHint(Component.literal("§8Search skins..."));
-      this.search.setResponder(t -> {
-         this.scroll = 0;
-         filter();
-      });
-      this.addRenderableWidget(this.search);
-      this.addRenderableWidget(Button.builder(Component.literal("Skins"), b -> setTab(false)).bounds(this.sx + 6, this.gy - 14, (SKIN_W - 16) / 2, 14).build());
-      this.addRenderableWidget(Button.builder(Component.literal("Dyes"), b -> setTab(true)).bounds(this.sx + 10 + (SKIN_W - 16) / 2, this.gy - 14, (SKIN_W - 16) / 2, 14).build());
       if (com.fluffyaddons.features.itemlist.ItemRepo.all().isEmpty()) {
          Thread t = new Thread(() -> com.fluffyaddons.features.itemlist.ItemRepo.load(false), "fluffy-skins");
          t.setDaemon(true);
          t.start();
       }
-      filter();
       this.gy = this.height / 2 - 70;
       this.fx = this.gx + 9 * CELL + 20;
       int y = this.gy + 12;
@@ -161,7 +90,32 @@ public final class ItemRenameScreen extends Screen {
       this.addRenderableWidget(Button.builder(Component.literal("Save"), b -> save()).bounds(this.fx, y + 136, 60, 20).build());
       this.addRenderableWidget(Button.builder(Component.literal("Reset"), b -> reset()).bounds(this.fx + 66, y + 136, 60, 20).build());
       this.addRenderableWidget(Button.builder(Component.literal("Done"), b -> this.onClose()).bounds(this.fx + 132, y + 136, 60, 20).build());
-      if (this.selected >= 0) load();
+      this.addRenderableWidget(Button.builder(Component.literal("Skins"), b -> pick(PickerScreen.Mode.SKINS)).bounds(this.fx, y + 160, 60, 20).build());
+      this.addRenderableWidget(Button.builder(Component.literal("Dyes"), b -> pick(PickerScreen.Mode.DYES)).bounds(this.fx + 66, y + 160, 60, 20).build());
+      this.addRenderableWidget(Button.builder(Component.literal("Item Models"), b -> pick(PickerScreen.Mode.MODELS)).bounds(this.fx + 132, y + 160, 60, 20).build());
+      if (this.kept != null) {
+         this.name.setValue(this.kept[0]);
+         this.dye.setValue(this.kept[1]);
+         this.model.setValue(this.kept[2]);
+         this.skin.setValue(this.kept[3]);
+         this.kept = null;
+      } else if (this.selected >= 0) load();
+   }
+
+   /** Field text kept while a picker menu is open. */
+   private String[] kept;
+
+   private void pick(PickerScreen.Mode mode) {
+      this.kept = new String[]{this.name.getValue(), this.dye.getValue(), this.model.getValue(), this.skin.getValue()};
+      Minecraft.getInstance().gui.setScreen(new PickerScreen(this, mode));
+   }
+
+   /** Called by a picker menu with the chosen value. */
+   void picked(PickerScreen.Mode mode, String value, String label) {
+      if (this.kept == null) return;
+      int i = switch (mode) { case DYES -> 1; case MODELS -> 2; case SKINS -> 3; };
+      this.kept[i] = value;
+      this.status = "§aPicked " + label + "§a, press Save";
    }
 
    /** Armour + offhand on the first row, then the hotbar, then the inventory. */
@@ -232,15 +186,7 @@ public final class ItemRenameScreen extends Screen {
       this.status = "§aReset";
    }
 
-   @Override
-   public boolean mouseScrolled(double mx, double my, double sxx, double sy) {
-      if (mx >= this.sx && mx < this.sx + SKIN_W && my >= listY() && my < listY() + LIST_H) {
-         int max = Math.max(0, this.skins.size() * ROW - LIST_H);
-         this.scroll = Math.max(0, Math.min(max, this.scroll - (int) (sy * ROW)));
-         return true;
-      }
-      return super.mouseScrolled(mx, my, sxx, sy);
-   }
+
 
    @Override
    public boolean mouseDragged(MouseButtonEvent e, double dx, double dy) {
@@ -281,16 +227,6 @@ public final class ItemRenameScreen extends Screen {
          }
          return true;
       }
-      if (e.x() >= this.sx && e.x() < this.sx + SKIN_W && e.y() >= listY() && e.y() < listY() + LIST_H) {
-         int idx = (int) ((e.y() - listY() + this.scroll) / ROW);
-         if (idx >= 0 && idx < this.skins.size()) {
-            var sk = this.skins.get(idx);
-            if (this.dyesTab) this.dye.setValue(dyeValue(sk));
-            else this.skin.setValue(sk.texture);
-            this.status = "§aPicked " + sk.name + "§a, press Save";
-            return true;
-         }
-      }
       for (int i = 0; i < this.items.size(); i++) {
          int x = cx(i), y = cy(i);
          if (e.x() >= x && e.x() < x + CELL && e.y() >= y && e.y() < y + CELL) {
@@ -305,7 +241,7 @@ public final class ItemRenameScreen extends Screen {
 
    @Override
    public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float dt) {
-      Theme.panel(g, this.gx - 10, this.gy - 10, 9 * CELL + 200 + 30, 196);
+      Theme.panel(g, this.gx - 10, this.gy - 10, 9 * CELL + 200 + 30, 218);
       g.text(this.font, "§dItem Rename & Dyes §7- pick an item", this.gx, this.gy - 2, 0xFFFFFFFF, true);
       for (int i = 0; i < this.items.size(); i++) {
          int x = cx(i), y = cy(i);
@@ -326,35 +262,7 @@ public final class ItemRenameScreen extends Screen {
          g.text(this.font, line, this.gx, sy, 0xFFFFFFFF, false);
          sy += 10;
       }
-      // Skin list on the right.
-      if (this.repoSize != com.fluffyaddons.features.itemlist.ItemRepo.all().size()) filter();
-      Theme.panel(g, this.sx, this.gy - 18, SKIN_W, 204);
-      g.text(this.font, (this.dyesTab ? "§dDyes §8(" : "§dHelmet skins §8(") + this.skins.size() + ")", this.sx + 6, this.gy + 160, 0xFFFFFFFF, true);
-      g.enableScissor(this.sx, listY(), this.sx + SKIN_W, listY() + LIST_H);
-      com.fluffyaddons.features.itemlist.ItemRepo.Entry hovered = null;
-      int first = this.scroll / ROW;
-      for (int i = first; i < this.skins.size() && i <= first + LIST_H / ROW + 1; i++) {
-         var sk = this.skins.get(i);
-         int ry = listY() + i * ROW - this.scroll;
-         boolean hov = mx >= this.sx && mx < this.sx + SKIN_W && my >= Math.max(ry, listY()) && my < Math.min(ry + ROW, listY() + LIST_H);
-         if (hov) {
-            g.fill(this.sx + 2, ry, this.sx + SKIN_W - 2, ry + ROW, 0x33FFFFFF);
-            hovered = sk;
-         }
-         g.item(sk.stack(), this.sx + 4, ry + 3);
-         if (this.dyesTab) {
-            int c = ItemRename.dyeNow(dyeValue(sk));
-            if (c >= 0) g.fill(this.sx + SKIN_W - 12, ry + 6, this.sx + SKIN_W - 4, ry + 14, 0xFF000000 | c);
-         }
-         g.text(this.font, this.font.plainSubstrByWidth(sk.name, SKIN_W - 28), this.sx + 24, ry + 2, 0xFFFFFFFF, false);
-         g.text(this.font, this.font.plainSubstrByWidth(desc(sk), SKIN_W - 28), this.sx + 24, ry + 12, 0xFFFFFFFF, false);
-      }
-      g.disableScissor();
-      if (this.skins.isEmpty()) {
-         g.text(this.font, com.fluffyaddons.features.itemlist.ItemRepo.all().isEmpty() ? "§7Loading..." : "§7Nothing found", this.sx + 8, listY() + 4, 0xFFFFFFFF, false);
-      }
       super.extractRenderState(g, mx, my, dt);
-      if (hovered != null) g.setTooltipForNextFrame(this.font, hovered.stack(), mx, my);
       if (this.pop) {
          g.nextStratum();
          Theme.panel(g, this.popX, this.popY, POP_W, POP_H);
