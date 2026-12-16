@@ -1,8 +1,8 @@
 {
-  "version": "1.13.09",
-  "jar": "Fluffy-Addons-1.13.09-mc26.3.jar",
+  "version": "1.14.00",
+  "jar": "Fluffy-Addons-1.14.00-mc26.3.jar",
   "minecraft": "26.3",
   "builds": {
-    "26.3": "Fluffy-Addons-1.13.09-mc26.3.jar"
+    "26.3": "Fluffy-Addons-1.14.00-mc26.3.jar"
   }
 }
