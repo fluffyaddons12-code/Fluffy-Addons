@@ -55,6 +55,9 @@ public final class SlayerTimer extends Feature {
    private long lastQuest;
    /** When the last quest ended (finished, failed or cancelled). */
    private long idleSince;
+   /** Sidebar slayer XP line and when it last changed. */
+   private String xpLine = "";
+   private long lastXpGain;
    private long lastKill;
 
    private SlayerTimer() {
@@ -92,8 +95,8 @@ public final class SlayerTimer extends Feature {
          if (!this.isEnabled() || !c().hud || mc.player == null || mc.gui.screen() instanceof HudEditorScreen) {
             return;
          }
-         // Idle: no slayer quest for 5 minutes hides the HUD.
-         if (this.questStart == 0L && (c().hideIdle || this.lastQuest == 0L || System.currentTimeMillis() - this.idleSince > 300_000L)) {
+         // Only while the boss is up or you're gaining slayer XP (sidebar "(x/y) Combat XP" changed in the last 5s).
+         if (!this.sidebarSpawned && System.currentTimeMillis() - this.lastXpGain > 5_000L) {
             return;
          }
          Config c = c();
@@ -150,6 +153,13 @@ public final class SlayerTimer extends Feature {
       String name = "";
       List<String> lines = Area.sidebarLines();
       for (String raw : lines) {
+         String xl = Skyblock.strip(raw).trim();
+         if (xl.endsWith("Combat XP") || xl.endsWith("Kills")) {
+            if (!xl.equals(this.xpLine)) {
+               if (!this.xpLine.isEmpty()) this.lastXpGain = System.currentTimeMillis();
+               this.xpLine = xl;
+            }
+         }
          String l = Skyblock.strip(raw).trim();
          if (l.equalsIgnoreCase("Slayer Quest")) {
             quest = true;

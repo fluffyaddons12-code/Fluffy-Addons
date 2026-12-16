@@ -2,6 +2,10 @@
 # Each release starts with a line "##" + space + version. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top, BELOW these comment lines.
 
+## 1.18.07
+* Slayer Timer only shows while you're slaying
+- The Slayer Timer HUD now shows only while the boss is up or you're gaining slayer XP (read from the scoreboard). 5 seconds without XP gain hides it.
+
 ## 1.18.05
 * Compact numbers: Slayer Profit item counts and scoreboard purse/bits
 - Slayer Profit Tracker: item counts are shortened (5780x Tarantula Web shows as 5.8kx).
