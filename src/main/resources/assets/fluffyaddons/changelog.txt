@@ -1,5 +1,8 @@
 # Fluffy-Addons changelog, shown in the menu's Changelog tab. Newest first.
-# "## 1.14.01
+# "## 1.14.03
+* Profile Viewer networth now comes from the player's SkyCrypt page (sky.shiiyu.moe), with our own estimate as a fallback
+
+## 1.14.01
 * Profile Viewer networth is much more complete
 - Now also counts stars and master stars, reforge stones, ability scrolls, dyes, skins, enrichments, drill parts, transmission tuners, mana disintegrators, wood singularity, farming for dummies, polarvoid, etherwarp and more.
 - Level 100 pets use their level 100 price when the price list has one.

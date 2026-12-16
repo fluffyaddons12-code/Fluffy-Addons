@@ -468,11 +468,22 @@ final class PvScreen extends FluffyBaseScreen {
       return this.nw;
    }
 
+   /** SkyCrypt's networth when it loads, else our own estimate. */
+   private String networthLine() {
+      double sc = PvSkyCrypt.networth(this.data.get("name").getAsString(), this.prof().has("id") ? this.prof().get("id").getAsString() : "", this.prof().get("cute").getAsString());
+      if (sc >= 0) {
+         return "§7Networth: §6" + String.format(Locale.ROOT, "%,.0f", sc) + " §8(" + PvLevels.fmt(sc) + ", SkyCrypt)";
+      }
+      double t = this.networth().total;
+      return "§7Networth: §6" + String.format(Locale.ROOT, "%,.0f", t) + " §8(" + PvLevels.fmt(t) + ", estimate)";
+   }
+
    private ItemStack networthPage(GuiGraphicsExtractor g, int x, int y, int w, int mx, int my) {
       PvNetworth n = this.networth();
       int lw = (w - 8) / 3;
       List<String> lines = new ArrayList<>();
-      lines.add("§6" + String.format(Locale.ROOT, "%,.0f", n.total) + " coins");
+      lines.add(this.networthLine().replace("§7Networth: ", ""));
+      lines.add("§7Our estimate: §6" + PvLevels.fmt(n.total));
       lines.add("");
       List<Map.Entry<String, Double>> cats = new ArrayList<>(n.categories.entrySet());
       cats.sort((a, b) -> Double.compare(b.getValue(), a.getValue()));
@@ -538,7 +549,7 @@ final class PvScreen extends FluffyBaseScreen {
          List.of("§7Purse: §6" + String.format(Locale.ROOT, "%,.0f", this.num("currencies.coin_purse")),
             "§7Bank: §6" + (p.get("bank").isJsonNull() ? "§8API off" : String.format(Locale.ROOT, "%,.0f", p.get("bank").getAsDouble())),
             "§7Motes: §d" + String.format(Locale.ROOT, "%,.0f", this.num("currencies.motes_purse")),
-            "§7Networth: §6" + String.format(Locale.ROOT, "%,.0f", this.networth().total) + " §8(" + PvLevels.fmt(this.networth().total) + ")"),
+            this.networthLine()),
          List.of("§7Skill Average: §a" + String.format(Locale.ROOT, "%.2f", n == 0 ? 0 : avg / n),
             "§7Catacombs: §c" + String.format(Locale.ROOT, "%.2f", cata),
             "§7Slayer XP: §5" + String.format(Locale.ROOT, "%,d", slayerXp),
