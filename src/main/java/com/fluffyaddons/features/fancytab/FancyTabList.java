@@ -93,14 +93,27 @@ public final class FancyTabList extends Feature {
       List<List<Component>> rest = new ArrayList<>();
       for (List<Component> s : secs) if (players == null && isPlayers(s)) players = s; else rest.add(s);
 
-      // uniform cell width for every info panel
-      int cellW = 90;
-      for (List<Component> s : rest) for (Component c : s) cellW = Math.max(cellW, f.width(c) + 12);
-      int area = 0;
-      for (List<Component> s : rest) area += s.size() * line + pad + gap;
-      int restCols = rest.isEmpty() ? 0 : Math.max(1, Math.min(rest.size(), (int) Math.round(Math.sqrt(area * (double) cellW) / cellW)));
-      while (restCols > 1 && restCols * (cellW + gap) > sw - 20) restCols--;
-
+      // each panel (Info, ...) is split into its sub-blocks ("Area:", "Profile:", "Pet:" ...) laid out side by side
+      List<List<List<Component>>> blocks = new ArrayList<>();
+      int groupW = 90, maxGroups = 1;
+      for (List<Component> s : rest) {
+         List<List<Component>> gs = new ArrayList<>();
+         List<Component> cur = null;
+         for (int k = 1; k < s.size(); k++) {
+            Component c = s.get(k);
+            String raw = Skyblock.strip(c.getString());
+            if (cur == null || (!raw.startsWith(" ") && raw.trim().endsWith(":")) || (!raw.startsWith(" ") && raw.contains(": ") && !cur.isEmpty() && Skyblock.strip(cur.get(0).getString()).startsWith(" "))) {
+               cur = new ArrayList<>();
+               gs.add(cur);
+            }
+            cur.add(c);
+            groupW = Math.max(groupW, f.width(c) + 14);
+         }
+         blocks.add(gs);
+         maxGroups = Math.max(maxGroups, gs.size());
+      }
+      int restCols = rest.isEmpty() ? 0 : Math.max(1, Math.min(maxGroups, Math.min(4, (sw - 20) / groupW)));
+      int cellW = groupW;
       // players panel: names in a grid, roughly square overall
       int nameW = 60, pRows = 0, pCols = 0;
       if (players != null) {
@@ -132,23 +145,37 @@ public final class FancyTabList extends Feature {
          y += h + gap;
       }
 
-      // masonry: each info panel goes in the shortest column
-      int[] colY = new int[Math.max(restCols, 1)];
-      java.util.Arrays.fill(colY, y);
-      for (List<Component> s : rest) {
-         int c = 0;
-         for (int k = 1; k < restCols; k++) if (colY[k] < colY[c]) c = k;
-         int x = x0 + c * (cellW + gap), h = s.size() * line + pad;
-         Theme.panel(g, x, colY[c], cellW, h);
-         int ly = colY[c] + 4;
-         for (int k = 0; k < s.size(); k++) {
-            Component t = s.get(k);
-            int tx = k == 0 ? x + (cellW - f.width(t)) / 2 : x + 6;
-            g.text(f, t, tx, ly, 0xFFFFFFFF, true);
-            if (k == 0 && s.size() > 1) Draw.roundFill(g, x + 4, ly + 9, cellW - 8, 1, 0, 0x40FFFFFF);
-            ly += line;
+      for (int si = 0; si < rest.size(); si++) {
+         List<Component> s = rest.get(si);
+         List<List<Component>> gs = blocks.get(si);
+         int cols = Math.max(1, Math.min(gs.size(), (totalW - 8) / groupW));
+         int colW = (totalW - 8) / cols;
+         // place blocks in the shortest column, in order
+         int[] colH = new int[cols];
+         int[][] at = new int[gs.size()][2];
+         for (int gi = 0; gi < gs.size(); gi++) {
+            int c = 0;
+            for (int k = 1; k < cols; k++) if (colH[k] < colH[c]) c = k;
+            at[gi][0] = c;
+            at[gi][1] = colH[c];
+            colH[c] += gs.get(gi).size() * line + 4;
          }
-         colY[c] += h + gap;
+         int inner = 0;
+         for (int v : colH) inner = Math.max(inner, v);
+         int h = line + 6 + inner + 2;
+         Theme.panel(g, x0, y, totalW, h);
+         Component head = s.get(0);
+         g.text(f, head, x0 + (totalW - f.width(head)) / 2, y + 4, 0xFFFFFFFF, true);
+         Draw.roundFill(g, x0 + 4, y + 13, totalW - 8, 1, 0, 0x40FFFFFF);
+         for (int c = 1; c < cols; c++) Draw.roundFill(g, x0 + 4 + c * colW - 3, y + 17, 1, inner - 6, 0, 0x30FFFFFF);
+         for (int gi = 0; gi < gs.size(); gi++) {
+            int ly = y + line + 6 + at[gi][1];
+            for (Component t : gs.get(gi)) {
+               g.text(f, t, x0 + 6 + at[gi][0] * colW, ly, 0xFFFFFFFF, true);
+               ly += line;
+            }
+         }
+         y += h + gap;
       }
    }
 }
