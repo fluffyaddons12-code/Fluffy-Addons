@@ -102,7 +102,7 @@ public final class FancyTabList extends Feature {
          for (int k = 1; k < s.size(); k++) {
             Component c = s.get(k);
             String raw = Skyblock.strip(c.getString());
-            if (cur == null || (!raw.startsWith(" ") && raw.trim().endsWith(":")) || (!raw.startsWith(" ") && raw.contains(": ") && !cur.isEmpty() && Skyblock.strip(cur.get(0).getString()).startsWith(" "))) {
+            if (cur == null || !raw.startsWith(" ")) {
                cur = new ArrayList<>();
                gs.add(cur);
             }
@@ -150,16 +150,20 @@ public final class FancyTabList extends Feature {
          List<List<Component>> gs = blocks.get(si);
          int cols = Math.max(1, Math.min(gs.size(), (totalW - 8) / groupW));
          int colW = (totalW - 8) / cols;
-         // place blocks in the shortest column, in order
-         int[] colH = new int[cols];
+         // fill rows left to right, then the next row below; row height = tallest block in it
          int[][] at = new int[gs.size()][2];
+         int rowY = 0, rowH = 0;
          for (int gi = 0; gi < gs.size(); gi++) {
-            int c = 0;
-            for (int k = 1; k < cols; k++) if (colH[k] < colH[c]) c = k;
+            int c = gi % cols;
+            if (c == 0 && gi > 0) {
+               rowY += rowH + 4;
+               rowH = 0;
+            }
             at[gi][0] = c;
-            at[gi][1] = colH[c];
-            colH[c] += gs.get(gi).size() * line + 4;
+            at[gi][1] = rowY;
+            rowH = Math.max(rowH, gs.get(gi).size() * line);
          }
+         int[] colH = {rowY + rowH + 4};
          int inner = 0;
          for (int v : colH) inner = Math.max(inner, v);
          int h = line + 6 + inner + 2;
