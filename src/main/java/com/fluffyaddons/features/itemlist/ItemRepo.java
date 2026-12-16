@@ -347,6 +347,11 @@ public final class ItemRepo {
             }
          }
       }
+      // The repo often lists the same recipe more than once: keep each distinct recipe only once.
+      for (Entry ent : map.values()) {
+         dedupe(ent.recipes);
+      }
+      uses.values().forEach(ItemRepo::dedupe);
       List<Entry> list = new ArrayList<>(map.values());
       list.sort((a, b) -> {
          int k = a.kind.compareTo(b.kind);
@@ -424,6 +429,11 @@ public final class ItemRepo {
          default:
             return null;
       }
+   }
+
+   private static void dedupe(List<Recipe> list) {
+      java.util.Set<String> seen = new java.util.HashSet<>();
+      list.removeIf(r -> !seen.add(r.type + "|" + r.inputs + "|" + r.output + "|" + r.note));
    }
 
    static String duration(long secs) {
