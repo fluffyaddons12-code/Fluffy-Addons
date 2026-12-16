@@ -743,7 +743,14 @@ public final class SlayerBosses {
          String me = "spawned by: " + mc.player.getGameProfile().name().toLowerCase(Locale.ROOT);
          for (Entity e : mc.level.getEntities(mc.player, mc.player.getBoundingBox().inflate(48), x -> x instanceof ArmorStand || x instanceof Display.TextDisplay)) {
             String t = tag(e);
-            if (t == null || !t.toLowerCase(Locale.ROOT).startsWith("spawned by") || !t.toLowerCase(Locale.ROOT).contains(me.substring(12))) continue;
+            if (t == null) continue;
+            String low = t.toLowerCase(Locale.ROOT);
+            if (!low.startsWith("spawned by")) continue;
+            boolean ours = low.contains(me.substring(12));
+            for (String m : new ArrayList<>(com.fluffyaddons.core.util.PartyTracker.MEMBERS)) {
+               if (m != null && !m.isBlank() && low.contains(m.toLowerCase(Locale.ROOT))) ours = true;
+            }
+            if (!ours) continue;
             List<Entity> tags = new ArrayList<>(bossTags(mc, e));
             LivingEntity mob = below(mc, e, 5.0);
             if (mob != null && mob.hasCustomName() && !tags.contains(mob)) tags.add(mob);
