@@ -440,7 +440,9 @@ final class PvScreen extends FluffyBaseScreen {
                   JsonObject p = e.getAsJsonObject();
                   if (p.has("type") && p.has("tier")) {
                      int r = java.util.Arrays.asList(RARITIES).indexOf(p.get("tier").getAsString());
-                     double v = PvNetworth.price(p.get("type").getAsString() + ";" + Math.max(0, r));
+                     String ty = p.get("type").getAsString();
+                     int lvl = p.has("exp") ? PvLevels.petLevel(p.get("exp").getAsDouble(), p.get("tier").getAsString(), ty.equals("GOLDEN_DRAGON") || ty.equals("JADE_DRAGON") ? 200 : 100) : 1;
+                     double v = PvNetworth.pet(ty, Math.max(0, r), lvl);
                      if (p.has("heldItem") && !p.get("heldItem").isJsonNull()) {
                         v += PvNetworth.price(p.get("heldItem").getAsString());
                      }

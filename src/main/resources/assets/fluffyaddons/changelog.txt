@@ -1,5 +1,10 @@
 # Fluffy-Addons changelog, shown in the menu's Changelog tab. Newest first.
-# "## 1.13.08
+# "## 1.14.01
+* Profile Viewer networth is much more complete
+- Now also counts stars and master stars, reforge stones, ability scrolls, dyes, skins, enrichments, drill parts, transmission tuners, mana disintegrators, wood singularity, farming for dummies, polarvoid, etherwarp and more.
+- Level 100 pets use their level 100 price when the price list has one.
+
+## 1.13.08
 * /pv suggests the names of players in your current lobby as you type
 - Press Tab after /pv to autofill names from the tab list (Hypixel's fake tab entries are skipped).
 
