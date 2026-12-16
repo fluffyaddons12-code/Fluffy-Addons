@@ -7,6 +7,10 @@
 - Ported skyhelper-networth: its price list, star/master star costs, gemstones and slots, enchant worth, recomb, books, reforges, scrolls, pet level pricing (lvl 1/100/200) and every other upgrade.
 - Counts backpack items, sacks bag, personal bank too. Museum not counted yet.
 
+## 1.15.09
+* Fancy Tab List: split player columns merged into one square grid, even info panels
+- Fancy Tab List: merge split player columns, one squared players grid, even info panels
+
 ## 1.15.08
 * Profile Viewer search boxes accept typing again (player name box and bestiary mob search)
 
