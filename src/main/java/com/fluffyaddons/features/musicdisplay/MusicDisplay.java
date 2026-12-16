@@ -375,6 +375,7 @@ public final class MusicDisplay extends Feature {
       drawRows(g, c, rows);
    }
 
+   private static final long AUTO_LEAD = 300L;
    private static double clock = -1.0;
    private static long clockAt;
    private static String clockKey = "";
@@ -420,7 +421,8 @@ public final class MusicDisplay extends Feature {
                return;
             }
             int idx;
-            long raw = c.autoSync ? autoClock(t) : t.position();
+            // Auto sync runs a little ahead: the player reports where it is a beat after you hear it (audio output buffer).
+            long raw = c.autoSync ? autoClock(t) + AUTO_LEAD : t.position();
             long pos = c.autoSync ? raw : raw + Math.round(c.lyricsOffset * 1000.0F);
             if (Lyrics.state() == Lyrics.State.SYNCED) {
                idx = Lyrics.current(ls, pos);
