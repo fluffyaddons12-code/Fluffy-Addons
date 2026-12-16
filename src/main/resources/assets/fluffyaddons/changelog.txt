@@ -2,6 +2,10 @@
 # Each release starts with a line "##" + space + version. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top, BELOW these comment lines.
 
+## 1.19.03
+* Slayer Profit Tracker only shows while you're slaying
+- Like the Slayer Timer: shows only while the boss is up or you're gaining slayer XP (scoreboard), hides 5 seconds after. Its timer (and profit/hr) only counts that time.
+
 ## 1.18.07
 * Slayer Timer only shows while you're slaying
 - The Slayer Timer HUD now shows only while the boss is up or you're gaining slayer XP (read from the scoreboard). 5 seconds without XP gain hides it.

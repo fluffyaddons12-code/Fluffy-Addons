@@ -88,6 +88,9 @@ public final class SlayerProfit extends Feature {
    private long questEnd;
    /** Last quest start, kill or drop. */
    private long lastActivity;
+   private boolean spawned;
+   private String xpLine = "";
+   private long lastXpGain;
    private boolean chargePending;
    private boolean counted;
    private Map<String, Integer> lastInv;
@@ -137,8 +140,8 @@ public final class SlayerProfit extends Feature {
          if (!this.isEnabled() || mc.player == null || this.boss < 0 || mc.gui.screen() instanceof HudEditorScreen) {
             return;
          }
-         // Idle (no quest, kill or drop for 5 minutes): hidden and the timer paused.
-         if (!this.quest && c().onlyDuringQuest || this.idle()) {
+         // Only while the boss is up or slayer XP is going up on the sidebar (5s window); the timer pauses with it.
+         if (!this.slaying()) {
             return;
          }
          Config c = c();
@@ -161,7 +164,7 @@ public final class SlayerProfit extends Feature {
          if (mc.player.tickCount % 10 == 0) {
             this.readSidebar();
          }
-         if (this.boss >= 0 && this.quest && !this.idle()) {
+         if (this.boss >= 0 && this.quest && this.slaying()) {
             this.sessions[this.boss].activeMs += dt;
          }
          this.diffInventory(mc);
@@ -241,6 +244,10 @@ public final class SlayerProfit extends Feature {
       g.text(f, label, x + 4, y + 2, hover ? 0xFFFFFF55 : 0xFFFFAA00, false);
    }
 
+   private boolean slaying() {
+      return this.quest && (this.spawned || System.currentTimeMillis() - this.lastXpGain <= 5_000L);
+   }
+
    private boolean idle() {
       return System.currentTimeMillis() - this.lastActivity > 300_000L;
    }
@@ -282,10 +289,18 @@ public final class SlayerProfit extends Feature {
 
    private void readSidebar() {
       boolean q = false;
+      boolean sp = false;
       int b = -1;
       int t = 0;
       for (String raw : Area.sidebarLines()) {
          String l = Skyblock.strip(raw).trim();
+         if (l.contains("Slay the boss")) {
+            sp = true;
+         }
+         if ((l.endsWith("Combat XP") || l.endsWith("Kills")) && !l.equals(this.xpLine)) {
+            if (!this.xpLine.isEmpty()) this.lastXpGain = System.currentTimeMillis();
+            this.xpLine = l;
+         }
          if (l.equalsIgnoreCase("Slayer Quest")) {
             q = true;
          }
@@ -311,6 +326,7 @@ public final class SlayerProfit extends Feature {
          this.questEnd = System.currentTimeMillis();
       }
       this.quest = q && b >= 0;
+      this.spawned = sp;
    }
 
    private static int roman(String s) {
