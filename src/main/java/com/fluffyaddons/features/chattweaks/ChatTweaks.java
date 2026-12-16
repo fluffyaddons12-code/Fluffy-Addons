@@ -25,6 +25,7 @@ public final class ChatTweaks extends Feature {
    public static final ChatTweaks INSTANCE = new ChatTweaks();
    private static final Pattern EXPLOSIVE = Pattern.compile("^Your Explosive Shot hit (\\d+) (?:enemy|enemies) for ([\\d,.]+) damage\\.$");
 
+   private static final Pattern COUNTER = Pattern.compile("^ (?:\u00a78)?\\(\\d+\\)$");
    private boolean lastBlank;
    private boolean compacting;
    private String lastKey;
@@ -117,30 +118,27 @@ public final class ChatTweaks extends Feature {
       });
    }
 
-   /** Removes the newest chat message (all its wrapped lines) so a repeat can replace it. */
+   /** Removes every earlier copy of the repeated message (with or without its counter) so the repeat replaces them. */
    private boolean removeNewest() {
       try {
          net.minecraft.client.gui.components.ChatComponent chat = com.fluffyaddons.features.chatcopier.ChatCopier.chat(net.minecraft.client.Minecraft.getInstance());
          List<?> all = chat.allMessages;
-         List<?> lines = chat.trimmedMessages;
-         if (all.isEmpty() || lines.isEmpty()) {
-            return false;
+         boolean removed = false;
+         for (java.util.Iterator<?> it = all.iterator(); it.hasNext(); ) {
+            Object content = com.fluffyaddons.features.chatcopier.ChatCopier.call(it.next(), net.minecraft.network.chat.Component.class);
+            if (content == null) {
+               continue;
+            }
+            String text = ((net.minecraft.network.chat.Component)content).getString();
+            if (text.equals(this.lastKey) || (text.startsWith(this.lastKey) && COUNTER.matcher(text.substring(this.lastKey.length())).matches())) {
+               it.remove();
+               removed = true;
+            }
          }
-         Object newest = com.fluffyaddons.features.chatcopier.ChatCopier.call(all.get(0), net.minecraft.network.chat.Component.class);
-         if (newest == null) {
-            return false;
+         if (removed) {
+            chat.rescaleChat();
          }
-         String text = ((net.minecraft.network.chat.Component)newest).getString();
-         if (!text.equals(this.lastKey) && !text.startsWith(this.lastKey + " (")) {
-            return false;
-         }
-         all.remove(0);
-         // Lines are newest-first; the newest message's lines run up to the next endOfEntry line.
-         lines.remove(0);
-         while (!lines.isEmpty() && !Boolean.TRUE.equals(com.fluffyaddons.features.chatcopier.ChatCopier.call(lines.get(0), boolean.class))) {
-            lines.remove(0);
-         }
-         return true;
+         return removed;
       } catch (Throwable t) {
          return false;
       }
