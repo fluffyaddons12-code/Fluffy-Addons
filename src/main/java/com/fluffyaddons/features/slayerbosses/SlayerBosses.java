@@ -67,7 +67,7 @@ public final class SlayerBosses {
 
    /** Name tags near the "Spawned by: you" tag. */
    static List<Entity> bossTags(Minecraft mc, Entity spawnedBy) {
-      return mc.level.getEntities(spawnedBy, spawnedBy.getBoundingBox().inflate(1.0, 2.5, 1.0), x -> tag(x) != null);
+      return mc.level.getEntities(spawnedBy, spawnedBy.getBoundingBox().inflate(1.5, 4.0, 1.5).expandTowards(0, 1.0, 0), x -> tag(x) != null);
    }
 
    /** The living mob just under a name tag. */
@@ -743,8 +743,10 @@ public final class SlayerBosses {
          String me = "spawned by: " + mc.player.getGameProfile().name().toLowerCase(Locale.ROOT);
          for (Entity e : mc.level.getEntities(mc.player, mc.player.getBoundingBox().inflate(48), x -> x instanceof ArmorStand || x instanceof Display.TextDisplay)) {
             String t = tag(e);
-            if (t == null || !t.toLowerCase(Locale.ROOT).equals(me)) continue;
-            List<Entity> tags = bossTags(mc, e);
+            if (t == null || !t.toLowerCase(Locale.ROOT).startsWith("spawned by") || !t.toLowerCase(Locale.ROOT).contains(me.substring(12))) continue;
+            List<Entity> tags = new ArrayList<>(bossTags(mc, e));
+            LivingEntity mob = below(mc, e, 5.0);
+            if (mob != null && mob.hasCustomName() && !tags.contains(mob)) tags.add(mob);
             tags.remove(e);
             tags.sort((a, b) -> Double.compare(b.getY(), a.getY()));
             List<String> out = new ArrayList<>();
