@@ -77,7 +77,7 @@ public final class ChatTweaks extends Feature {
                this.compacting = true;
                try {
                   net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
-                  com.fluffyaddons.features.chatcopier.ChatCopier.chat(mc).addMessage(message.copy().append(net.minecraft.network.chat.Component.literal(" §8(" + this.repeats + ")")));
+                  mc.player.sendSystemMessage(message.copy().append(net.minecraft.network.chat.Component.literal(" §8(" + this.repeats + ")")));
                } catch (Throwable t) {
                   this.compacting = false;
                   return true;
