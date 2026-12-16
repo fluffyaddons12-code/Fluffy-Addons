@@ -18,7 +18,39 @@ public final class ItemRenameScreen extends Screen {
    private final List<ItemStack> items = new ArrayList<>();
    private int selected = -1;
    private EditBox name, dye, model, skin;
-   private int gx, gy, fx;
+   private int gx, gy, fx, sx;
+   private static final int SKIN_W = 170, ROW = 22, LIST_H = 6 * ROW;
+   private EditBox search;
+   private int scroll;
+   private List<com.fluffyaddons.features.itemlist.ItemRepo.Entry> skins = new ArrayList<>();
+   private int repoSize = -1;
+
+   /** Helmet skins from the item repo, matching the search. */
+   private void filter() {
+      var all = com.fluffyaddons.features.itemlist.ItemRepo.all();
+      this.repoSize = all.size();
+      String q = this.search == null ? "" : this.search.getValue().trim().toLowerCase(java.util.Locale.ROOT);
+      List<com.fluffyaddons.features.itemlist.ItemRepo.Entry> out = new ArrayList<>();
+      for (var e : all) {
+         if (e.texture == null || !(e.id.contains("SKIN") || e.plainName.contains("skin"))) continue;
+         if (!q.isEmpty() && !e.plainName.contains(q)) continue;
+         out.add(e);
+      }
+      out.sort(java.util.Comparator.comparing(e -> e.plainName));
+      this.skins = out;
+   }
+
+   private int listY() {
+      return this.gy + 14;
+   }
+
+   private static String desc(com.fluffyaddons.features.itemlist.ItemRepo.Entry e) {
+      for (String l : e.lore) {
+         String p = l.replaceAll("§.", "").trim();
+         if (!p.isEmpty() && !p.startsWith("This skin can") && !p.contains("RARITY") && !p.contains("COSMETIC")) return "§7" + p;
+      }
+      return "";
+   }
    private String status = "";
 
    public ItemRenameScreen() {
@@ -36,7 +68,21 @@ public final class ItemRenameScreen extends Screen {
          for (int i = 0; i < 36; i++) this.items.add(inv.getItem(i));
       }
       int panelW = 9 * CELL + 200 + 30;
-      this.gx = (this.width - panelW) / 2 + 10;
+      this.gx = (this.width - panelW - SKIN_W - 6) / 2 + 10;
+      this.sx = this.gx - 10 + panelW + 6;
+      this.search = new EditBox(this.font, this.sx + 6, this.gy - 4, SKIN_W - 12, 14, Component.literal("Search skins"));
+      this.search.setHint(Component.literal("§8Search skins..."));
+      this.search.setResponder(t -> {
+         this.scroll = 0;
+         filter();
+      });
+      this.addRenderableWidget(this.search);
+      if (com.fluffyaddons.features.itemlist.ItemRepo.all().isEmpty()) {
+         Thread t = new Thread(() -> com.fluffyaddons.features.itemlist.ItemRepo.load(false), "fluffy-skins");
+         t.setDaemon(true);
+         t.start();
+      }
+      filter();
       this.gy = this.height / 2 - 70;
       this.fx = this.gx + 9 * CELL + 20;
       int y = this.gy + 12;
@@ -119,7 +165,26 @@ public final class ItemRenameScreen extends Screen {
    }
 
    @Override
+   public boolean mouseScrolled(double mx, double my, double sxx, double sy) {
+      if (mx >= this.sx && mx < this.sx + SKIN_W && my >= listY() && my < listY() + LIST_H) {
+         int max = Math.max(0, this.skins.size() * ROW - LIST_H);
+         this.scroll = Math.max(0, Math.min(max, this.scroll - (int) (sy * ROW)));
+         return true;
+      }
+      return super.mouseScrolled(mx, my, sxx, sy);
+   }
+
+   @Override
    public boolean mouseClicked(MouseButtonEvent e, boolean doubled) {
+      if (e.x() >= this.sx && e.x() < this.sx + SKIN_W && e.y() >= listY() && e.y() < listY() + LIST_H) {
+         int idx = (int) ((e.y() - listY() + this.scroll) / ROW);
+         if (idx >= 0 && idx < this.skins.size()) {
+            var sk = this.skins.get(idx);
+            this.skin.setValue(sk.texture);
+            this.status = "§aPicked " + sk.name + "§a, press Save";
+            return true;
+         }
+      }
       for (int i = 0; i < this.items.size(); i++) {
          int x = cx(i), y = cy(i);
          if (e.x() >= x && e.x() < x + CELL && e.y() >= y && e.y() < y + CELL) {
@@ -155,7 +220,31 @@ public final class ItemRenameScreen extends Screen {
          g.text(this.font, line, this.gx, sy, 0xFFFFFFFF, false);
          sy += 10;
       }
+      // Skin list on the right.
+      if (this.repoSize != com.fluffyaddons.features.itemlist.ItemRepo.all().size()) filter();
+      Theme.panel(g, this.sx, this.gy - 10, SKIN_W, 196);
+      g.text(this.font, "§dHelmet skins §8(" + this.skins.size() + ")", this.sx + 6, this.gy + 160, 0xFFFFFFFF, true);
+      g.enableScissor(this.sx, listY(), this.sx + SKIN_W, listY() + LIST_H);
+      com.fluffyaddons.features.itemlist.ItemRepo.Entry hovered = null;
+      int first = this.scroll / ROW;
+      for (int i = first; i < this.skins.size() && i <= first + LIST_H / ROW + 1; i++) {
+         var sk = this.skins.get(i);
+         int ry = listY() + i * ROW - this.scroll;
+         boolean hov = mx >= this.sx && mx < this.sx + SKIN_W && my >= Math.max(ry, listY()) && my < Math.min(ry + ROW, listY() + LIST_H);
+         if (hov) {
+            g.fill(this.sx + 2, ry, this.sx + SKIN_W - 2, ry + ROW, 0x33FFFFFF);
+            hovered = sk;
+         }
+         g.item(sk.stack(), this.sx + 4, ry + 3);
+         g.text(this.font, this.font.plainSubstrByWidth(sk.name, SKIN_W - 28), this.sx + 24, ry + 2, 0xFFFFFFFF, false);
+         g.text(this.font, this.font.plainSubstrByWidth(desc(sk), SKIN_W - 28), this.sx + 24, ry + 12, 0xFFFFFFFF, false);
+      }
+      g.disableScissor();
+      if (this.skins.isEmpty()) {
+         g.text(this.font, com.fluffyaddons.features.itemlist.ItemRepo.all().isEmpty() ? "§7Loading skins..." : "§7No skins found", this.sx + 8, listY() + 4, 0xFFFFFFFF, false);
+      }
       super.extractRenderState(g, mx, my, dt);
+      if (hovered != null) g.setTooltipForNextFrame(this.font, hovered.stack(), mx, my);
       for (int i = 0; i < this.items.size(); i++) {
          int x = cx(i), yy = cy(i);
          ItemStack st = this.items.get(i);
