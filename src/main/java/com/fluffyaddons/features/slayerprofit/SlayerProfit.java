@@ -86,6 +86,8 @@ public final class SlayerProfit extends Feature {
    private int tier;
    private boolean quest;
    private long questEnd;
+   /** Last quest start, kill or drop. */
+   private long lastActivity;
    private boolean chargePending;
    private boolean counted;
    private Map<String, Integer> lastInv;
@@ -135,7 +137,8 @@ public final class SlayerProfit extends Feature {
          if (!this.isEnabled() || mc.player == null || this.boss < 0 || mc.gui.screen() instanceof HudEditorScreen) {
             return;
          }
-         if (c().onlyDuringQuest && !this.quest) {
+         // Idle (no quest, kill or drop for 5 minutes): hidden and the timer paused.
+         if (!this.quest && c().onlyDuringQuest || this.idle()) {
             return;
          }
          Config c = c();
@@ -158,7 +161,7 @@ public final class SlayerProfit extends Feature {
          if (mc.player.tickCount % 10 == 0) {
             this.readSidebar();
          }
-         if (this.boss >= 0 && this.quest) {
+         if (this.boss >= 0 && this.quest && !this.idle()) {
             this.sessions[this.boss].activeMs += dt;
          }
          this.diffInventory(mc);
@@ -238,6 +241,10 @@ public final class SlayerProfit extends Feature {
       g.text(f, label, x + 4, y + 2, hover ? 0xFFFFFF55 : 0xFFFFAA00, false);
    }
 
+   private boolean idle() {
+      return System.currentTimeMillis() - this.lastActivity > 300_000L;
+   }
+
    void reset(int b) {
       if (b >= 0) {
          this.sessions[b] = new Session();
@@ -258,11 +265,13 @@ public final class SlayerProfit extends Feature {
    private void onChat(Component message) {
       String plain = Skyblock.strip(message.getString()).trim();
       if (plain.equals("SLAYER QUEST STARTED!")) {
+         this.lastActivity = System.currentTimeMillis();
          this.chargePending = true;
          this.counted = false;
       } else if (plain.equals("SLAYER QUEST COMPLETE!") || plain.equals("NICE! SLAYER BOSS SLAIN!")) {
          if (!this.counted && this.boss >= 0) {
             this.sessions[this.boss].bosses++;
+            this.lastActivity = System.currentTimeMillis();
             this.counted = true;
          }
          this.questEnd = System.currentTimeMillis();
@@ -320,6 +329,7 @@ public final class SlayerProfit extends Feature {
          return;
       }
       Session s = this.sessions[this.boss];
+      this.lastActivity = System.currentTimeMillis();
       s.drops.computeIfAbsent(key, k -> new long[1])[0] += count;
       s.names.putIfAbsent(key, name);
    }

@@ -2,6 +2,11 @@
 # Each release starts with a line "##" + space + version. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top, BELOW these comment lines.
 
+## 1.18.00
+* Slayer Profit Tracker & Slayer Timer hide when idle for 5 minutes
+- Slayer Profit Tracker: after 5 minutes with no quest started, boss killed or drop, the HUD hides and its timer pauses (so profit/hr isn't dragged down). It comes back on your next quest.
+- Slayer Timer: the HUD hides 5 minutes after your last quest ended.
+
 ## 1.17.09
 * Item Rename pickers: no grid boxes, items just laid out in rows
 - The square backgrounds are gone; skins, dyes and items are still arranged in a tidy grid, with a light highlight only on the one you hover.

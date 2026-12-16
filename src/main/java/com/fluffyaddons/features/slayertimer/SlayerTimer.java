@@ -53,6 +53,8 @@ public final class SlayerTimer extends Feature {
    private long sidebarSpawnAt;
    /** Last finished quest, for the HUD. */
    private long lastQuest;
+   /** When the last quest ended (finished, failed or cancelled). */
+   private long idleSince;
    private long lastKill;
 
    private SlayerTimer() {
@@ -90,7 +92,8 @@ public final class SlayerTimer extends Feature {
          if (!this.isEnabled() || !c().hud || mc.player == null || mc.gui.screen() instanceof HudEditorScreen) {
             return;
          }
-         if (this.questStart == 0L && (c().hideIdle || this.lastQuest == 0L)) {
+         // Idle: no slayer quest for 5 minutes hides the HUD.
+         if (this.questStart == 0L && (c().hideIdle || this.lastQuest == 0L || System.currentTimeMillis() - this.idleSince > 300_000L)) {
             return;
          }
          Config c = c();
@@ -132,6 +135,7 @@ public final class SlayerTimer extends Feature {
             send("§c" + (this.boss.isEmpty() ? "Slayer quest" : this.boss) + " failed §7after §f" + fmt(System.currentTimeMillis() - this.questStart));
          }
          this.questStart = 0L;
+         this.idleSince = System.currentTimeMillis();
          this.bossSpawn = 0L;
          this.bossDeath = 0L;
          this.sidebarSpawnAt = 0L;
@@ -206,6 +210,7 @@ public final class SlayerTimer extends Feature {
          return;
       }
       long now = System.currentTimeMillis();
+      this.idleSince = now;
       if (this.bossSpawn == 0L && this.sidebarSpawnAt != 0L) this.bossSpawn = this.sidebarSpawnAt;
       long end = this.bossDeath != 0L ? this.bossDeath : now;
       long quest = end - this.questStart;
