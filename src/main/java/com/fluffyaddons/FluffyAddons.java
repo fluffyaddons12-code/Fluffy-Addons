@@ -167,6 +167,14 @@ public final class FluffyAddons implements ClientModInitializer {
       FeatureManager.register(com.fluffyaddons.features.dungeons.F7Helpers.Relics.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.dungeons.F7Helpers.Melody.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.dungeons.F7Helpers.Blessings.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.dungeons.MoreHelpers.Mimic.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.dungeons.MoreHelpers.Terracotta.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.dungeons.MoreHelpers.SpringBoots.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.dungeons.MoreHelpers.FireFreeze.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.dungeons.MoreHelpers.FarmingHud.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.dungeons.MoreHelpers.Jacob.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.dungeons.MoreHelpers.SeaCreatures.INSTANCE);
+
       FeatureManager.register(com.fluffyaddons.features.garden.VisitorHelper.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.garden.PestTracker.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.powder.Powder.Display.INSTANCE);
