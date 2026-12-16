@@ -2,6 +2,12 @@
 # Each release starts with a line "##" + space + version. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top, BELOW these comment lines.
 
+## 1.16.07
+* New: Inventory Buttons, Item Rename & Dyes, Image Preview in Chat (all off by default)
+- Inventory Buttons (Misc): command buttons beside your inventory. /invbutton add <label> | <command>, /invbutton remove <number>, /invbutton list. Starts with Ender Chest, Storage, Wardrobe, Pets, Sacks.
+- Item Rename & Dyes (Visual): hold an item and use /itemrename <name> (& colour codes) or /itemdye <#hex> for leather; /itemrename reset, /itemdye reset. Only you see it.
+- Image Preview in Chat (Misc): the newest image link posted in chat (png, jpg, gif, Imgur, Tenor, Giphy) shows as a picture while chat is open.
+
 ## 1.16.06
 * New: Hide Other Bobbers, Reputation & Quest Helper, Composter Display, Minion Helper (all off by default)
 - Hide Other Bobbers (Fishing): other players' bobbers and lines are hidden; yours stays.

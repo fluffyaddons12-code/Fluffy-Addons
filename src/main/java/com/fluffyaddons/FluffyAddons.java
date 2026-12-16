@@ -234,6 +234,9 @@ public final class FluffyAddons implements ClientModInitializer {
       FeatureManager.register(com.fluffyaddons.features.crimson.CrimsonHelper.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.garden.ComposterDisplay.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.minion.MinionHelper.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.invbuttons.InventoryButtons.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.itemrename.ItemRename.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.chatimage.ChatImagePreview.INSTANCE);
       com.fluffyaddons.core.util.PartyTracker.register();
       com.fluffyaddons.core.util.Ticks.register();
       com.fluffyaddons.core.util.F7.register();

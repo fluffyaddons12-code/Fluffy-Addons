@@ -1,0 +1,132 @@
+package com.fluffyaddons.features.invbuttons;
+
+import com.fluffyaddons.core.Category;
+import com.fluffyaddons.core.Feature;
+import com.fluffyaddons.core.JsonConfig;
+import com.fluffyaddons.core.ui.Theme;
+import com.fluffyaddons.core.util.Chat;
+import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.arguments.StringArgumentType;
+import java.util.ArrayList;
+import java.util.List;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+
+/** Inventory Buttons: your own command shortcuts as buttons beside the inventory. */
+public final class InventoryButtons extends Feature {
+   public static final InventoryButtons INSTANCE = new InventoryButtons();
+   private static final int BW = 70, BH = 14;
+
+   private InventoryButtons() {
+      super("inventorybuttons", "Inventory Buttons", "Buttons beside your inventory that run your own commands. /invbutton add <label> | <command>, /invbutton remove <number>, /invbutton list", Category.MISC, false);
+   }
+
+   @Override
+   public String icon() {
+      return "▦";
+   }
+
+   /** Saved buttons. */
+   public static final class Cfg {
+      private static Cfg instance;
+      public List<Btn> buttons = new ArrayList<>(List.of(new Btn("Ender Chest", "enderchest"), new Btn("Storage", "storage"), new Btn("Wardrobe", "wardrobe"), new Btn("Pets", "pets"), new Btn("Sacks", "sacks")));
+
+      public static final class Btn {
+         public String label = "";
+         public String command = "";
+
+         public Btn() {
+         }
+
+         Btn(String l, String c) {
+            this.label = l;
+            this.command = c;
+         }
+      }
+
+      static Cfg get() {
+         if (instance == null) instance = JsonConfig.load("inventorybuttons", Cfg.class, Cfg::new);
+         return instance;
+      }
+
+      void save() {
+         JsonConfig.save("inventorybuttons", this);
+      }
+   }
+
+   private static int bx(InventoryScreen s) {
+      return s.leftPos + s.imageWidth + 4;
+   }
+
+   private static int by(InventoryScreen s, int i) {
+      return s.topPos + i * (BH + 2);
+   }
+
+   @Override
+   public void init() {
+      ClientCommandRegistrationCallback.EVENT.register((d, c) -> d.register(ClientCommands.literal("invbutton")
+         .then(ClientCommands.literal("add").then(ClientCommands.argument("text", StringArgumentType.greedyString()).executes(ctx -> {
+            String t = StringArgumentType.getString(ctx, "text");
+            int bar = t.indexOf('|');
+            if (bar < 0) {
+               Chat.mod("§cUse §f/invbutton add <label> | <command>");
+               return 0;
+            }
+            String cmd = t.substring(bar + 1).trim();
+            if (cmd.startsWith("/")) cmd = cmd.substring(1);
+            Cfg.get().buttons.add(new Cfg.Btn(t.substring(0, bar).trim(), cmd));
+            Cfg.get().save();
+            Chat.mod("§aAdded button §f" + t.substring(0, bar).trim() + " §7→ /" + cmd);
+            return 1;
+         })))
+         .then(ClientCommands.literal("remove").then(ClientCommands.argument("n", IntegerArgumentType.integer(1)).executes(ctx -> {
+            int n = IntegerArgumentType.getInteger(ctx, "n");
+            if (n > Cfg.get().buttons.size()) {
+               Chat.mod("§cNo button " + n);
+               return 0;
+            }
+            Cfg.Btn b = Cfg.get().buttons.remove(n - 1);
+            Cfg.get().save();
+            Chat.mod("§aRemoved §f" + b.label);
+            return 1;
+         })))
+         .then(ClientCommands.literal("list").executes(ctx -> {
+            List<Cfg.Btn> l = Cfg.get().buttons;
+            if (l.isEmpty()) Chat.mod("§7No buttons. §f/invbutton add <label> | <command>");
+            for (int i = 0; i < l.size(); i++) Chat.mod("§e" + (i + 1) + ". §f" + l.get(i).label + " §7→ /" + l.get(i).command);
+            return 1;
+         }))));
+      ScreenEvents.AFTER_INIT.register((mc, screen, w, h) -> {
+         if (!(screen instanceof InventoryScreen inv)) return;
+         ScreenEvents.afterExtract(screen).register((s, g, mx, my, dt) -> {
+            if (!this.isEnabled()) return;
+            List<Cfg.Btn> l = Cfg.get().buttons;
+            var font = Minecraft.getInstance().font;
+            for (int i = 0; i < l.size(); i++) {
+               int x = bx(inv), y = by(inv, i);
+               boolean hover = mx >= x && mx < x + BW && my >= y && my < y + BH;
+               Theme.panel(g, x, y, BW, BH);
+               if (hover) g.fill(x, y, x + BW, y + BH, 0x33FFFFFF);
+               String t = font.plainSubstrByWidth(l.get(i).label.replace('&', '§'), BW - 6);
+               g.text(font, t, x + (BW - font.width(t)) / 2, y + 3, 0xFFFFFFFF, true);
+            }
+         });
+         ScreenMouseEvents.allowMouseClick(screen).register((s, e) -> {
+            if (!this.isEnabled() || e.button() != 0) return true;
+            List<Cfg.Btn> l = Cfg.get().buttons;
+            for (int i = 0; i < l.size(); i++) {
+               int x = bx(inv), y = by(inv, i);
+               if (e.x() >= x && e.x() < x + BW && e.y() >= y && e.y() < y + BH) {
+                  Chat.command(l.get(i).command);
+                  return false;
+               }
+            }
+            return true;
+         });
+      });
+   }
+}
