@@ -73,14 +73,23 @@ public final class SlayerProfit extends Feature {
    public static final SlayerProfit INSTANCE = new SlayerProfit();
 
    static final class Session {
-      final Map<String, long[]> drops = new LinkedHashMap<>();
-      final Map<String, String> names = new HashMap<>();
+      Map<String, long[]> drops = new LinkedHashMap<>();
+      Map<String, String> names = new HashMap<>();
       long bosses;
       long spent;
       long activeMs;
    }
 
-   private final Session[] sessions = new Session[BOSSES.length];
+   /** Saved to disk (slayerprofit_data.json) so both survive restarts. */
+   public static final class Data {
+      public Session[] session;
+      public Session[] overall;
+   }
+
+   private Session[] sessions = new Session[BOSSES.length];
+   private Session[] overall = new Session[BOSSES.length];
+   private boolean dirty;
+   private int[] toggle = new int[4];
    /** Boss type shown and credited with drops; -1 = none yet. */
    private int boss = -1;
    private int tier;
@@ -105,7 +114,40 @@ public final class SlayerProfit extends Feature {
       super("slayerprofit", "Slayer Profit Tracker", "Tracks drops, bosses done and spawn costs for each slayer boss on its own", Category.SLAYERS, false);
       for (int i = 0; i < this.sessions.length; i++) {
          this.sessions[i] = new Session();
+         this.overall[i] = new Session();
       }
+   }
+
+   private void loadData() {
+      Data d = JsonConfig.load("slayerprofit_data", Data.class, Data::new);
+      for (int i = 0; i < BOSSES.length; i++) {
+         if (d.session != null && i < d.session.length && d.session[i] != null) this.sessions[i] = fix(d.session[i]);
+         if (d.overall != null && i < d.overall.length && d.overall[i] != null) this.overall[i] = fix(d.overall[i]);
+      }
+   }
+
+   private static Session fix(Session s) {
+      if (s.drops == null) s.drops = new LinkedHashMap<>();
+      if (s.names == null) s.names = new HashMap<>();
+      return s;
+   }
+
+   private void saveData() {
+      Data d = new Data();
+      d.session = this.sessions;
+      d.overall = this.overall;
+      JsonConfig.save("slayerprofit_data", d);
+      this.dirty = false;
+   }
+
+   /** Both the session and the overall totals of a boss. */
+   private Session[] both(int b) {
+      this.dirty = true;
+      return new Session[]{this.sessions[b], this.overall[b]};
+   }
+
+   private Session view(int b) {
+      return c().overallView ? this.overall[b] : this.sessions[b];
    }
 
    @Override
@@ -131,6 +173,7 @@ public final class SlayerProfit extends Feature {
    public void init() {
       Config.get();
       loadDrops();
+      this.loadData();
       HudPos def = new HudPos();
       def.copy(new Config().pos);
       HudLayout.register(new PosElement("Slayer Profit", () -> c().pos, def, () -> this.size(this.lines(true))[0], () -> this.size(this.lines(true))[1],
@@ -165,7 +208,10 @@ public final class SlayerProfit extends Feature {
             this.readSidebar();
          }
          if (this.boss >= 0 && this.quest && this.slaying()) {
-            this.sessions[this.boss].activeMs += dt;
+            for (Session x : this.both(this.boss)) x.activeMs += dt;
+         }
+         if (this.dirty && mc.player.tickCount % 400 == 0) {
+            this.saveData();
          }
          this.diffInventory(mc);
       });
@@ -184,6 +230,12 @@ public final class SlayerProfit extends Feature {
          ScreenMouseEvents.allowMouseClick(screen).register((s, e) -> {
             if (!this.showButton()) {
                return true;
+            }
+            int[] t = this.toggle;
+            if (e.x() >= t[0] && e.x() < t[0] + t[2] && e.y() >= t[1] && e.y() < t[1] + t[3]) {
+               c().overallView = !c().overallView;
+               c().save();
+               return false;
             }
             int[] b = this.button;
             if (e.x() >= b[0] && e.x() < b[0] + b[2] && e.y() >= b[1] && e.y() < b[1] + b[3]) {
@@ -220,7 +272,7 @@ public final class SlayerProfit extends Feature {
 
    private void drawButton(AbstractContainerScreen<?> s, GuiGraphicsExtractor g, int mx, int my) {
       Font f = Minecraft.getInstance().font;
-      String label = "Reset " + SHORT[this.boss] + " session";
+      String label = "Reset " + SHORT[this.boss] + (c().overallView ? " overall" : " session");
       int w = f.width(label) + 8;
       int h = 12;
       if (this.drag != null) {
@@ -242,6 +294,15 @@ public final class SlayerProfit extends Feature {
       g.fill(x, y, x + w, y + h, hover ? 0xE0553311 : 0xC0101016);
       g.fill(x, y, x + w, y + 1, 0xFFFFAA00);
       g.text(f, label, x + 4, y + 2, hover ? 0xFFFFFF55 : 0xFFFFAA00, false);
+      // Session / Overall switch right of the reset button.
+      String tl = c().overallView ? "Overall" : "Session";
+      int tw = f.width(tl) + 8;
+      int tx = x + w + 2 + tw > s.width ? x - tw - 2 : x + w + 2;
+      this.toggle = new int[]{tx, y, tw, h};
+      boolean th = mx >= tx && mx < tx + tw && my >= y && my < y + h;
+      g.fill(tx, y, tx + tw, y + h, th ? 0xE0553311 : 0xC0101016);
+      g.fill(tx, y, tx + tw, y + 1, 0xFF55FFFF);
+      g.text(f, tl, tx + 4, y + 2, th ? 0xFFFFFF55 : 0xFF55FFFF, false);
    }
 
    private boolean slaying() {
@@ -254,14 +315,18 @@ public final class SlayerProfit extends Feature {
 
    void reset(int b) {
       if (b >= 0) {
-         this.sessions[b] = new Session();
+         if (c().overallView) this.overall[b] = new Session();
+         else this.sessions[b] = new Session();
+         this.saveData();
       }
    }
 
    void resetAll() {
       for (int i = 0; i < this.sessions.length; i++) {
          this.sessions[i] = new Session();
+         this.overall[i] = new Session();
       }
+      this.saveData();
    }
 
    /** Drops count toward the current boss during its quest and a few seconds after it ends. */
@@ -277,7 +342,7 @@ public final class SlayerProfit extends Feature {
          this.counted = false;
       } else if (plain.equals("SLAYER QUEST COMPLETE!") || plain.equals("NICE! SLAYER BOSS SLAIN!")) {
          if (!this.counted && this.boss >= 0) {
-            this.sessions[this.boss].bosses++;
+            for (Session x : this.both(this.boss)) x.bosses++;
             this.lastActivity = System.currentTimeMillis();
             this.counted = true;
          }
@@ -316,9 +381,8 @@ public final class SlayerProfit extends Feature {
          this.tier = t;
          if (this.chargePending) {
             this.chargePending = false;
-            Session s = this.sessions[b];
             if (t >= 1 && t <= 5) {
-               s.spent += COST[b][t - 1];
+               for (Session x : this.both(b)) x.spent += COST[b][t - 1];
             }
          }
       }
@@ -344,10 +408,11 @@ public final class SlayerProfit extends Feature {
       if (count <= 0 || key == null || !this.tracking() || !isDrop(this.boss, key)) {
          return;
       }
-      Session s = this.sessions[this.boss];
       this.lastActivity = System.currentTimeMillis();
-      s.drops.computeIfAbsent(key, k -> new long[1])[0] += count;
-      s.names.putIfAbsent(key, name);
+      for (Session s : this.both(this.boss)) {
+         s.drops.computeIfAbsent(key, k -> new long[1])[0] += count;
+         s.names.putIfAbsent(key, name);
+      }
    }
 
    private static boolean isDrop(int boss, String key) {
@@ -469,7 +534,7 @@ public final class SlayerProfit extends Feature {
    private List<Object[]> lines(boolean preview) {
       Config c = c();
       int b = this.boss;
-      Session s = b >= 0 ? this.sessions[b] : null;
+      Session s = b >= 0 ? this.view(b) : null;
       if (preview && (s == null || s.drops.isEmpty())) {
          b = 3;
          s = new Session();
@@ -490,7 +555,7 @@ public final class SlayerProfit extends Feature {
       }
       items.sort((x, y) -> Double.compare((double)y[2], (double)x[2]));
       List<Object[]> out = new ArrayList<>();
-      out.add(new Object[]{SHORT[b] + " Profit" + (this.tier > 0 && b == this.boss ? " §7(T" + this.tier + ")" : ""), "", c.titleColor});
+      out.add(new Object[]{SHORT[b] + " Profit" + (c.overallView ? " §b(Overall)" : "") + (this.tier > 0 && b == this.boss ? " §7(T" + this.tier + ")" : ""), "", c.titleColor});
       int n = 0;
       for (Object[] it : items) {
          if (n++ >= c.maxItems) {
@@ -556,6 +621,8 @@ public final class SlayerProfit extends Feature {
       public boolean inventory = true;
       public boolean sacks = true;
       public boolean resetButton = true;
+      /** HUD shows all-time totals instead of the session. */
+      public boolean overallView = false;
       public int buttonX = 0;
       public int buttonY = 0;
       public boolean onlyDuringQuest = false;
@@ -593,7 +660,8 @@ public final class SlayerProfit extends Feature {
          Config c = Config.get();
          this.rows.add(new Toggle("Enabled", INSTANCE::isEnabled, INSTANCE::setEnabled));
          this.rows.add(new Link("Move / resize", () -> "Edit GUI", () -> new HudEditorScreen(this)));
-         this.rows.add(new Link("Reset all bosses", () -> "Reset", () -> {
+         this.rows.add(new Toggle("Show overall (all-time) totals", () -> c.overallView, v -> c.overallView = v));
+         this.rows.add(new Link("Reset all bosses (session + overall)", () -> "Reset", () -> {
             INSTANCE.resetAll();
             return null;
          }));
