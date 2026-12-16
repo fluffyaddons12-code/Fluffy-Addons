@@ -42,10 +42,15 @@ public final class SlayerTimer extends Feature {
    /** System millis; 0 = not running. */
    private long questStart;
    private long bossSpawn;
+   /** Millis the boss entity died; 0 = alive or unknown. */
+   private long bossDeath;
+   /** Your boss mob, found under the "Spawned by: you" tag. */
+   private net.minecraft.world.entity.LivingEntity bossMob;
    /** Boss with tier from the sidebar, e.g. "Revenant Horror IV". */
    private String boss = "";
    private boolean sidebarQuest;
    private boolean sidebarSpawned;
+   private long sidebarSpawnAt;
    /** Last finished quest, for the HUD. */
    private long lastQuest;
    private long lastKill;
@@ -101,6 +106,9 @@ public final class SlayerTimer extends Feature {
          if (this.isEnabled() && mc.player != null && mc.player.tickCount % 2 == 0) {
             this.readSidebar();
          }
+         if (this.isEnabled() && mc.player != null && mc.level != null) {
+            this.trackEntity(mc);
+         }
       });
       com.fluffyaddons.core.util.ChatBus.listen((message, overlay) -> {
          if (!overlay && this.isEnabled()) {
@@ -114,6 +122,9 @@ public final class SlayerTimer extends Feature {
       if (plain.equals("SLAYER QUEST STARTED!")) {
          this.questStart = System.currentTimeMillis();
          this.bossSpawn = 0L;
+         this.bossDeath = 0L;
+         this.sidebarSpawnAt = 0L;
+         this.bossMob = null;
       } else if (plain.equals("SLAYER QUEST COMPLETE!") || plain.equals("NICE! SLAYER BOSS SLAIN!")) {
          this.finish();
       } else if (plain.equals("SLAYER QUEST FAILED!") || plain.startsWith("Your Slayer Quest has been cancelled")) {
@@ -122,6 +133,9 @@ public final class SlayerTimer extends Feature {
          }
          this.questStart = 0L;
          this.bossSpawn = 0L;
+         this.bossDeath = 0L;
+         this.sidebarSpawnAt = 0L;
+         this.bossMob = null;
       }
    }
 
@@ -152,11 +166,39 @@ public final class SlayerTimer extends Feature {
       if (quest && !this.sidebarQuest && this.questStart == 0L) {
          this.questStart = now;
       }
-      if (spawned && !this.sidebarSpawned && this.questStart != 0L) {
-         this.bossSpawn = now;
+      if (spawned && !this.sidebarSpawned && this.questStart != 0L && this.bossSpawn == 0L) {
+         this.sidebarSpawnAt = now; // fallback only; the entity sets the real spawn time
       }
       this.sidebarQuest = quest;
       this.sidebarSpawned = spawned;
+   }
+
+   /** Boss timer = from the boss entity appearing to it dying. */
+   private void trackEntity(Minecraft mc) {
+      if (this.questStart == 0L) {
+         this.bossMob = null;
+         return;
+      }
+      if (this.bossMob != null) {
+         if (!this.bossMob.isAlive() || this.bossMob.isRemoved() || this.bossMob.getHealth() <= 0.0F) {
+            if (this.bossDeath == 0L) this.bossDeath = System.currentTimeMillis();
+            this.bossMob = null;
+         }
+         return;
+      }
+      if (this.bossDeath != 0L) return;
+      String me = "spawned by: " + mc.player.getGameProfile().name().toLowerCase(Locale.ROOT);
+      for (net.minecraft.world.entity.Entity e : mc.level.getEntities(mc.player, mc.player.getBoundingBox().inflate(48),
+            x -> x instanceof net.minecraft.world.entity.decoration.ArmorStand || x instanceof net.minecraft.world.entity.Display.TextDisplay)) {
+         String t = com.fluffyaddons.features.slayerbosses.SlayerBosses.tag(e);
+         if (t == null || !t.toLowerCase(Locale.ROOT).equals(me)) continue;
+         net.minecraft.world.entity.LivingEntity mob = com.fluffyaddons.features.slayerbosses.SlayerBosses.below(mc, e, 4.0);
+         if (mob != null && mob.isAlive()) {
+            this.bossMob = mob;
+            if (this.bossSpawn == 0L) this.bossSpawn = System.currentTimeMillis();
+            return;
+         }
+      }
    }
 
    private void finish() {
@@ -164,8 +206,13 @@ public final class SlayerTimer extends Feature {
          return;
       }
       long now = System.currentTimeMillis();
-      long quest = now - this.questStart;
-      long kill = this.bossSpawn != 0L ? now - this.bossSpawn : -1L;
+      if (this.bossSpawn == 0L && this.sidebarSpawnAt != 0L) this.bossSpawn = this.sidebarSpawnAt;
+      long end = this.bossDeath != 0L ? this.bossDeath : now;
+      long quest = end - this.questStart;
+      long kill = this.bossSpawn != 0L ? end - this.bossSpawn : -1L;
+      this.bossDeath = 0L;
+      this.sidebarSpawnAt = 0L;
+      this.bossMob = null;
       this.lastQuest = quest;
       this.lastKill = kill;
       this.questStart = 0L;
@@ -225,8 +272,9 @@ public final class SlayerTimer extends Feature {
       }
       String name = this.boss.isEmpty() ? "Slayer" : this.boss;
       if (this.questStart != 0L) {
-         String boss = this.bossSpawn != 0L ? fmt(now - this.bossSpawn) : "not spawned";
-         return new String[]{name, "Quest: " + fmt(now - this.questStart), "Boss: " + boss};
+         long end = this.bossDeath != 0L ? this.bossDeath : now;
+         String boss = this.bossSpawn != 0L ? fmt(end - this.bossSpawn) : "not spawned";
+         return new String[]{name, "Quest: " + fmt(end - this.questStart), "Boss: " + boss};
       }
       return new String[]{name + " (last)", "Quest: " + fmt(this.lastQuest), "Boss: " + (this.lastKill > 0 ? fmt(this.lastKill) : "-")};
    }

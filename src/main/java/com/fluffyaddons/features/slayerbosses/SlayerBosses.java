@@ -51,7 +51,7 @@ public final class SlayerBosses {
       return Skyblock.strip(s == null ? "" : s).trim();
    }
 
-   static String tag(Entity e) {
+   public static String tag(Entity e) {
       try {
          if (e instanceof Display.TextDisplay t && t.textRenderState() != null) return strip(t.textRenderState().text().getString());
          if (e.hasCustomName()) return strip(e.getCustomName().getString());
@@ -71,7 +71,7 @@ public final class SlayerBosses {
    }
 
    /** The living mob just under a name tag. */
-   static LivingEntity below(Minecraft mc, Entity tag, double depth) {
+   public static LivingEntity below(Minecraft mc, Entity tag, double depth) {
       AABB area = new AABB(tag.getX() - 1.0, tag.getY() - depth, tag.getZ() - 1.0, tag.getX() + 1.0, tag.getY() + 0.5, tag.getZ() + 1.0);
       LivingEntity best = null;
       double bestD = Double.MAX_VALUE;
