@@ -2,6 +2,10 @@
 # Each release starts with a line "##" + space + version. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top, BELOW these comment lines.
 
+## 1.16.03
+* Updater checks for a newer version right before restarting
+- Updater: when you click restart, it checks GitHub once more; if a newer release came out after the download, it downloads that one and then restarts.
+
 ## 1.16.01
 * Cat Ears: the base stays on your head and only the tips bend; clearer twitches every few seconds
 * Cat Tail: looser and more fluid

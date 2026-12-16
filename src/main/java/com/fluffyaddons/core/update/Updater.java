@@ -33,6 +33,9 @@ public final class Updater {
    private static volatile String message = "";
    private static volatile boolean shutdownHookAdded;
    private static volatile boolean relaunch;
+   private static volatile String readyVersion = "";
+   private static volatile boolean restartWhenReady;
+   private static volatile boolean restartChecking;
    private static volatile Path swapOld;
    private static volatile Path swapPending;
    private static volatile Path swapFinal;
@@ -249,8 +252,13 @@ public final class Updater {
                   Path pending = dir.resolve(fileName + ".pending");
                   Files.move(tmp, pending, StandardCopyOption.REPLACE_EXISTING);
                   scheduleSwap(oldJar, pending, finalJar);
+                  readyVersion = latestVersion;
                   state = Updater.State.READY;
                   message = "Click to restart and finish updating to V" + latestVersion;
+                  if (restartWhenReady) {
+                     restartWhenReady = false;
+                     Minecraft.getInstance().execute(Updater::restartNow);
+                  }
                } catch (Throwable var9) {
                   state = Updater.State.FAILED;
                   message = "Update failed: " + var9.getMessage();
@@ -287,11 +295,50 @@ public final class Updater {
       }
    }
 
+   /**
+    * Before restarting, checks once more for a newer release than the one downloaded. If one landed meanwhile,
+    * downloads that instead and restarts when it is ready, so an outdated version is never installed.
+    */
    public static void restartNow() {
-      if (state == Updater.State.READY) {
-         relaunch = true;
-         Minecraft.getInstance().stop();
+      if (state != Updater.State.READY || restartChecking) {
+         return;
       }
+      restartChecking = true;
+      message = "Checking for a newer version...";
+      Thread th = new Thread(() -> {
+         boolean newer = false;
+         try {
+            String ready = readyVersion;
+            fetchLatest();
+            newer = !ready.isEmpty() && compare(latestVersion, ready) > 0;
+         } catch (Throwable ignored) {
+            // Offline or GitHub down: install what is already downloaded.
+         }
+         boolean redownload = newer;
+         Minecraft.getInstance().execute(() -> {
+            restartChecking = false;
+            if (redownload) {
+               try {
+                  if (swapPending != null) {
+                     Files.deleteIfExists(swapPending);
+                  }
+               } catch (Exception ignored) {
+               }
+               swapPending = null;
+               swapOld = null;
+               swapFinal = null;
+               restartWhenReady = true;
+               state = Updater.State.AVAILABLE;
+               message = "Newer version V" + latestVersion + " found, downloading...";
+               downloadAndInstallAsync();
+            } else {
+               relaunch = true;
+               Minecraft.getInstance().stop();
+            }
+         });
+      }, "Fluffy-Addons update recheck");
+      th.setDaemon(true);
+      th.start();
    }
 
    private static String[] relaunchCommand() {
@@ -314,6 +361,9 @@ public final class Updater {
    }
 
    private static void runSwapHelper() {
+      if (swapOld == null || swapPending == null || swapFinal == null) {
+         return;
+      }
       try {
          boolean windows = System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("win");
          String[] again = relaunch ? relaunchCommand() : null;
