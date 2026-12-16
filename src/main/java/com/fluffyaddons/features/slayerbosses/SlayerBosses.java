@@ -101,6 +101,7 @@ public final class SlayerBosses {
       public boolean vampHighlight = true, vampLine = false, vampSteakAlert = true, vampTwinclaws = true, vampIchor = true, vampSpring = true;
       public int vampColor = 4, vampSteakColor = 14, vampIchorColor = 12, vampSpringColor = 16, vampTwinDelay = 0;
       public float lineWidth = 2.0F;
+      public HudPos healthPos = new HudPos(0.40F, 0.12F);
 
       public static Cfg get() {
          if (instance == null) instance = JsonConfig.load("slayerbosses", Cfg.class, Cfg::new);
@@ -700,6 +701,72 @@ public final class SlayerBosses {
          r.add(s.new ColorPicker("Ichor color", () -> c.vampIchorColor, v -> c.vampIchorColor = v));
          r.add(s.new Toggle("Highlight Killer Spring", () -> c.vampSpring, v -> c.vampSpring = v));
          r.add(s.new ColorPicker("Spring color", () -> c.vampSpringColor, v -> c.vampSpringColor = v));
+      }
+   }
+
+   // ---------------------------------------------------------------- Boss health HUD
+
+   /** Boss Health HUD: your slayer boss's name tag lines (name, health, timer, hits) as a movable HUD element. */
+   public static final class HealthHud extends Feature {
+      public static final HealthHud INSTANCE = new HealthHud();
+      private final List<String> lines = new ArrayList<>();
+      private long seen;
+
+      private HealthHud() {
+         super("slayerhealthhud", "Boss Health HUD", "Shows your slayer boss's name tag (name, health, timer) as a movable HUD element", Category.SLAYERS, false);
+      }
+
+      @Override
+      public String icon() {
+         return "❤";
+      }
+
+      @Override
+      public void init() {
+         Cfg.get();
+         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+            if (!this.isEnabled() || mc.player == null || mc.level == null || mc.player.tickCount % 2 != 0) return;
+            try {
+               this.scan(mc);
+            } catch (Throwable ignored) {
+            }
+         });
+         TextHud.register("Boss Health", "slayerhealthhud", () -> Cfg.get().healthPos, new HudPos(0.40F, 0.12F), this::isEnabled, () -> Cfg.get().save(),
+            () -> true, () -> 60, preview -> {
+               if (preview && this.lines.isEmpty()) return List.of("§c☠ §bVoidgloom Seraph IV §a15.2M§c❤", "§c03:41", "§d42 Hits");
+               if (System.currentTimeMillis() - this.seen > 1500L) return List.of();
+               return new ArrayList<>(this.lines);
+            });
+      }
+
+      private void scan(Minecraft mc) {
+         String me = "spawned by: " + mc.player.getGameProfile().name().toLowerCase(Locale.ROOT);
+         for (Entity e : mc.level.getEntities(mc.player, mc.player.getBoundingBox().inflate(48), x -> x instanceof ArmorStand || x instanceof Display.TextDisplay)) {
+            String t = tag(e);
+            if (t == null || !t.toLowerCase(Locale.ROOT).equals(me)) continue;
+            List<Entity> tags = bossTags(mc, e);
+            tags.remove(e);
+            tags.sort((a, b) -> Double.compare(b.getY(), a.getY()));
+            List<String> out = new ArrayList<>();
+            for (Entity n : tags) {
+               String f = formatted(n);
+               if (f != null && !strip(f).isEmpty()) out.add(f);
+            }
+            if (out.isEmpty()) continue;
+            this.lines.clear();
+            this.lines.addAll(out);
+            this.seen = System.currentTimeMillis();
+            return;
+         }
+      }
+
+      private static String formatted(Entity e) {
+         try {
+            if (e instanceof Display.TextDisplay t && t.textRenderState() != null) return com.fluffyaddons.core.util.ItemData.formatted(t.textRenderState().text());
+            if (e.hasCustomName()) return com.fluffyaddons.core.util.ItemData.formatted(e.getCustomName());
+         } catch (Throwable ignored) {
+         }
+         return null;
       }
    }
 }

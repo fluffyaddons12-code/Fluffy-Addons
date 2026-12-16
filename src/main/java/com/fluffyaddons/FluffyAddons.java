@@ -160,6 +160,7 @@ public final class FluffyAddons implements ClientModInitializer {
       FeatureManager.register(com.fluffyaddons.features.slayerbosses.SlayerBosses.Sven.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.slayerbosses.SlayerBosses.Voidgloom.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.slayerbosses.SlayerBosses.Vampire.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.slayerbosses.SlayerBosses.HealthHud.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.keepcursor.KeepCursor.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.dungeons.StarMobHighlight.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.dungeons.BloodCampHelper.INSTANCE);

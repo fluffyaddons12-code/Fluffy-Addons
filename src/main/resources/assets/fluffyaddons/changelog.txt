@@ -2,6 +2,10 @@
 # Each release starts with a line "##" + space + version. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top, BELOW these comment lines.
 
+## 1.16.10
+* New Boss Health HUD (Slayers): your slayer boss's name tag and health as a movable HUD element
+- Boss Health HUD: shows the name tag lines of the boss you spawned (name, health, timer, hits) on screen. Move it in the Edit GUI.
+
 ## 1.16.09
 * Settings added to 9 modules that had none: Clock, Full Inventory Warning, Bobber Timer, Pest Tracker, Blood Camp Helper, Metal Detector, Diana Burrow Guesser, Image Preview in Chat, Keep Cursor Position
 - Clock: 24-hour or 12-hour time, show seconds, show date.
