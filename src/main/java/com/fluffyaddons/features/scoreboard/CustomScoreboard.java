@@ -133,6 +133,16 @@ public final class CustomScoreboard extends Feature {
          out.set(0, colours(c.customTitle));
       }
       for (int i = out.size() - 1; i >= 1; i--) {
+         if (c.compactNumbers) {
+            String p = Skyblock.strip(out.get(i)).trim();
+            if (p.startsWith("Purse:") || p.startsWith("Piggy:") || p.startsWith("Bits:")) {
+               java.util.regex.Matcher m = java.util.regex.Pattern.compile("\\d[\\d,]*(\\.\\d+)?").matcher(out.get(i));
+               if (m.find()) {
+                  double v = Double.parseDouble(m.group().replace(",", ""));
+                  out.set(i, out.get(i).substring(0, m.start()) + compact(v) + out.get(i).substring(m.end()));
+               }
+            }
+         }
          if (isUrl(out.get(i))) {
             if (c.hideServerAd) {
                out.remove(i);
@@ -347,6 +357,18 @@ public final class CustomScoreboard extends Feature {
       }
    }
 
+   static String compact(double v) {
+      if (v >= 1e9) return trim(v / 1e9) + "B";
+      if (v >= 1e6) return trim(v / 1e6) + "M";
+      if (v >= 1e3) return trim(v / 1e3) + "k";
+      return trim(v);
+   }
+
+   private static String trim(double v) {
+      String s = String.format(java.util.Locale.ROOT, "%.1f", v);
+      return s.endsWith(".0") ? s.substring(0, s.length() - 2) : s;
+   }
+
    public static final class Config {
       private static Config instance;
       public boolean background = true;
@@ -379,6 +401,8 @@ public final class CustomScoreboard extends Feature {
       public int titleGap = 4;
       public boolean numbers = false;
       public boolean hideServerAd = false;
+      /** Purse / Piggy / Bits as 167.9M instead of 167,928,441. */
+      public boolean compactNumbers = false;
       /** Text in place of the "SKYBLOCK" title, "&" colour codes allowed ("" = Hypixel's own). */
       public String customTitle = "";
       /** Text in place of the www.hypixel.net line, "&" colour codes allowed ("" = Hypixel's own). */
@@ -459,6 +483,7 @@ public final class CustomScoreboard extends Feature {
          this.rows.add(new TextInput("Title text", "SKYBLOCK", 64, () -> c.customTitle, v -> c.customTitle = v).codes());
          this.rows.add(new TextInput("Bottom line text", "www.hypixel.net", 64, () -> c.customFooter, v -> c.customFooter = v).codes());
          this.rows.add(new Link("Colour & format codes", () -> "&a &l ...", () -> new com.fluffyaddons.core.ui.FormatCodesScreen(this)));
+         this.rows.add(new Toggle("Compact purse & bits (1.2M)", () -> c.compactNumbers, v -> c.compactNumbers = v));
          this.rows.add(new Toggle("Hide bottom line", () -> c.hideServerAd, v -> c.hideServerAd = v));
          this.rows.add(new Toggle("Text shadow", () -> c.textShadow, v -> c.textShadow = v));
       }

@@ -2,6 +2,11 @@
 # Each release starts with a line "##" + space + version. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top, BELOW these comment lines.
 
+## 1.18.05
+* Compact numbers: Slayer Profit item counts and scoreboard purse/bits
+- Slayer Profit Tracker: item counts are shortened (5780x Tarantula Web shows as 5.8kx).
+- Custom Scoreboard: new "Compact purse & bits" option shows Purse, Piggy and Bits as 167.9M / 29.5k.
+
 ## 1.18.01
 * Item Rename Dyes menu shows the real SkyBlock dye items
 - Each dye in the Dyes picker is now its actual Hypixel dye item instead of a colour square.

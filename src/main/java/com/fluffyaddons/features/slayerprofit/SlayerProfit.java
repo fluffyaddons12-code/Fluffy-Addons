@@ -433,6 +433,14 @@ public final class SlayerProfit extends Feature {
 
    // ---------------------------------------------------------------- drawing
 
+   /** 5780 -> 5.8k, 950 -> 950. */
+   static String amount(long n) {
+      if (n < 1000) return Long.toString(n);
+      double v = n;
+      String s = v >= 1e6 ? String.format(Locale.ROOT, "%.1fM", v / 1e6) : String.format(Locale.ROOT, "%.1fk", v / 1e3);
+      return s.replace(".0", "");
+   }
+
    static String coins(double v) {
       String sign = v < 0 ? "-" : "";
       v = Math.abs(v);
@@ -473,7 +481,7 @@ public final class SlayerProfit extends Feature {
             break;
          }
          double v = (double)it[2];
-         out.add(new Object[]{String.format(Locale.ROOT, "%,dx ", (long)it[1]) + s.names.getOrDefault((String)it[0], (String)it[0]),
+         out.add(new Object[]{amount((long)it[1]) + "x " + s.names.getOrDefault((String)it[0], (String)it[0]),
             v > 0 ? " " + coins(v) : " ?", c.itemColor});
       }
       double profit = total - s.spent;
