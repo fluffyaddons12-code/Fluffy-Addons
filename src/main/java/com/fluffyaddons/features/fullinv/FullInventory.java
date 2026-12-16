@@ -1,5 +1,9 @@
 package com.fluffyaddons.features.fullinv;
 
+import com.fluffyaddons.core.opts.Opts;
+import com.fluffyaddons.core.opts.OptsScreen;
+import net.minecraft.client.gui.screens.Screen;
+
 import com.fluffyaddons.FluffyAddons;
 import com.fluffyaddons.core.Category;
 import com.fluffyaddons.core.Feature;
@@ -34,7 +38,7 @@ public final class FullInventory extends Feature {
    @Override
    public void init() {
       ClientTickEvents.END_CLIENT_TICK.register(mc -> {
-         if (!this.isEnabled() || mc.player == null || mc.player.tickCount % 10 != 0 || !Skyblock.inSkyblock()) return;
+         if (!this.isEnabled() || mc.player == null || mc.player.tickCount % 10 != 0 || (Opts.b("fullinventory", "sbonly", true) && !Skyblock.inSkyblock())) return;
          var inv = mc.player.getInventory();
          boolean nowFull = true;
          for (int i = 0; i < 36; i++) {
@@ -45,20 +49,26 @@ public final class FullInventory extends Feature {
          }
          if (nowFull && !this.full) {
             this.shownAt = System.currentTimeMillis();
-            mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_PLING.value(), 0.5F, 1.0F));
+            if (Opts.b("fullinventory", "sound", true)) mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_PLING.value(), 0.5F, 1.0F));
          }
          this.full = nowFull;
       });
       HudElementRegistry.attachElementAfter(VanillaHudElements.OVERLAY_MESSAGE, FluffyAddons.id("fullinventory"), (g, d) -> {
-         if (!this.isEnabled() || !this.full || System.currentTimeMillis() - this.shownAt > 3000L) return;
+         if (!this.isEnabled() || !this.full || System.currentTimeMillis() - this.shownAt > (long)(Opts.n("fullinventory", "secs", 3) * 1000)) return;
          Minecraft mc = Minecraft.getInstance();
          String s = "§c§lInventory Full!";
          int w = mc.getWindow().getGuiScaledWidth(), h = mc.getWindow().getGuiScaledHeight();
          g.pose().pushMatrix();
          g.pose().translate(w / 2.0F, h / 3.0F);
-         g.pose().scale(2.5F, 2.5F);
+         float sc = (float)Opts.n("fullinventory", "scale", 2.5);
+         g.pose().scale(sc, sc);
          g.text(mc.font, s, -mc.font.width(s) / 2, 0, 0xFFFFFFFF, true);
          g.pose().popMatrix();
       });
+   }
+
+   @Override
+   public Screen createSettingsScreen(Screen parent) {
+      return new OptsScreen(parent, this, s -> s.toggle("sound", "Play sound", true).slider("secs", "Show for", 1, 10, 0.5, 3, v -> v + "s").slider("scale", "Text size", 1, 4, 0.1, 2.5, v -> String.format(java.util.Locale.ROOT, "%.1fx", v)).toggle("sbonly", "SkyBlock only", true));
    }
 }

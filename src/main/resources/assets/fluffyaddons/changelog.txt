@@ -2,6 +2,17 @@
 # Each release starts with a line "##" + space + version. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top, BELOW these comment lines.
 
+## 1.16.09
+* Settings added to 9 modules that had none: Clock, Full Inventory Warning, Bobber Timer, Pest Tracker, Blood Camp Helper, Metal Detector, Diana Burrow Guesser, Image Preview in Chat, Keep Cursor Position
+- Clock: 24-hour or 12-hour time, show seconds, show date.
+- Full Inventory Warning: sound on/off, how long the warning stays, text size, SkyBlock only.
+- Bobber Timer: hide the seconds (bite alert only), text size.
+- Pest Tracker and Blood Camp Helper: tracer lines on/off and highlight colour.
+- Metal Detector Solver: filled box on/off and colour.
+- Diana Burrow Guesser: spade direction line on/off and its length.
+- Image Preview in Chat: preview size and how long the last image stays.
+- Keep Cursor Position: how long the cursor spot is remembered between menus.
+
 ## 1.16.08
 * Inventory Buttons now work when clicked
 * Item Rename & Dyes has its own menu (/itemrename): pick any item, armour too, and set name, dye, item model and head skin

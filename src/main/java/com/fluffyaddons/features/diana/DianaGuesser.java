@@ -1,5 +1,9 @@
 package com.fluffyaddons.features.diana;
 
+import com.fluffyaddons.core.opts.Opts;
+import com.fluffyaddons.core.opts.OptsScreen;
+import net.minecraft.client.gui.screens.Screen;
+
 import com.fluffyaddons.core.Category;
 import com.fluffyaddons.core.Feature;
 import com.fluffyaddons.core.render.WorldBoxes;
@@ -63,7 +67,7 @@ public final class DianaGuesser extends Feature {
             }
             Vec3 f = this.lineFrom, d = this.lineDir;
             if (f != null && d != null && now - this.trailAt < 60_000L) {
-               WorldBoxes.line(ctx, f, f.add(d.scale(150)), 0xFF55FFFF, 2.0F, true);
+               if (Opts.b("dianaguesser", "line", true)) WorldBoxes.line(ctx, f, f.add(d.scale(Opts.n("dianaguesser", "len", 150))), 0xFF55FFFF, 2.0F, true);
             }
          } catch (Throwable ignored) {
          }
@@ -104,5 +108,10 @@ public final class DianaGuesser extends Feature {
          }
       }
       return false;
+   }
+
+   @Override
+   public Screen createSettingsScreen(Screen parent) {
+      return new OptsScreen(parent, this, s -> s.toggle("line", "Spade direction line", true).slider("len", "Line length", 20, 300, 10, 150, v -> Math.round(v) + " blocks"));
    }
 }

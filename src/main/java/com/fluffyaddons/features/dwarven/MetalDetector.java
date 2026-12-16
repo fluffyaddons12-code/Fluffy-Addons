@@ -1,5 +1,9 @@
 package com.fluffyaddons.features.dwarven;
 
+import com.fluffyaddons.core.opts.Opts;
+import com.fluffyaddons.core.opts.OptsScreen;
+import net.minecraft.client.gui.screens.Screen;
+
 import com.fluffyaddons.core.Category;
 import com.fluffyaddons.core.Feature;
 import com.fluffyaddons.core.render.WorldBoxes;
@@ -51,8 +55,8 @@ public final class MetalDetector extends Feature {
          if (g == null || !this.isEnabled()) return;
          try {
             AABB box = new AABB(g);
-            WorldBoxes.filled(ctx, box, 0x60FFD700, true);
-            WorldBoxes.outline(ctx, box, 0xFFFFD700, 2.0F, true);
+            if (Opts.b("metaldetector", "fill", true)) WorldBoxes.filled(ctx, box, (Opts.color("metaldetector", "color", 0xFFFFD700) & 0xFFFFFF) | 0x60000000, true);
+            WorldBoxes.outline(ctx, box, Opts.color("metaldetector", "color", 0xFFFFD700), 2.0F, true);
             WorldBoxes.text(ctx, Vec3.atCenterOf(g).add(0, 1.2, 0), "§6Treasure", 1.0F, true);
          } catch (Throwable ignored) {
          }
@@ -113,5 +117,10 @@ public final class MetalDetector extends Feature {
 
    private static double det(double[][] m) {
       return m[0][0] * (m[1][1] * m[2][2] - m[1][2] * m[2][1]) - m[0][1] * (m[1][0] * m[2][2] - m[1][2] * m[2][0]) + m[0][2] * (m[1][0] * m[2][1] - m[1][1] * m[2][0]);
+   }
+
+   @Override
+   public Screen createSettingsScreen(Screen parent) {
+      return new OptsScreen(parent, this, s -> s.toggle("fill", "Filled box", true).color("color", "Color", 0xFFFFD700));
    }
 }

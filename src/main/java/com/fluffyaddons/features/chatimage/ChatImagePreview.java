@@ -1,5 +1,9 @@
 package com.fluffyaddons.features.chatimage;
 
+import com.fluffyaddons.core.opts.Opts;
+import com.fluffyaddons.core.opts.OptsScreen;
+import net.minecraft.client.gui.screens.Screen;
+
 import com.fluffyaddons.core.Category;
 import com.fluffyaddons.core.Feature;
 import com.fluffyaddons.core.ui.Theme;
@@ -58,12 +62,13 @@ public final class ChatImagePreview extends Feature {
       ScreenEvents.AFTER_INIT.register((mc, screen, w, h) -> {
          if (!(screen instanceof ChatScreen)) return;
          ScreenEvents.afterExtract(screen).register((s, g, mx, my, dt) -> {
-            if (!this.isEnabled() || this.latest == null || System.currentTimeMillis() - this.latestAt > KEEP_MS) return;
+            if (!this.isEnabled() || this.latest == null || System.currentTimeMillis() - this.latestAt > (long)(Opts.n("chatimagepreview", "keep", 5) * 60_000L)) return;
             CapeImage img = this.cache.get(this.latest);
             if (img == null || img.state != CapeImage.State.READY) return;
             Identifier tex = img.frame(true, 1.0F);
             if (tex == null) return;
-            int maxW = Math.min(220, w / 3), maxH = Math.min(160, h / 3);
+            double z = Opts.n("chatimagepreview", "size", 1.0);
+            int maxW = (int)(Math.min(220, w / 3) * z), maxH = (int)(Math.min(160, h / 3) * z);
             float sc = Math.min((float) maxW / img.width, (float) maxH / img.height);
             int iw = Math.max(1, (int) (img.width * sc)), ih = Math.max(1, (int) (img.height * sc));
             int x = w - iw - 8, y = 8;
@@ -73,5 +78,10 @@ public final class ChatImagePreview extends Feature {
             g.text(Minecraft.getInstance().font, "§7" + label, x, y + ih + 2, 0xFFFFFFFF, false);
          });
       });
+   }
+
+   @Override
+   public Screen createSettingsScreen(Screen parent) {
+      return new OptsScreen(parent, this, s -> s.slider("size", "Preview size", 0.5, 2, 0.1, 1.0, v -> String.format(java.util.Locale.ROOT, "%.1fx", v)).slider("keep", "Keep last image for", 1, 30, 1, 5, v -> Math.round(v) + " min"));
    }
 }

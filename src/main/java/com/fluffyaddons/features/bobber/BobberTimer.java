@@ -1,5 +1,9 @@
 package com.fluffyaddons.features.bobber;
 
+import com.fluffyaddons.core.opts.Opts;
+import com.fluffyaddons.core.opts.OptsScreen;
+import net.minecraft.client.gui.screens.Screen;
+
 import com.fluffyaddons.core.Category;
 import com.fluffyaddons.core.Feature;
 import com.fluffyaddons.core.render.WorldBoxes;
@@ -52,9 +56,16 @@ public final class BobberTimer extends Feature {
             }
             double secs = (System.currentTimeMillis() - this.castAt) / 1000.0;
             String t = bite ? "§c§l!!! §c" : "§e";
-            WorldBoxes.text(ctx, p.add(0, 0.9, 0), t + String.format(Locale.ROOT, "%.1fs", secs), 1.2F, true);
+            if (!Opts.b("bobbertimer", "timer", true) && !bite) return;
+            String body = Opts.b("bobbertimer", "timer", true) ? String.format(Locale.ROOT, "%.1fs", secs) : "";
+            WorldBoxes.text(ctx, p.add(0, 0.9, 0), t + body, (float)Opts.n("bobbertimer", "scale", 1.2), true);
          } catch (Throwable ignored) {
          }
       });
+   }
+
+   @Override
+   public Screen createSettingsScreen(Screen parent) {
+      return new OptsScreen(parent, this, s -> s.toggle("timer", "Show seconds (off = bite alert only)", true).slider("scale", "Text size", 0.5, 3, 0.1, 1.2, v -> String.format(java.util.Locale.ROOT, "%.1fx", v)));
    }
 }

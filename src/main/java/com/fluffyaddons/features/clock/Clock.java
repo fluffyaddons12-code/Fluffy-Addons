@@ -1,5 +1,9 @@
 package com.fluffyaddons.features.clock;
 
+import com.fluffyaddons.core.opts.Opts;
+import com.fluffyaddons.core.opts.OptsScreen;
+import net.minecraft.client.gui.screens.Screen;
+
 import com.fluffyaddons.core.Category;
 import com.fluffyaddons.core.Feature;
 import com.fluffyaddons.core.hud.HudPos;
@@ -13,6 +17,9 @@ import java.util.Locale;
 public final class Clock extends Feature {
    public static final Clock INSTANCE = new Clock();
    private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm:ss", Locale.ROOT);
+   private static final DateTimeFormatter H24 = DateTimeFormatter.ofPattern("HH:mm", Locale.ROOT);
+   private static final DateTimeFormatter H12S = DateTimeFormatter.ofPattern("h:mm:ss a", Locale.ENGLISH);
+   private static final DateTimeFormatter H12 = DateTimeFormatter.ofPattern("h:mm a", Locale.ENGLISH);
    private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("EEE d MMM", Locale.ENGLISH);
 
    private Clock() {
@@ -43,7 +50,13 @@ public final class Clock extends Feature {
    public void init() {
       TextHud.register("Clock", "clock", () -> Cfg.get().pos, new HudPos(0.90F, 0.01F), this::isEnabled, () -> Cfg.get().save(), () -> true, () -> 60, preview -> {
          LocalDateTime now = LocalDateTime.now();
-         return List.of("§b" + TIME.format(now), "§7" + DATE.format(now));
+         String t = (Opts.b("clock", "h24", true) ? (Opts.b("clock", "seconds", true) ? TIME : H24) : (Opts.b("clock", "seconds", true) ? H12S : H12)).format(now);
+         return Opts.b("clock", "date", true) ? List.of("§b" + t, "§7" + DATE.format(now)) : List.of("§b" + t);
       });
+   }
+
+   @Override
+   public Screen createSettingsScreen(Screen parent) {
+      return new OptsScreen(parent, this, s -> s.toggle("h24", "24-hour time", true).toggle("seconds", "Show seconds", true).toggle("date", "Show date", true));
    }
 }
