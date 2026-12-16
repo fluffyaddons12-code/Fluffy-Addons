@@ -139,8 +139,32 @@ public final class WaypointerRenderPipelines {
         String name = path + (smooth ? "_smooth" : "");
         RenderPipeline pipeline = buildLinesPipeline(
                 Identifier.fromNamespaceAndPath(Waypointer.MOD_ID, name), depth, smooth);
+        // Some GPUs/drivers fail to compile our line shaders, which crashed the whole frame.
+        // Check now and fall back: smooth -> plain -> vanilla lines.
+        if (!compiles(pipeline)) {
+            pipeline = smooth ? buildLinesPipeline(
+                    Identifier.fromNamespaceAndPath(Waypointer.MOD_ID, path + "_fallback"), depth, false) : null;
+            if (pipeline == null || !compiles(pipeline)) {
+                pipeline = RenderPipeline.builder(RenderPipelines.LINES_SNIPPET)
+                        .withLocation(Identifier.fromNamespaceAndPath(Waypointer.MOD_ID, path + "_vanilla"))
+                        .withDepthStencilState(depth)
+                        .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
+                        .build();
+                shapedBoxEdges = false;
+            }
+        }
         return RenderType.create("waypointer_" + name,
                 RenderSetup.builder(pipeline).createRenderSetup());
+    }
+
+    private static boolean compiles(RenderPipeline pipeline) {
+        try {
+            com.mojang.blaze3d.systems.RenderSystem.getCompiledPipeline(pipeline);
+            return true;
+        } catch (Throwable t) {
+            Waypointer.LOGGER.warn("Waypointer pipeline {} failed to compile, using fallback", pipeline, t);
+            return false;
+        }
     }
 
     public static RenderPipeline buildLinesPipeline(Identifier location, DepthStencilState depth,
