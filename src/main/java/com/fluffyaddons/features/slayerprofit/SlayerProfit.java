@@ -92,6 +92,9 @@ public final class SlayerProfit extends Feature {
    private boolean screenWasOpen;
    private long lastTick;
    private int[] button = new int[4];
+   /** Mouse x/y and button offset when the press started; null = not dragging. */
+   private double[] drag;
+   private boolean dragMoved;
 
    private SlayerProfit() {
       super("slayerprofit", "Slayer Profit Tracker", "Tracks drops, bosses done and spawn costs for each slayer boss on its own", Category.SLAYERS, false);
@@ -172,22 +175,36 @@ public final class SlayerProfit extends Feature {
          if (!(screen instanceof InventoryScreen inv)) {
             return;
          }
-         ScreenEvents.afterExtract(screen).register((s, g, mx, my, pt) -> {
-            if (this.showButton()) {
-               this.drawButton(inv, g, mx, my);
-            }
-         });
          ScreenMouseEvents.allowMouseClick(screen).register((s, e) -> {
             if (!this.showButton()) {
                return true;
             }
             int[] b = this.button;
             if (e.x() >= b[0] && e.x() < b[0] + b[2] && e.y() >= b[1] && e.y() < b[1] + b[3]) {
-               this.reset(this.boss);
+               this.drag = new double[]{e.x(), e.y(), c().buttonX, c().buttonY};
+               this.dragMoved = false;
                return false;
             }
             return true;
          });
+         ScreenMouseEvents.allowMouseRelease(screen).register((s, e) -> {
+            if (this.drag == null) {
+               return true;
+            }
+            if (this.dragMoved) {
+               c().save();
+            } else {
+               this.reset(this.boss);
+            }
+            this.drag = null;
+            return false;
+         });
+         ScreenEvents.remove(screen).register(s -> this.drag = null);
+      });
+      com.fluffyaddons.core.util.ContainerHooks.OVERLAYS.add((s, g, mx, my) -> {
+         if (s instanceof InventoryScreen && this.showButton()) {
+            this.drawButton(s, g, mx, my);
+         }
       });
    }
 
@@ -200,8 +217,20 @@ public final class SlayerProfit extends Feature {
       String label = "Reset " + SHORT[this.boss] + " session";
       int w = f.width(label) + 8;
       int h = 12;
-      int x = s.leftPos + (s.width - 2 * s.leftPos - w) / 2;
-      int y = s.topPos - h - 2;
+      if (this.drag != null) {
+         double dx = mx - this.drag[0];
+         double dy = my - this.drag[1];
+         if (Math.abs(dx) + Math.abs(dy) > 2) {
+            this.dragMoved = true;
+         }
+         if (this.dragMoved) {
+            c().buttonX = (int)Math.round(this.drag[2] + dx);
+            c().buttonY = (int)Math.round(this.drag[3] + dy);
+         }
+      }
+      // Position is kept relative to the inventory's centre-top, so it stays put at any GUI scale / window size.
+      int x = Math.max(0, Math.min(s.width - w, s.width / 2 - w / 2 + c().buttonX));
+      int y = Math.max(0, Math.min(s.height - h, s.topPos - h - 2 + c().buttonY));
       this.button = new int[]{x, y, w, h};
       boolean hover = mx >= x && mx < x + w && my >= y && my < y + h;
       g.fill(x, y, x + w, y + h, hover ? 0xE0553311 : 0xC0101016);
@@ -493,6 +522,8 @@ public final class SlayerProfit extends Feature {
       public boolean inventory = true;
       public boolean sacks = true;
       public boolean resetButton = true;
+      public int buttonX = 0;
+      public int buttonY = 0;
       public boolean onlyDuringQuest = false;
       public int maxItems = 8;
       public int titleColor = 6;
@@ -536,6 +567,11 @@ public final class SlayerProfit extends Feature {
          this.rows.add(new Toggle("Items in your inventory", () -> c.inventory, v -> c.inventory = v));
          this.rows.add(new Toggle("Items sent to sacks", () -> c.sacks, v -> c.sacks = v));
          this.rows.add(new Toggle("Reset button in inventory", () -> c.resetButton, v -> c.resetButton = v));
+         this.rows.add(new Link("Reset button position", () -> "Reset", () -> {
+            c.buttonX = 0;
+            c.buttonY = 0;
+            return null;
+         }));
          this.rows.add(new Header("HUD"));
          this.rows.add(new Toggle("Only during a slayer quest", () -> c.onlyDuringQuest, v -> c.onlyDuringQuest = v));
          this.rows.add(new Slider("Items shown", 0.0, 20.0, 1.0, () -> c.maxItems, v -> c.maxItems = (int)Math.round(v), v -> String.valueOf(Math.round(v))));
