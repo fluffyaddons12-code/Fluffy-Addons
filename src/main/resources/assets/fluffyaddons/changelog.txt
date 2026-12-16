@@ -1,5 +1,10 @@
 # Fluffy-Addons changelog, shown in the menu's Changelog tab. Newest first.
-# "## 1.14.03
+# "## 1.15.02
+* Item List and Profile Viewer items: SkyBlock pack models and dyed leather colours
+- Every Item List entry carries its SkyBlock id; with Hypixel's pack loaded (Pack Disabler off) items use the pack's model, with Pack Disabler on they keep the classic look.
+- Leather armor in the Item List and /pv uses its real dye colour.
+
+## 1.14.03
 * Profile Viewer networth now comes from the player's SkyCrypt page (sky.shiiyu.moe), with our own estimate as a fallback
 
 ## 1.14.01

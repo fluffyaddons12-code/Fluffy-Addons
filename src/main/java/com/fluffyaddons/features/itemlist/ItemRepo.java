@@ -67,6 +67,8 @@ public final class ItemRepo {
       public final Kind kind;
       public final String wiki;
       public final List<Recipe> recipes = new ArrayList<>();
+      /** Leather dye colour from the repo's nbt, or -1. */
+      public int color = -1;
       private ItemStack stack;
 
       Entry(String id, String name, String itemId, int damage, List<String> lore, String texture, boolean glint, Kind kind, String wiki) {
@@ -292,6 +294,13 @@ public final class ItemRepo {
          String wiki = o.get("info") instanceof JsonArray a && !a.isEmpty() ? a.get(0).getAsString() : null;
          Entry ent = new Entry(id, str(o, "displayname"), str(o, "itemid"), o.has("damage") ? o.get("damage").getAsInt() : 0, lore,
             m.find() ? m.group(1) : null, nbt.contains("ench:[") || nbt.contains("ench:{"), kind, wiki);
+         Matcher cm = java.util.regex.Pattern.compile("color:(\\d+)").matcher(nbt);
+         if (cm.find()) {
+            try {
+               ent.color = Integer.parseInt(cm.group(1));
+            } catch (NumberFormatException ignored) {
+            }
+         }
          map.put(id, ent);
       }
       Map<String, List<Recipe>> uses = new HashMap<>();
@@ -535,6 +544,14 @@ public final class ItemRepo {
          net.minecraft.nbt.CompoundTag tag = new net.minecraft.nbt.CompoundTag();
          tag.putString("id", e.id);
          s.set(DataComponents.CUSTOM_DATA, net.minecraft.world.item.component.CustomData.of(tag));
+         if (e.color >= 0) {
+            s.set(DataComponents.DYED_COLOR, new net.minecraft.world.item.component.DyedItemColor(e.color));
+         }
+         // SkyBlock pack model for this id (when the pack is loaded); Pack Disabler maps it back when that is on.
+         net.minecraft.resources.Identifier model = com.fluffyaddons.features.profileviewer.PvModels.find(e.id.replace(':', '-'));
+         if (model != null) {
+            s.set(DataComponents.ITEM_MODEL, model);
+         }
       } catch (Exception ignored) {
       }
       return s;

@@ -11,14 +11,14 @@ import net.minecraft.resources.Identifier;
  * SkyBlock id). Giving viewer items that model makes them look like they do in game with the pack on; with the Pack
  * Disabler on, its model hook turns them back into the classic look, same as real items.
  */
-final class PvModels {
+public final class PvModels {
    private static Map<String, Identifier> index;
    private static Object builtFor;
 
    private PvModels() {
    }
 
-   static Identifier find(String sbId) {
+   public static Identifier find(String sbId) {
       if (sbId == null || sbId.isEmpty()) {
          return null;
       }
