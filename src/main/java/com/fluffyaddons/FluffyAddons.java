@@ -223,6 +223,7 @@ public final class FluffyAddons implements ClientModInitializer {
       FeatureManager.register(com.fluffyaddons.features.rift.RiftWaypoints.Souls.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.rift.RiftWaypoints.Effigies.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.rift.RiftWaypoints.Parkour.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.clock.Clock.INSTANCE);
       com.fluffyaddons.core.util.PartyTracker.register();
       com.fluffyaddons.core.util.Ticks.register();
       com.fluffyaddons.core.util.F7.register();
