@@ -2,6 +2,12 @@
 # Each release starts with a line "##" + space + version. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top, BELOW these comment lines.
 
+## 1.16.08
+* Inventory Buttons now work when clicked
+* Item Rename & Dyes has its own menu (/itemrename): pick any item, armour too, and set name, dye, item model and head skin
+- Inventory Buttons: clicks were read with the wrong mouse button number on 26.3, so nothing happened. Fixed, and the Item List can no longer swallow the click.
+- Item Rename & Dyes: /itemrename (or /itemcustomize) opens a menu with your armour, offhand and inventory. Pick an item and set its name (& colours), leather dye (#hex), item model (minecraft_stick, stick or minecraft:stick turns your Hyperion into a stick) and head skin (player name or texture value; turns the item into a head with that skin). Items you changed get a green dot. Only you see the changes.
+
 ## 1.16.07
 * New: Inventory Buttons, Item Rename & Dyes, Image Preview in Chat (all off by default)
 - Inventory Buttons (Misc): command buttons beside your inventory. /invbutton add <label> | <command>, /invbutton remove <number>, /invbutton list. Starts with Ender Chest, Storage, Wardrobe, Pets, Sacks.

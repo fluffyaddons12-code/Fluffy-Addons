@@ -5,9 +5,14 @@ import com.fluffyaddons.core.Feature;
 import com.fluffyaddons.core.JsonConfig;
 import com.fluffyaddons.core.util.Chat;
 import com.fluffyaddons.core.util.ItemData;
-import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.authlib.GameProfile;
+import com.mojang.authlib.properties.Property;
+import com.mojang.authlib.properties.PropertyMap;
+import com.google.common.collect.ImmutableMultimap;
+import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.UUID;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -15,17 +20,20 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.DyedItemColor;
+import net.minecraft.world.item.component.ResolvableProfile;
 
-/** Item Rename + Custom Dyes: client-side names and leather colours for your items, by item UUID. Only you see them. */
+/** Item Customizer: client-side names, leather colours, item models and head skins for your items. Only you see them. */
 public final class ItemRename extends Feature {
    public static final ItemRename INSTANCE = new ItemRename();
    private int tick;
+   private static boolean openNext;
 
    private ItemRename() {
-      super("itemrename", "Item Rename & Dyes", "Rename items and dye leather armour, only on your screen. Hold the item: /itemrename <name> (& colour codes), /itemrename reset, /itemdye <#hex>, /itemdye reset", Category.VISUAL, false);
+      super("itemrename", "Item Rename & Dyes", "Rename, dye, re-model or re-skin any item (armour too), only on your screen. /itemrename opens the menu", Category.VISUAL, false);
    }
 
    @Override
@@ -33,14 +41,37 @@ public final class ItemRename extends Feature {
       return "✎";
    }
 
-   /** Saved names and colours by SkyBlock item UUID. */
+   /** One item's look. Empty fields are left alone. */
+   public static final class Look {
+      public String name = "";
+      public String dye = "";
+      public String model = "";
+      public String skin = "";
+
+      boolean empty() {
+         return name.isBlank() && dye.isBlank() && model.isBlank() && skin.isBlank();
+      }
+   }
+
+   /** Saved looks by item key (SkyBlock UUID, or "id:" + SkyBlock id). */
    public static final class Cfg {
       private static Cfg instance;
+      public Map<String, Look> items = new HashMap<>();
+      // 1.16.07 format, moved into items on load.
       public Map<String, String> names = new HashMap<>();
       public Map<String, Integer> dyes = new HashMap<>();
 
       static Cfg get() {
-         if (instance == null) instance = JsonConfig.load("itemrename", Cfg.class, Cfg::new);
+         if (instance == null) {
+            instance = JsonConfig.load("itemrename", Cfg.class, Cfg::new);
+            if (!instance.names.isEmpty() || !instance.dyes.isEmpty()) {
+               instance.names.forEach((k, v) -> instance.items.computeIfAbsent(k, x -> new Look()).name = v);
+               instance.dyes.forEach((k, v) -> instance.items.computeIfAbsent(k, x -> new Look()).dye = String.format("#%06x", v));
+               instance.names.clear();
+               instance.dyes.clear();
+               instance.save();
+            }
+         }
          return instance;
       }
 
@@ -49,86 +80,97 @@ public final class ItemRename extends Feature {
       }
    }
 
-   private static String heldUuid() {
-      var p = Minecraft.getInstance().player;
-      if (p == null) return null;
-      String u = ItemData.uuid(p.getMainHandItem());
-      if (u == null || u.isBlank()) {
-         Chat.mod("§cHold a SkyBlock item that has a UUID (most gear does).");
-         return null;
-      }
-      return u;
+   /** Key for a stack, or null if it can't be told apart from others. */
+   static String key(ItemStack st) {
+      if (st == null || st.isEmpty()) return null;
+      String u = ItemData.uuid(st);
+      if (u != null && !u.isBlank()) return u;
+      String id = ItemData.id(st);
+      if (id != null && !id.isBlank()) return "id:" + id;
+      return null;
    }
 
-   private static void apply(ItemStack st) {
-      if (st.isEmpty()) return;
-      String u = ItemData.uuid(st);
-      if (u == null || u.isBlank()) return;
-      Cfg c = Cfg.get();
-      String n = c.names.get(u);
-      if (n != null) {
-         Component want = Component.literal("§r" + n.replace('&', '§'));
+   static Look look(ItemStack st) {
+      String k = key(st);
+      return k == null ? null : Cfg.get().items.get(k);
+   }
+
+   static void put(ItemStack st, Look l) {
+      String k = key(st);
+      if (k == null) return;
+      if (l == null || l.empty()) Cfg.get().items.remove(k);
+      else Cfg.get().items.put(k, l);
+      Cfg.get().save();
+   }
+
+   /** "minecraft_stick", "stick" and "minecraft:stick" all mean minecraft:stick. */
+   static Identifier modelId(String raw) {
+      String s = raw.trim().toLowerCase();
+      if (s.isEmpty()) return null;
+      if (!s.contains(":")) s = s.startsWith("minecraft_") ? "minecraft:" + s.substring(10) : "minecraft:" + s;
+      return Identifier.tryParse(s);
+   }
+
+   static int dye(String raw) {
+      try {
+         return Integer.parseInt(raw.trim().replace("#", ""), 16) & 0xFFFFFF;
+      } catch (Exception e) {
+         return -1;
+      }
+   }
+
+   static ResolvableProfile profile(String skin) {
+      String s = skin.trim();
+      if (s.length() > 40) {
+         return ResolvableProfile.createResolved(new GameProfile(UUID.nameUUIDFromBytes(s.getBytes(StandardCharsets.UTF_8)), "FluffySkin",
+            new PropertyMap(ImmutableMultimap.of("textures", new Property("textures", s)))));
+      }
+      return ResolvableProfile.createUnresolved(s);
+   }
+
+   private static final Map<String, ResolvableProfile> PROFILES = new HashMap<>();
+
+   static void apply(ItemStack st) {
+      Look l = look(st);
+      if (l == null) return;
+      if (!l.name.isBlank()) {
+         Component want = Component.literal("§r" + l.name.replace('&', '§'));
          Component has = st.get(DataComponents.CUSTOM_NAME);
          if (has == null || !has.getString().equals(want.getString())) st.set(DataComponents.CUSTOM_NAME, want);
       }
-      Integer d = c.dyes.get(u);
-      if (d != null) {
+      int d = l.dye.isBlank() ? -1 : dye(l.dye);
+      if (d >= 0) {
          DyedItemColor has = st.get(DataComponents.DYED_COLOR);
          if (has == null || has.rgb() != d) st.set(DataComponents.DYED_COLOR, new DyedItemColor(d));
+      }
+      Identifier m = l.model.isBlank() ? (l.skin.isBlank() ? null : Identifier.parse("minecraft:player_head")) : modelId(l.model);
+      if (m != null && !m.equals(st.get(DataComponents.ITEM_MODEL))) st.set(DataComponents.ITEM_MODEL, m);
+      if (!l.skin.isBlank()) {
+         ResolvableProfile p = PROFILES.computeIfAbsent(l.skin.trim(), ItemRename::profile);
+         if (st.get(DataComponents.PROFILE) != p) st.set(DataComponents.PROFILE, p);
       }
    }
 
    @Override
    public void init() {
       ClientCommandRegistrationCallback.EVENT.register((disp, c) -> {
-         disp.register(ClientCommands.literal("itemrename")
-            .then(ClientCommands.literal("reset").executes(ctx -> {
-               String u = heldUuid();
-               if (u == null) return 0;
-               Cfg.get().names.remove(u);
-               Cfg.get().save();
-               Chat.mod("§aName reset. §7The real name comes back when the item updates (reopen a menu or swap world).");
-               return 1;
-            }))
-            .then(ClientCommands.argument("name", StringArgumentType.greedyString()).executes(ctx -> {
-               String u = heldUuid();
-               if (u == null) return 0;
-               String n = StringArgumentType.getString(ctx, "name");
-               Cfg.get().names.put(u, n);
-               Cfg.get().save();
-               Chat.mod("§aRenamed to §r" + n.replace('&', '§') + (this.isEnabled() ? "" : " §7(turn on Item Rename & Dyes to see it)"));
-               return 1;
-            })));
-         disp.register(ClientCommands.literal("itemdye")
-            .then(ClientCommands.literal("reset").executes(ctx -> {
-               String u = heldUuid();
-               if (u == null) return 0;
-               Cfg.get().dyes.remove(u);
-               Cfg.get().save();
-               Chat.mod("§aDye reset. §7The real colour comes back when the item updates.");
-               return 1;
-            }))
-            .then(ClientCommands.argument("hex", StringArgumentType.word()).executes(ctx -> {
-               String u = heldUuid();
-               if (u == null) return 0;
-               String h = StringArgumentType.getString(ctx, "hex").replace("#", "");
-               int rgb;
-               try {
-                  rgb = Integer.parseInt(h, 16) & 0xFFFFFF;
-               } catch (NumberFormatException ex) {
-                  Chat.mod("§cUse a hex colour, like §f/itemdye #ff66cc");
-                  return 0;
-               }
-               Cfg.get().dyes.put(u, rgb);
-               Cfg.get().save();
-               Chat.mod("§aDyed §7#" + String.format("%06x", rgb) + " §7(leather items only)");
-               return 1;
-            })));
+         disp.register(ClientCommands.literal("itemrename").executes(ctx -> {
+            openNext = true;
+            return 1;
+         }));
+         disp.register(ClientCommands.literal("itemcustomize").executes(ctx -> {
+            openNext = true;
+            return 1;
+         }));
       });
       ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+         if (openNext) {
+            openNext = false;
+            if (!this.isEnabled()) Chat.mod("§7Turn on §fItem Rename & Dyes §7in /fluffy to see your changes.");
+            mc.gui.setScreen(new ItemRenameScreen());
+         }
          if (!this.isEnabled() || mc.player == null || ++this.tick % 5 != 0) return;
-         Cfg c = Cfg.get();
-         if (c.names.isEmpty() && c.dyes.isEmpty()) return;
+         if (Cfg.get().items.isEmpty()) return;
          try {
             var inv = mc.player.getInventory();
             for (int i = 0; i < inv.getContainerSize(); i++) apply(inv.getItem(i));

@@ -66,6 +66,20 @@ public final class InventoryButtons extends Feature {
       return s.topPos + i * (BH + 2);
    }
 
+   /** Runs the button under the mouse, if any. Called first by other overlays so they don't swallow the click. */
+   public static boolean click(net.minecraft.client.gui.screens.Screen screen, double mx, double my, int button) {
+      if (!INSTANCE.isEnabled() || button != 0 || !(screen instanceof InventoryScreen inv)) return false;
+      List<Cfg.Btn> l = Cfg.get().buttons;
+      for (int i = 0; i < l.size(); i++) {
+         int x = bx(inv), y = by(inv, i);
+         if (mx >= x && mx < x + BW && my >= y && my < y + BH) {
+            Chat.command(l.get(i).command);
+            return true;
+         }
+      }
+      return false;
+   }
+
    @Override
    public void init() {
       ClientCommandRegistrationCallback.EVENT.register((d, c) -> d.register(ClientCommands.literal("invbutton")
@@ -115,18 +129,7 @@ public final class InventoryButtons extends Feature {
                g.text(font, t, x + (BW - font.width(t)) / 2, y + 3, 0xFFFFFFFF, true);
             }
          });
-         ScreenMouseEvents.allowMouseClick(screen).register((s, e) -> {
-            if (!this.isEnabled() || e.button() != 0) return true;
-            List<Cfg.Btn> l = Cfg.get().buttons;
-            for (int i = 0; i < l.size(); i++) {
-               int x = bx(inv), y = by(inv, i);
-               if (e.x() >= x && e.x() < x + BW && e.y() >= y && e.y() < y + BH) {
-                  Chat.command(l.get(i).command);
-                  return false;
-               }
-            }
-            return true;
-         });
+         ScreenMouseEvents.allowMouseClick(screen).register((s, e) -> !click(s, e.x(), e.y(), com.fluffyaddons.core.util.Keys.button(e)));
       });
    }
 }

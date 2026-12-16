@@ -58,7 +58,7 @@ final class ItemListOverlay {
                draw(acs, g, mx, my);
             }
          });
-         ScreenMouseEvents.allowMouseClick(screen).register((s, e) -> !active() || !click(acs, e));
+         ScreenMouseEvents.allowMouseClick(screen).register((s, e) -> !com.fluffyaddons.features.invbuttons.InventoryButtons.click(s, e.x(), e.y(), com.fluffyaddons.core.util.Keys.button(e)) && (!active() || !click(acs, e)));
          ScreenMouseEvents.allowMouseScroll(screen).register((s, mx, my, sx, sy) -> !active() || !scroll(acs, mx, my, sy));
          ScreenKeyboardEvents.allowKeyPress(screen).register((s, e) -> !ItemList.INSTANCE.isEnabled() || !key(acs, e));
          ScreenKeyboardEvents.allowCharType(screen).register((s, e) -> !active() || !type(e));
