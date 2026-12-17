@@ -336,9 +336,14 @@ public final class ExperimentSolver extends Feature {
    }
 
    private void onUpdate(AbstractContainerScreen<?> screen, Slot slot, ItemStack st) {
-      if (!this.remember && st.is(Items.GLOWSTONE)) this.remember = true;
+      if (!this.remember && st.is(Items.GLOWSTONE)) {
+         this.remember = true;
+         // Hypixel replays the whole sequence every round: start fresh, or a leftover group blocks the highlight.
+         if (this.game == Game.CHRONO) this.chrono.clear();
+      }
       if (this.remember && st.is(Items.CLOCK)) {
          this.remember = false;
+         this.chrono.removeIf(List::isEmpty);
          if (this.game != Game.PAIRS) this.roundDone();
       }
       switch (this.game) {
