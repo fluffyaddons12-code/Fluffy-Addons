@@ -29,7 +29,7 @@ public final class EquipmentDisplay extends Feature {
    }
 
    private EquipmentDisplay() {
-      super("equipmentdisplay", "Equipment Display", "Shows your equipped necklace, cloak, belt and gloves next to your inventory (open /equipment once to load them)", Category.MISC, false);
+      super("equipmentdisplay", "Equipment Display", "Shows your equipped necklace, cloak, belt and gloves next to your inventory (click them to open your stats menu)", Category.MISC, false);
    }
 
    @Override
@@ -70,6 +70,13 @@ public final class EquipmentDisplay extends Feature {
       ScreenEvents.AFTER_INIT.register((mc, screen, w, h) -> {
          if (!(screen instanceof AbstractContainerScreen<?> cs)) return;
          if (screen instanceof InventoryScreen inv) {
+            net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents.allowMouseClick(screen).register((s, e) -> {
+               if (!this.isEnabled() || com.fluffyaddons.core.util.Keys.button(e) != 0) return true;
+               int x = inv.leftPos - 24, y = inv.topPos + 6;
+               if (e.x() < x || e.x() >= x + 22 || e.y() < y || e.y() >= y + 76) return true;
+               if (mc.getConnection() != null) mc.getConnection().sendCommand("equipment");
+               return false;
+            });
             ScreenEvents.afterExtract(screen).register((s, g, mx, my, d) -> {
                if (!this.isEnabled()) return;
                load();
