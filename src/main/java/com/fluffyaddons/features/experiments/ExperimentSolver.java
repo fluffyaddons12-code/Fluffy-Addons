@@ -47,8 +47,8 @@ public final class ExperimentSolver extends Feature {
    private int rounds;
    private int announced;
 
-   private static final int FIRST = 0x9900FF00;
-   private static final int SECOND = 0x66FFFF00;
+   private static final int FIRST = 0xB000FF00;
+   private static final int SECOND = 0x90FFFF00;
    private static final int MATCHED = 0x8000FF00;
    private static final int MATCH = 0x80FFFF00;
    private static final int POWERUP = 0x80FF00FF;
@@ -201,44 +201,70 @@ public final class ExperimentSolver extends Feature {
       });
       net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.AFTER_INIT.register((mc, screen, w, h) -> {
          if (screen instanceof AbstractContainerScreen<?> acs) {
-            net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.afterExtract(screen).register((sc, g, mx, my, pt) -> this.drawPanel(acs, g));
+            net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.afterExtract(screen).register((sc, g, mx, my, pt) -> {
+               this.drawOverlay(acs, g);
+               this.drawPanel(acs, g);
+            });
          }
       });
       ContainerHooks.SLOT_POST.add((screen, g, slot) -> {
-         if (!this.active() || !top(slot)) return;
-         Config c = c();
+         if (!this.active() || !top(slot) || this.game == Game.PAIRS) return;
+         int hc = this.colorFor(slot.index);
+         if (hc != 0) g.fill(slot.x, slot.y, slot.x + 16, slot.y + 16, hc);
+      });
+   }
+
+   /** Drawn in a later layer than the slot items, so it covers the glass / dye underneath. */
+   private void drawOverlay(AbstractContainerScreen<?> s, net.minecraft.client.gui.GuiGraphicsExtractor g) {
+      if (!this.active()) return;
+      Config c = c();
+      var font = Minecraft.getInstance().font;
+      int ox = ContainerHooks.left(s), oy = ContainerHooks.top(s);
+      g.nextStratum();
+      for (Slot slot : s.getMenu().slots) {
+         if (!top(slot)) continue;
+         int x = ox + slot.x, y = oy + slot.y;
          if (this.game == Game.PAIRS) {
-            // sleek look: hidden cards show the remembered item with a thin coloured outline instead of a filled box
             ItemStack seen = this.pairsSeen.get(slot.index);
             boolean hidden = isGlass(slot.getItem()) || isPane(slot.getItem());
             if (seen != null && c.pairsShowItems && hidden) {
-               g.fill(slot.x, slot.y, slot.x + 16, slot.y + 16, 0xC0101018);
-               g.item(seen, slot.x, slot.y);
+               g.fill(x, y, x + 16, y + 16, 0xFF101018);
+               g.item(seen, x, y);
                if (c.pairsNames) {
                   String n = seen.getHoverName().getString().replaceAll("\u00a7.", "").trim();
                   if (n.length() > 12) n = n.substring(0, 12);
                   g.pose().pushMatrix();
-                  g.pose().translate(slot.x + 1, slot.y + 12);
+                  g.pose().translate(x + 1, y + 12);
                   g.pose().scale(0.5f, 0.5f);
-                  g.text(Minecraft.getInstance().font, n, 0, 0, 0xFFFFFFFF, true);
+                  g.text(font, n, 0, 0, 0xFFFFFFFF, true);
                   g.pose().popMatrix();
                }
             }
             int pc = this.pairColor.getOrDefault(slot.index, 0);
-            if (pc != 0) outline(g, slot.x, slot.y, pc | 0xFF000000);
-            return;
+            if (pc != 0) outline(g, x, y, pc | 0xFF000000);
+            continue;
          }
          int hc = this.colorFor(slot.index);
          if (hc != 0) {
-            g.fill(slot.x, slot.y, slot.x + 16, slot.y + 16, hc);
-            outline(g, slot.x, slot.y, hc | 0xFF000000);
+            outline(g, x, y, hc | 0xFF000000);
+            outline(g, x + 1, y + 1, 14, hc | 0xFF000000);
          }
          if (this.game == Game.ULTRA && !this.remember && c.ultraNumbers) {
             for (int[] u : this.ultra) {
-               if (u[1] == slot.index) g.text(Minecraft.getInstance().font, String.valueOf(u[0]), slot.x + 1, slot.y + 1, 0xFFFFFFFF, true);
+               if (u[1] != slot.index) continue;
+               // big, centred number on a dark plate so the order is easy to read
+               String t = String.valueOf(u[0]);
+               g.fill(x + 2, y + 2, x + 14, y + 14, 0xE0000000);
+               g.pose().pushMatrix();
+               g.pose().translate(x + 8, y + 4);
+               float sc = t.length() > 1 ? 1.0f : 1.4f;
+               g.pose().scale(sc, sc);
+               int col = !this.ultra.isEmpty() && this.ultra.get(0) == u ? 0xFF55FF55 : this.ultra.size() > 1 && this.ultra.get(1) == u ? 0xFFFFFF55 : 0xFFFFFFFF;
+               g.text(font, t, -font.width(t) / 2, 0, col, true);
+               g.pose().popMatrix();
             }
          }
-      });
+      }
    }
 
    private static void outline(net.minecraft.client.gui.GuiGraphicsExtractor g, int x, int y, int c) {
@@ -246,6 +272,13 @@ public final class ExperimentSolver extends Feature {
       g.fill(x, y + 15, x + 16, y + 16, c);
       g.fill(x, y + 1, x + 1, y + 15, c);
       g.fill(x + 15, y + 1, x + 16, y + 15, c);
+   }
+
+   private static void outline(net.minecraft.client.gui.GuiGraphicsExtractor g, int x, int y, int size, int c) {
+      g.fill(x, y, x + size, y + 1, c);
+      g.fill(x, y + size - 1, x + size, y + size, c);
+      g.fill(x, y + 1, x + 1, y + size - 1, c);
+      g.fill(x + size - 1, y + 1, x + size, y + size - 1, c);
    }
 
    /** Popout beside the Superpairs menu: collected pairs and single items found so far. */
