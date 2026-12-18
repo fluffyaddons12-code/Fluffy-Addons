@@ -164,20 +164,11 @@ public final class MiningHelpers {
 
    private static final java.util.regex.Pattern MINING_EVENT = java.util.regex.Pattern.compile("(?i)(2x powder|gone with the wind|goblin raid|better together|raffle|mithril gourmand|deep caverns? descent)");
 
-   /** Dwarven Mines / Crystal Hollows events only: boss bar first, then the mining sidebar and tab widget. */
+   /** Dwarven Mines / Crystal Hollows events only: the mining sidebar first, then and tab widget. */
    static List<String> miningEventLines() {
       List<String> out = new ArrayList<>();
       Minecraft mc = Minecraft.getInstance();
       if (mc.gui == null) return out;
-      try {
-         for (var ev : ((com.fluffyaddons.mixin.miningevents.BossOverlayAccessor) mc.gui.getBossOverlay()).fluffy$events().values()) {
-            String raw = ev.getName().getString();
-            String p = Skyblock.strip(raw);
-            if (p.contains("EVENT") && MINING_EVENT.matcher(p).find()) out.add(raw.trim());
-         }
-      } catch (Throwable ignored) {
-      }
-      if (!out.isEmpty()) return out;
       if (mc.level != null) {
          var sb = mc.level.getScoreboard();
          List<String> lines = new ArrayList<>();
