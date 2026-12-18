@@ -19,6 +19,8 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0  # full history + tags, so notes can fall back to commits since the last tag
       - uses: actions/setup-java@v5
         with:
           java-version: '25'
@@ -74,6 +76,8 @@ jobs:
             PREV=$(git describe --tags --abbrev=0 HEAD^ 2>/dev/null || true)
             CHANGES=$(git log --no-merges --format='- %s' ${PREV:+$PREV..}HEAD | grep -v -i '^- release' | head -20)
           fi
+          [ -z "$CHANGES" ] && CHANGES="- Fixes and improvements."
+
           # One release per mod version with a jar per Minecraft version, named Fluffy-Addons-<mc>.jar.
           {
             echo "## Downloads"
