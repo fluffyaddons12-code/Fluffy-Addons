@@ -1,0 +1,35 @@
+name: Backfill release notes
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/backfill-notes.yml']
+permissions:
+  contents: write
+jobs:
+  backfill:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - name: Add changes to releases that have none
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          CL=src/main/resources/assets/fluffyaddons/changelog.txt
+          gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --paginate --jq '.[]|select((.body|split("### Changes")[1]//"")|test("- ")|not)|"\(.id) \(.tag_name)"' |
+          while read id tag; do
+            V=${tag#v}
+            C=$(awk -v v="## $V" '$0==v{f=1;next} /^## /{f=0} f&&/^- /' $CL)
+            if [ -z "$C" ]; then
+              P=$(git describe --tags --abbrev=0 "$tag^" 2>/dev/null || true)
+              C=$(git log --no-merges --format='- %s' ${P:+$P..}$tag | grep -vi '^- release' | head -20)
+            fi
+            [ -z "$C" ] && C="- Fixes and improvements."
+            B=$(gh api "repos/$GITHUB_REPOSITORY/releases/$id" --jq .body)
+            B="${B%%### Changes*}"
+            printf '%s### Changes\n%s\n' "$B" "$C" > body.md
+            gh release edit "$tag" --notes-file body.md
+            echo "filled $tag"
+          done
