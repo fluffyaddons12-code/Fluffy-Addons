@@ -228,6 +228,11 @@ public final class ExperimentSolver extends Feature {
             if (pc != 0) outline(g, slot.x, slot.y, pc | 0xFF000000);
             return;
          }
+         int hc = this.colorFor(slot.index);
+         if (hc != 0) {
+            g.fill(slot.x, slot.y, slot.x + 16, slot.y + 16, hc);
+            outline(g, slot.x, slot.y, hc | 0xFF000000);
+         }
          if (this.game == Game.ULTRA && !this.remember && c.ultraNumbers) {
             for (int[] u : this.ultra) {
                if (u[1] == slot.index) g.text(Minecraft.getInstance().font, String.valueOf(u[0]), slot.x + 1, slot.y + 1, 0xFFFFFFFF, true);
