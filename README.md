@@ -101,6 +101,9 @@ The whole mod needs a license key. Make keys on the Fluffy dashboard (License ke
 Keybinds for all modules are in Controls > Fluffy-Addons.
 
 ## Third-party code
+## License
+Fluffy-Addons is proprietary, all rights reserved: copying, porting or re-implementing its features in other mods is not allowed. See `LICENSE`.
+
 Some features include open-source code under the GPL-3.0, LGPL-2.1, BSD-3-Clause and CC0-1.0 licences. The licence texts and copyright notices are in `THIRD_PARTY_NOTICES.txt` and next to the code (`LICENSE-*.txt` files); the built jar carries them under `META-INF/licenses/`.
 
 ## Layout

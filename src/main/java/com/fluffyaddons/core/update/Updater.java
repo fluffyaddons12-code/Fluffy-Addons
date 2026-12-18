@@ -68,14 +68,26 @@ public final class Updater {
     * The ?t= query makes GitHub's CDN skip its 5-minute cache, so a new release shows up immediately.
     */
    private static boolean fetchLatest() throws Exception {
-      HttpRequest req = HttpRequest.newBuilder(URI.create(BASE + "version.json?t=" + System.currentTimeMillis()))
-         .timeout(Duration.ofSeconds(15L))
-         .header("Cache-Control", "no-cache")
-         .GET()
-         .build();
-      HttpResponse<String> res = client().send(req, BodyHandlers.ofString());
-      if (res.statusCode() != 200) {
-         throw new IllegalStateException("Update check failed (" + res.statusCode() + ")");
+      // The mod repo is private: Fluffy's server hands out version.json and jars. GitHub stays as a fallback.
+      HttpResponse<String> res = null;
+      for (String url : new String[]{com.fluffyaddons.core.Api.base() + "/v1/update/version.json?t=" + System.currentTimeMillis(),
+            BASE + "version.json?t=" + System.currentTimeMillis()}) {
+         try {
+            HttpRequest req = HttpRequest.newBuilder(URI.create(url))
+               .timeout(Duration.ofSeconds(15L))
+               .header("Cache-Control", "no-cache")
+               .GET()
+               .build();
+            res = client().send(req, BodyHandlers.ofString());
+            if (res.statusCode() == 200) {
+               break;
+            }
+         } catch (Exception e) {
+            res = null;
+         }
+      }
+      if (res == null || res.statusCode() != 200) {
+         throw new IllegalStateException("Update check failed (" + (res == null ? "no response" : res.statusCode()) + ")");
       }
       JsonObject o = JsonParser.parseString(res.body()).getAsJsonObject();
       String jar = jarFor(o, minecraftVersion());
@@ -219,6 +231,8 @@ public final class Updater {
                   // The GitHub release asset never moves; the raw copy in the repo is replaced by every
                   // newer release, so a stale cache or a release in progress makes it 404. Try both, a few times.
                   String[] urls = {
+                     com.fluffyaddons.core.Api.base() + "/v1/update/jar?v=" + URLEncoder.encode(latestVersion, StandardCharsets.UTF_8)
+                        + "&mc=" + URLEncoder.encode(minecraftVersion(), StandardCharsets.UTF_8),
                      RELEASES + "v" + latestVersion + "/Fluffy-Addons-" + minecraftVersion() + ".jar",
                      BASE + URLEncoder.encode(fileName, StandardCharsets.UTF_8).replace("+", "%20") + "?t=" + System.currentTimeMillis()
                   };
