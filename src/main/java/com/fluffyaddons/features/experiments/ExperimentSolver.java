@@ -252,14 +252,18 @@ public final class ExperimentSolver extends Feature {
          if (this.game == Game.ULTRA && !this.remember && c.ultraNumbers) {
             for (int[] u : this.ultra) {
                if (u[1] != slot.index) continue;
-               // big, centred number on a dark plate so the order is easy to read
+               // whole square tinted (next = green, after = yellow, rest = blue), number on a small dark plate on top
                String t = String.valueOf(u[0]);
-               g.fill(x + 2, y + 2, x + 14, y + 14, 0xE0000000);
+               boolean first = this.ultra.get(0) == u, second = this.ultra.size() > 1 && this.ultra.get(1) == u;
+               int tint = first ? 0xFF22CC22 : second ? 0xFFDDCC22 : 0xFF3366DD;
+               g.fill(x, y, x + 16, y + 16, (tint & 0x00FFFFFF) | 0xD0000000);
+               outline(g, x, y, tint);
+               g.fill(x + 3, y + 3, x + 13, y + 13, 0xB0000000);
                g.pose().pushMatrix();
                g.pose().translate(x + 8, y + 4);
                float sc = t.length() > 1 ? 1.0f : 1.4f;
                g.pose().scale(sc, sc);
-               int col = !this.ultra.isEmpty() && this.ultra.get(0) == u ? 0xFF55FF55 : this.ultra.size() > 1 && this.ultra.get(1) == u ? 0xFFFFFF55 : 0xFFFFFFFF;
+               int col = 0xFFFFFFFF;
                g.text(font, t, -font.width(t) / 2, 0, col, true);
                g.pose().popMatrix();
             }
