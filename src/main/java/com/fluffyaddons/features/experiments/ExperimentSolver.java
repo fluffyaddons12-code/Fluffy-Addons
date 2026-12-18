@@ -325,14 +325,19 @@ public final class ExperimentSolver extends Feature {
          else this.game = Game.NONE;
       }
       if (screen == null || !this.active()) return;
+      // Status slots (glowstone/clock) sit below the board, so handle them first: otherwise a round start
+      // seen in the same tick as the first flash would wipe that flash.
+      List<Slot> changed = new ArrayList<>();
       for (Slot slot : screen.getMenu().slots) {
          if (!top(slot)) continue;
          ItemStack st = slot.getItem();
          ItemStack old = this.prev.get(slot.index);
          if (old != null && ItemStack.matches(old, st)) continue;
          this.prev.put(slot.index, st.copy());
-         this.onUpdate(screen, slot, st);
+         if (st.is(Items.GLOWSTONE) || st.is(Items.CLOCK)) changed.add(0, slot);
+         else changed.add(slot);
       }
+      for (Slot slot : changed) this.onUpdate(screen, slot, slot.getItem());
    }
 
    private void onUpdate(AbstractContainerScreen<?> screen, Slot slot, ItemStack st) {
