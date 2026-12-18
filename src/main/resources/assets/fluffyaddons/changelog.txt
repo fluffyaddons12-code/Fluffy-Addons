@@ -2,6 +2,11 @@
 # Each release starts with a line "##" + space + version. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top, BELOW these comment lines.
 
+## 1.20.05
+* Added a proprietary licence and anti-copying notice
+- Fluffy-Addons is now marked as proprietary, paid software (all rights reserved)
+- Added NOTICE.md and a LICENSE header forbidding copying, porting or re-implementing features
+
 ## 1.19.08
 * Profile Viewer shows the player's real skin; the model follows your mouse like the inventory player
 
