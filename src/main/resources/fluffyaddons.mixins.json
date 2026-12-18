@@ -4,6 +4,7 @@
 	"compatibilityLevel": "JAVA_25",
 	"client": [
 		"fancytab.TabOverlayAccessor",
+		"miningevents.BossOverlayAccessor",
 		"galaxyhand.ArmorRenderTypeMixin",
 		"dungeonmap.PlayerInformationMixin",
 		"screenstretch.ProjectionMixin",

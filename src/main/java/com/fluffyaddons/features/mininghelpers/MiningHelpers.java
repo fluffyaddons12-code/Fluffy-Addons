@@ -155,17 +155,44 @@ public final class MiningHelpers {
       @Override
       public void init() {
          TextHud.register("Mining Events", "miningevents", () -> Cfg.get().events, new HudPos(0.01F, 0.55F), this::isEnabled, () -> Cfg.get().save(), () -> true, () -> 140, preview -> {
-            List<String> out = new ArrayList<>(TabLines.widget("Event:"));
-            if (out.isEmpty()) out.addAll(TabLines.widget("Events:"));
-            if (out.isEmpty()) {
-               for (String l : TabLines.lines()) {
-                  String p = Skyblock.strip(l);
-                  if (p.contains("Event:") || p.contains("Ends In:") || p.contains("Starts In:")) out.add(l.trim());
-               }
-            }
+            List<String> out = miningEventLines();
             if (out.isEmpty() && preview) return List.of("§6Event: §b2x Powder", "§7Ends In: §e12m 30s");
             return out;
          });
       }
+   }
+
+   private static final java.util.regex.Pattern MINING_EVENT = java.util.regex.Pattern.compile("(?i)(2x powder|gone with the wind|goblin raid|better together|raffle|mithril gourmand|deep caverns? descent)");
+
+   /** Dwarven Mines / Crystal Hollows events only: boss bar first, then the mining sidebar and tab widget. */
+   static List<String> miningEventLines() {
+      List<String> out = new ArrayList<>();
+      Minecraft mc = Minecraft.getInstance();
+      if (mc.gui == null) return out;
+      try {
+         for (var ev : ((com.fluffyaddons.mixin.miningevents.BossOverlayAccessor) mc.gui.getBossOverlay()).fluffy$events().values()) {
+            String raw = ev.getName().getString();
+            String p = Skyblock.strip(raw);
+            if (p.contains("EVENT") && MINING_EVENT.matcher(p).find()) out.add(raw.trim());
+         }
+      } catch (Throwable ignored) {
+      }
+      if (!out.isEmpty()) return out;
+      if (mc.level != null) {
+         var sb = mc.level.getScoreboard();
+         List<String> lines = new ArrayList<>();
+         for (var team : sb.getPlayerTeams())
+            for (String m : team.getPlayers()) lines.add(team.getPlayerPrefix().getString() + m + team.getPlayerSuffix().getString());
+         for (String l : lines) {
+            String p = Skyblock.strip(l);
+            if (MINING_EVENT.matcher(p).find()) out.add(l.trim());
+         }
+      }
+      if (!out.isEmpty()) return out;
+      for (String l : TabLines.lines()) {
+         String p = Skyblock.strip(l);
+         if (MINING_EVENT.matcher(p).find() || (!out.isEmpty() && (p.contains("Ends In") || p.contains("Starts In") || p.contains("Remaining")))) out.add(l.trim());
+      }
+      return out;
    }
 }
