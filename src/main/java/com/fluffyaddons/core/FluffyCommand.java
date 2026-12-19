@@ -60,6 +60,7 @@ public final class FluffyCommand {
                      return 1;
                   })))
             .then(ClientCommands.literal("list").executes(ctx -> list(ctx.getSource())))
+            .then(com.fluffyaddons.features.automessages.AutoMessages.node())
             .then(ClientCommands.literal("ferodebug").executes(ctx -> {
                com.fluffyaddons.features.endermanferocity.EndermanFerocity.toggleDebug();
                return 1;

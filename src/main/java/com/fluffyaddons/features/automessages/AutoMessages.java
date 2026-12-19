@@ -1,0 +1,126 @@
+package com.fluffyaddons.features.automessages;
+
+import com.fluffyaddons.core.Category;
+import com.fluffyaddons.core.Feature;
+import com.fluffyaddons.core.JsonConfig;
+import com.fluffyaddons.core.opts.Opts;
+import com.fluffyaddons.core.opts.OptsScreen;
+import com.fluffyaddons.core.util.Chat;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
+import com.mojang.brigadier.arguments.StringArgumentType;
+import java.util.ArrayList;
+import java.util.List;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.core.BlockPos;
+
+/** Auto Messages: sends a chat message or command when you reach a block you set up. */
+public final class AutoMessages extends Feature {
+   public static final AutoMessages INSTANCE = new AutoMessages();
+   private static final String ID = "automessages";
+
+   public static final class Spot {
+      public int x, y, z;
+      public String name;
+      public String msg;
+      transient boolean inside;
+   }
+
+   public static final class Cfg {
+      public List<Spot> spots = new ArrayList<>();
+      private static Cfg inst;
+
+      static Cfg get() {
+         if (inst == null) {
+            inst = JsonConfig.load(ID, Cfg.class, Cfg::new);
+            if (inst.spots == null) inst.spots = new ArrayList<>();
+         }
+         return inst;
+      }
+
+      void save() {
+         JsonConfig.save(ID, this);
+      }
+   }
+
+   private AutoMessages() {
+      super(ID, "Auto Messages", "Sends a message or /command when you reach a block you set. Stand on it: /fluffy block add \"name\" <message>, /fluffy block remove \"name\", /fluffy block list", Category.MISC, false);
+   }
+
+   @Override
+   public String icon() {
+      return "💬";
+   }
+
+   private static String fmt(Spot s) {
+      return "§e" + s.name + " §7" + s.x + " " + s.y + " " + s.z + " §8» §f" + s.msg;
+   }
+
+   @Override
+   public void init() {
+      ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+         if (mc.player == null || !this.isEnabled()) return;
+         BlockPos p = mc.player.blockPosition();
+         double r = Opts.n(ID, "radius", 1.0);
+         for (Spot s : Cfg.get().spots) {
+            double dx = p.getX() - s.x, dy = p.getY() - s.y, dz = p.getZ() - s.z;
+            boolean in = Math.abs(dx) < r && Math.abs(dy) < r + 1 && Math.abs(dz) < r;
+            if (in && !s.inside) {
+               if (s.msg.startsWith("/")) Chat.command(s.msg); else Chat.say(s.msg);
+               if (Opts.b(ID, "feedback", false)) Chat.mod("§aAuto Messages §7» §fSent: " + s.msg);
+            }
+            s.inside = in;
+         }
+      });
+   }
+
+   private static Spot find(String name) {
+      for (Spot s : Cfg.get().spots) if (s.name != null && s.name.equalsIgnoreCase(name)) return s;
+      return null;
+   }
+
+   /** /fluffy block add "name" <message>, /fluffy block remove "name", /fluffy block list */
+   public static LiteralArgumentBuilder<FabricClientCommandSource> node() {
+      return ClientCommands.literal("block")
+         .executes(ctx -> { Chat.mod("§dAuto Messages: §f/fluffy block add \"name\" <message> §7(stand on the block), §f/fluffy block remove \"name\"§7, §f/fluffy block list"); return 1; })
+         .then(ClientCommands.literal("add").then(ClientCommands.argument("name", StringArgumentType.string())
+            .then(ClientCommands.argument("message", StringArgumentType.greedyString()).executes(ctx -> {
+               var pl = Minecraft.getInstance().player;
+               if (pl == null) return 0;
+               String name = StringArgumentType.getString(ctx, "name");
+               Spot s = find(name);
+               if (s == null) { s = new Spot(); s.name = name; Cfg.get().spots.add(s); }
+               BlockPos p = pl.blockPosition();
+               s.x = p.getX(); s.y = p.getY(); s.z = p.getZ();
+               s.msg = StringArgumentType.getString(ctx, "message");
+               s.inside = true; // don't fire while still standing here
+               Cfg.get().save();
+               Chat.mod("§aSaved " + fmt(s));
+               return 1;
+            }))))
+         .then(ClientCommands.literal("remove").then(ClientCommands.argument("name", StringArgumentType.string()).executes(ctx -> {
+            Spot s = find(StringArgumentType.getString(ctx, "name"));
+            if (s == null) { Chat.mod("§cNo block with that name."); return 0; }
+            Cfg.get().spots.remove(s);
+            Cfg.get().save();
+            Chat.mod("§aRemoved " + fmt(s));
+            return 1;
+         })))
+         .then(ClientCommands.literal("list").executes(ctx -> {
+            List<Spot> l = Cfg.get().spots;
+            if (l.isEmpty()) Chat.mod("§7No auto message blocks set.");
+            for (Spot x : l) Chat.mod(fmt(x));
+            return 1;
+         }));
+   }
+
+   @Override
+   public Screen createSettingsScreen(Screen parent) {
+      return new OptsScreen(parent, this, s -> s
+         .slider("radius", "Trigger distance (blocks)", 1, 5, 1, 1, v -> String.valueOf((int) v))
+         .toggle("feedback", "Chat note when a message is sent", false));
+   }
+}
