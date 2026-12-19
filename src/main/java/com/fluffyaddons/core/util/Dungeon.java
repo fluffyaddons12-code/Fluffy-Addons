@@ -142,7 +142,13 @@ public final class Dungeon {
       try {
          Minecraft mc = Minecraft.getInstance();
          if (mc.getConnection() != null) {
-            for (PlayerInfo p : mc.getConnection().getOnlinePlayers()) {
+            // Tab-list order: Hypixel numbers the dungeon map icons in this order, so the map needs it.
+            List<PlayerInfo> infos = new ArrayList<>(mc.getConnection().getOnlinePlayers());
+            infos.sort(java.util.Comparator
+               .comparingInt((PlayerInfo i) -> i.getGameMode() == net.minecraft.world.level.GameType.SPECTATOR ? 1 : 0)
+               .thenComparing(i -> i.getTeam() == null ? "" : i.getTeam().getName())
+               .thenComparing(i -> i.getProfile().name(), String.CASE_INSENSITIVE_ORDER));
+            for (PlayerInfo p : infos) {
                Component name = p.getTabListDisplayName();
                if (name == null) {
                   continue;

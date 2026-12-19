@@ -952,7 +952,6 @@ public final class QScan {
    /** Teammates in tab-list order (Hypixel numbers the map icons in this order). */
    private static void updateMates(Minecraft mc) {
       List<Dungeon.Teammate> team = new ArrayList<>(Dungeon.teammates());
-      team.sort((a, b) -> a.name().compareTo(b.name()));
       String me = mc.player.getName().getString();
       Map<String, Mate> old = new HashMap<>();
       for (Mate m : MATES) {
