@@ -16,17 +16,23 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import com.fluffyaddons.core.render.WorldBoxes;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 
 /** Auto Messages: sends a chat message or command when you reach a block you set up. */
 public final class AutoMessages extends Feature {
    public static final AutoMessages INSTANCE = new AutoMessages();
    private static final String ID = "automessages";
+   private static Object lastLevel;
 
    public static final class Spot {
       public int x, y, z;
       public String name;
       public String msg;
       transient boolean inside;
+      transient boolean sent;
    }
 
    public static final class Cfg {
@@ -61,14 +67,33 @@ public final class AutoMessages extends Feature {
 
    @Override
    public void init() {
+      LevelRenderEvents.COLLECT_SUBMITS.register(ctx -> {
+         if (!this.isEnabled() || !Opts.b(ID, "highlight", true) || Cfg.get().spots.isEmpty()) return;
+         try {
+            int r = (int) Opts.n(ID, "radius", 1.0) - 1;
+            int col = Opts.color(ID, "color", 0xFF55FF55);
+            for (Spot s : Cfg.get().spots) {
+               AABB box = new AABB(s.x - r, s.y - 1, s.z - r, s.x + r + 1, s.y, s.z + r + 1);
+               WorldBoxes.filled(ctx, box, 0x40000000 | (col & 0xFFFFFF), false);
+               WorldBoxes.outline(ctx, box, col, 2.0F, false);
+               if (Opts.b(ID, "names", true) && s.name != null) WorldBoxes.text(ctx, new Vec3(s.x + 0.5, s.y + 0.6, s.z + 0.5), "§f" + s.name, 1.0F, false);
+            }
+         } catch (Throwable ignored) {
+         }
+      });
       ClientTickEvents.END_CLIENT_TICK.register(mc -> {
          if (mc.player == null || !this.isEnabled()) return;
+         if (mc.level != lastLevel) {
+            lastLevel = mc.level;
+            for (Spot s : Cfg.get().spots) s.sent = false;
+         }
          BlockPos p = mc.player.blockPosition();
          double r = Opts.n(ID, "radius", 1.0);
          for (Spot s : Cfg.get().spots) {
             double dx = p.getX() - s.x, dy = p.getY() - s.y, dz = p.getZ() - s.z;
             boolean in = Math.abs(dx) < r && Math.abs(dy) < r + 1 && Math.abs(dz) < r;
-            if (in && !s.inside) {
+            if (in && !s.inside && !s.sent) {
+               s.sent = true;
                if (s.msg.startsWith("/")) Chat.command(s.msg); else Chat.say(s.msg);
                if (Opts.b(ID, "feedback", false)) Chat.mod("§aAuto Messages §7» §fSent: " + s.msg);
             }
@@ -127,7 +152,10 @@ public final class AutoMessages extends Feature {
    @Override
    public Screen createSettingsScreen(Screen parent) {
       return new OptsScreen(parent, this, s -> s
-         .slider("radius", "Trigger distance (blocks)", 1, 5, 1, 1, v -> String.valueOf((int) v))
+         .slider("radius", "Radius (blocks)", 1, 10, 1, 1, v -> String.valueOf((int) v))
+         .toggle("highlight", "Highlight blocks", true)
+         .toggle("names", "Show names above blocks", true)
+         .color("color", "Highlight color", 0xFF55FF55)
          .toggle("feedback", "Chat note when a message is sent", false));
    }
 }
