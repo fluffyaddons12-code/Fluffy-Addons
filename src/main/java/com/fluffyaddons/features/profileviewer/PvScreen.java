@@ -138,6 +138,94 @@ final class PvScreen extends FluffyBaseScreen {
       return e != null && e.isJsonObject() ? e.getAsJsonObject() : new JsonObject();
    }
 
+   /** Wardrobe in the game's layout: 9 sets per page, rows helmet / chestplate / leggings / boots. Old API field first, else loadout sets. */
+   private List<ItemStack> wardrobe() {
+      List<ItemStack> old = this.items("inventory.wardrobe_contents.data");
+      if (!old.isEmpty()) {
+         return old;
+      }
+      JsonObject o = this.obj("loadout.armor");
+      int max = 0;
+      for (String k : o.keySet()) {
+         try {
+            max = Math.max(max, Integer.parseInt(k));
+         } catch (NumberFormatException ignored) {
+         }
+      }
+      String eq = o.has("equipped_set") ? o.get("equipped_set").getAsString() : "";
+      List<ItemStack> worn = this.items("inventory.inv_armor.data");
+      String[] parts = {"HELMET", "CHESTPLATE", "LEGGINGS", "BOOTS"};
+      int pages = (max + 8) / 9;
+      List<ItemStack> out = new ArrayList<>();
+      for (int pg = 0; pg < pages; pg++) {
+         for (int r = 0; r < 4; r++) {
+            for (int c = 0; c < 9; c++) {
+               String id = String.valueOf(pg * 9 + c + 1);
+               ItemStack st = ItemStack.EMPTY;
+               if (id.equals(eq) && worn.size() == 4) {
+                  st = worn.get(3 - r);
+               } else {
+                  List<ItemStack> l = this.items("loadout.armor." + id + "." + parts[r] + ".data");
+                  if (!l.isEmpty()) {
+                     st = l.get(0);
+                  }
+               }
+               out.add(st);
+            }
+         }
+      }
+      return out;
+   }
+
+   /** Donated museum items (needs the server's museum field; empty until the server is updated). Borrowed items are skipped. */
+   private List<ItemStack> museum() {
+      List<ItemStack> out = new ArrayList<>();
+      JsonElement mu = this.prof().get("museum");
+      if (mu == null || !mu.isJsonObject()) {
+         return out;
+      }
+      JsonObject m = mu.getAsJsonObject();
+      if (m.has("items") && m.get("items").isJsonObject()) {
+         for (Map.Entry<String, JsonElement> e : m.getAsJsonObject("items").entrySet()) {
+            JsonObject it = e.getValue().getAsJsonObject();
+            if (it.has("borrowing") && it.get("borrowing").getAsBoolean()) {
+               continue;
+            }
+            JsonElement d = at(it, "items.data");
+            if (d != null && d.isJsonPrimitive()) {
+               out.addAll(PvItems.decode(d.getAsString()));
+            }
+         }
+      }
+      if (m.has("special") && m.get("special").isJsonArray()) {
+         for (JsonElement e : m.getAsJsonArray("special")) {
+            JsonElement d = e.isJsonObject() ? at(e.getAsJsonObject(), "items.data") : null;
+            if (d != null && d.isJsonPrimitive()) {
+               out.addAll(PvItems.decode(d.getAsString()));
+            }
+         }
+      }
+      return out;
+   }
+
+   /** Items of all loadout sets of a kind (armor or equipment), except the equipped one (already in armor/equipment). */
+   private List<ItemStack> loadout(String kind) {
+      List<ItemStack> out = new ArrayList<>();
+      JsonObject o = this.obj("loadout." + kind);
+      String eq = o.has("equipped_set") ? o.get("equipped_set").getAsString() : "";
+      for (Map.Entry<String, JsonElement> set : o.entrySet()) {
+         if (!set.getValue().isJsonObject() || set.getKey().equals(eq)) {
+            continue;
+         }
+         for (Map.Entry<String, JsonElement> slot : set.getValue().getAsJsonObject().entrySet()) {
+            if (slot.getValue().isJsonObject() && slot.getValue().getAsJsonObject().has("data")) {
+               out.addAll(this.items("loadout." + kind + "." + set.getKey() + "." + slot.getKey() + ".data"));
+            }
+         }
+      }
+      return out;
+   }
+
    private List<ItemStack> items(String path) {
       String key = this.profile + ":" + path;
       return this.items.computeIfAbsent(key, k -> {
@@ -320,7 +408,7 @@ final class PvScreen extends FluffyBaseScreen {
             case "Inventories/Inventory" -> hovered = this.invPage(g, cx, sy, cw, mx, my, this.inventory(), 9);
             case "Inventories/Ender Chest" -> hovered = this.paged(g, cx, sy, cw, mx, my, this.chunks(this.items("inventory.ender_chest_contents.data"), 45), null, Items.ENDER_CHEST);
             case "Inventories/Backpacks" -> hovered = this.backpackPage(g, cx, sy, cw, mx, my);
-            case "Inventories/Wardrobe" -> hovered = this.paged(g, cx, sy, cw, mx, my, this.chunks(this.items("inventory.wardrobe_contents.data"), 36), null, Items.LEATHER_CHESTPLATE);
+            case "Inventories/Wardrobe" -> hovered = this.paged(g, cx, sy, cw, mx, my, this.chunks(this.wardrobe(), 36), null, Items.LEATHER_CHESTPLATE);
             case "Inventories/Accessories" -> hovered = this.accessories(g, cx, sy, cw, mx, my);
             case "Inventories/Potion Bag" -> hovered = this.invPage(g, cx, sy, cw, mx, my, this.items("inventory.bag_contents.potion_bag.data"), 9);
             case "Inventories/Fishing Bag" -> hovered = this.invPage(g, cx, sy, cw, mx, my, this.items("inventory.bag_contents.fishing_bag.data"), 9);
@@ -433,6 +521,10 @@ final class PvScreen extends FluffyBaseScreen {
             }
             n.items("Sacks Bag", this.items("inventory.bag_contents.sacks_bag.data"));
             n.items("Wardrobe", this.items("inventory.wardrobe_contents.data"));
+            // Hypixel moved wardrobe and equipment sets to "loadout": count every set but the one being worn.
+            n.items("Wardrobe", this.loadout("armor"));
+            n.items("Equipment", this.loadout("equipment"));
+            n.items("Museum", this.museum());
             n.items("Accessories", this.items("inventory.bag_contents.talisman_bag.data"));
             n.items("Personal Vault", this.items("inventory.personal_vault_contents.data"));
             n.items("Potion Bag", this.items("inventory.bag_contents.potion_bag.data"));
