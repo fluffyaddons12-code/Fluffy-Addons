@@ -59,3 +59,12 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+------------------------------------------------------------------------
+SkyOcean (https://github.com/meowdding/SkyOcean), code under the MIT License (SkyOcean License v1, section 1),
+see licenses/LICENSE-SkyOcean-MIT.txt.
+Used in: Gambling modules (features/gambling, ported to Java; loot pools from its src/repo dungeon_chests.json and
+vanguard.jsonc) and Lore modules (features/lore, ported to Java). No SkyOcean textures or other non-code assets are used.
+
+Auto Requeue and Auction Price Input are ported from NoammAddons (CC0-1.0, listed above).
+Trade Value, Sell Protection and Cookie Warning were written from scratch (no SkyCofl code; SkyCofl is AGPL-3.0).

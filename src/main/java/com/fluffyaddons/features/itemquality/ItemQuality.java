@@ -17,7 +17,7 @@ public final class ItemQuality extends Feature {
    public static final ItemQuality INSTANCE = new ItemQuality();
 
    private ItemQuality() {
-      super("itemquality", "Item Quality", "Shows a dungeon item's quality (stat boost) and the floor it dropped from at the bottom of its lore", Category.MISC, true);
+      super("itemquality", "Item Quality", "Shows a dungeon item's quality (stat boost) and the floor it dropped from at the bottom of its lore", Category.LORE, true);
    }
 
    @Override

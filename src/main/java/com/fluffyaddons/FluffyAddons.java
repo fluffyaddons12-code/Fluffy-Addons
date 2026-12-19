@@ -241,6 +241,12 @@ public final class FluffyAddons implements ClientModInitializer {
       FeatureManager.register(com.fluffyaddons.features.invbuttons.InventoryButtons.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.itemrename.ItemRename.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.chatimage.ChatImagePreview.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.autorequeue.AutoRequeue.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.auctioninput.AuctionPriceInput.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.gambling.DungeonGambling.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.gambling.VanguardGambling.INSTANCE);
+      com.fluffyaddons.features.lore.LoreModifications.registerAll();
+      com.fluffyaddons.features.trading.TradingHelpers.registerAll();
       com.fluffyaddons.core.util.PartyTracker.register();
       com.fluffyaddons.core.util.Ticks.register();
       com.fluffyaddons.core.util.F7.register();

@@ -98,7 +98,7 @@ public final class StorageOverlay extends Feature {
    public void init() {
       Config.get();
       ClientTickEvents.END_CLIENT_TICK.register(mc -> {
-         if (this.isEnabled() && mc.player != null && mc.player.tickCount % 5 == 0 && mc.gui.screen() instanceof AbstractContainerScreen<?> s) {
+         if ((this.isEnabled() || com.fluffyaddons.features.lore.LoreModifications.storagePreviewOn()) && mc.player != null && mc.player.tickCount % 5 == 0 && mc.gui.screen() instanceof AbstractContainerScreen<?> s) {
             this.capture(s);
          }
       });
@@ -123,6 +123,12 @@ public final class StorageOverlay extends Feature {
 
    private static String title(AbstractContainerScreen<?> s) {
       return Skyblock.strip(s.getTitle().getString()).trim();
+   }
+
+   /** Saved items of a page ("E01" / "B03"), or null if that page was never opened. Recorded while the overlay or Storage Preview is on. */
+   public static List<ItemStack> savedPage(String key) {
+      INSTANCE.load();
+      return INSTANCE.pages.get(key);
    }
 
    /** "E01"/"B03" for an Ender Chest page or backpack title, else null. */
