@@ -190,7 +190,7 @@ public final class ExperimentSolver extends Feature {
          }
       });
       ContainerHooks.CLICKS.add((screen, e) -> {
-         if (!this.active() || this.remember) return false;
+         if (!this.active() || (this.game == Game.CHRONO ? this.chronoShowing : this.remember)) return false;
          Slot h = ContainerHooks.hovered(screen);
          if (h == null || !top(h) || h.index >= 45) return false;
          if (this.game == Game.PAIRS) return false;
@@ -380,7 +380,8 @@ public final class ExperimentSolver extends Feature {
             for (String col : cols) if (id.equals(col + "_stained_glass") || id.equals(col + "_terracotta")) lit.add(s.index);
          }
       }
-      boolean showing = glow && !clock;
+      // anything but the timer clock counts as showing, so round 1 is caught even if its status item differs
+      boolean showing = !clock;
       if (showing && !this.chronoShowing) {
          this.chronoShown.clear();
          this.chronoLitPrev.clear();
@@ -514,7 +515,7 @@ public final class ExperimentSolver extends Feature {
    private int colorFor(int idx) {
       boolean next2 = c().chronoShowNext;
       return switch (this.game) {
-         case CHRONO -> this.remember ? 0
+         case CHRONO -> this.chronoShowing ? 0
             : !this.chrono.isEmpty() && this.chrono.get(0).contains(idx) ? FIRST
             : next2 && this.chrono.size() > 1 && this.chrono.get(1).contains(idx) ? SECOND : 0;
          case ULTRA -> this.remember ? 0
