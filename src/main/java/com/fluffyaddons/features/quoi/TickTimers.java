@@ -25,10 +25,12 @@ public final class TickTimers extends Feature {
    private int goldor = -1;
    private int goldorStart = -1;
    private int death = -1;
+   private int py = -1;
+   private boolean pyTriggered;
    private Object level;
 
    private TickTimers() {
-      super("ticktimers", "Tick Timers", "Server tick timers: death tick, Storm pad, Goldor start and Goldor death tick", Category.DUNGEONS, false);
+      super("ticktimers", "Tick Timers", "Server tick timers: death tick, Storm pad, Storm PY, Goldor start and Goldor death tick", Category.DUNGEONS, false);
    }
 
    @Override
@@ -60,6 +62,8 @@ public final class TickTimers extends Feature {
       this.goldor = -1;
       this.goldorStart = -1;
       this.death = -1;
+      this.py = -1;
+      this.pyTriggered = false;
    }
 
    @Override
@@ -80,9 +84,14 @@ public final class TickTimers extends Feature {
             }
             return this.goldor >= 0 ? List.of("§6Goldor: " + fmt(this.goldor, 60)) : List.of();
          });
+      TextHud.register("Storm PY Tick", "ticktimers_py", () -> c().pyPos, new HudPos(0.47F, 0.66F), () -> this.isEnabled() && c().pyTimer, () -> c().save(),
+         () -> c().box, () -> c().opacity, preview -> preview || this.py >= 0 ? List.of("§5PY: " + fmt(preview ? 40 : this.py, 55)) : List.of());
       F7.SERVER_TICK.add(() -> {
          if (!this.isEnabled()) {
             return;
+         }
+         if (this.py >= 0) {
+            this.py--;
          }
          if (this.goldorStart >= 0) {
             this.goldorStart--;
@@ -120,11 +129,19 @@ public final class TickTimers extends Feature {
             case "[BOSS] Storm: Pathetic Maxor, just like expected." -> this.pad = 20;
             case "[BOSS] Storm: I should have known that I stood no chance." -> {
                this.pad = -1;
+               this.py = -1;
+               this.pyTriggered = false;
                this.goldorStart = GOLDOR_START;
             }
             case "[BOSS] Goldor: Who dares trespass into my domain?" -> {
                if (this.goldor < 0 && this.goldorStart < 0) {
                   this.goldor = 60;
+               }
+            }
+            case "[BOSS] Storm: ENERGY HEED MY CALL!", "[BOSS] Storm: THUNDER LET ME BE YOUR CATALYST!" -> {
+               if (!this.pyTriggered) {
+                  this.pyTriggered = true;
+                  this.py = 55; // ticks until Storm can be crushed under the purple pillar
                }
             }
             case "The Core entrance is opening!" -> {
@@ -149,6 +166,8 @@ public final class TickTimers extends Feature {
       public int opacity = 60;
       public HudPos padPos = new HudPos(0.47F, 0.58F);
       public HudPos goldorPos = new HudPos(0.47F, 0.62F);
+      public boolean pyTimer = true;
+      public HudPos pyPos = new HudPos(0.47F, 0.66F);
 
       public static Config get() {
          if (instance == null) {
@@ -157,6 +176,7 @@ public final class TickTimers extends Feature {
             if (instance.padPos == null) instance.padPos = d.padPos;
             if (instance.goldorPos == null) instance.goldorPos = d.goldorPos;
             if (instance.deathPos == null) instance.deathPos = d.deathPos;
+            if (instance.pyPos == null) instance.pyPos = d.pyPos;
          }
          return instance;
       }
@@ -178,6 +198,7 @@ public final class TickTimers extends Feature {
          this.rows.add(new Toggle("Show in ticks (not seconds)", () -> c.ticks, v -> c.ticks = v));
          this.rows.add(new Toggle("Death tick (clear)", () -> c.deathTimer, v -> c.deathTimer = v));
          this.rows.add(new Toggle("Storm pad timer", () -> c.padTimer, v -> c.padTimer = v));
+         this.rows.add(new Toggle("Storm PY timer", () -> c.pyTimer, v -> c.pyTimer = v));
          this.rows.add(new Toggle("Goldor death tick", () -> c.goldorTimer, v -> c.goldorTimer = v));
          this.rows.add(new Toggle("Goldor start timer", () -> c.goldorStartTimer, v -> c.goldorStartTimer = v));
          this.rows.add(new Toggle("Background box", () -> c.box, v -> c.box = v));
