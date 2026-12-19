@@ -218,6 +218,9 @@ public final class MiningAbilityAlert extends Feature {
       if (now - this.lastAlertAt < 5000L) {
          return;
       }
+      if (!holdingAbilityTool()) {
+         return;
+      }
       this.lastAlertAt = now;
       if (!c().title) {
          return;
@@ -359,7 +362,25 @@ public final class MiningAbilityAlert extends Feature {
       return left <= 0 ? 0 : (int)Math.ceil(left / 1000.0);
    }
 
+   /** True while the held item can use a pickaxe ability (pickaxe, drill, gauntlet: anything with Breaking Power). */
+   private static boolean holdingAbilityTool() {
+      LocalPlayer p = Minecraft.getInstance().player;
+      if (p == null) return false;
+      ItemStack st = p.getMainHandItem();
+      if (st.isEmpty()) return false;
+      String n = Skyblock.strip(st.getHoverName().getString()).toLowerCase(Locale.ROOT);
+      if (n.contains("pickaxe") || n.contains("drill") || n.contains("gauntlet") || n.contains("pickonimbus")) return true;
+      for (String line : ItemData.lore(st)) {
+         String l = Skyblock.strip(line);
+         if (l.contains("Breaking Power") || LORE_ABILITY.matcher(l.trim()).find() && l.contains("RIGHT CLICK") && n.contains("pick")) return true;
+      }
+      return false;
+   }
+
    private boolean shouldShow() {
+      if (!holdingAbilityTool()) {
+         return false;
+      }
       Config c = c();
       if (c.miningOnly && !inMiningArea()) {
          return false;
