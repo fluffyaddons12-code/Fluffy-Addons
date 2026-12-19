@@ -12,6 +12,7 @@ public final class Skyblock {
    private static long checkedAt;
    private static boolean inSkyblock;
    private static String area = "";
+   private static String island = "";
 
    private Skyblock() {
    }
@@ -41,11 +42,21 @@ public final class Skyblock {
          inSkyblock = obj != null && strip(obj.getDisplayName().getString()).toUpperCase().contains("SKYBLOCK");
          String a = "";
          for (String line : Area.sidebarLines()) {
-            if (line.contains("⏣") || line.contains("ф")) {
-               a = Area.plain(line);
+            String c = strip(line).trim();
+            // Hypixel now draws the location icon as a private-use font glyph in some versions, so accept those too.
+            if (c.contains("⏣") || c.contains("ф") || c.indexOf('\uE067') >= 0 || (!c.isEmpty() && c.charAt(0) >= '\uE000' && c.charAt(0) <= '\uF8FF' && Character.isLetter(Area.plain(c).isEmpty() ? '0' : Area.plain(c).charAt(0)))) {
+               a = Area.plain(c);
                break;
             }
          }
+         // The tab list's "Area: Dwarven Mines" names the island; add it so island checks work in every sub-zone.
+         String isl = "";
+         String tab = TabLines.find("Area:");
+         if (tab == null) tab = TabLines.find("Dungeon:");
+         if (tab != null) isl = tab.substring(tab.indexOf(':') + 1).trim();
+         island = isl;
+         if (!isl.isEmpty() && !a.contains(isl)) a = a.isEmpty() ? isl : a + " / " + isl;
+         if (!inSkyblock && !isl.isEmpty()) inSkyblock = true;
          area = a;
       } catch (Throwable t) {
          inSkyblock = false;
@@ -55,6 +66,24 @@ public final class Skyblock {
    public static boolean inSkyblock() {
       refresh();
       return inSkyblock;
+   }
+
+   /** The island from the tab list ("Dwarven Mines", "Crystal Hollows", "The Rift"...). Empty if unknown. */
+   public static String island() {
+      refresh();
+      return island;
+   }
+
+   /** Dwarven Mines, Crystal Hollows, Glacite Tunnels/Mineshafts. */
+   public static boolean inMining() {
+      String a = area().toLowerCase(java.util.Locale.ROOT);
+      return a.contains("dwarven") || a.contains("crystal hollows") || a.contains("mineshaft") || a.contains("glacite") || a.contains("mines");
+   }
+
+   /** The Rift. */
+   public static boolean inRift() {
+      String a = area();
+      return a.contains("Rift") || island().contains("Rift");
    }
 
    /** The sidebar location line, like "Dwarven Mines". Empty if unknown. */

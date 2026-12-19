@@ -19,7 +19,7 @@ import net.minecraft.client.multiplayer.PlayerInfo;
 public final class Powder {
    static final String[] KINDS = {"Mithril", "Gemstone", "Glacite"};
    static final String[] COLORS = {"§2", "§d", "§b"};
-   private static final Pattern LINE = Pattern.compile("^(Mithril|Gemstone|Glacite):\\s*([0-9,]+)");
+   private static final Pattern LINE = Pattern.compile("(Mithril|Gemstone|Glacite)(?: Powder)?:\\s*([0-9,]+)");
    static final Map<String, Long> now = new LinkedHashMap<>();
    static final Map<String, Long> start = new LinkedHashMap<>();
    static long startAt;
@@ -50,10 +50,8 @@ public final class Powder {
 
    static void read(Minecraft mc) {
       if (mc.getConnection() == null) return;
-      for (PlayerInfo info : new ArrayList<>(mc.getConnection().getListedOnlinePlayers())) {
-         var c = mc.gui.hud.getTabList().getNameForDisplay(info);
-         if (c == null) continue;
-         Matcher m = LINE.matcher(Skyblock.strip(c.getString()).trim());
+      for (String line : com.fluffyaddons.core.util.TabLines.lines()) {
+         Matcher m = LINE.matcher(Skyblock.strip(line).trim());
          if (!m.find()) continue;
          long v = Long.parseLong(m.group(2).replace(",", ""));
          Long old = now.put(m.group(1), v);
@@ -85,6 +83,8 @@ public final class Powder {
          });
          TextHud.register("Powder Display", "powderdisplay", () -> Cfg.get().display, new HudPos(0.01F, 0.40F), this::isEnabled, () -> Cfg.get().save(), () -> true, () -> 60, preview -> {
             List<String> l = new ArrayList<>();
+            if (!preview && !Skyblock.inMining()) return l;
+            if (!preview && now.isEmpty()) return List.of("§7Powder: §eturn on the Powders tab widget");
             for (int i = 0; i < KINDS.length; i++) {
                Long v = preview ? Long.valueOf(123456L * (i + 1)) : now.get(KINDS[i]);
                if (v != null) l.add(COLORS[i] + KINDS[i] + ": §f" + fmt(v));
@@ -117,6 +117,7 @@ public final class Powder {
       public void init() {
          TextHud.register("Powder Tracker", "powdertracker", () -> Cfg.get().tracker, new HudPos(0.01F, 0.50F), this::isEnabled, () -> Cfg.get().save(), () -> true, () -> 60, preview -> {
             List<String> l = new ArrayList<>();
+            if (!preview && (!Skyblock.inMining() || start.isEmpty())) return l;
             l.add("§6Powder gained");
             double hours = Math.max(1.0 / 60, (System.currentTimeMillis() - startAt) / 3_600_000.0);
             for (int i = 0; i < KINDS.length; i++) {

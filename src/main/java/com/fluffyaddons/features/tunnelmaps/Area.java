@@ -115,7 +115,7 @@ public final class Area {
       // 3. For the inventory hint: the sidebar's location line, which starts with an icon on Hypixel.
       for (String raw : sidebarLines()) {
          String c = Graph.clean(raw).trim();
-         if (!c.isEmpty() && (c.charAt(0) == '⏣' || c.charAt(0) == 'ф')) {
+         if (!c.isEmpty() && (c.charAt(0) == '⏣' || c.charAt(0) == 'ф' || c.charAt(0) == '\uE067')) {
             return plain(c);
          }
       }

@@ -27,7 +27,7 @@ import net.minecraft.world.entity.Entity;
 
 /** Rift modules: time left, motes tracker, effigy status, vampire slayer alerts and Rift mob highlight. */
 public final class Rift {
-   private static final Pattern TIME = Pattern.compile("(?:(\\d+)m\\s*)?(\\d+)s\\s*ф?\\s*Left");
+   private static final Pattern TIME = Pattern.compile("(?:(\\d+)m\\s*)?(\\d+)s[^\\w]{0,6}Left");
    private static final Pattern MOTES = Pattern.compile("Motes:\\s*([0-9,]+)");
    static int secondsLeft = -1;
    static long timeSeenAt;
@@ -38,8 +38,12 @@ public final class Rift {
    }
 
    static boolean inRift() {
-      for (String l : Area.sidebarLines()) if (l.contains("ф")) return true;
-      return Skyblock.area().contains("Rift");
+      if (Skyblock.inRift()) return true;
+      for (String l : Area.sidebarLines()) {
+         String p = Skyblock.strip(l);
+         if (p.contains("ф") || p.startsWith("Motes:") || p.contains("Rift Time")) return true;
+      }
+      return false;
    }
 
    static String fmt(long n) {
@@ -97,6 +101,11 @@ public final class Rift {
                if (v != motes) motesLastChange = System.currentTimeMillis();
                motes = v;
             }
+            Matcher tm = TIME.matcher(l);
+            if (tm.find()) {
+               secondsLeft = (tm.group(1) == null ? 0 : Integer.parseInt(tm.group(1))) * 60 + Integer.parseInt(tm.group(2));
+               timeSeenAt = System.currentTimeMillis();
+            }
             if (l.startsWith("Effigies:")) eff = raw.substring(raw.indexOf(':') + 1).trim();
          }
          effigies = eff;
@@ -131,7 +140,7 @@ public final class Rift {
          });
          TextHud.register("Rift Time", "rifttime", () -> Cfg.get().time, new HudPos(0.45F, 0.08F), this::isEnabled, () -> Cfg.get().save(), () -> true, () -> 60, preview -> {
             int s = preview ? 754 : secondsLeft;
-            if (s < 0 || (!preview && System.currentTimeMillis() - timeSeenAt > 5000L)) return List.of();
+            if (s < 0 || (!preview && (System.currentTimeMillis() - timeSeenAt > 5000L || !inRift()))) return List.of();
             String c = s <= Cfg.get().warnSeconds ? "§c" : s <= 180 ? "§e" : "§a";
             return List.of("§5ф Rift Time: " + c + (s / 60) + "m " + (s % 60) + "s");
          });

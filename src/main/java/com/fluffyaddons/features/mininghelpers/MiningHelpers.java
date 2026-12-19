@@ -144,7 +144,7 @@ public final class MiningHelpers {
       public static final Events INSTANCE = new Events();
 
       private Events() {
-         super("miningevents", "Mining Event Display", "Shows the current mining event (2x Powder, Gone with the Wind, Goblin Raid...) and its time left on screen", Category.MINING, false);
+         super("miningevents", "Mining Event Display", "Mining calendar: the running mining event and the next one (2x Powder, Gourmand, Raffle...) with how long until it starts. Shows in mining areas only", Category.MINING, false);
       }
 
       @Override
@@ -156,34 +156,56 @@ public final class MiningHelpers {
       public void init() {
          TextHud.register("Mining Events", "miningevents", () -> Cfg.get().events, new HudPos(0.01F, 0.55F), this::isEnabled, () -> Cfg.get().save(), () -> true, () -> 140, preview -> {
             List<String> out = miningEventLines();
-            if (out.isEmpty() && preview) return List.of("§6Event: §b2x Powder", "§7Ends In: §e12m 30s");
+            if (preview) return List.of("§aNow: §bRaffle §7(ends in §e3m 10s§7)", "§6Next: §b2x Powder §7in §e12m 30s");
             return out;
          });
       }
    }
 
-   private static final java.util.regex.Pattern MINING_EVENT = java.util.regex.Pattern.compile("(?i)(2x powder|gone with the wind|goblin raid|better together|raffle|mithril gourmand|deep caverns? descent)");
+   private static final java.util.regex.Pattern MINING_EVENT = java.util.regex.Pattern.compile("(?i)(2x powder|double powder|gone with the wind|goblin raid|better together|raffle|mithril gourmand|gourmand)");
+   private static final java.util.regex.Pattern TIME_IN = java.util.regex.Pattern.compile("(?i)(starts? in|ends? in|remaining)[:\\s]*([0-9hms ]+)");
 
-   /** Dwarven Mines / Crystal Hollows events only: the mining sidebar first, then and tab widget. */
+   private static String nice(String name) {
+      String n = name.toLowerCase(java.util.Locale.ROOT);
+      if (n.contains("powder")) return "2x Powder";
+      if (n.contains("gourmand")) return "Mithril Gourmand";
+      if (n.contains("wind")) return "Gone with the Wind";
+      if (n.contains("goblin")) return "Goblin Raid";
+      if (n.contains("better")) return "Better Together";
+      return "Raffle";
+   }
+
+   /**
+    * Mining events only (2x Powder, Gourmand, Raffle, Goblin Raid, Wind, Better Together), from the tab list and the
+    * sidebar: the running one with time left, and the next one with how long until it starts. Mining islands only.
+    */
    static List<String> miningEventLines() {
       List<String> out = new ArrayList<>();
-      Minecraft mc = Minecraft.getInstance();
-      if (mc.gui == null) return out;
-      if (mc.level != null) {
-         var sb = mc.level.getScoreboard();
-         List<String> lines = new ArrayList<>();
-         for (var team : sb.getPlayerTeams())
-            for (String m : team.getPlayers()) lines.add(team.getPlayerPrefix().getString() + m + team.getPlayerSuffix().getString());
-         for (String l : lines) {
-            String p = Skyblock.strip(l);
-            if (MINING_EVENT.matcher(p).find()) out.add(l.trim());
+      if (!Skyblock.inMining()) return out;
+      List<String> all = new ArrayList<>();
+      for (String l : TabLines.lines()) all.add(Skyblock.strip(l).trim());
+      for (String l : com.fluffyaddons.features.tunnelmaps.Area.sidebarLines()) all.add(Skyblock.strip(l).trim());
+      String now = null, nowTime = null, next = null, nextTime = null;
+      for (int i = 0; i < all.size(); i++) {
+         java.util.regex.Matcher m = MINING_EVENT.matcher(all.get(i));
+         if (!m.find()) continue;
+         String name = nice(m.group(1));
+         String when = null;
+         boolean starts = false;
+         for (int j = i; j < Math.min(all.size(), i + 3); j++) {
+            java.util.regex.Matcher t = TIME_IN.matcher(all.get(j));
+            if (t.find()) {
+               when = t.group(2).trim();
+               starts = t.group(1).toLowerCase(java.util.Locale.ROOT).startsWith("start");
+               break;
+            }
          }
+         if (starts) {
+            if (next == null) { next = name; nextTime = when; }
+         } else if (now == null) { now = name; nowTime = when; }
       }
-      if (!out.isEmpty()) return out;
-      for (String l : TabLines.lines()) {
-         String p = Skyblock.strip(l);
-         if (MINING_EVENT.matcher(p).find() || (!out.isEmpty() && (p.contains("Ends In") || p.contains("Starts In") || p.contains("Remaining")))) out.add(l.trim());
-      }
+      if (now != null) out.add("§aNow: §b" + now + (nowTime != null ? " §7(ends in §e" + nowTime + "§7)" : ""));
+      out.add(next != null ? "§6Next: §b" + next + (nextTime != null ? " §7in §e" + nextTime : "") : "§6Next: §7waiting for the tab list");
       return out;
    }
 }
