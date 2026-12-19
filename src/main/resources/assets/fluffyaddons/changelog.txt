@@ -2,6 +2,13 @@
 # Each release starts with a line "##" + space + version. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top, BELOW these comment lines.
 
+## 1.21.04
+* Skill Overflow: tooltip title shows your overflow level
+- Maxed skills show the overflow level in the title (e.g. Combat 64)
+- Progress bar shows XP to the next overflow level (e.g. 3.86m/7m)
+- New "Total Overflow" line with your total skill XP
+* Mining Calendar shows the next event from the shared tracker
+
 ## 1.21.03
 * Twilight Arrow Poison HUD only shows when you carry poison
 
