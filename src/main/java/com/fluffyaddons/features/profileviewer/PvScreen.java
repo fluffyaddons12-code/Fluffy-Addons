@@ -488,14 +488,19 @@ final class PvScreen extends FluffyBaseScreen {
    /** SkyCrypt's networth when it loads, else our own estimate. */
    private String networthLine() {
       double t = this.networth().total;
-      return "§7Networth: §6" + String.format(Locale.ROOT, "%,.0f", t) + " §8(" + PvLevels.fmt(t) + (SkyNetworth.ready() ? ")" : ", loading prices...)");
+      return "§7" + (SkyNetworth.nonCosmetic ? "Non-cosmetic " : "") + "Networth: §6" + String.format(Locale.ROOT, "%,.0f", t) + " §8(" + PvLevels.fmt(t) + (SkyNetworth.ready() ? ")" : ", loading prices...)");
    }
 
    private ItemStack networthPage(GuiGraphicsExtractor g, int x, int y, int w, int mx, int my) {
       PvNetworth n = this.networth();
       int lw = (w - 8) / 3;
       List<String> lines = new ArrayList<>();
-      lines.add(this.networthLine().replace("§7Networth: ", ""));
+      lines.add(this.networthLine().replace("§7Networth: ", "").replace("§7Non-cosmetic Networth: ", ""));
+      lines.add((SkyNetworth.nonCosmetic ? "§a[✔] " : "§7[ ] ") + "Non-cosmetic §8(click)");
+      this.zones.add(new Zone(x, y + 27, lw, 10, () -> {
+         SkyNetworth.nonCosmetic = !SkyNetworth.nonCosmetic;
+         this.nw = null;
+      }));
 
       lines.add("");
       List<Map.Entry<String, Double>> cats = new ArrayList<>(n.categories.entrySet());
@@ -571,9 +576,9 @@ final class PvScreen extends FluffyBaseScreen {
          List.of("§7Magical Power: §b" + String.format(Locale.ROOT, "%,d", (int) this.num("accessory_bag_storage.highest_magical_power")),
             "§7Power Stone: §f" + power,
             "§7HOTM: §2" + (int) PvLevels.level(this.num("skill_tree.experience.mining"), new long[]{0, 3000, 9000, 25000, 60000, 100000, 150000, 210000, 290000, 400000}, 10, 0),
-            "§7Powder: §2" + PvLevels.fmt(this.num("mining_core.powder_mithril") + this.num("mining_core.powder_spent_mithril"))
-               + " §d" + PvLevels.fmt(this.num("mining_core.powder_gemstone") + this.num("mining_core.powder_spent_gemstone"))
-               + " §b" + PvLevels.fmt(this.num("mining_core.powder_glacite") + this.num("mining_core.powder_spent_glacite"))));
+            "§7Powder: §2" + PvLevels.fmt(this.num("mining_core.powder_mithril")) + "§7/§2" + PvLevels.fmt(this.num("mining_core.powder_mithril") + this.num("mining_core.powder_spent_mithril"))
+               + " §d" + PvLevels.fmt(this.num("mining_core.powder_gemstone")) + "§7/§d" + PvLevels.fmt(this.num("mining_core.powder_gemstone") + this.num("mining_core.powder_spent_gemstone"))
+               + " §b" + PvLevels.fmt(this.num("mining_core.powder_glacite")) + "§7/§b" + PvLevels.fmt(this.num("mining_core.powder_glacite") + this.num("mining_core.powder_spent_glacite"))));
       String[] titles = {"Profile", "Wealth", "Stats", "Gear & Mining"};
       int lines = 0;
       for (List<String> l : secs) {
@@ -794,9 +799,9 @@ final class PvScreen extends FluffyBaseScreen {
       String power = at(this.member(), "accessory_bag_storage.selected_power") instanceof JsonElement e && e.isJsonPrimitive() ? nice(e.getAsString()) : "None";
       l.add("§7Power Stone §f" + power);
       l.add("§7Heart of the Mountain §2" + (int) PvLevels.level(this.num("skill_tree.experience.mining"), new long[]{0, 3000, 9000, 25000, 60000, 100000, 150000, 210000, 290000, 400000}, 10, 0));
-      l.add("§7Mithril Powder §2" + PvLevels.fmt(this.num("mining_core.powder_mithril") + this.num("mining_core.powder_spent_mithril"))
-         + " §7Gemstone §d" + PvLevels.fmt(this.num("mining_core.powder_gemstone") + this.num("mining_core.powder_spent_gemstone"))
-         + " §7Glacite §b" + PvLevels.fmt(this.num("mining_core.powder_glacite") + this.num("mining_core.powder_spent_glacite")));
+      l.add("§7Mithril Powder §2" + PvLevels.fmt(this.num("mining_core.powder_mithril")) + "§7/§2" + PvLevels.fmt(this.num("mining_core.powder_mithril") + this.num("mining_core.powder_spent_mithril"))
+         + " §7Gemstone §d" + PvLevels.fmt(this.num("mining_core.powder_gemstone")) + "§7/§d" + PvLevels.fmt(this.num("mining_core.powder_gemstone") + this.num("mining_core.powder_spent_gemstone"))
+         + " §7Glacite §b" + PvLevels.fmt(this.num("mining_core.powder_glacite")) + "§7/§b" + PvLevels.fmt(this.num("mining_core.powder_glacite") + this.num("mining_core.powder_spent_glacite")));
    }
 
    private void skills(GuiGraphicsExtractor g, int x, int y, int w) {

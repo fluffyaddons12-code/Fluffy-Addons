@@ -90,6 +90,14 @@ final class SkyNetworth {
       });
    }
 
+   /** SkyHelper's "non-cosmetic" mode: skins, dyes, runes and cosmetic items count as 0. Toggled in the /pv networth page. */
+   static volatile boolean nonCosmetic;
+
+   static boolean cosmetic(String id, JsonObject sb) {
+      return id.startsWith("PET_SKIN_") || id.endsWith("_SKIN") || id.startsWith("DYE_") || id.equals("RUNE") || id.equals("UNIQUE_RUNE")
+         || (sb.has("category") && sb.get("category").getAsString().equals("COSMETIC"));
+   }
+
    static double p(String id) {
       Double v = id == null ? null : prices.get(id);
       return v == null ? 0 : v;
@@ -208,11 +216,14 @@ final class SkyNetworth {
          }
       }
       JsonObject sb = items.getOrDefault(id, new JsonObject());
+      if (nonCosmetic && cosmetic(id, sb)) {
+         return 0;
+      }
       List<String> lore = lore(stack);
       String baseId = id;
       // ---- item id used for the base price
       String itemId = id;
-      String skin = str(ea, "skin");
+      String skin = nonCosmetic ? "" : str(ea, "skin");
       CompoundTag runes = ea.getCompoundOrEmpty("runes");
       if (!skin.isEmpty() && p(id + "_SKINNED_" + skin) > p(id)) {
          itemId = id + "_SKINNED_" + skin;
@@ -322,7 +333,7 @@ final class SkyNetworth {
       if (itemId.equals("PULSE_RING") && num(ea, "thunder_charge") > 0) {
          price += Math.floor(Math.min(num(ea, "thunder_charge"), 5_000_000) / 50_000.0) * p("THUNDER_IN_A_BOTTLE") * aw("thunderInABottle");
       }
-      if (!runes.isEmpty() && !itemId.startsWith("RUNE")) {
+      if (!nonCosmetic && !runes.isEmpty() && !itemId.startsWith("RUNE")) {
          String k = runes.keySet().iterator().next();
          price += p("RUNE_" + (k + "_" + num(runes, k)).toUpperCase(Locale.ROOT)) * aw("runes");
       }
@@ -333,7 +344,7 @@ final class SkyNetworth {
             price += p("FUMING_POTATO_BOOK") * (hpb - 10) * aw("fumingPotatoBook");
          }
       }
-      if (!str(ea, "dye_item").isEmpty()) {
+      if (!nonCosmetic && !str(ea, "dye_item").isEmpty()) {
          price += p(str(ea, "dye_item").toUpperCase(Locale.ROOT)) * aw("dye");
       }
       price += num(ea, "art_of_war_count") * p("THE_ART_OF_WAR") * aw("artOfWar");
@@ -508,7 +519,7 @@ final class SkyNetworth {
       String tier = pet.get("tier").getAsString();
       double exp = pet.get("exp").getAsDouble();
       String held = pet.has("heldItem") && !pet.get("heldItem").isJsonNull() ? pet.get("heldItem").getAsString() : null;
-      String skin = pet.has("skin") && !pet.get("skin").isJsonNull() ? pet.get("skin").getAsString() : null;
+      String skin = !nonCosmetic && pet.has("skin") && !pet.get("skin").isJsonNull() ? pet.get("skin").getAsString() : null;
       int ti = java.util.Arrays.asList(TIERS).indexOf(tier);
       String boosted = "PET_ITEM_TIER_BOOST".equals(held) && !type.equals("PHOENIX") && ti >= 0 && ti + 1 < TIERS.length ? TIERS[ti + 1] : tier;
       int maxLevel = type.equals("GOLDEN_DRAGON") || type.equals("JADE_DRAGON") || type.equals("ROSE_DRAGON") ? 200 : 100;
