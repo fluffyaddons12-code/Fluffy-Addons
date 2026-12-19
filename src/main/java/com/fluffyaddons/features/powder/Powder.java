@@ -24,6 +24,7 @@ public final class Powder {
    static final Map<String, Long> start = new LinkedHashMap<>();
    static long startAt;
    static long lastChange;
+   static long activeMs;
 
    private Powder() {
    }
@@ -90,7 +91,12 @@ public final class Powder {
             start.put(m.group(1), v);
             if (startAt == 0) startAt = System.currentTimeMillis();
          }
-         if (old != null && old != v) lastChange = System.currentTimeMillis();
+         if (old != null && old.longValue() != v) {
+            long t = System.currentTimeMillis();
+            // Only time between gains less than a minute apart counts towards the hourly rate (AFK pauses it).
+            if (lastChange > 0 && t - lastChange < 60_000L) activeMs += t - lastChange;
+            lastChange = t;
+         }
       }
    }
 
@@ -146,7 +152,7 @@ public final class Powder {
       public static final Tracker INSTANCE = new Tracker();
 
       private Tracker() {
-         super("powdertracker", "Powder Tracker", "Tracks powder gained this session and per hour while mining", Category.MINING, false);
+         super("powdertracker", "Powder Tracker", "Powder gained this session and per hour. Shows only while you gain powder, hides after 1 minute AFK (keeps the data) and pauses the hourly rate until you gain again", Category.MINING, false);
       }
 
       @Override
@@ -158,15 +164,17 @@ public final class Powder {
       protected void onToggle(boolean enabled) {
          start.clear();
          startAt = 0;
+         activeMs = 0;
+         lastChange = 0;
       }
 
       @Override
       public void init() {
          TextHud.register("Powder Tracker", "powdertracker", () -> Cfg.get().tracker, new HudPos(0.01F, 0.50F), this::isEnabled, () -> Cfg.get().save(), () -> true, () -> 60, preview -> {
             List<String> l = new ArrayList<>();
-            if (!preview && (!Skyblock.inMining() || start.isEmpty())) return l;
+            if (!preview && (!Skyblock.inMining() || start.isEmpty() || lastChange == 0 || System.currentTimeMillis() - lastChange > 60_000L)) return l;
             l.add("§6Powder gained");
-            double hours = Math.max(1.0 / 60, (System.currentTimeMillis() - startAt) / 3_600_000.0);
+            double hours = Math.max(1.0 / 60, activeMs / 3_600_000.0);
             for (int i = 0; i < KINDS.length; i++) {
                long gained;
                if (preview) gained = 5000L * (i + 1);
