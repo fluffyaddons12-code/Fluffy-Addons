@@ -91,6 +91,7 @@ public final class SlayerTimer extends Feature {
       HudLayout.register(new PosElement("Slayer Timer", () -> c().pos, def, () -> this.size(true)[0], () -> this.size(true)[1],
          g -> this.draw(g, true), () -> c().save(), () -> this.isEnabled() && c().hud));
       HudElementRegistry.attachElementAfter(VanillaHudElements.OVERLAY_MESSAGE, FluffyAddons.id("slayer_timer"), (g, delta) -> {
+         if (!com.fluffyaddons.core.util.Skyblock.slayerActive()) return;
          Minecraft mc = Minecraft.getInstance();
          if (!this.isEnabled() || !c().hud || mc.player == null || mc.gui.screen() instanceof HudEditorScreen) {
             return;

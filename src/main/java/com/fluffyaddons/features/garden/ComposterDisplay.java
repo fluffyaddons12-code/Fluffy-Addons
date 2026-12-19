@@ -40,7 +40,7 @@ public final class ComposterDisplay extends Feature {
 
    @Override
    public void init() {
-      TextHud.register("Composter", "composterdisplay", () -> Cfg.get().pos, new HudPos(0.01F, 0.40F), this::isEnabled, () -> Cfg.get().save(), () -> true, () -> 130, preview -> {
+      TextHud.register("Composter", "composterdisplay", () -> Cfg.get().pos, new HudPos(0.01F, 0.40F), () -> this.isEnabled() && (com.fluffyaddons.core.util.Skyblock.area().contains("Garden")), () -> Cfg.get().save(), () -> true, () -> 130, preview -> {
          List<String> out = new ArrayList<>(TabLines.widget("Composter"));
          if (out.isEmpty() && preview) return List.of("§2Composter:", "§7Time Left: §e12m 4s", "§7Stored Compost: §a6", "§7Organic Matter: §e40k", "§7Fuel: §225k");
          for (int i = 0; i < out.size(); i++) {

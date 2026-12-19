@@ -179,6 +179,7 @@ public final class SlayerProfit extends Feature {
       HudLayout.register(new PosElement("Slayer Profit", () -> c().pos, def, () -> this.size(this.lines(true))[0], () -> this.size(this.lines(true))[1],
          g -> this.draw(g, true), () -> c().save(), this::isEnabled));
       HudElementRegistry.attachElementAfter(VanillaHudElements.OVERLAY_MESSAGE, FluffyAddons.id("slayer_profit"), (g, delta) -> {
+         if (!com.fluffyaddons.core.util.Skyblock.slayerActive()) return;
          Minecraft mc = Minecraft.getInstance();
          if (!this.isEnabled() || mc.player == null || this.boss < 0 || mc.gui.screen() instanceof HudEditorScreen) {
             return;

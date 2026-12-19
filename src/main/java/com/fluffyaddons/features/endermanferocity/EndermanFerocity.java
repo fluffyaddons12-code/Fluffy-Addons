@@ -103,6 +103,7 @@ public final class EndermanFerocity extends Feature {
       HudLayout.register(new PosElement("Enderman Ferocity", () -> c().pos, def, () -> this.size(true)[0], () -> this.size(true)[1],
          g -> this.draw(g, true), () -> c().save(), () -> this.isEnabled()));
       HudElementRegistry.attachElementAfter(VanillaHudElements.OVERLAY_MESSAGE, FluffyAddons.id("enderman_ferocity"), (g, delta) -> {
+         if (!com.fluffyaddons.core.util.Skyblock.slayerActive()) return;
          Minecraft mc = Minecraft.getInstance();
          if (!this.isEnabled() || mc.player == null || mc.gui.screen() instanceof HudEditorScreen || !this.visible()) {
             return;

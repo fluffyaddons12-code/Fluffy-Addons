@@ -85,6 +85,7 @@ public final class TwilightPoison extends Feature {
       this.popup.register("Low Twilight Poison Popup", "twilight_poison_low", () -> this.isEnabled() && c().popup, () -> c().save(),
          "§5§lLOW ON TWILIGHT ARROW POISON", "12 left", pdef);
       HudElementRegistry.attachElementAfter(VanillaHudElements.OVERLAY_MESSAGE, FluffyAddons.id("twilight_poison_hud"), (g, delta) -> {
+         if (!com.fluffyaddons.core.util.Skyblock.slayerActive()) return;
          Minecraft mc = Minecraft.getInstance();
          if (!this.isEnabled() || !c().hud || mc.player == null || mc.gui.screen() instanceof HudEditorScreen || !this.shouldShow()) {
             return;

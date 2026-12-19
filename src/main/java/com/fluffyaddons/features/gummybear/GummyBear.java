@@ -94,6 +94,7 @@ public final class GummyBear extends Feature {
       bdef.copy(new Config().bubblePos);
       this.bubble.register("Gummy Bear Reminder", "gummy_bear_bubble", this::isEnabled, () -> c().save(), "§c§lGUMMY BEAR EXPIRED", "§fEat another Reheated Gummy Polar Bear", bdef);
       HudElementRegistry.attachElementAfter(VanillaHudElements.OVERLAY_MESSAGE, FluffyAddons.id("gummy_bear_hud"), (g, delta) -> {
+         if (!com.fluffyaddons.core.util.Skyblock.slayerActive()) return;
          Minecraft mc = Minecraft.getInstance();
          if (!this.isEnabled() || !c().hud || mc.player == null || mc.gui.screen() instanceof HudEditorScreen || !this.shouldShow()) {
             return;

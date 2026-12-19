@@ -68,6 +68,39 @@ public final class Skyblock {
       return inSkyblock;
    }
 
+   private static String xpLine = "";
+   private static long xpChangedAt, slayerCheckedAt;
+   private static boolean bossUp;
+
+   /**
+    * True while a slayer quest is being actively progressed: the sidebar's "(x/y) Combat XP" changed in the last
+    * minute, or the boss is up ("Slay the boss!").
+    */
+   public static boolean slayerActive() {
+      long now = System.currentTimeMillis();
+      if (now - slayerCheckedAt >= 500L) {
+         slayerCheckedAt = now;
+         boolean quest = false, boss = false;
+         String xp = "";
+         try {
+            for (String raw : Area.sidebarLines()) {
+               String l = strip(raw).trim();
+               if (l.equalsIgnoreCase("Slayer Quest")) quest = true;
+               else if (l.contains("Slay the boss")) boss = true;
+               else if (l.endsWith("Combat XP") || l.endsWith("Kills")) xp = l;
+            }
+         } catch (Throwable ignored) {
+         }
+         if (!quest) xp = "";
+         if (!xp.isEmpty() && !xp.equals(xpLine)) {
+            if (!xpLine.isEmpty()) xpChangedAt = now;
+            xpLine = xp;
+         }
+         bossUp = quest && boss;
+      }
+      return bossUp || (!xpLine.isEmpty() && now - xpChangedAt < 60_000L);
+   }
+
    /** The island from the tab list ("Dwarven Mines", "Crystal Hollows", "The Rift"...). Empty if unknown. */
    public static String island() {
       refresh();

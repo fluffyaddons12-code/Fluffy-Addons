@@ -200,6 +200,7 @@ public final class BlazeSlayer extends Feature {
          g -> this.draw(g, this.lines(true)), () -> c().save(), () -> this.isEnabled() && c().hud));
       HudLayout.register(new PopupElement());
       HudElementRegistry.attachElementAfter(VanillaHudElements.OVERLAY_MESSAGE, FluffyAddons.id("blaze_slayer_hud"), (g, delta) -> {
+         if (!com.fluffyaddons.core.util.Skyblock.slayerActive()) return;
          Minecraft mc = Minecraft.getInstance();
          if (!this.isEnabled() || mc.player == null || mc.gui.screen() instanceof HudEditorScreen) {
             return;

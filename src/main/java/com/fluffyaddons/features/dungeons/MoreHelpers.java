@@ -218,7 +218,7 @@ public final class MoreHelpers {
             }
             if (now > this.useAt + 3000L) this.useAt = -1;
          });
-         TextHud.register("Fire Freeze", "firefreeze", () -> Cfg.get().fireFreeze, new HudPos(0.45F, 0.30F), this::isEnabled, () -> Cfg.get().save(), () -> true, () -> 80, preview -> {
+         TextHud.register("Fire Freeze", "firefreeze", () -> Cfg.get().fireFreeze, new HudPos(0.45F, 0.30F), () -> this.isEnabled() && (com.fluffyaddons.core.util.Dungeon.inDungeon()), () -> Cfg.get().save(), () -> true, () -> 80, preview -> {
             if (preview) return List.of("§bFire Freeze in §f3.2s");
             if (this.useAt < 0) return List.of();
             long left = this.useAt - System.currentTimeMillis();
@@ -263,7 +263,7 @@ public final class MoreHelpers {
             this.lastCount = c;
             this.total = c;
          });
-         TextHud.register("Farming HUD", "farminghud", () -> Cfg.get().farming, new HudPos(0.01F, 0.35F), this::isEnabled, () -> Cfg.get().save(), () -> true, () -> 110, preview -> {
+         TextHud.register("Farming HUD", "farminghud", () -> Cfg.get().farming, new HudPos(0.01F, 0.35F), () -> this.isEnabled() && (com.fluffyaddons.core.util.Skyblock.area().contains("Garden") || com.fluffyaddons.core.util.Skyblock.area().contains("Farming") || com.fluffyaddons.core.util.Skyblock.area().contains("Barn") || com.fluffyaddons.core.util.Skyblock.area().contains("Mushroom Desert")), () -> Cfg.get().save(), () -> true, () -> 110, preview -> {
             Minecraft mc = Minecraft.getInstance();
             if (preview) return List.of("§eFarming", "§fCrops/s: §a42.0", "§fSpeed: §b327", "§fYaw/Pitch: §7-90.0 / 3.0", "§fCounter: §e1,234,567");
             if (mc.player == null || this.total < 0) return List.of();
