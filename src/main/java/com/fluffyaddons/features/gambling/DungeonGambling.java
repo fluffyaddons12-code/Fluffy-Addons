@@ -208,6 +208,14 @@ public final class DungeonGambling extends Feature {
       ContainerHooks.KEYS.add((s, e) -> {
          if (!this.running || s.getMenu().containerId != this.menu) return false;
          if (e.key() == GLFW.GLFW_KEY_ESCAPE) {
+            // Skip the spin: jump straight to the winner reveal (last ~0.6s); a second Esc closes the chest.
+            double total = Opts.n(ID, "time", 5) * 1000.0;
+            long reveal = this.start + (long) (total * 0.71);
+            if (System.currentTimeMillis() < reveal) {
+               this.start = System.currentTimeMillis() - (long) (total * 0.71);
+               this.lastSound = WINNER;
+               return true;
+            }
             this.stop();
             return false;
          }

@@ -17,6 +17,7 @@ import java.util.regex.Pattern;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
+import org.lwjgl.glfw.GLFW;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
@@ -98,7 +99,7 @@ public final class VanguardGambling extends Feature {
       private static final int SLOT = 18;
       private final List<List<String>> reels = new ArrayList<>();
       private final int[] last = {-1, -1, -1};
-      private final long start = System.currentTimeMillis() + 200;
+      private long start = System.currentTimeMillis() + 200;
       private final double seconds;
       private final boolean dim;
 
@@ -124,6 +125,17 @@ public final class VanguardGambling extends Feature {
             r.set(len - 2, fin[i]);
             this.reels.add(r);
          }
+      }
+
+      @Override
+      public boolean keyPressed(net.minecraft.client.input.KeyEvent e) {
+         // Esc during the spin skips to the result; Esc again closes.
+         long done = (long) (this.seconds * 1000 + 2 * 1000);
+         if (e.key() == GLFW.GLFW_KEY_ESCAPE && System.currentTimeMillis() - this.start < done) {
+            this.start = System.currentTimeMillis() - done - 1;
+            return true;
+         }
+         return super.keyPressed(e);
       }
 
       @Override
