@@ -1,0 +1,376 @@
+package com.fluffyaddons.features.partyreqs;
+
+import com.fluffyaddons.core.Api;
+import com.fluffyaddons.core.Category;
+import com.fluffyaddons.core.Feature;
+import com.fluffyaddons.core.JsonConfig;
+import com.fluffyaddons.core.ui.FluffyScreen;
+import com.fluffyaddons.core.util.ChatBus;
+import com.fluffyaddons.core.util.Dungeon;
+import com.fluffyaddons.core.util.Http;
+import com.fluffyaddons.core.util.ItemData;
+import com.fluffyaddons.core.util.PartyTracker;
+import com.fluffyaddons.core.util.Skyblock;
+import com.fluffyaddons.features.profileviewer.PvItems;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import java.net.URLEncoder;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.ItemStack;
+
+/**
+ * Party Requirements: when someone joins your dungeon group from the Party Finder, looks up their profile (Magical
+ * Power, personal best on the floor, items they own) and kicks them if they miss a requirement. Settings per floor.
+ */
+public final class PartyRequirements extends Feature {
+   public static final PartyRequirements INSTANCE = new PartyRequirements();
+   static final String[] FLOORS = {"Entrance", "F1", "F2", "F3", "F4", "F5", "F6", "F7", "M1", "M2", "M3", "M4", "M5", "M6", "M7"};
+   static final String[] CHECK = buildCheck();
+   static final String[] PB_KIND = {"S+", "S", "Any completion"};
+   private static final Pattern DUNGEON_JOIN = Pattern.compile("^Party Finder > (\\w{1,16}) joined the dungeon group! \\((\\w+) Level (\\d+)\\)$");
+   private static final String[] BAGS = {"inv_contents", "ender_chest_contents", "wardrobe_contents", "equipment_contents", "inv_armor", "personal_vault_contents"};
+
+   private static String[] buildCheck() {
+      String[] a = new String[FLOORS.length + 1];
+      a[0] = "Auto (last floor played)";
+      System.arraycopy(FLOORS, 0, a, 1, FLOORS.length);
+      return a;
+   }
+
+   private PartyRequirements() {
+      super("partyrequirements", "Party Requirements", "Kicks Party Finder joiners who miss your Magical Power, PB or item requirements (per floor)", Category.DUNGEONS, false);
+   }
+
+   @Override
+   public String icon() {
+      return "⛔";
+   }
+
+   @Override
+   public int iconColor() {
+      return 0xFFFF6B6B;
+   }
+
+   @Override
+   public Screen createSettingsScreen(Screen parent) {
+      return new SettingsScreen(parent);
+   }
+
+   static void msg(String s) {
+      Minecraft mc = Minecraft.getInstance();
+      if (mc.player != null) {
+         mc.player.sendSystemMessage(Component.literal("§d[Fluffy-Addons] §7" + s));
+      }
+   }
+
+   /** 0-14 index into FLOORS, or -1. */
+   static int floorIndex() {
+      Config c = Config.get();
+      return c.checkFloor > 0 ? c.checkFloor - 1 : c.lastFloor;
+   }
+
+   @Override
+   public void init() {
+      Config.get();
+      PartyTracker.register();
+      ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+         if (mc.level != null && mc.level.getGameTime() % 40 == 0 && Dungeon.inDungeon()) {
+            int f = Dungeon.floor();
+            if (f >= 0) {
+               int idx = Dungeon.master() && f > 0 ? 7 + f : f;
+               Config c = Config.get();
+               if (c.lastFloor != idx) {
+                  c.lastFloor = idx;
+                  c.save();
+               }
+            }
+         }
+      });
+      ChatBus.listen((message, overlay) -> {
+         if (overlay || !this.isEnabled()) {
+            return;
+         }
+         Matcher m = DUNGEON_JOIN.matcher(Skyblock.strip(message.getString()).trim());
+         if (!m.find()) {
+            return;
+         }
+         String name = m.group(1);
+         Minecraft mc = Minecraft.getInstance();
+         if (mc.player != null && name.equalsIgnoreCase(mc.player.getName().getString())) {
+            return;
+         }
+         int fi = floorIndex();
+         if (fi < 0) {
+            msg("§eParty Requirements: no floor known yet. Pick one in the settings.");
+            return;
+         }
+         Floor req = Config.get().floors.get(fi);
+         if (!req.enabled || (req.mp <= 0 && req.pb <= 0 && req.items.isBlank())) {
+            return;
+         }
+         check(name, fi, req);
+      });
+   }
+
+   private void check(String name, int fi, Floor req) {
+      HttpRequest r = HttpRequest.newBuilder(Api.uri("/v1/pv?name=" + URLEncoder.encode(name, StandardCharsets.UTF_8))).timeout(Duration.ofSeconds(20)).GET().build();
+      Http.CLIENT.sendAsync(r, HttpResponse.BodyHandlers.ofString()).whenComplete((res, err) -> {
+         JsonObject member = null;
+         try {
+            if (err == null) {
+               JsonObject o = JsonParser.parseString(res.body()).getAsJsonObject();
+               if (o.has("ok") && o.get("ok").getAsBoolean()) {
+                  for (JsonElement e : o.getAsJsonArray("profiles")) {
+                     JsonObject p = e.getAsJsonObject();
+                     if (member == null || p.has("selected") && p.get("selected").getAsBoolean()) {
+                        if (p.has("member") && p.get("member").isJsonObject()) {
+                           member = p.getAsJsonObject("member");
+                        }
+                     }
+                  }
+               }
+            }
+         } catch (Exception ignored) {
+         }
+         JsonObject mem = member;
+         List<String> fails = mem == null ? null : this.fails(mem, fi, req);
+         Minecraft.getInstance().execute(() -> {
+            if (fails == null) {
+               msg("§eCouldn't check " + name + "'s profile (API off or server busy).");
+               return;
+            }
+            if (fails.isEmpty()) {
+               if (Config.get().announcePass) {
+                  msg("§a" + name + " meets the " + FLOORS[fi] + " requirements.");
+               }
+               return;
+            }
+            String why = String.join(", ", fails);
+            Minecraft mc = Minecraft.getInstance();
+            if (!PartyTracker.isLeader() && PartyTracker.leader != null) {
+               msg("§c" + name + " misses: " + why + " §7(you're not leader, no kick)");
+               return;
+            }
+            if (mc.getConnection() == null) {
+               return;
+            }
+            msg("§cKicking " + name + ": " + why);
+            if (Config.get().tellParty) {
+               mc.getConnection().sendCommand("pc Kicking " + name + " (" + FLOORS[fi] + " reqs: " + why.replace("§", "") + ")");
+            }
+            mc.getConnection().sendCommand("party kick " + name);
+         });
+      });
+   }
+
+   private static double num(JsonObject o, String path) {
+      JsonElement e = o;
+      for (String k : path.split("\\.")) {
+         if (e == null || !e.isJsonObject() || !e.getAsJsonObject().has(k)) {
+            return 0;
+         }
+         e = e.getAsJsonObject().get(k);
+      }
+      try {
+         return e.getAsDouble();
+      } catch (Exception x) {
+         return 0;
+      }
+   }
+
+   private static String str(JsonObject o, String path) {
+      JsonElement e = o;
+      for (String k : path.split("\\.")) {
+         if (e == null || !e.isJsonObject() || !e.getAsJsonObject().has(k)) {
+            return null;
+         }
+         e = e.getAsJsonObject().get(k);
+      }
+      return e != null && e.isJsonPrimitive() ? e.getAsString() : null;
+   }
+
+   private List<String> fails(JsonObject mem, int fi, Floor req) {
+      List<String> out = new ArrayList<>();
+      if (req.mp > 0) {
+         int mp = (int) num(mem, "accessory_bag_storage.highest_magical_power");
+         if (mp < req.mp) {
+            out.add("MP " + mp + " < " + req.mp);
+         }
+      }
+      if (req.pb > 0) {
+         String type = fi >= 8 ? "master_catacombs" : "catacombs";
+         int floor = fi >= 8 ? fi - 7 : fi;
+         String key = req.pbKind == 0 ? "fastest_time_s_plus" : req.pbKind == 1 ? "fastest_time_s" : "fastest_time";
+         double ms = num(mem, "dungeons.dungeon_types." + type + "." + key + "." + floor);
+         int sec = (int) Math.round(ms / 1000.0);
+         if (ms <= 0) {
+            out.add("no " + PB_KIND[req.pbKind] + " PB");
+         } else if (sec > req.pb) {
+            out.add("PB " + time(sec) + " > " + time(req.pb));
+         }
+      }
+      if (!req.items.isBlank()) {
+         Set<String> want = new HashSet<>();
+         for (String s : req.items.split(",")) {
+            String t = s.trim().toUpperCase(Locale.ROOT).replace(' ', '_');
+            if (!t.isEmpty()) {
+               want.add(t);
+            }
+         }
+         Set<String> have = owned(mem);
+         if (have == null) {
+            out.add("inventory API off");
+         } else {
+            List<String> missing = new ArrayList<>();
+            for (String w : want) {
+               if (!have.contains(w)) {
+                  missing.add(w);
+               }
+            }
+            if (req.allItems ? !missing.isEmpty() : missing.size() == want.size()) {
+               out.add("missing " + String.join("/", req.allItems ? missing : new ArrayList<>(want)));
+            }
+         }
+      }
+      return out;
+   }
+
+   /** SkyBlock ids of every item in their inventory, ender chest, backpacks, wardrobe, equipment, vault; null if API off. */
+   private static Set<String> owned(JsonObject mem) {
+      if (!mem.has("inventory") || !mem.get("inventory").isJsonObject()) {
+         return null;
+      }
+      JsonObject inv = mem.getAsJsonObject("inventory");
+      List<String> blobs = new ArrayList<>();
+      for (String b : BAGS) {
+         String d = str(inv, b + ".data");
+         if (d != null) {
+            blobs.add(d);
+         }
+      }
+      if (inv.has("backpack_contents") && inv.get("backpack_contents").isJsonObject()) {
+         for (var e : inv.getAsJsonObject("backpack_contents").entrySet()) {
+            if (e.getValue().isJsonObject()) {
+               String d = str(e.getValue().getAsJsonObject(), "data");
+               if (d != null) {
+                  blobs.add(d);
+               }
+            }
+         }
+      }
+      if (blobs.isEmpty()) {
+         return null;
+      }
+      Set<String> ids = new HashSet<>();
+      for (String b : blobs) {
+         for (ItemStack st : PvItems.decode(b)) {
+            if (!st.isEmpty()) {
+               String id = ItemData.id(st);
+               if (!id.isEmpty()) {
+                  ids.add(id.toUpperCase(Locale.ROOT));
+               }
+            }
+         }
+      }
+      return ids;
+   }
+
+   static String time(int sec) {
+      return sec / 60 + ":" + String.format(Locale.ROOT, "%02d", sec % 60);
+   }
+
+   public static final class Floor {
+      public boolean enabled = false;
+      public int mp = 0;
+      public int pb = 0;
+      public int pbKind = 0;
+      public String items = "";
+      public boolean allItems = false;
+   }
+
+   public static final class Config {
+      private static Config instance;
+      public int checkFloor = 0;
+      public int lastFloor = -1;
+      public boolean tellParty = true;
+      public boolean announcePass = false;
+      public List<Floor> floors = new ArrayList<>();
+
+      public static Config get() {
+         if (instance == null) {
+            instance = JsonConfig.load("partyrequirements", Config.class, Config::new);
+            if (instance.floors == null) {
+               instance.floors = new ArrayList<>();
+            }
+            while (instance.floors.size() < FLOORS.length) {
+               instance.floors.add(new Floor());
+            }
+         }
+         return instance;
+      }
+
+      public void save() {
+         JsonConfig.save("partyrequirements", this);
+      }
+   }
+
+   static final class SettingsScreen extends FluffyScreen {
+      private static final Set<Integer> OPEN = new HashSet<>();
+
+      SettingsScreen(Screen parent) {
+         super("Party Requirements", parent);
+      }
+
+      @Override
+      protected void buildRows() {
+         Config c = Config.get();
+         this.rows.add(new Toggle("Enabled", INSTANCE::isEnabled, INSTANCE::setEnabled));
+         this.rows.add(new Dropdown("Floor to check", CHECK, () -> c.checkFloor, v -> c.checkFloor = v));
+         this.rows.add(new Toggle("Say the reason in party chat", () -> c.tellParty, v -> c.tellParty = v));
+         this.rows.add(new Toggle("Tell me when someone passes", () -> c.announcePass, v -> c.announcePass = v));
+         this.rows.add(new Header("Floors (click to open)"));
+         for (int i = 0; i < FLOORS.length; i++) {
+            int fi = i;
+            Floor f = c.floors.get(i);
+            boolean open = OPEN.contains(i);
+            String sum = f.enabled ? "§a on" : "§8 off";
+            this.rows.add(new Action((open ? "▾ " : "▸ ") + FLOORS[i] + sum, () -> {
+               if (!OPEN.remove(fi)) {
+                  OPEN.add(fi);
+               }
+               this.save();
+               this.rebuild();
+            }));
+            if (!open) {
+               continue;
+            }
+            this.rows.add(new Toggle("   Requirements on", () -> f.enabled, v -> f.enabled = v));
+            this.rows.add(new Slider("   Min Magical Power (0 = off)", 0, 2000, 10, () -> f.mp, v -> f.mp = (int) Math.round(v), v -> Math.round(v) == 0 ? "off" : String.valueOf(Math.round(v))));
+            this.rows.add(new Slider("   Max PB (0 = off)", 0, 900, 5, () -> f.pb, v -> f.pb = (int) Math.round(v), v -> Math.round(v) == 0 ? "off" : time((int) Math.round(v))));
+            this.rows.add(new Dropdown("   PB rank", PB_KIND, () -> f.pbKind, v -> f.pbKind = v));
+            this.rows.add(new TextInput("   Items (SkyBlock ids, comma)", "TERMINATOR, HYPERION", 200, () -> f.items, v -> f.items = v));
+            this.rows.add(new Toggle("   Need all items (off = any one)", () -> f.allItems, v -> f.allItems = v));
+         }
+      }
+
+      @Override
+      protected void save() {
+         Config.get().save();
+      }
+   }
+}
