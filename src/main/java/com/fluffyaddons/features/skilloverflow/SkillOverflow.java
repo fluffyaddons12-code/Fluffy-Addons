@@ -106,10 +106,6 @@ public final class SkillOverflow extends Feature {
          lines.add(Component.literal(bar));
          lines.add(Component.literal("§7Total Overflow: §6" + compact(xp) + " xp"));
       }
-      lines.add(Component.literal(""));
-      lines.add(Component.literal("§d§lOverflow"));
-      lines.add(Component.literal("§7Overflow Level: §d" + String.format(Locale.ROOT, "%.2f", lvl) + " §8(+" + (ol - cap) + ")"));
-      lines.add(Component.literal("§7Total Overflow XP: §d" + String.format(Locale.ROOT, "%,.0f", over)));
    }
 
    private static String compact(double v) {
