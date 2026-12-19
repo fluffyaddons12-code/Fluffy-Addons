@@ -343,7 +343,70 @@ public final class ExperimentSolver extends Feature {
       Minecraft.getInstance().getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(net.minecraft.sounds.SoundEvents.PLAYER_LEVELUP, 1.0f));
    }
 
+   /** Full order of flashes known so far (kept across rounds), and this round's flashes while they are shown. */
+   private final List<List<Integer>> chronoSeq = new ArrayList<>();
+   private final List<List<Integer>> chronoShown = new ArrayList<>();
+   private final java.util.Set<Integer> chronoLitPrev = new java.util.HashSet<>();
+   private boolean chronoShowing;
+   private int chronoDark;
+
+   /**
+    * Chronomatron, read from the whole board each tick: while the status item is glowstone the game is showing
+    * the order. A flash starts when the board goes from nothing lit to something lit (terracotta / glint), so the
+    * same colour twice in a row counts twice, and slots of one colour lighting over several ticks stay one flash.
+    */
+   private void chronoScan(AbstractContainerScreen<?> screen) {
+      boolean glow = false, clock = false;
+      java.util.Set<Integer> lit = new java.util.HashSet<>();
+      for (Slot s : screen.getMenu().slots) {
+         if (!top(s)) continue;
+         ItemStack st = s.getItem();
+         if (st.is(Items.GLOWSTONE)) glow = true;
+         else if (st.is(Items.CLOCK)) clock = true;
+         else if (s.index < 45 && (isTerracotta(st) || (st.hasFoil() && !isGlass(st) && !isPane(st)))) lit.add(s.index);
+      }
+      boolean showing = glow && !clock;
+      if (showing && !this.chronoShowing) {
+         this.chronoShown.clear();
+         this.chronoLitPrev.clear();
+         this.chronoDark = 99;
+      }
+      if (showing) {
+         if (!lit.isEmpty()) {
+            boolean sameFlash = !this.chronoShown.isEmpty() && (!this.chronoLitPrev.isEmpty()
+               // a 1-tick gap in the same colour is a redraw, not a new flash
+               || (this.chronoDark < 2 && !java.util.Collections.disjoint(this.chronoShown.get(this.chronoShown.size() - 1), lit)));
+            if (sameFlash) {
+               List<Integer> last = this.chronoShown.get(this.chronoShown.size() - 1);
+               for (int i : lit) if (!last.contains(i)) last.add(i);
+            } else {
+               this.chronoShown.add(new ArrayList<>(lit));
+            }
+            this.chronoDark = 0;
+         } else {
+            this.chronoDark++;
+         }
+         this.chronoLitPrev.clear();
+         this.chronoLitPrev.addAll(lit);
+      } else if (this.chronoShowing && !this.chronoShown.isEmpty()) {
+         // Round shown: Hypixel replays the whole order, but if only the new flash was shown, append it.
+         if (this.chronoShown.size() > this.chronoSeq.size()) {
+            this.chronoSeq.clear();
+            this.chronoSeq.addAll(this.chronoShown);
+         } else {
+            this.chronoSeq.addAll(this.chronoShown);
+         }
+         this.chrono.clear();
+         for (List<Integer> g : this.chronoSeq) this.chrono.add(new ArrayList<>(g));
+      }
+      this.chronoShowing = showing;
+   }
+
    private void reset() {
+      this.chronoSeq.clear();
+      this.chronoShown.clear();
+      this.chronoLitPrev.clear();
+      this.chronoShowing = false;
       this.remember = true;
       this.prev.clear();
       this.chrono.clear();
@@ -380,28 +443,21 @@ public final class ExperimentSolver extends Feature {
          else changed.add(slot);
       }
       for (Slot slot : changed) this.onUpdate(screen, slot, slot.getItem());
+      if (this.game == Game.CHRONO) this.chronoScan(screen);
    }
 
    private void onUpdate(AbstractContainerScreen<?> screen, Slot slot, ItemStack st) {
       if (!this.remember && st.is(Items.GLOWSTONE)) {
          this.remember = true;
          // Hypixel replays the whole sequence every round: start fresh, or a leftover group blocks the highlight.
-         if (this.game == Game.CHRONO) this.chrono.clear();
       }
       if (this.remember && st.is(Items.CLOCK)) {
          this.remember = false;
-         this.chrono.removeIf(List::isEmpty);
          if (this.game != Game.PAIRS) this.roundDone();
       }
       switch (this.game) {
          case CHRONO -> {
-            if (!this.remember) return;
-            if (isTerracotta(st)) {
-               if (this.chrono.isEmpty()) this.chrono.add(new ArrayList<>());
-               this.chrono.get(this.chrono.size() - 1).add(slot.index);
-            } else if (isGlass(st) && !this.chrono.isEmpty() && this.chrono.get(this.chrono.size() - 1).contains(slot.index)) {
-               this.chrono.add(new ArrayList<>());
-            }
+            // handled by chronoScan, which looks at the whole board every tick
          }
          case ULTRA -> {
             if (st.is(Items.CLOCK)) {
