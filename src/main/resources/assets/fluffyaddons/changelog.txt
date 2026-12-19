@@ -2,6 +2,14 @@
 # Each release starts with a line "##" + space + version. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top, BELOW these comment lines.
 
+## 1.21.05
+* Powder Display: To Max uses real HOTM totals
+- To Max now counts every perk's real cost: Mithril 12.66M, Gemstone 31.15M, Glacite 34.48M
+* Powder Tracker shows only while gaining powder
+- Hides after 1 minute AFK without resetting, and the per-hour rate pauses until you gain powder again
+* Pickaxe ability alert only while holding a mining tool
+- The ready alert and cooldown HUD only show while holding a pickaxe, drill or gauntlet
+
 ## 1.21.04
 * Skill Overflow: tooltip title shows your overflow level
 - Maxed skills show the overflow level in the title (e.g. Combat 64)
