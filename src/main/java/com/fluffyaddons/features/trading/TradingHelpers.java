@@ -114,6 +114,8 @@ public final class TradingHelpers {
             if (sl.container == Minecraft.getInstance().player.getInventory()) break;
             String name = Skyblock.strip(sl.getItem().getHoverName().getString());
             if (name.equals("Sell Item") || name.startsWith("Buyback")) return true;
+            // after a sale the sell slot shows the sold item, with "Click to buyback!" in its lore
+            for (String line : com.fluffyaddons.core.util.ItemData.lore(sl.getItem())) if (line.contains("Click to buyback")) return true;
          }
          return false;
       }

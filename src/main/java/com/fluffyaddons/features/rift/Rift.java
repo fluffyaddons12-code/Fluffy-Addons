@@ -198,7 +198,7 @@ public final class Rift {
          startReader();
          TextHud.register("Effigy Status", "effigystatus", () -> Cfg.get().effigies, new HudPos(0.01F, 0.50F), this::isEnabled, () -> Cfg.get().save(), () -> true, () -> 60, preview -> {
             String e = preview ? "§c⧯§c⧯§7⧯§c⧯§7⧯§c⧯" : effigies;
-            if (e.isEmpty()) return List.of();
+            if (e.isEmpty() || (!preview && !inRift())) return List.of();
             int up = 0;
             for (int i = 0; i + 2 < e.length(); i++) if (e.startsWith("§c⧯", i)) up++;
             return List.of("§cEffigies: " + e + " §7(" + up + " up)");

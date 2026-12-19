@@ -124,7 +124,7 @@ public final class EquipmentDisplay extends Feature {
             // Find each piece by its type line (NECKLACE/CLOAK/BELT/GLOVES or BRACELET) instead of trusting fixed
             // slots: Hypixel puts toggles (dyes) and glass panes in that column too.
             ItemStack[] found = {ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY};
-            int limit = Math.min(54, slots.size());
+            int limit = Math.min(54, slots.size() - 36); // chest part only, not the player inventory
             for (int idx = 0; idx < limit; idx++) {
                ItemStack st = slots.get(idx).getItem();
                if (st.isEmpty()) continue;

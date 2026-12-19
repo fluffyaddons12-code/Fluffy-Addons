@@ -192,7 +192,7 @@ public final class ProtectItem extends Feature {
    }
 
    private static boolean isSellMenu(AbstractContainerMenu menu) {
-      int n = Math.min(54, menu.slots.size());
+      int n = Math.min(54, Math.max(0, menu.slots.size() - 36));
       for (int i = 0; i < n; i++) {
          ItemStack s = menu.slots.get(i).getItem();
          if (s.isEmpty()) {

@@ -69,7 +69,7 @@ public final class MiningHelpers {
             ScreenEvents.afterExtract(screen).register((s, g, mx, my, d) -> {
                if (!this.isEnabled() || !cs.getTitle().getString().contains("Fossil Excavator")) return;
                List<Slot> slots = cs.getMenu().slots;
-               int n = Math.min(54, slots.size());
+               int n = Math.min(54, Math.max(0, slots.size() - 36));
                int[] score = new int[n];
                boolean anyFossil = false;
                for (int i = 0; i < n; i++) if (isFossil(slots.get(i).getItem())) anyFossil = true;
