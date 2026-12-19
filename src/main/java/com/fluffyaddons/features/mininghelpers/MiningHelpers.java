@@ -144,7 +144,7 @@ public final class MiningHelpers {
       public static final Events INSTANCE = new Events();
 
       private Events() {
-         super("miningevents", "Mining Event Display", "Mining calendar: the running mining event and the next one (2x Powder, Gourmand, Raffle...) with how long until it starts. Shows in mining areas only", Category.MINING, false);
+         super("miningevents", "Mining Event Display", "Mining calendar: the running mining event and the next one (2x Powder, Gourmand, Raffle...) with how long until it starts, from the shared mining event schedule. Shows anywhere in SkyBlock", Category.MINING, false);
       }
 
       @Override
@@ -156,7 +156,7 @@ public final class MiningHelpers {
       public void init() {
          TextHud.register("Mining Events", "miningevents", () -> Cfg.get().events, new HudPos(0.01F, 0.55F), this::isEnabled, () -> Cfg.get().save(), () -> true, () -> 140, preview -> {
             List<String> out = miningEventLines();
-            if (preview) return List.of("§aNow: §bRaffle §7(ends in §e3m 10s§7)", "§6Next: §b2x Powder §7in §e12m 30s");
+            if (preview) return List.of("§aNow §7(Mines): §bRaffle §7ends in §e3m 10s", "§6Next §7(Hollows): §b2x Powder §7in §e12m 30s");
             return out;
          });
       }
@@ -175,37 +175,86 @@ public final class MiningHelpers {
       return "Raffle";
    }
 
-   /**
-    * Mining events only (2x Powder, Gourmand, Raffle, Goblin Raid, Wind, Better Together), from the tab list and the
-    * sidebar: the running one with time left, and the next one with how long until it starts. Mining islands only.
-    */
+   // ---- shared mining event schedule (crowd-sourced; same source SkyHanni uses) ----
+   private static volatile com.google.gson.JsonObject schedule;
+   private static volatile long fetchedAt, lastTry;
+
+   private static void fetch() {
+      long now = System.currentTimeMillis();
+      if (now - lastTry < 60_000L) return;
+      lastTry = now;
+      var req = java.net.http.HttpRequest.newBuilder(java.net.URI.create("https://api.soopy.dev/skyblock/chevents/get"))
+         .timeout(java.time.Duration.ofSeconds(10)).header("User-Agent", "Fluffy-Addons").GET().build();
+      com.fluffyaddons.core.util.Http.CLIENT.sendAsync(req, java.net.http.HttpResponse.BodyHandlers.ofString()).thenAccept(r -> {
+         try {
+            var o = com.google.gson.JsonParser.parseString(r.body()).getAsJsonObject();
+            if (o.get("success").getAsBoolean()) {
+               schedule = o.getAsJsonObject("data");
+               fetchedAt = System.currentTimeMillis();
+            }
+         } catch (Throwable ignored) {
+         }
+      });
+   }
+
+   private static String nice(String id) {
+      return switch (id) {
+         case "DOUBLE_POWDER" -> "2x Powder";
+         case "MITHRIL_GOURMAND" -> "Mithril Gourmand";
+         case "GONE_WITH_THE_WIND" -> "Gone with the Wind";
+         case "GOBLIN_RAID" -> "Goblin Raid";
+         case "BETTER_TOGETHER" -> "Better Together";
+         case "RAFFLE" -> "Raffle";
+         default -> id.replace('_', ' ');
+      };
+   }
+
+   private static String island(String id) {
+      return switch (id) {
+         case "DWARVEN_MINES" -> "Mines";
+         case "CRYSTAL_HOLLOWS" -> "Hollows";
+         case "MINESHAFT" -> "Mineshaft";
+         default -> id;
+      };
+   }
+
+   private static String dur(long ms) {
+      long s = Math.max(0, ms / 1000);
+      return s >= 3600 ? s / 3600 + "h " + (s % 3600) / 60 + "m" : s / 60 + "m " + s % 60 + "s";
+   }
+
+   /** The running mining events and the next one on each island, from the shared schedule. Shown anywhere in SkyBlock. */
    static List<String> miningEventLines() {
       List<String> out = new ArrayList<>();
-      if (!Skyblock.inMining()) return out;
-      List<String> all = new ArrayList<>();
-      for (String l : TabLines.lines()) all.add(Skyblock.strip(l).trim());
-      for (String l : com.fluffyaddons.features.tunnelmaps.Area.sidebarLines()) all.add(Skyblock.strip(l).trim());
-      String now = null, nowTime = null, next = null, nextTime = null;
-      for (int i = 0; i < all.size(); i++) {
-         java.util.regex.Matcher m = MINING_EVENT.matcher(all.get(i));
-         if (!m.find()) continue;
-         String name = nice(m.group(1));
-         String when = null;
-         boolean starts = false;
-         for (int j = i; j < Math.min(all.size(), i + 3); j++) {
-            java.util.regex.Matcher t = TIME_IN.matcher(all.get(j));
-            if (t.find()) {
-               when = t.group(2).trim();
-               starts = t.group(1).toLowerCase(java.util.Locale.ROOT).startsWith("start");
-               break;
+      if (!Skyblock.inSkyblock()) return out;
+      fetch();
+      var d = schedule;
+      if (d == null) return List.of("§6Mining Events: §7loading...");
+      long now = System.currentTimeMillis();
+      // server time offset: data times are server ms; shift by how long ago we fetched
+      double base = d.has("curr_time") ? d.get("curr_time").getAsDouble() + (now - fetchedAt) : now;
+      var running = d.getAsJsonObject("running_events");
+      for (String isl : running.keySet()) {
+         for (var e : running.getAsJsonArray(isl)) {
+            var o = e.getAsJsonObject();
+            long left = (long)(o.get("ends_at").getAsDouble() - base);
+            if (left > 0) out.add("§aNow §7(" + island(isl) + "): §b" + nice(o.get("event").getAsString()) + " §7ends in §e" + dur(left));
+         }
+      }
+      String best = null;
+      double bestAt = Double.MAX_VALUE;
+      var datas = d.getAsJsonObject("event_datas");
+      for (String isl : datas.keySet()) {
+         var evs = datas.getAsJsonObject(isl);
+         for (String ev : evs.keySet()) {
+            double at = evs.getAsJsonObject(ev).get("starts_at_min").getAsDouble();
+            if (at > base && at < bestAt) {
+               bestAt = at;
+               best = "§6Next §7(" + island(isl) + "): §b" + nice(ev) + " §7in §e" + dur((long)(at - base));
             }
          }
-         if (starts) {
-            if (next == null) { next = name; nextTime = when; }
-         } else if (now == null) { now = name; nowTime = when; }
       }
-      if (now != null) out.add("§aNow: §b" + now + (nowTime != null ? " §7(ends in §e" + nowTime + "§7)" : ""));
-      out.add(next != null ? "§6Next: §b" + next + (nextTime != null ? " §7in §e" + nextTime : "") : "§6Next: §7waiting for the tab list");
+      out.add(best != null ? best : "§6Next: §7no upcoming event reported yet");
       return out;
    }
 }
