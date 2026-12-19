@@ -151,6 +151,23 @@ public final class LeapMenu extends Feature {
       }
    }
 
+   /** Slot that holds this player's head right now (the server can reorder or refresh the menu after we cached it). */
+   private int currentSlot(AbstractContainerScreen<?> s, String name) {
+      var slots = s.getMenu().slots;
+      int top = Math.max(0, slots.size() - 36);
+      for (int i = 0; i < top; i++) {
+         ItemStack st = slots.get(i).getItem();
+         if (st.isEmpty() || !st.is(Items.PLAYER_HEAD)) {
+            continue;
+         }
+         Matcher m = NAME.matcher(Skyblock.strip(st.getHoverName().getString()).trim());
+         if (m.find() && m.group(1).equalsIgnoreCase(name)) {
+            return i;
+         }
+      }
+      return -1;
+   }
+
    private static int classIndex(String clazz) {
       for (int i = 0; i < CLASS_ORDER.length; i++) {
          if (CLASS_ORDER[i].equalsIgnoreCase(clazz)) {
@@ -395,7 +412,13 @@ public final class LeapMenu extends Feature {
          return;
       }
       mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
-      mc.gameMode.handleContainerInput(s.getMenu().containerId, e.slot(), 0, ContainerInput.PICKUP, mc.player);
+      int slot = this.currentSlot(s, e.name());
+      if (slot < 0) {
+         Chat.mod("§c" + e.name() + " is not in the leap menu anymore.");
+         this.collect(s);
+         return;
+      }
+      mc.gameMode.handleContainerInput(s.getMenu().containerId, slot, 0, ContainerInput.PICKUP, mc.player);
    }
 
    public static final class Config {
