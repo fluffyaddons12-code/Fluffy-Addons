@@ -2,6 +2,11 @@
 # Each release starts with a line "##" + space + version. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top, BELOW these comment lines.
 
+## 1.21.06
+* Skill Overflow tooltip cleanup
+- Under the bar: "Total XP" and "Total Overflow XP"
+- Removed the separate Overflow section at the bottom
+
 ## 1.21.05
 * Powder Display: To Max uses real HOTM totals
 - To Max now counts every perk's real cost: Mithril 12.66M, Gemstone 31.15M, Glacite 34.48M
