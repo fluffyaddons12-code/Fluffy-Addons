@@ -33,6 +33,8 @@ public final class Powder {
       private static Cfg instance;
       public HudPos display = new HudPos(0.01F, 0.40F);
       public HudPos tracker = new HudPos(0.01F, 0.50F);
+      /** Powder already spent in the HOTM tree, learned from the /hotm menu's Reset item. */
+      public Map<String, Long> spent = new LinkedHashMap<>();
 
       static Cfg get() {
          if (instance == null) instance = com.fluffyaddons.core.JsonConfig.load("powder", Cfg.class, Cfg::new);
@@ -41,6 +43,35 @@ public final class Powder {
 
       void save() {
          com.fluffyaddons.core.JsonConfig.save("powder", this);
+      }
+   }
+
+   /** Total powder that maxes every HOTM perk (unverified estimates). */
+   static final long[] MAX = {12_658_348L, 20_875_548L, 20_621_436L};
+   private static final Pattern RESET = Pattern.compile("([0-9,]+)\\s*(Mithril|Gemstone|Glacite) Powder");
+
+   static String compact(long n) {
+      if (n >= 1_000_000_000L) return String.format(java.util.Locale.ROOT, "%.1fB", n / 1e9);
+      if (n >= 1_000_000L) return String.format(java.util.Locale.ROOT, "%.1fM", n / 1e6);
+      if (n >= 1_000L) return String.format(java.util.Locale.ROOT, "%.1fk", n / 1e3);
+      return Long.toString(n);
+   }
+
+   /** Reads spent powder from the /hotm menu's "Reset Heart of the Mountain" item lore. */
+   static void readHotm(net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> cs) {
+      if (!cs.getTitle().getString().contains("Heart of the Mountain")) return;
+      for (var slot : cs.getMenu().slots) {
+         var st = slot.getItem();
+         if (st.isEmpty() || !Skyblock.strip(st.getHoverName().getString()).contains("Reset")) continue;
+         Map<String, Long> found = new LinkedHashMap<>();
+         for (String l : com.fluffyaddons.core.util.ItemData.lore(st)) {
+            Matcher m = RESET.matcher(Skyblock.strip(l));
+            if (m.find()) found.put(m.group(2), Long.parseLong(m.group(1).replace(",", "")));
+         }
+         if (!found.isEmpty() && !found.equals(Cfg.get().spent)) {
+            Cfg.get().spent = found;
+            Cfg.get().save();
+         }
       }
    }
 
@@ -77,9 +108,20 @@ public final class Powder {
       }
 
       @Override
+      public net.minecraft.client.gui.screens.Screen createSettingsScreen(net.minecraft.client.gui.screens.Screen parent) {
+         return new com.fluffyaddons.core.opts.OptsScreen(parent, this, s -> s.toggle("tomax", "Show To Max (open /hotm once)", false));
+      }
+
+      @Override
       public void init() {
          ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             if ((this.isEnabled() || Tracker.INSTANCE.isEnabled()) && mc.player != null && mc.player.tickCount % 20 == 0) read(mc);
+         });
+         net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.AFTER_INIT.register((mc, screen, w, h) -> {
+            if (screen instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> cs)
+               net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.afterTick(screen).register(sc -> {
+                  if (this.isEnabled()) readHotm(cs);
+               });
          });
          TextHud.register("Powder Display", "powderdisplay", () -> Cfg.get().display, new HudPos(0.01F, 0.40F), this::isEnabled, () -> Cfg.get().save(), () -> true, () -> 60, preview -> {
             List<String> l = new ArrayList<>();
@@ -88,6 +130,11 @@ public final class Powder {
             for (int i = 0; i < KINDS.length; i++) {
                Long v = preview ? Long.valueOf(123456L * (i + 1)) : now.get(KINDS[i]);
                if (v != null) l.add(COLORS[i] + KINDS[i] + ": §f" + fmt(v));
+               if (v != null && com.fluffyaddons.core.opts.Opts.b("powderdisplay", "tomax", false)) {
+                  Long sp = preview ? Long.valueOf(1_000_000L) : Cfg.get().spent.get(KINDS[i]);
+                  if (sp == null) l.add("§7  To Max: §eopen /hotm");
+                  else l.add("§7  To Max: §e" + compact(Math.max(0, MAX[i] - sp - v)));
+               }
             }
             return l;
          });
