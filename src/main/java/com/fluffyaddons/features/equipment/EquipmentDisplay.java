@@ -20,7 +20,6 @@ import net.minecraft.world.item.ItemStack;
 /** Equipment Display: shows your SkyBlock equipment (necklace, cloak, belt, gloves) beside your inventory. */
 public final class EquipmentDisplay extends Feature {
    public static final EquipmentDisplay INSTANCE = new EquipmentDisplay();
-   private static final int[] SLOTS = {10, 19, 28, 37};
    private final ItemStack[] items = {ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY};
    private boolean loaded;
 
@@ -63,6 +62,19 @@ public final class EquipmentDisplay extends Feature {
          JsonConfig.save("equipmentdisplay", c);
       } catch (Throwable ignored) {
       }
+   }
+
+   private static final String[][] TYPES = {{"NECKLACE"}, {"CLOAK"}, {"BELT"}, {"GLOVES", "BRACELET"}};
+
+   private static int typeOf(ItemStack st) {
+      var lore = st.get(net.minecraft.core.component.DataComponents.LORE);
+      if (lore == null) return -1;
+      var lines = lore.lines();
+      for (int k = lines.size() - 1; k >= Math.max(0, lines.size() - 3); k--) {
+         String l = lines.get(k).getString().toUpperCase();
+         for (int t = 0; t < 4; t++) for (String w : TYPES[t]) if (l.endsWith(w) || l.contains(" " + w + " ")) return t;
+      }
+      return -1;
    }
 
    @Override
@@ -109,11 +121,19 @@ public final class EquipmentDisplay extends Feature {
             var slots = cs.getMenu().slots;
             if (slots.size() <= 37) return;
             load();
+            // Find each piece by its type line (NECKLACE/CLOAK/BELT/GLOVES or BRACELET) instead of trusting fixed
+            // slots: Hypixel puts toggles (dyes) and glass panes in that column too.
+            ItemStack[] found = {ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY};
+            int limit = Math.min(54, slots.size());
+            for (int idx = 0; idx < limit; idx++) {
+               ItemStack st = slots.get(idx).getItem();
+               if (st.isEmpty()) continue;
+               int t = typeOf(st);
+               if (t >= 0 && found[t].isEmpty()) found[t] = st;
+            }
             boolean changed = false;
             for (int i = 0; i < 4; i++) {
-               ItemStack st = slots.get(SLOTS[i]).getItem();
-               // Empty equipment slots are glass panes on Hypixel.
-               if (!st.isEmpty() && st.getHoverName().getString().contains("Empty")) st = ItemStack.EMPTY;
+               ItemStack st = found[i];
                if (!ItemStack.matches(st, items[i])) {
                   items[i] = st.copy();
                   changed = true;
