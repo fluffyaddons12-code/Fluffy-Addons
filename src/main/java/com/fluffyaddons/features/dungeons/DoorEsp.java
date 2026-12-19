@@ -32,7 +32,7 @@ public final class DoorEsp extends Feature {
    public static final DoorEsp INSTANCE = new DoorEsp();
    static final String[] STYLES = {"Outline", "Filled", "Filled + Outline"};
 
-   private record Door(AABB box, boolean blood) {
+   private record Door(AABB box, boolean blood, boolean fairy) {
    }
 
    private final List<Door> doors = new ArrayList<>();
@@ -43,7 +43,7 @@ public final class DoorEsp extends Feature {
    private int tick;
 
    private DoorEsp() {
-      super("dooresp", "Door & Key ESP", "Highlights Wither and Blood doors and the keys that open them", Category.DUNGEONS, false);
+      super("dooresp", "Door & Key ESP", "Highlights Wither, Blood and Fairy room doors and the keys that open them", Category.DUNGEONS, false);
    }
 
    @Override
@@ -124,9 +124,11 @@ public final class DoorEsp extends Feature {
                int z = -185 + gz * 16;
                Block b = mc.level.getBlockState(new BlockPos(x, 69, z)).getBlock();
                boolean wither = b == Blocks.COAL_BLOCK;
-               boolean blood = !wither && "red_terracotta".equals(net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(b).getPath());
-               if (wither || blood) {
-                  this.doors.add(new Door(new AABB(x - 1, 69, z - 1, x + 2, 73, z + 2), blood));
+               String id = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(b).getPath();
+               boolean blood = !wither && "red_terracotta".equals(id);
+               boolean fairy = c.fairyDoor && "pink_terracotta".equals(id);
+               if (wither || blood || fairy) {
+                  this.doors.add(new Door(new AABB(x - 1, 69, z - 1, x + 2, 73, z + 2), blood, fairy));
                }
             }
          }
@@ -163,6 +165,10 @@ public final class DoorEsp extends Feature {
       }
       Config c = c();
       for (Door d : this.doors) {
+         if (d.fairy()) {
+            this.box(ctx, d.box(), c.fairyDoorColor, c);
+            continue;
+         }
          boolean has = d.blood() ? this.hasBloodKey : this.hasWitherKey;
          this.box(ctx, d.box(), has ? c.hasKeyColor : c.noKeyColor, c);
       }
@@ -190,6 +196,8 @@ public final class DoorEsp extends Feature {
       public boolean doors = true;
       public int noKeyColor = 12;
       public int hasKeyColor = 10;
+      public boolean fairyDoor = true;
+      public int fairyDoorColor = 13;
       public boolean witherKey = true;
       public int witherKeyColor = 8;
       public boolean bloodKey = true;
@@ -225,6 +233,8 @@ public final class DoorEsp extends Feature {
          this.rows.add(new Toggle("Wither & Blood doors", () -> c.doors, v -> c.doors = v));
          this.rows.add(new ColorPicker("No key color", () -> c.noKeyColor, v -> c.noKeyColor = v));
          this.rows.add(new ColorPicker("Has key color", () -> c.hasKeyColor, v -> c.hasKeyColor = v));
+         this.rows.add(new Toggle("Fairy room door", () -> c.fairyDoor, v -> c.fairyDoor = v));
+         this.rows.add(new ColorPicker("Fairy door color", () -> c.fairyDoorColor, v -> c.fairyDoorColor = v));
          this.rows.add(new Header("Keys"));
          this.rows.add(new Toggle("Wither Key", () -> c.witherKey, v -> c.witherKey = v));
          this.rows.add(new ColorPicker("Wither Key color", () -> c.witherKeyColor, v -> c.witherKeyColor = v));
