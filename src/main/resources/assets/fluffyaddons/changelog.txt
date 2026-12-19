@@ -2,6 +2,16 @@
 # Each release starts with a line "##" + space + version. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top, BELOW these comment lines.
 
+## 1.20.09
+* Profile Viewer networth now matches SkyCrypt (wardrobe, equipment sets, museum) with a Non-cosmetic toggle
+- Networth reads wardrobe and equipment sets from Hypixel's new loadout data, and adds the museum
+- Categories named like SkyCrypt (Storage, Enderchest, Sacks Bag, Quiver...); purse and bank no longer counted
+- New Non-cosmetic checkbox on the /pv networth page (leaves out skins, dyes, runes and cosmetic items)
+- Wardrobe tab shows your saved armor sets again
+- Powder shows available / total
+- Calendar Real Time: local date and time under the Starts in / Ends in timers
+- Chronomatron: reads the whole board each tick and highlights every slot of the flashed colour
+
 ## 1.20.05
 * Added a proprietary licence and anti-copying notice
 - Fluffy-Addons is now marked as proprietary, paid software (all rights reserved)
