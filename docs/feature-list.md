@@ -314,3 +314,56 @@ These break Hypixel rules and can get accounts banned. ✅ = Fluffy already has 
 - **NoammAddons:** Auto Terminal (inside the terminal solver) (removed).
 - **Fluffy-only:** Dojo Mastery auto shoot ✅.
 - **MiningQOL:** Click Lock (the README says it may break rules).
+| Wishing compass / Nucleus helpers, Glacite cold overlay | Mining | Skyblocker |
+| Ordered mining waypoints | Mining | Skyblocker |
+| Forest node waypoints, Lushlilac / Sea Lumies highlight, forest temple solver | Foraging | Skyblocker |
+| Kuudra danger warning, safe-spot waypoints | Kuudra | Skyblocker |
+| Crimson fog radius | Visual | Skyblocker |
+| Status bars (health, mana, defence, speed, XP) | HUD | Skyblocker |
+| Armor trims / animated dyes | Cosmetic | Skyblocker |
+| Rare drop effects, dungeon score title / sound | Dungeons | Skyblocker |
+| Guardian HP, Livid glow fix, hide Soulweaver skulls | Dungeons | Skyblocker |
+| Enderman slayer: beacon, Yang glyph, Nukekubi, laser timer | Slayers | Skyblocker, Zen |
+| Blaze slayer: attunement, fire pillar countdown | Slayers | Skyblocker, NoFrills |
+| Compactor preview, backpack preview | Inventory | Skyblocker |
+| AH / BZ search, auction browser | Inventory | Skyblocker |
+| Hotbar lock, durability bar, slot text | Inventory | Skyblocker |
+| NYE cake helper, math teacher, raffle, bits helper | Misc | Skyblocker |
+| End HUD (Zealots, eyes), ender nodes | Combat | Skyblocker, Devonian |
+| Position sharing / chat waypoints | Misc | Skyblocker, NoFrills, Devonian |
+| Fullbright, No Render, viewmodel / item scale | Visual | NoFrills |
+| No loading screen, no confirm screen, instant sneak, legacy textures | Tweaks | NoFrills |
+| Hotbar swap, hotbar scroll lock, GUI keybinds | Misc | NoFrills |
+| Streamer mode, auto tip, sound blocker | Misc | NoFrills |
+| Hoppity solver, spooky chest highlight, active pet highlight | Solvers | NoFrills |
+| Fishing radar solver, rare sea creature highlight | Fishing | NoFrills |
+| Hunting: Invisibug / Cinderbat highlight, lasso alert, shard tracker, Huntaxe lock | Hunting | NoFrills |
+| Fusion keybinds | Hunting | NoFrills |
+| Secret bat highlight, secret chime, spirit bow highlight | Dungeons | NoFrills |
+| Dupe class alert, class nametags, platform highlight | Dungeons | NoFrills |
+| Kuudra: build pile / drop-off highlight, Vesuvius solver, shop cleaner | Kuudra | NoFrills |
+| Chalice highlight, egg hits display, beacon tracer | Slayers | NoFrills |
+| Glowing mushrooms, vacuum solver, watering helper, Phantomleaf solver | Farming | NoFrills |
+| Crypts / deaths / milestones / puzzles display | Dungeons | Devonian |
+| Secrets clicked box and sounds | Dungeons | Devonian |
+| Current room name / cleared | Dungeons | Devonian |
+| Goldor frenzy timer, boss splits | Dungeons | Devonian |
+| End Stone Protector (Golem) waypoint, DPS, loot quality, spawn timer | Combat | Devonian |
+| Diana mob and drop trackers | Diana | Devonian |
+| Inventory history log, quiver display | Inventory | Devonian |
+| Disable vignette / fog / water and suffocation overlays | Visual | Devonian |
+| No hurt camera, no death animation, remove lightning | Visual | Devonian, Zen |
+| Accurate absorption, crouch height | Visual | Devonian |
+| Copy chat, compact chat, disable chat auto-scroll | Chat | Devonian |
+| World age, previous lobby | Misc | Devonian, Zen |
+| Guild / party message formatter, friend join messages | Chat | Zen |
+| Same-server alert | Misc | Zen |
+| Show missing enchants, trash highlighter | Inventory | Zen |
+| Item pickup log | Inventory | Zen |
+| Armor HUD, vanilla HP HUD, stats display | HUD | Zen |
+| Fatal Tempo overlay, effective area overlay | Combat | Zen |
+| Bestiary mob highlight, Zealot spawn locations | Combat | Zen |
+| Vengeance proc timer and damage tracker, carry counter | Slayers | Zen |
+| Blood timer, crypt reminder, reaper timer, server lag timer | Dungeons | Zen |
+| Livid ice spray timer, Scarf spawn timers | Dungeons | Zen |
+| Coherent rod overlay, larva silk lines | Misc | Zen |
