@@ -80,11 +80,48 @@ public final class SkillOverflow extends Feature {
       double over = PvLevels.overflowXp(xp, table, cap);
       double perLevel = table[Math.min(cap, table.length) - 1];
       double into = over % perLevel;
+      int ol = (int) lvl;
+      String label = name.contains(" ") ? name.substring(0, name.indexOf(' ')) : name;
+      if (!lines.isEmpty()) {
+         lines.set(0, Component.literal("§a" + label + " " + ol));
+      }
+      double frac = perLevel > 0 ? into / perLevel : 0;
+      int filled = (int) Math.round(frac * 20);
+      String bar = "§2" + "-".repeat(filled) + "§f" + "-".repeat(20 - filled) + " §6" + compact(into) + "§6/" + compact(perLevel);
+      String head = "§7Progress to Level " + (ol + 1) + ": §e" + String.format(Locale.ROOT, "%.1f", frac * 100) + "%";
+      int max = -1;
+      for (int i = 0; i < lines.size(); i++) {
+         if (Skyblock.strip(lines.get(i).getString()).contains("Max Skill level reached")) {
+            max = i;
+            break;
+         }
+      }
+      if (max >= 0) {
+         if (max + 1 < lines.size()) {
+            lines.set(max + 1, Component.literal(bar));
+            lines.add(max + 2, Component.literal("§7Total Overflow: §6" + compact(xp) + " xp"));
+         }
+      } else {
+         lines.add(Component.literal(head));
+         lines.add(Component.literal(bar));
+         lines.add(Component.literal("§7Total Overflow: §6" + compact(xp) + " xp"));
+      }
       lines.add(Component.literal(""));
       lines.add(Component.literal("§d§lOverflow"));
-      lines.add(Component.literal("§7Overflow Level: §d" + String.format(Locale.ROOT, "%.2f", lvl) + " §8(+" + ((int) lvl - cap) + ")"));
-      lines.add(Component.literal("§7Overflow XP: §d" + String.format(Locale.ROOT, "%,.0f", over)));
-      lines.add(Component.literal("§7Next overflow level: §f" + String.format(Locale.ROOT, "%,.0f", into) + "§8/§f" + String.format(Locale.ROOT, "%,.0f", perLevel)));
+      lines.add(Component.literal("§7Overflow Level: §d" + String.format(Locale.ROOT, "%.2f", lvl) + " §8(+" + (ol - cap) + ")"));
+      lines.add(Component.literal("§7Total Overflow XP: §d" + String.format(Locale.ROOT, "%,.0f", over)));
+   }
+
+   private static String compact(double v) {
+      if (v >= 1e9) return trim(v / 1e9) + "b";
+      if (v >= 1e6) return trim(v / 1e6) + "m";
+      if (v >= 1e3) return trim(v / 1e3) + "k";
+      return String.format(Locale.ROOT, "%.0f", v);
+   }
+
+   private static String trim(double v) {
+      String s = String.format(Locale.ROOT, "%.2f", v);
+      return s.replaceAll("\\.?0+$", "");
    }
 
    private static double num(JsonObject o, String path) {
