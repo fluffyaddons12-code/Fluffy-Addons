@@ -426,18 +426,18 @@ final class PvScreen extends FluffyBaseScreen {
             n.items("Armor", armor);
             n.items("Equipment", this.items("inventory.equipment_contents.data"));
             n.items("Inventory", this.items("inventory.inv_contents.data"));
-            n.items("Ender Chest", this.items("inventory.ender_chest_contents.data"));
-            n.items("Backpacks", this.backpacks());
+            n.items("Enderchest", this.items("inventory.ender_chest_contents.data"));
+            n.items("Storage", this.backpacks());
             for (int i = 0; i < 18; i++) {
-               n.items("Backpacks", this.items("inventory.backpack_icons." + i + ".data"));
+               n.items("Storage", this.items("inventory.backpack_icons." + i + ".data"));
             }
-            n.items("Bags", this.items("inventory.bag_contents.sacks_bag.data"));
+            n.items("Sacks Bag", this.items("inventory.bag_contents.sacks_bag.data"));
             n.items("Wardrobe", this.items("inventory.wardrobe_contents.data"));
             n.items("Accessories", this.items("inventory.bag_contents.talisman_bag.data"));
             n.items("Personal Vault", this.items("inventory.personal_vault_contents.data"));
-            n.items("Bags", this.items("inventory.bag_contents.potion_bag.data"));
-            n.items("Bags", this.items("inventory.bag_contents.fishing_bag.data"));
-            n.items("Bags", this.items("inventory.bag_contents.quiver.data"));
+            n.items("Potion Bag", this.items("inventory.bag_contents.potion_bag.data"));
+            n.items("Fishing Bag", this.items("inventory.bag_contents.fishing_bag.data"));
+            n.items("Quiver", this.items("inventory.bag_contents.quiver.data"));
             for (Map.Entry<String, JsonElement> e : this.obj("inventory.sacks_counts").entrySet()) {
                if (e.getValue().isJsonPrimitive() && e.getValue().getAsJsonPrimitive().isNumber()) {
                   n.add("Sacks", e.getValue().getAsDouble() * PvNetworth.price(e.getKey()));
@@ -469,12 +469,7 @@ final class PvScreen extends FluffyBaseScreen {
                   }
                }
             }
-            n.add("Purse", this.num("currencies.coin_purse"));
-            JsonElement bank = this.prof().get("bank");
-            if (bank != null && !bank.isJsonNull()) {
-               n.add("Bank", bank.getAsDouble());
-            }
-            n.add("Bank", this.num("profile.bank_account"));
+            // Purse and bank are left out: SkyCrypt's total (SkyHelper items only) does not count them.
          } catch (Exception ignored) {
          }
          n.done();

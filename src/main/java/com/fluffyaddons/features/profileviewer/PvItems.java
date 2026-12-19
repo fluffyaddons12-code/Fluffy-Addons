@@ -68,7 +68,15 @@ final class PvItems {
          CompoundTag root = NbtIo.readCompressed(new ByteArrayInputStream(Base64.getDecoder().decode(b64)), NbtAccounter.unlimitedHeap());
          ListTag list = root.getListOrEmpty("i");
          for (int i = 0; i < list.size(); i++) {
-            out.add(list.get(i) instanceof CompoundTag c ? stack(c) : ItemStack.EMPTY);
+            ItemStack st = ItemStack.EMPTY;
+            try {
+               if (list.get(i) instanceof CompoundTag c) {
+                  st = stack(c);
+               }
+            } catch (Exception ignored) {
+               // one odd item must not hide the rest of the inventory (it hid the whole wardrobe)
+            }
+            out.add(st);
          }
       } catch (Exception ignored) {
       }

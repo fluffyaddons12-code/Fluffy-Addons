@@ -32,7 +32,12 @@ final class PvNetworth {
 
    void items(String cat, List<ItemStack> list) {
       for (ItemStack s : list) {
-         double v = value(s);
+         double v;
+         try {
+            v = value(s);
+         } catch (Exception e) {
+            v = 0;
+         }
          if (v > 0) {
             this.add(cat, v);
             this.top.add(new Valued(s, v));
