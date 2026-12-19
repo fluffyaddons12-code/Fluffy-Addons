@@ -162,19 +162,6 @@ public final class MiningHelpers {
       }
    }
 
-   private static final java.util.regex.Pattern MINING_EVENT = java.util.regex.Pattern.compile("(?i)(2x powder|double powder|gone with the wind|goblin raid|better together|raffle|mithril gourmand|gourmand)");
-   private static final java.util.regex.Pattern TIME_IN = java.util.regex.Pattern.compile("(?i)(starts? in|ends? in|remaining)[:\\s]*([0-9hms ]+)");
-
-   private static String nice(String name) {
-      String n = name.toLowerCase(java.util.Locale.ROOT);
-      if (n.contains("powder")) return "2x Powder";
-      if (n.contains("gourmand")) return "Mithril Gourmand";
-      if (n.contains("wind")) return "Gone with the Wind";
-      if (n.contains("goblin")) return "Goblin Raid";
-      if (n.contains("better")) return "Better Together";
-      return "Raffle";
-   }
-
    // ---- shared mining event schedule (crowd-sourced; same source SkyHanni uses) ----
    private static volatile com.google.gson.JsonObject schedule;
    private static volatile long fetchedAt, lastTry;
