@@ -101,7 +101,14 @@ public final class AutoMessages extends Feature {
                Chat.mod("§aSaved " + fmt(s));
                return 1;
             }))))
-         .then(ClientCommands.literal("remove").then(ClientCommands.argument("name", StringArgumentType.string()).executes(ctx -> {
+         .then(ClientCommands.literal("remove").then(ClientCommands.argument("name", StringArgumentType.string()).suggests((c, b) -> {
+            String rem = b.getRemaining().toLowerCase(java.util.Locale.ROOT).replace("\"", "");
+            for (Spot x : Cfg.get().spots) {
+               if (x.name == null || !x.name.toLowerCase(java.util.Locale.ROOT).startsWith(rem)) continue;
+               b.suggest(x.name.matches("[A-Za-z0-9_.+-]+") ? x.name : "\"" + x.name.replace("\"", "\\\"") + "\"");
+            }
+            return b.buildFuture();
+         }).executes(ctx -> {
             Spot s = find(StringArgumentType.getString(ctx, "name"));
             if (s == null) { Chat.mod("§cNo block with that name."); return 0; }
             Cfg.get().spots.remove(s);
