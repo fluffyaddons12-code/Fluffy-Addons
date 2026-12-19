@@ -99,12 +99,14 @@ public final class SkillOverflow extends Feature {
       if (max >= 0) {
          if (max + 1 < lines.size()) {
             lines.set(max + 1, Component.literal(bar));
-            lines.add(max + 2, Component.literal("§7Total Overflow: §6" + compact(xp) + " xp"));
+            lines.add(max + 2, Component.literal("§7Total XP: §6" + compact(xp) + " xp"));
+            lines.add(max + 3, Component.literal("§7Total Overflow XP: §d" + String.format(Locale.ROOT, "%,.0f", over)));
          }
       } else {
          lines.add(Component.literal(head));
          lines.add(Component.literal(bar));
-         lines.add(Component.literal("§7Total Overflow: §6" + compact(xp) + " xp"));
+         lines.add(Component.literal("§7Total XP: §6" + compact(xp) + " xp"));
+         lines.add(Component.literal("§7Total Overflow XP: §d" + String.format(Locale.ROOT, "%,.0f", over)));
       }
    }
 
