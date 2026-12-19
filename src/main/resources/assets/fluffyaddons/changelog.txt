@@ -2,6 +2,11 @@
 # Each release starts with a line "##" + space + version. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top, BELOW these comment lines.
 
+## 1.21.01
+* Slayer HUDs only show while a slayer quest is progressing; more modules only show in their area
+- Composter, Farming HUD, Trophy Fish and Fire Freeze only show in their own area
+- Chronomatron: round 1 is caught and highlighted too
+
 ## 1.21.00
 * Mining and Rift HUDs show again; Mining Calendar shows the current and next event
 - Area detection also reads the island from the tab list (and its icons), so mining/Rift HUDs appear
