@@ -1298,13 +1298,16 @@ final class PvScreen extends FluffyBaseScreen {
          g.text(this.font, p[2], c2 - this.font.width(p[2]) / 2 + 2, ry, 0xFFFFFFFF, true);
          ry += 10;
       }
-      // Fastest S+ times under the tables
+      // Fastest S (yellow) and S+ (aqua) times under the tables
       List<String> best = new ArrayList<>();
+      String c = "dungeons.dungeon_types.catacombs.", m = "dungeons.dungeon_types.master_catacombs.";
       for (int f = 1; f <= 7; f++) {
-         best.add("§7F" + f + " §b" + PvLevels.time((long) this.num("dungeons.dungeon_types.catacombs.fastest_time_s_plus." + f))
-            + "  §7M" + f + " §b" + PvLevels.time((long) this.num("dungeons.dungeon_types.master_catacombs.fastest_time_s_plus." + f)));
+         best.add("§7F" + f + " §e" + PvLevels.time((long) this.num(c + "fastest_time_s." + f))
+            + "§8/§b" + PvLevels.time((long) this.num(c + "fastest_time_s_plus." + f))
+            + "  §7M" + f + " §e" + PvLevels.time((long) this.num(m + "fastest_time_s." + f))
+            + "§8/§b" + PvLevels.time((long) this.num(m + "fastest_time_s_plus." + f)));
       }
-      this.textBox(g, "Fastest S+", x, y + 80, bw, best);
+      this.textBox(g, "Fastest §eS§r / §bS+", x, y + 80, bw, best);
    }
 
    private void slayers(GuiGraphicsExtractor g, int x, int y, int w, int mx, int my) {
