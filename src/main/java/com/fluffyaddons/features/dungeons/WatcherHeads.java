@@ -103,7 +103,7 @@ public final class WatcherHeads extends Feature {
                for (Map.Entry<Integer, Head> en : this.heads.entrySet()) {
                   Head h = en.getValue();
                   // stopped heads (landed / decoration) and ones with no speed yet are skipped
-                  if (h.vel.lengthSqr() < 1.0E-4 || this.tick - h.lastTick > 5) continue;
+                  if (h.vel.lengthSqr() < 1.0E-4 || this.tick - h.lastTick > 30) continue;
                   int left = h.firstTick + this.travel() - this.tick;
                   if (left < 0) continue;
                   Vec3 land = h.start.add(h.vel.scale(this.travel()));

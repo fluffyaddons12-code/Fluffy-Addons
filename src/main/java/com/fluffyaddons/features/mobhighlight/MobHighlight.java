@@ -30,8 +30,9 @@ public final class MobHighlight extends Feature {
    public static final MobHighlight INSTANCE = new MobHighlight();
    static final String[] MODES = {"Glow", "Box", "Glow + Box"};
    static final String[] BOX_STYLES = {"Outline", "Filled", "Filled + Outline"};
-   private final Map<Integer, Integer> marked = new HashMap<>();
+   private volatile Map<Integer, Integer> marked = new HashMap<>();
    private int tick;
+   private final Map<Integer, Integer> lastSeen = new HashMap<>();
 
    private MobHighlight() {
       super("mobhighlight", "Mob Highlight", "Highlights your slayer boss and any mobs you name (Zealot, Voidling...) with a glow or box", Category.COMBAT, false);
@@ -128,14 +129,24 @@ public final class MobHighlight extends Feature {
          Entity mob = below(mc, e, color == c.bossColor ? 3.5 : 2.5);
          if (mob != null) next.put(mob.getId(), color);
       }
+      // Keep a mob marked for a short while after its tag was last matched: name tags flick in and out
+      // (text updates, tag a bit too far above), which made the boxes blink.
+      for (Integer id : next.keySet()) this.lastSeen.put(id, this.tick);
+      for (Map.Entry<Integer, Integer> m : this.marked.entrySet()) {
+         Integer id = m.getKey();
+         if (next.containsKey(id)) continue;
+         Entity alive = mc.level.getEntity(id);
+         Integer seen = this.lastSeen.get(id);
+         if (alive != null && alive.isAlive() && seen != null && this.tick - seen <= 40) next.put(id, m.getValue());
+      }
+      this.lastSeen.keySet().retainAll(next.keySet());
       for (Integer id : this.marked.keySet()) {
          if (!next.containsKey(id)) {
             Entity e = mc.level.getEntity(id);
             if (e != null) e.setGlowingTag(false);
          }
       }
-      this.marked.clear();
-      this.marked.putAll(next);
+      this.marked = next;
       if (c.mode != 1) {
          for (Integer id : next.keySet()) {
             Entity e = mc.level.getEntity(id);
