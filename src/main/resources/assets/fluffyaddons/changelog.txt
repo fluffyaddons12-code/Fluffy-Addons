@@ -2,6 +2,19 @@
 # Each release starts with a line "##" + space + version. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top, BELOW these comment lines.
 
+## 1.21.07
+* Auto Requeue (Dungeons)
+- Starts the next run of the same floor when a run ends; party leader and party size checks, delay, skips if someone asks for downtime
+* Auction Price Input
+- Text box instead of the sign, takes 10m / 5k, shows lowest BIN, Undercut mode; Enter confirms the auction menus
+* New Gambling section
+- Dungeon Gambling: spin animation when opening Obsidian / Bedrock chests (also at Croesus)
+- Vanguard Gambling: slot machine after looting a Vanguard corpse
+* New Lore section
+- Drill Parts, Compact Level Bars, Prehistoric Egg Blocks, Storage Preview, Dye Hex, Midas Bid Breakdown, Hidden Pet Candy; Item Quality moved here
+* Trade Value, Sell Protection, Cookie Warning (Misc)
+- Trade window shows the value of both sides; blocks selling valuable items to NPCs (hold Ctrl to sell); Booster Cookie warning
+
 ## 1.21.06
 * Skill Overflow tooltip cleanup
 - Under the bar: "Total XP" and "Total Overflow XP"

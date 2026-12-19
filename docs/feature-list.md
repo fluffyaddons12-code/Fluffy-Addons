@@ -54,48 +54,48 @@ Porting: CC0 and BSD-3 code can be ported with credit (BSD needs the notice kept
 | Break ticks / ping-glide countdown |  |  |  |  |  |  |  |  |  |  |  |  | 0 | ✅ |
 | Pickobulus outline |  |  |  |  |  |  |  |  |  |  |  |  | 0 | ✅ |
 | Organ Donor mute |  |  |  |  |  |  |  |  |  |  |  |  | 0 | ✅ |
-| Crystal Hollows map |  |  | ● |  | ● |  | ● |  |  |  |  |  | 3 |  |
-| Crystal Hollows waypoints / scanner |  |  | ● | ● | ● |  | ● |  |  |  |  |  | 4 |  |
-| Metal detector solver |  |  |  | ● | ● |  | ● |  |  |  | ● |  | 4 |  |
-| Puzzler / Fetchur solver |  |  |  | ● | ● |  | ● |  |  |  | ● |  | 4 |  |
-| Powder / HOTM display |  |  |  | ● |  |  | ● |  |  |  | ● |  | 3 |  |
-| Mining profit / powder tracker |  |  |  | ● |  | ● | ● |  |  |  |  |  | 3 |  |
+| Crystal Hollows map |  |  | ● |  | ● |  | ● |  |  |  |  |  | 3 | ✅ |
+| Crystal Hollows waypoints / scanner |  |  | ● | ● | ● |  | ● |  |  |  |  |  | 4 | ✅ |
+| Metal detector solver |  |  |  | ● | ● |  | ● |  |  |  | ● |  | 4 | ✅ |
+| Puzzler / Fetchur solver |  |  |  | ● | ● |  | ● |  |  |  | ● |  | 4 | ✅ |
+| Powder / HOTM display |  |  |  | ● |  |  | ● |  |  |  | ● |  | 3 | ✅ |
+| Mining profit / powder tracker |  |  |  | ● |  | ● | ● |  |  |  |  |  | 3 | ✅ |
 | Efficient miner overlay |  |  |  | ● |  | ● |  |  |  |  |  |  | 2 |  |
-| Fossil excavator solver |  |  |  | ● |  |  | ● |  |  |  |  |  | 2 |  |
-| Ghost / creeper ESP |  |  | ● |  | ● |  |  |  |  |  |  |  | 2 |  |
+| Fossil excavator solver |  |  |  | ● |  |  | ● |  |  |  |  |  | 2 | ✅ |
+| Ghost / creeper ESP |  |  | ● |  | ● |  |  |  |  |  |  |  | 2 | ✅ |
 | Gemstone & area retextures, desync fix |  |  | ● |  |  |  |  |  |  |  | ● |  | 2 |  |
-| Mining event display |  |  |  | ● |  |  |  |  |  |  |  |  | 1 |  |
+| Mining event display |  |  |  | ● |  |  |  |  |  |  |  |  | 1 | ✅ |
 | Lobby finder |  |  |  |  |  | ● |  |  |  |  |  |  | 1 |  |
 
 ## Farming / Garden
 
 | Feature | OD | NA | QU | SH | ST | MQ | SB | FM | NEU | SBA | SO | SS | # | Fluffy |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Visitor helper |  |  |  | ● |  |  | ● |  |  |  |  |  | 2 |  |
-| Farming HUD (BPS, speed, milestones) |  |  |  | ● |  |  | ● |  |  |  |  |  | 2 |  |
-| Pest tracker / waypoints |  |  |  | ● |  |  | ● |  |  |  | ● |  | 3 |  |
-| Jacob's contest display |  |  |  | ● |  |  |  |  | ● |  |  |  | 2 |  |
+| Visitor helper |  |  |  | ● |  |  | ● |  |  |  |  |  | 2 | ✅ |
+| Farming HUD (BPS, speed, milestones) |  |  |  | ● |  |  | ● |  |  |  |  |  | 2 | ✅ |
+| Pest tracker / waypoints |  |  |  | ● |  |  | ● |  |  |  | ● |  | 3 | ✅ |
+| Jacob's contest display |  |  |  | ● |  |  |  |  | ● |  |  |  | 2 | ✅ |
 | Rancher's boots / mouse lock |  |  |  | ● |  |  | ● |  |  |  |  |  | 2 |  |
-| Composter display |  |  |  | ● |  |  |  |  |  |  |  |  | 1 |  |
+| Composter display |  |  |  | ● |  |  |  |  |  |  |  |  | 1 | ✅ |
 | Farming weight |  |  |  | ● |  |  |  |  |  |  |  |  | 1 |  |
 
 ## Fishing
 
 | Feature | OD | NA | QU | SH | ST | MQ | SB | FM | NEU | SBA | SO | SS | # | Fluffy |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Bobber timer / hook display |  |  |  | ● |  |  | ● |  |  |  | ● |  | 3 |  |
-| Sea creature alerts & HP |  |  |  | ● |  |  |  |  |  |  |  |  | 1 |  |
-| Trophy fish tracker |  |  |  | ● |  |  |  |  |  |  | ● |  | 2 |  |
+| Bobber timer / hook display |  |  |  | ● |  |  | ● |  |  |  | ● |  | 3 | ✅ |
+| Sea creature alerts & HP |  |  |  | ● |  |  |  |  |  |  |  |  | 1 | ✅ |
+| Trophy fish tracker |  |  |  | ● |  |  |  |  |  |  | ● |  | 2 | ✅ |
 | Fishing particle helper |  |  |  | ● |  |  | ● | ● |  |  |  |  | 3 |  |
 | Lava → water (Crimson) |  | ● |  |  |  |  |  |  |  |  | ● |  | 2 |  |
-| Hide other bobbers |  |  |  | ● |  |  |  |  |  |  | ● |  | 2 |  |
+| Hide other bobbers |  |  |  | ● |  |  |  |  |  |  | ● |  | 2 | ✅ |
 
 ## Foraging
 
 | Feature | OD | NA | QU | SH | ST | MQ | SB | FM | NEU | SBA | SO | SS | # | Fluffy |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Galatea / forest helpers & waypoints |  |  |  | ● |  |  | ● |  |  |  | ● |  | 3 |  |
-| HOTF display |  |  |  | ● |  |  |  |  |  |  | ● |  | 2 |  |
+| Galatea / forest helpers & waypoints |  |  |  | ● |  |  | ● |  |  |  | ● |  | 3 | ✅ |
+| HOTF display |  |  |  | ● |  |  |  |  |  |  | ● |  | 2 | ✅ |
 | Treecapitator cooldown |  |  |  | ● |  |  |  |  |  | ● |  |  | 2 |  |
 | Lotum helper |  |  |  |  |  |  |  |  |  |  |  | ● | 1 |  |
 
@@ -106,7 +106,7 @@ Porting: CC0 and BSD-3 code can be ported with credit (BSD needs the notice kept
 | Etherwarp overlay | ● | ● | ● |  |  |  |  |  |  |  |  |  | 3 | ✅ |
 | Deployable timer (orb/flare) |  |  |  | ● |  |  |  |  |  | ● |  |  | 2 | ✅ |
 | Damage splash / compact damage |  | ● |  | ● | ● |  | ● |  |  |  |  |  | 4 | ✅ |
-| Mob highlight / ESP |  |  | ● | ● | ● |  | ● |  |  |  |  |  | 4 |  |
+| Mob highlight / ESP |  |  | ● | ● | ● |  | ● |  |  |  |  |  | 4 | ✅ |
 | Ability cooldown HUD |  |  |  |  |  |  | ● |  |  | ● |  |  | 2 |  |
 | Quiver / low arrows alert |  |  |  | ● |  |  |  |  |  | ● |  |  | 2 | ✅ |
 | DPS meter |  |  |  |  |  |  |  |  |  |  |  |  | 0 | ✅ |
@@ -117,15 +117,15 @@ Porting: CC0 and BSD-3 code can be ported with credit (BSD needs the notice kept
 
 | Feature | OD | NA | QU | SH | ST | MQ | SB | FM | NEU | SBA | SO | SS | # | Fluffy |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Boss highlight |  |  |  | ● | ● |  | ● |  |  |  | ● |  | 4 |  |
+| Boss highlight |  |  |  | ● | ● |  | ● |  |  |  | ● |  | 4 | ✅ |
 | Miniboss / spawn alerts |  |  |  | ● | ● |  | ● |  |  |  | ● |  | 4 | ✅ |
 | Party slayer alert |  |  |  |  |  |  |  |  |  |  |  |  | 0 | ✅ |
 | Arrow poison reminder |  |  |  |  |  |  | ● |  |  |  |  |  | 1 | ✅ |
 | Enderman ferocity tracker |  |  |  |  |  |  |  |  |  |  |  |  | 0 | ✅ |
-| Boss bar / slayer HUD |  |  |  | ● |  |  | ● |  |  | ● |  |  | 3 |  |
+| Boss bar / slayer HUD |  |  |  | ● |  |  | ● |  |  | ● |  |  | 3 | ✅ |
 | Enderman & Blaze helpers |  |  | ● | ● | ● |  | ● |  |  |  |  |  | 4 | ✅ |
-| Vampire helpers |  |  |  | ● |  |  | ● |  |  |  |  |  | 2 |  |
-| Slayer profit tracker |  |  |  | ● |  |  |  |  |  |  |  |  | 1 |  |
+| Vampire helpers |  |  |  | ● |  |  | ● |  |  |  |  |  | 2 | ✅ |
+| Slayer profit tracker |  |  |  | ● |  |  |  |  |  |  |  |  | 1 | ✅ |
 
 ## Dungeons
 
@@ -135,23 +135,23 @@ Porting: CC0 and BSD-3 code can be ported with credit (BSD needs the notice kept
 | Score calculator | ● | ● | ● |  | ● |  | ● |  |  |  |  |  | 5 | ✅ |
 | Secret waypoints / routes | ● | ● |  |  |  |  | ● |  |  |  |  |  | 3 | ✅ |
 | Star mob highlight | ● | ● | ● |  | ● |  | ● |  |  |  |  |  | 5 | ✅ |
-| Teammate / class highlight |  | ● |  |  |  |  | ● |  |  |  |  |  | 2 |  |
+| Teammate / class highlight |  | ● |  |  |  |  | ● |  |  |  |  |  | 2 | ✅ |
 | Leap menu | ● | ● | ● |  |  |  |  |  |  |  |  |  | 3 | ✅ |
-| Blood camp helper | ● | ● | ● |  |  |  |  |  |  |  |  |  | 3 |  |
+| Blood camp helper | ● | ● | ● |  |  |  |  |  |  |  |  |  | 3 | ✅ |
 | Livid solver | ● | ● |  |  | ● |  | ● |  |  |  |  |  | 4 | ✅ |
-| Chest profit / Croesus |  | ● |  | ● | ● |  | ● |  |  |  |  |  | 4 |  |
+| Chest profit / Croesus |  | ● |  | ● | ● |  | ● |  |  |  |  |  | 4 | ✅ |
 | Party finder |  | ● |  | ● |  |  | ● |  |  |  |  |  | 3 | ✅ |
 | Run splits |  | ● | ● |  |  |  |  |  |  |  |  |  | 2 | ✅ |
-| Terracotta timer | ● | ● |  |  |  |  |  |  |  |  |  |  | 2 |  |
-| Blessing display | ● | ● |  |  |  |  |  |  |  |  |  |  | 2 |  |
+| Terracotta timer | ● | ● |  |  |  |  |  |  |  |  |  |  | 2 | ✅ |
+| Blessing display | ● | ● |  |  |  |  |  |  |  |  |  |  | 2 | ✅ |
 | Mimic detection | ● |  |  |  | ● |  |  |  |  |  |  |  | 2 | ✅ |
 | Mask timers (Bonzo/Spirit) |  | ● |  |  | ● |  |  |  |  | ● |  |  | 3 | ✅ |
-| Spring boots display | ● | ● |  |  |  |  |  |  |  |  |  |  | 2 |  |
+| Spring boots display | ● | ● |  |  |  |  |  |  |  |  |  |  | 2 | ✅ |
 | Warp cooldown |  | ● | ● |  |  |  |  |  |  |  |  |  | 2 | ✅ |
 | Key / door highlight | ● | ● |  |  |  |  | ● |  |  |  |  |  | 3 | ✅ |
 | Mage beam |  | ● |  |  |  |  |  |  |  |  |  |  | 1 | ✅ |
 | Hide dungeon damage / mob tags |  | ● |  |  |  |  |  |  |  |  |  |  | 1 | ✅ |
-| Fire Freeze timer |  |  | ● |  |  |  | ● |  |  |  |  |  | 2 |  |
+| Fire Freeze timer |  |  | ● |  |  |  | ● |  |  |  |  |  | 2 | ✅ |
 | Salvage overlay |  | ● |  |  | ● |  | ● |  |  |  |  |  | 3 |  |
 
 ## Dungeon puzzles
@@ -169,10 +169,10 @@ Porting: CC0 and BSD-3 code can be ported with credit (BSD needs the notice kept
 | Simon Says | ● | ● | ● |  | ● |  | ● |  |  |  |  |  | 5 | ✅ |
 | Arrow Align | ● | ● | ● |  |  |  |  |  |  |  |  |  | 3 | ✅ |
 | Lights device |  |  | ● |  |  |  | ● |  |  |  |  |  | 2 | ✅ |
-| Wither dragons (timers/prio) | ● | ● |  |  |  |  |  |  |  |  |  |  | 2 |  |
+| Wither dragons (timers/prio) | ● | ● |  |  |  |  |  |  |  |  |  |  | 2 | ✅ |
 | Tick timers | ● | ● | ● |  |  |  |  |  |  |  |  |  | 3 | ✅ |
-| Relics |  | ● | ● |  |  |  |  |  |  |  |  |  | 2 |  |
-| Melody alert | ● | ● |  |  |  |  |  |  |  |  |  |  | 2 |  |
+| Relics |  | ● | ● |  |  |  |  |  |  |  |  |  | 2 | ✅ |
+| Melody alert | ● | ● |  |  |  |  |  |  |  |  |  |  | 2 | ✅ |
 | Terminal waypoints / highlight | ● | ● |  |  |  |  | ● |  |  |  |  |  | 3 | ✅ |
 | Maxor crystals |  | ● | ● |  |  |  |  |  |  |  |  |  | 2 | ✅ |
 | Terminal simulator | ● |  |  |  |  |  |  |  |  |  |  |  | 1 | ✅ |
@@ -181,27 +181,27 @@ Porting: CC0 and BSD-3 code can be ported with credit (BSD needs the notice kept
 
 | Feature | OD | NA | QU | SH | ST | MQ | SB | FM | NEU | SBA | SO | SS | # | Fluffy |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Kuudra waypoints (supplies, pearls) | ● |  |  | ● |  |  | ● |  |  |  |  |  | 3 |  |
+| Kuudra waypoints (supplies, pearls) | ● |  |  | ● |  |  | ● |  |  |  |  |  | 3 | ✅ |
 | Kuudra build helper | ● |  |  |  |  |  |  |  |  |  |  |  | 1 |  |
 | Dojo helper |  |  | ● | ● |  |  | ● |  |  |  |  |  | 3 | ✅ |
 | Vanquisher alert |  |  |  | ● |  |  |  |  |  |  |  |  | 1 |  |
-| Reputation / daily quest helper |  |  |  | ● |  |  |  |  |  |  |  |  | 1 |  |
+| Reputation / daily quest helper |  |  |  | ● |  |  |  |  |  |  |  |  | 1 | ✅ |
 
 ## Rift
 
 | Feature | OD | NA | QU | SH | ST | MQ | SB | FM | NEU | SBA | SO | SS | # | Fluffy |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Enigma soul waypoints |  |  |  | ● |  |  | ● |  |  |  |  |  | 2 |  |
-| Mirrorverse solvers |  |  | ● | ● |  |  | ● |  |  |  |  |  | 3 |  |
-| Wilted Berberis / Rift timer |  |  | ● | ● |  |  |  |  |  |  |  |  | 2 |  |
+| Enigma soul waypoints |  |  |  | ● |  |  | ● |  |  |  |  |  | 2 | ✅ |
+| Mirrorverse solvers |  |  | ● | ● |  |  | ● |  |  |  |  |  | 3 | ✅ |
+| Wilted Berberis / Rift timer |  |  | ● | ● |  |  |  |  |  |  |  |  | 2 | ✅ |
 
 ## Events
 
 | Feature | OD | NA | QU | SH | ST | MQ | SB | FM | NEU | SBA | SO | SS | # | Fluffy |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Diana / Mythological burrows |  |  |  | ● | ● |  | ● |  |  |  |  |  | 3 |  |
-| Chocolate factory |  |  | ● | ● |  |  | ● |  |  |  |  |  | 3 |  |
-| Carnival |  |  | ● | ● |  |  | ● |  |  |  |  |  | 3 |  |
+| Diana / Mythological burrows |  |  |  | ● | ● |  | ● |  |  |  |  |  | 3 | ✅ |
+| Chocolate factory |  |  | ● | ● |  |  | ● |  |  |  |  |  | 3 | ✅ |
+| Carnival |  |  | ● | ● |  |  | ● |  |  |  |  |  | 3 | ✅ |
 | Jerry / Great Spook |  |  | ● | ● |  |  | ● |  |  |  |  |  | 3 |  |
 | Calendar notifications |  |  |  | ● |  |  | ● |  |  |  |  |  | 2 |  |
 
@@ -219,17 +219,17 @@ Porting: CC0 and BSD-3 code can be ported with credit (BSD needs the notice kept
 | Inventory HUD |  |  | ● |  |  |  |  |  |  |  |  |  | 1 | ✅ |
 | No recipe book |  |  |  |  |  |  |  |  |  |  |  |  | 0 | ✅ |
 | Keep cursor position |  |  |  |  |  |  | ● | ● |  |  |  | ● | 3 | ✅ |
-| Item list / recipe viewer |  |  |  |  |  |  | ● | ● | ● |  |  | ● | 4 |  |
-| Inventory buttons |  |  |  |  |  |  |  |  |  |  | ● | ● | 2 |  |
-| Full inventory warning |  |  |  | ● |  |  |  |  |  | ● |  | ● | 3 |  |
+| Item list / recipe viewer |  |  |  |  |  |  | ● | ● | ● |  |  | ● | 4 | ✅ |
+| Inventory buttons |  |  |  |  |  |  |  |  |  |  | ● | ● | 2 | ✅ |
+| Full inventory warning |  |  |  | ● |  |  |  |  |  | ● |  | ● | 3 | ✅ |
 | Separate inventory / tooltip scale |  |  |  |  |  |  |  |  |  |  |  | ● | 1 |  |
-| Inventory search |  | ● | ● | ● |  |  | ● |  | ● |  |  |  | 5 |  |
-| Wardrobe / loadout / pet keybinds | ● | ● | ● |  |  |  |  |  |  |  |  |  | 3 |  |
-| Experiment solvers |  |  |  | ● | ● |  | ● |  |  |  |  |  | 3 |  |
-| Sack value / display |  |  |  | ● |  |  |  |  |  |  | ● |  | 2 |  |
-| Auction price input / sign calc |  | ● |  | ● |  |  | ● |  |  |  |  |  | 3 |  |
-| Craft helper |  |  |  |  |  |  | ● | ● | ● |  | ● |  | 4 |  |
-| Item rename / custom dyes |  |  |  |  |  |  | ● |  |  |  | ● |  | 2 |  |
+| Inventory search |  | ● | ● | ● |  |  | ● |  | ● |  |  |  | 5 | ✅ |
+| Wardrobe / loadout / pet keybinds | ● | ● | ● |  |  |  |  |  |  |  |  |  | 3 | ✅ |
+| Experiment solvers |  |  |  | ● | ● |  | ● |  |  |  |  |  | 3 | ✅ |
+| Sack value / display |  |  |  | ● |  |  |  |  |  |  | ● |  | 2 | ✅ |
+| Auction price input / sign calc |  | ● |  | ● |  |  | ● |  |  |  |  |  | 3 | ✅ |
+| Craft helper |  |  |  |  |  |  | ● | ● | ● |  | ● |  | 4 | ✅ |
+| Item rename / custom dyes |  |  |  |  |  |  | ● |  |  |  | ● |  | 2 | ✅ |
 | Pet XP / pet menu |  | ● |  | ● |  |  |  |  | ● |  |  |  | 3 |  |
 
 ## Chat
@@ -242,8 +242,8 @@ Porting: CC0 and BSD-3 code can be ported with credit (BSD needs the notice kept
 | Chat peek |  |  | ● |  |  |  |  |  |  |  |  |  | 1 | ✅ |
 | Chat filters / compact chat |  |  | ● | ● | ● |  | ● |  | ● | ● |  |  | 6 | ✅ |
 | Copy chat / infinite history |  |  | ● | ● |  |  |  |  |  |  |  |  | 2 | ✅ |
-| Party helper |  | ● |  | ● |  |  |  |  |  |  |  |  | 2 |  |
-| Image preview |  |  |  | ● |  |  |  | ● |  |  |  |  | 2 |  |
+| Party helper |  | ● |  | ● |  |  |  |  |  |  |  |  | 2 | ✅ |
+| Image preview |  |  |  | ● |  |  |  | ● |  |  |  |  | 2 | ✅ |
 | Custom chat rules |  |  |  |  |  |  | ● |  |  |  |  |  | 1 |  |
 | Smooth chat animation |  |  |  |  |  |  |  |  |  |  |  | ● | 1 |  |
 
@@ -255,7 +255,7 @@ Porting: CC0 and BSD-3 code can be ported with credit (BSD needs the notice kept
 | FPS / ping / TPS | ● | ● | ● |  |  |  |  |  |  |  |  |  | 3 | ✅ |
 | Custom scoreboard |  | ● |  | ● |  |  |  |  |  |  |  |  | 2 | ✅ |
 | Music display |  |  |  |  |  |  |  |  |  |  |  |  | 0 | ✅ |
-| Fancy tab list |  |  |  | ● |  |  | ● |  |  |  |  |  | 2 |  |
+| Fancy tab list |  |  |  | ● |  |  | ● |  |  |  |  |  | 2 | ✅ |
 | Discord rich presence |  |  |  | ● | ● |  | ● |  |  |  |  |  | 3 |  |
 | Action bar background |  |  |  |  |  |  |  |  |  |  |  | ● | 1 |  |
 
@@ -272,7 +272,7 @@ Porting: CC0 and BSD-3 code can be ported with credit (BSD needs the notice kept
 | Zoom |  | ● |  |  |  |  |  |  |  |  |  |  | 1 | ✅ |
 | Hide players |  |  | ● | ● | ● |  |  |  |  |  |  |  | 3 |  |
 | Nick / name hider | ● |  | ● |  |  | ● |  |  |  |  |  |  | 3 |  |
-| Waypoints | ● |  | ● | ● | ● |  | ● |  |  |  |  |  | 5 |  |
+| Waypoints | ● |  | ● | ● | ● |  | ● |  |  |  |  |  | 5 | ✅ |
 | Time changer |  | ● |  |  |  |  |  |  |  |  |  |  | 1 |  |
 | Block overlay |  | ● |  |  |  |  |  |  |  |  |  |  | 1 |  |
 | Glass pane sync |  |  |  |  |  | ● |  |  |  |  |  |  | 1 |  |
@@ -296,11 +296,11 @@ Porting: CC0 and BSD-3 code can be ported with credit (BSD needs the notice kept
 | Feature | OD | NA | QU | SH | ST | MQ | SB | FM | NEU | SBA | SO | SS | # | Fluffy |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | Toggle sprint |  | ● | ● |  |  |  |  |  |  |  |  | ● | 3 | ✅ |
-| Profile viewer |  |  |  |  |  |  | ● |  | ● |  |  |  | 2 |  |
+| Profile viewer |  |  |  |  |  |  | ● |  | ● |  |  |  | 2 | ✅ |
 | Warp menu / quicknav |  |  |  | ● |  |  | ● |  |  |  |  |  | 2 |  |
 | Bazaar helpers / order tracker |  |  |  | ● |  |  | ● |  |  |  |  | ● | 3 |  |
 | Pack disabler |  |  |  |  |  |  |  |  |  |  |  |  | 0 | ✅ |
-| Minion helper |  |  |  | ● |  |  |  |  |  |  |  |  | 1 |  |
+| Minion helper |  |  |  | ● |  |  |  |  |  |  |  |  | 1 | ✅ |
 | Profit tracker (inventory + sacks) |  |  |  | ● |  |  |  |  |  |  |  |  | 1 | ✅ |
 | Gummy Bear timer |  |  |  | ● |  |  |  |  |  |  |  |  | 1 | ✅ |
 | Sound manager / toggles |  | ● |  |  |  |  |  |  |  |  |  |  | 1 | ✅ |
