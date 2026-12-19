@@ -365,6 +365,21 @@ public final class ExperimentSolver extends Feature {
          else if (st.is(Items.CLOCK)) clock = true;
          else if (s.index < 45 && (isTerracotta(st) || (st.hasFoil() && !isGlass(st) && !isPane(st)))) lit.add(s.index);
       }
+      // a flash lights one colour: add every board slot of that colour, so the whole colour gets highlighted
+      if (!lit.isEmpty()) {
+         java.util.Set<String> cols = new java.util.HashSet<>();
+         for (Slot s : screen.getMenu().slots) {
+            if (!lit.contains(s.index)) continue;
+            String id = id(s.getItem());
+            int u = id.indexOf("_terracotta");
+            if (u > 0) cols.add(id.substring(0, u));
+         }
+         for (Slot s : screen.getMenu().slots) {
+            if (!top(s) || s.index >= 45) continue;
+            String id = id(s.getItem());
+            for (String col : cols) if (id.equals(col + "_stained_glass") || id.equals(col + "_terracotta")) lit.add(s.index);
+         }
+      }
       boolean showing = glow && !clock;
       if (showing && !this.chronoShowing) {
          this.chronoShown.clear();
