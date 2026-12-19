@@ -76,7 +76,7 @@ public final class AutoMessages extends Feature {
                AABB box = new AABB(s.x - r, s.y - 1, s.z - r, s.x + r + 1, s.y, s.z + r + 1);
                WorldBoxes.filled(ctx, box, 0x40000000 | (col & 0xFFFFFF), false);
                WorldBoxes.outline(ctx, box, col, 2.0F, false);
-               if (Opts.b(ID, "names", true) && s.name != null) WorldBoxes.text(ctx, new Vec3(s.x + 0.5, s.y + 0.6, s.z + 0.5), "§f" + s.name, 1.0F, false);
+               if (!s.sent && Opts.b(ID, "names", true) && s.name != null) WorldBoxes.text(ctx, new Vec3(s.x + 0.5, s.y + 0.6, s.z + 0.5), "§f" + s.name, 1.0F, false);
             }
          } catch (Throwable ignored) {
          }
