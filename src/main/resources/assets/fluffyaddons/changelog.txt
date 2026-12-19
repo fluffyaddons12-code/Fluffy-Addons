@@ -2,6 +2,12 @@
 # Each release starts with a line "##" + space + version. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top, BELOW these comment lines.
 
+## 1.21.00
+* Mining and Rift HUDs show again; Mining Calendar shows the current and next event
+- Area detection also reads the island from the tab list (and its icons), so mining/Rift HUDs appear
+- Mining Event Display shows the event now and the next one with a countdown
+- Powder reads the tab list widget
+
 ## 1.20.09
 * Profile Viewer networth now matches SkyCrypt (wardrobe, equipment sets, museum) with a Non-cosmetic toggle
 - Networth reads wardrobe and equipment sets from Hypixel's new loadout data, and adds the museum
