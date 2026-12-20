@@ -39,7 +39,7 @@ final class HatModels {
          case 15 -> witch(b);
          case 16 -> bucket(b);
          case 17 -> flowers(b);
-         case 18 -> pet(b, t, Pet.CAT);
+         case 18 -> lyingCat(b, t);
          case 19 -> pet(b, t, Pet.FOX);
          case 20 -> pet(b, t, Pet.DOG);
          case 21 -> pet(b, t, Pet.BUNNY);
@@ -409,6 +409,67 @@ final class HatModels {
       b.box(-0.6F, 1.2F, 1.8F, 0.6F, 1.8F, 3.0F, p.leg);
       b.box(-1.4F, 2.0F, 1.85F, -0.7F, 2.7F, 2.0F, 0x1A1A1A);
       b.box(0.7F, 2.0F, 1.85F, 1.4F, 2.7F, 2.0F, 0x1A1A1A);
+      b.pop();
+      b.pop();
+   }
+
+   /** A cat lying on top of the head, chin resting at the front, tail hanging off the back and swinging; sometimes twitches an ear or shakes its head. */
+   private static void lyingCat(B b, float t) {
+      int fur = 0xE8A040;
+      int dark = 0xC07020;
+      int white = 0xF8F0E0;
+      float breath = (float)Math.sin(t * 1.6F) * 0.25F;
+      b.push();
+      b.m.rotateY((float)Math.PI);
+      // body lying flat, stripes on the back
+      b.box(-3, 0, -6, 3, 3.2F + breath, 3, fur);
+      b.box(-3.01F, 1.5F, -4, 3.01F, 3.21F + breath, -3, dark);
+      b.box(-3.01F, 1.5F, -1.5F, 3.01F, 3.21F + breath, -0.5F, dark);
+      b.box(-2.5F, -0.01F, -5, 2.5F, 0.5F, 2, white);
+      // front paws stretched forward, back legs tucked at the sides
+      b.box(-2.8F, 0, 3, -1.2F, 1.2F, 6.5F, white);
+      b.box(1.2F, 0, 3, 2.8F, 1.2F, 6.5F, white);
+      b.box(-3.6F, 0, -5.5F, -2.6F, 2, -2.5F, fur);
+      b.box(2.6F, 0, -5.5F, 3.6F, 2, -2.5F, fur);
+      // tail: off the back of the head, hanging down, swinging side to side
+      b.push();
+      b.m.translate(0, 1.6F, -6).rotateY((float)Math.sin(t * 1.4F) * 0.55F).rotateX(0.15F);
+      b.box(-0.8F, -0.8F, -4, 0.8F, 0.8F, 0, fur);
+      b.m.translate(0, 0, -4).rotateX(-0.9F - (float)Math.sin(t * 1.4F + 0.8F) * 0.15F).rotateY((float)Math.sin(t * 1.4F - 0.9F) * 0.4F);
+      b.box(-0.8F, -0.8F, -4, 0.8F, 0.8F, 0, fur);
+      b.m.translate(0, 0, -4).rotateX(-0.4F).rotateY((float)Math.sin(t * 1.4F - 1.8F) * 0.4F);
+      b.box(-0.8F, -0.8F, -3, 0.8F, 0.8F, 0, dark);
+      b.pop();
+      // head resting on the paws; a short head shake every ~7 s
+      float sp = t % 7.3F;
+      float shake = sp < 0.6F ? (float)Math.sin(sp * 40.0F) * 0.35F * (1 - sp / 0.6F) : 0;
+      float lift = sp < 0.6F ? 1.2F : 0;
+      b.push();
+      b.m.translate(0, 1.0F + lift, 3.5F).rotateZ(shake).rotateY((float)Math.sin(t * 0.35F) * 0.2F);
+      b.box(-2.8F, 0, -1, 2.8F, 4.2F, 3.4F, fur);
+      b.box(-1.3F, 0, 3.4F, 1.3F, 1.5F, 4.4F, white);
+      b.box(-0.5F, 1.2F, 4.4F, 0.5F, 1.8F, 4.6F, 0xF08AA0);
+      boolean sleepy = (t % 11.0F) > 6.0F;
+      boolean blink = (t % 3.7F) < 0.15F;
+      float eh = sleepy || blink ? 0.3F : 1.0F;
+      b.box(-2.2F, 2.2F, 3.4F, -0.9F, 2.2F + eh, 3.6F, 0x1A1A1A);
+      b.box(0.9F, 2.2F, 3.4F, 2.2F, 2.2F + eh, 3.6F, 0x1A1A1A);
+      if (!sleepy && !blink) {
+         b.box(-2.2F, 2.2F, 3.4F, -1.6F, 2.8F, 3.65F, 0x60C040);
+         b.box(1.6F, 2.2F, 3.4F, 2.2F, 2.8F, 3.65F, 0x60C040);
+      }
+      float tw = t % 4.9F;
+      float twL = tw < 0.3F ? (float)Math.sin(tw * 30.0F) * 0.5F : 0;
+      float tr = (t + 2.1F) % 6.1F;
+      float twR = tr < 0.3F ? (float)Math.sin(tr * 30.0F) * 0.5F : 0;
+      for (int s = -1; s <= 1; s += 2) {
+         b.push();
+         b.m.translate(s * 1.8F, 4.2F, 1).rotateZ(-s * (s < 0 ? twL : twR) + shake * 0.5F);
+         b.box(-1, 0, -0.5F, 1, 1.2F, 0.5F, fur);
+         b.box(-0.5F, 1.2F, -0.5F, 0.5F, 2.1F, 0.5F, fur);
+         b.box(-0.4F, 0.2F, 0.5F, 0.4F, 1.2F, 0.55F, 0xF0B0C0);
+         b.pop();
+      }
       b.pop();
       b.pop();
    }
