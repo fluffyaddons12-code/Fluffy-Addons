@@ -30,7 +30,7 @@ public final class ChatImagePreview extends Feature {
    private long latestAt;
 
    private ChatImagePreview() {
-      super("chatimagepreview", "Image Preview in Chat", "When an image link (png, jpg, gif, Imgur, Tenor, Giphy) is posted in chat, shows the picture while your chat is open", Category.MISC, false);
+      super("chatimagepreview", "Image Preview in Chat", "When an image link (png, jpg, gif, Imgur, Tenor, Giphy) is posted in chat, shows the picture while your chat is open", Category.CHAT, false);
    }
 
    @Override

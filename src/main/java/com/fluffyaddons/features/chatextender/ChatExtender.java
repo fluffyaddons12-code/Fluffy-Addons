@@ -19,7 +19,7 @@ public final class ChatExtender extends Feature {
    private static Config config;
 
    private ChatExtender() {
-      super("chatextender", "Chat Extender", "Keeps chat history longer so you can scroll back to older messages", Category.MISC, false);
+      super("chatextender", "Chat Extender", "Keeps chat history longer so you can scroll back to older messages", Category.CHAT, false);
    }
 
    @Override

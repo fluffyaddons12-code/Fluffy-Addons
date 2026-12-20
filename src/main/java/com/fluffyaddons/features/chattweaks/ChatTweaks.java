@@ -33,7 +33,7 @@ public final class ChatTweaks extends Feature {
    private List<Pattern> custom;
 
    private ChatTweaks() {
-      super("chattweaks", "Chat Tweaks", "Hides useless chat spam and your own regex filters, and shows Explosive Shot damage per enemy", Category.MISC, false);
+      super("chattweaks", "Chat Tweaks", "Hides useless chat spam and your own regex filters, and shows Explosive Shot damage per enemy", Category.CHAT, false);
    }
 
    @Override

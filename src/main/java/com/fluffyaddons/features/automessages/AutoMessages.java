@@ -53,7 +53,7 @@ public final class AutoMessages extends Feature {
    }
 
    private AutoMessages() {
-      super(ID, "Auto Messages", "Sends a message or /command when you reach a block you set. Stand on it: /fluffy block add \"name\" <message>, /fluffy block remove \"name\", /fluffy block list", Category.MISC, false);
+      super(ID, "Auto Messages", "Sends a message or /command when you reach a block you set. Stand on it: /fluffy block add \"name\" <message>, /fluffy block remove \"name\", /fluffy block list", Category.CHAT, false);
    }
 
    @Override
