@@ -31,6 +31,11 @@ public final class AutoMessages extends Feature {
       public int x, y, z;
       public String name;
       public String msg;
+      public String island;
+
+      boolean here() {
+         return island == null || island.isEmpty() || island.equals(com.fluffyaddons.core.util.Skyblock.island());
+      }
       transient boolean inside;
       transient boolean sent;
    }
@@ -62,7 +67,7 @@ public final class AutoMessages extends Feature {
    }
 
    private static String fmt(Spot s) {
-      return "§e" + s.name + " §7" + s.x + " " + s.y + " " + s.z + " §8» §f" + s.msg;
+      return "§e" + s.name + " §7" + s.x + " " + s.y + " " + s.z + (s.island == null || s.island.isEmpty() ? "" : " §8(" + s.island + "§8)") + " §8» §f" + s.msg;
    }
 
    @Override
@@ -73,6 +78,7 @@ public final class AutoMessages extends Feature {
             int r = (int) Opts.n(ID, "radius", 1.0) - 1;
             int col = Opts.color(ID, "color", 0xFF55FF55);
             for (Spot s : Cfg.get().spots) {
+               if (!s.here()) continue;
                AABB box = new AABB(s.x - r, s.y - 1, s.z - r, s.x + r + 1, s.y, s.z + r + 1);
                WorldBoxes.filled(ctx, box, 0x40000000 | (col & 0xFFFFFF), false);
                WorldBoxes.outline(ctx, box, col, 2.0F, false);
@@ -90,6 +96,7 @@ public final class AutoMessages extends Feature {
          BlockPos p = mc.player.blockPosition();
          double r = Opts.n(ID, "radius", 1.0);
          for (Spot s : Cfg.get().spots) {
+            if (!s.here()) { s.inside = false; continue; }
             double dx = p.getX() - s.x, dy = p.getY() - s.y, dz = p.getZ() - s.z;
             boolean in = Math.abs(dx) < r && Math.abs(dy) < r + 1 && Math.abs(dz) < r;
             if (in && !s.inside && !s.sent) {
@@ -121,6 +128,7 @@ public final class AutoMessages extends Feature {
                BlockPos p = pl.blockPosition();
                s.x = p.getX(); s.y = p.getY(); s.z = p.getZ();
                s.msg = StringArgumentType.getString(ctx, "message");
+               s.island = com.fluffyaddons.core.util.Skyblock.island();
                s.inside = true; // don't fire while still standing here
                Cfg.get().save();
                Chat.mod("§aSaved " + fmt(s));
