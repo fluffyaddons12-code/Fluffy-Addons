@@ -30,16 +30,17 @@ import net.minecraft.world.item.Items;
 import org.lwjgl.glfw.GLFW;
 
 /**
- * Dungeon Gambling: opening an Obsidian or Bedrock chest (in the run or at Croesus) first plays a case-opening style
- * spin through the floor's possible drops, landing on the best item that is really in the chest.
+ * Dungeon Gambling: opening an Obsidian or Bedrock chest (in the run or at Croesus) or a Kuudra Paid / Free chest first
+ * plays a slot machine through the possible drops, landing on the best item that is really in the chest.
  */
 public final class DungeonGambling extends Feature {
    public static final DungeonGambling INSTANCE = new DungeonGambling();
    private static final String ID = "dungeongambling";
-   private static final int SCALE = 4;
-   private static final int CARD_W = 24, CARD_H = 18;
-   private static final int COUNT = 50, WINNER = COUNT - 10, GAP = 5;
-   private static final int FULL_W = CARD_W * SCALE + GAP, FULL_H = CARD_H * SCALE;
+   /** Kuudra chest drops shown on the reels next to what is really in the chest. */
+   private static final String[] KUUDRA = {"ATTRIBUTE_SHARD", "KUUDRA_TEETH", "ENRAGER", "WHEEL_OF_FATE", "BURNING_KUUDRA_CORE",
+      "TENTACLE_DYE", "MANDRAA", "KUUDRA_MANDIBLE", "HOLLOW_WAND", "AURORA_HELMET", "CRIMSON_CHESTPLATE", "TERROR_BOOTS",
+      "FERVOR_LEGGINGS", "HOLLOW_HELMET", "MOLTEN_BELT", "MOLTEN_BRACELET", "MOLTEN_CLOAK", "MOLTEN_NECKLACE", "ESSENCE_CRIMSON",
+      "ENCHANTED_MYCELIUM", "ENCHANTED_RED_SAND", "HEAVY_PEARL", "RUNIC_STAFF", "FATAL_TEMPO;1", "INFERNO;1", "STRONG_MANA;1"};
    private static final Map<String, String> CROESUS = Map.ofEntries(
       Map.entry("Catacombs - Floor I", "F1"), Map.entry("Catacombs - Floor II", "F2"), Map.entry("Catacombs - Floor III", "F3"),
       Map.entry("Catacombs - Floor IV", "F4"), Map.entry("Catacombs - Floor V", "F5"), Map.entry("Catacombs - Floor VI", "F6"),
@@ -47,15 +48,12 @@ public final class DungeonGambling extends Feature {
       Map.entry("Master Catacombs - Floor III", "M3"), Map.entry("Master Catacombs - Floor IV", "M4"), Map.entry("Master Catacombs - Floor V", "M5"),
       Map.entry("Master Catacombs - Floor VI", "M6"), Map.entry("Master Catacombs - Floor VII", "M7"));
 
-   private final List<ItemStack> items = new ArrayList<>();
+   private SlotMachine slots;
    private int menu = -1;
    private long start;
-   private int offset;
-   private int lastSound;
-   private boolean running;
 
    private DungeonGambling() {
-      super(ID, "Dungeon Gambling", "Plays a spin animation through the floor's drops when you open an Obsidian or Bedrock chest", Category.GAMBLING, false);
+      super(ID, "Dungeon Gambling", "Plays a slot machine when you open an Obsidian or Bedrock dungeon chest, or a Kuudra chest", Category.GAMBLING, false);
    }
 
    @Override
@@ -67,6 +65,7 @@ public final class DungeonGambling extends Feature {
       String t = title.trim();
       if (t.startsWith("Obsidian")) return "obsidian";
       if (t.startsWith("Bedrock")) return "bedrock";
+      if (t.equals("Paid Chest") || t.equals("Free Chest")) return "kuudra";
       return null;
    }
 
@@ -117,78 +116,44 @@ public final class DungeonGambling extends Feature {
          }
       }
       if (!any) return; // contents not here yet
-      String floor = floorFromMenu(s);
-      if (floor == null) return;
-      List<GamblingData.Weighted> pool = GamblingData.dungeon(floor, type);
+      List<ItemStack> pool = new ArrayList<>();
+      if (type.equals("kuudra")) {
+         if (!Opts.b(ID, "kuudra", true) || !Skyblock.island().toLowerCase(java.util.Locale.ROOT).contains("kuudra")) return;
+         for (String k : KUUDRA) pool.add(GamblingData.stack(k));
+         for (Slot slot : s.getMenu().slots) {
+            if (slot.container == mc.player.getInventory()) continue;
+            ItemStack st = slot.getItem();
+            if (!st.isEmpty() && !ItemData.id(st).isEmpty()) pool.add(st.copy());
+         }
+      } else {
+         String floor = floorFromMenu(s);
+         if (floor == null) return;
+         List<GamblingData.Weighted> weighted = GamblingData.dungeon(floor, type);
+         if (weighted == null || weighted.isEmpty()) {
+            this.menu = id;
+            return;
+         }
+         for (int i = 0; i < 60; i++) pool.add(GamblingData.stack(GamblingData.random(weighted)));
+      }
       this.menu = id;
-      if (pool == null || pool.isEmpty()) return;
-      this.items.clear();
-      for (int i = 0; i < COUNT; i++) this.items.add(GamblingData.stack(GamblingData.random(pool)));
-      if (winner != null) this.items.set(WINNER, winner.copy());
       ThreadLocalRandom r = ThreadLocalRandom.current();
-      this.offset = (4 * SCALE + r.nextInt(4 * SCALE)) * (r.nextBoolean() ? 1 : -1);
+      String title = type.equals("kuudra") ? "§6§lKUUDRA §d§lSLOTS" : "§c§lDUNGEON §d§lSLOTS";
+      this.slots = new SlotMachine(() -> pool.get(r.nextInt(pool.size())), winner == null ? null : winner.copy(), Opts.n(ID, "time", 3), title);
       this.start = System.currentTimeMillis();
-      this.lastSound = 0;
-      this.running = true;
    }
 
    private void stop() {
-      this.running = false;
-      this.items.clear();
-   }
-
-   private static float ease(float t) {
-      return t < 0.5F ? (float) (1 - Math.sqrt(1 - Math.pow(2 * t, 2))) / 2F : (float) (Math.sqrt(1 - Math.pow(-2 * t + 2, 2)) + 1) / 2F;
-   }
-
-   private static int rarityColor(ItemStack st) {
-      TextColor c = st.getHoverName().getStyle().getColor();
-      if (c == null && !st.getHoverName().getSiblings().isEmpty()) c = st.getHoverName().getSiblings().get(0).getStyle().getColor();
-      return 0xFF000000 | (c == null ? 0xFFFFFF : c.getValue());
+      this.slots = null;
    }
 
    private boolean draw(AbstractContainerScreen<?> s, GuiGraphicsExtractor g) {
-      if (!this.running || s.getMenu().containerId != this.menu || this.items.isEmpty()) return false;
-      int w = g.guiWidth(), h = g.guiHeight();
-      float raw = (System.currentTimeMillis() - this.start) / (float) (Opts.n(ID, "time", 5) * 1000.0);
-      float progress = Mth.clamp(raw + 0.25F, 0F, 1F);
-      if (progress >= 0.96F && raw >= 1F) {
+      if (this.slots == null || s.getMenu().containerId != this.menu) return false;
+      long elapsed = System.currentTimeMillis() - this.start;
+      if (elapsed > this.slots.duration() + 2500) {
          this.stop();
          return false;
       }
-      float end = WINNER * FULL_W * ease(progress);
-      int idx = (int) end / FULL_W;
-      if (idx > this.lastSound) {
-         this.lastSound = idx;
-         Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.ITEM_PICKUP, 2.0F, 0.6F));
-      }
-      g.fill(0, 0, w, h, 0xC0000000);
-      float baseX = w / 2F - end - (8 * SCALE + this.offset);
-      int baseY = (h - FULL_H) / 2;
-      for (int i = 0; i < this.items.size(); i++) {
-         float x = baseX + i * FULL_W;
-         if (x + FULL_W < 0 || x > w) continue;
-         ItemStack st = this.items.get(i);
-         int col = rarityColor(st);
-         g.pose().pushMatrix();
-         g.pose().translate(x, baseY);
-         g.pose().scale(SCALE, SCALE);
-         g.fillGradient(0, 0, CARD_W, CARD_H - 1, 0x80303030, (col & 0xFFFFFF) | 0x60000000);
-         g.fill(0, CARD_H - 1, CARD_W, CARD_H, col);
-         g.item(st, CARD_W / 2 - 8, CARD_H / 2 - 8);
-         g.pose().popMatrix();
-      }
-      g.fill(w / 2 - 1, baseY - 12, w / 2 + 1, baseY + FULL_H + 12, 0xFFFF5555);
-      var font = Minecraft.getInstance().font;
-      if (progress >= 0.96F) {
-         Component name = this.items.get(WINNER).getHoverName();
-         float sc = Mth.lerp((progress - 0.96F) / 0.04F, 1F, 3F);
-         g.pose().pushMatrix();
-         g.pose().translate(w / 2F, h * 0.2F);
-         g.pose().scale(sc, sc);
-         g.text(font, name, -font.width(name) / 2, 0, 0xFFFFFFFF, true);
-         g.pose().popMatrix();
-      }
+      this.slots.draw(g, Minecraft.getInstance().font, g.guiWidth(), g.guiHeight(), elapsed, true);
       return true;
    }
 
@@ -204,20 +169,17 @@ public final class DungeonGambling extends Feature {
          }
       });
       ContainerHooks.REPLACE.add((s, g, mx, my) -> this.isEnabled() && this.draw(s, g));
-      ContainerHooks.CLICKS.add((s, e) -> this.running && s.getMenu().containerId == this.menu);
+      ContainerHooks.CLICKS.add((s, e) -> this.slots != null && s.getMenu().containerId == this.menu);
       ContainerHooks.KEYS.add((s, e) -> {
-         if (!this.running || s.getMenu().containerId != this.menu) return false;
+         if (this.slots == null || s.getMenu().containerId != this.menu) return false;
          if (e.key() == GLFW.GLFW_KEY_ESCAPE) {
-            // Skip the spin: jump straight to the winner reveal (last ~0.6s); a second Esc closes the chest.
-            double total = Opts.n(ID, "time", 5) * 1000.0;
-            long reveal = this.start + (long) (total * 0.71);
-            if (System.currentTimeMillis() < reveal) {
-               this.start = System.currentTimeMillis() - (long) (total * 0.71);
-               this.lastSound = WINNER;
+            // Esc skips to the result; a second Esc shows the chest.
+            if (System.currentTimeMillis() - this.start < this.slots.duration()) {
+               this.start = System.currentTimeMillis() - this.slots.duration() - 1;
                return true;
             }
             this.stop();
-            return false;
+            return true;
          }
          return true;
       });
@@ -255,6 +217,7 @@ public final class DungeonGambling extends Feature {
    public Screen createSettingsScreen(Screen parent) {
       return new OptsScreen(parent, this, s -> s
          .toggle("croesus", "Also at Croesus (hides chest contents)", true)
-         .slider("time", "Spin time", 1, 10, 1, 5, v -> (int) v + "s"));
+         .toggle("kuudra", "Kuudra Paid / Free chests", true)
+         .slider("time", "Spin time", 1, 10, 1, 3, v -> (int) v + "s"));
    }
 }
