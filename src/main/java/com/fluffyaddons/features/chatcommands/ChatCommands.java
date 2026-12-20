@@ -70,7 +70,7 @@ public final class ChatCommands extends Feature {
    private final List<String[]> dtReasons = new ArrayList<>();
 
    private ChatCommands() {
-      super("chatcommands", "Chat Commands", "Answers !commands in party, guild, private and co-op chat (warp, kick, coinflip, 8ball and more)", Category.MISC, false);
+      super("chatcommands", "Chat Commands", "Answers !commands in party, guild, private and co-op chat (warp, kick, coinflip, 8ball and more)", Category.CHAT, false);
    }
 
    @Override

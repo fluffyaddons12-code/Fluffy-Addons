@@ -32,7 +32,7 @@ public final class ChatPeek extends Feature {
    private static boolean peeking;
 
    private ChatPeek() {
-      super("chatpeek", "Chat Peek", "Hold a key to see the whole chat, full screen height, without opening it", Category.MISC, false);
+      super("chatpeek", "Chat Peek", "Hold a key to see the whole chat, full screen height, without opening it", Category.CHAT, false);
    }
 
    @Override

@@ -43,7 +43,7 @@ public final class PartyBlacklist extends Feature {
    }
 
    private PartyBlacklist() {
-      super(ID, "Party Blacklist", "Auto-kicks blacklisted players who join your party. /pblacklist add <name>, /pblacklist remove <name>, /pblacklist list", Category.MISC, false);
+      super(ID, "Party Blacklist", "Auto-kicks blacklisted players who join your party. /pblacklist add <name>, /pblacklist remove <name>, /pblacklist list", Category.CHAT, false);
    }
 
    @Override

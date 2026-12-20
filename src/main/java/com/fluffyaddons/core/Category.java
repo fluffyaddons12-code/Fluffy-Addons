@@ -13,6 +13,7 @@ public enum Category {
    RIFT("Rift", 0xFFAA00AA, "♒"),
    GAMBLING("Gambling", 0xFFFFC94D, "♦"),
    LORE("Lore", 0xFF7FD4FF, "✎"),
+   CHAT("Chat", 0xFF77DD77, "✉"),
    VISUAL("Visual", 0xFFFF77FF, "✦"),
    COSMETICS("Cosmetics", 0xFFFFAAD4, "❀"),
    MISC("Misc", 0xFFAAAAAA, "⚙");

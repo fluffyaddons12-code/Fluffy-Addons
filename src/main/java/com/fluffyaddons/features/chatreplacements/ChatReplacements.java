@@ -64,7 +64,7 @@ public final class ChatReplacements extends Feature {
    }
 
    private ChatReplacements() {
-      super("chatreplacements", "Chat Replacements", "Hides dungeon spam, shortens Party Finder messages and hides chat spam", Category.MISC, false);
+      super("chatreplacements", "Chat Replacements", "Hides dungeon spam, shortens Party Finder messages and hides chat spam", Category.CHAT, false);
    }
 
    @Override
