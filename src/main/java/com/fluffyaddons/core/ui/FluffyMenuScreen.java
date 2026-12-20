@@ -68,6 +68,10 @@ public class FluffyMenuScreen extends FluffyBaseScreen {
    private final float[] catHover = new float[Category.values().length];
    /** Edges being dragged to resize: 1 left, 2 right, 4 top, 8 bottom. */
    private int resizing;
+   private double catScroll;
+   private boolean catDrag;
+   private double catDragY;
+   private double catDragStart;
    private double resizeX;
    private double resizeY;
    private int resizeW;
@@ -119,7 +123,9 @@ public class FluffyMenuScreen extends FluffyBaseScreen {
       this.cw = this.ww - SIDEBAR_W - 24;
       this.ch = this.wh - HEADER_H - 14 - FOOTER_H;
       // Category rows shrink on small windows so the buttons at the bottom never overlap them.
-      this.rowH = Math.max(11, Math.min(18, (this.wh - CAT_TOP - 86 - 36) / Category.values().length));
+      // Category rows keep a readable size; if they don't fit, the list scrolls with a scroll bar.
+      this.rowH = Math.max(14, Math.min(18, this.catAreaH() / Category.values().length));
+      this.clampCatScroll();
       int sw = Math.min(160, this.cw / 2 - 10);
       this.search.setX(this.wx + this.ww - sw - 14);
       this.search.setY(this.wy + 12);
@@ -245,11 +251,45 @@ public class FluffyMenuScreen extends FluffyBaseScreen {
    }
 
    private int catY(int i) {
-      return this.wy + CAT_TOP + i * this.rowH;
+      return this.wy + CAT_TOP + i * this.rowH - (int)Math.round(this.catScroll);
+   }
+
+   /** Height available to the category list, above CONFIGURATION and the bottom buttons. */
+   private int catAreaH() {
+      return Math.max(20, this.wh - CAT_TOP - 86 - 36);
+   }
+
+   private int catContentH() {
+      return Category.values().length * this.rowH;
+   }
+
+   private int catViewH() {
+      return Math.min(this.catContentH(), this.catAreaH());
+   }
+
+   private boolean catOverflow() {
+      return this.catContentH() > this.catAreaH();
+   }
+
+   private void clampCatScroll() {
+      this.catScroll = Math.max(0.0, Math.min(this.catScroll, Math.max(0, this.catContentH() - this.catAreaH())));
+   }
+
+   /** Scroll bar thumb: {y, height}. */
+   private int[] catThumb() {
+      int view = this.catAreaH();
+      int th = Math.max(12, view * view / this.catContentH());
+      int max = this.catContentH() - view;
+      int ty = this.wy + CAT_TOP + (int)Math.round((view - th) * (max <= 0 ? 0 : this.catScroll / max));
+      return new int[]{ty, th};
+   }
+
+   private boolean overCatBar(double mx, double my) {
+      return this.catOverflow() && mx >= this.wx + SIDEBAR_W - 6 && mx < this.wx + SIDEBAR_W && my >= this.wy + CAT_TOP && my < this.wy + CAT_TOP + this.catAreaH();
    }
 
    private int catAt(double mx, double my) {
-      if (mx < this.wx + 5 || mx >= this.wx + SIDEBAR_W - 5) {
+      if (mx < this.wx + 5 || mx >= this.wx + SIDEBAR_W - (this.catOverflow() ? 7 : 5) || my < this.wy + CAT_TOP || my >= this.wy + CAT_TOP + this.catViewH()) {
          return -1;
       }
       for (int i = 0; i < Category.values().length; i++) {
@@ -331,13 +371,15 @@ public class FluffyMenuScreen extends FluffyBaseScreen {
       Fonts.text(g, f, "CATEGORIES", x, this.wy + CAT_TOP - 12, LABEL, false);
       int hovered = this.catAt(mx, my);
       Category[] cats = Category.values();
+      boolean over = this.catOverflow();
+      g.enableScissor(this.wx, this.wy + CAT_TOP, this.wx + SIDEBAR_W, this.wy + CAT_TOP + this.catViewH());
       for (int i = 0; i < cats.length; i++) {
          Category c = cats[i];
          int y = this.catY(i);
          boolean sel = c == selected && !this.searching();
          this.catHover[i] += ((i == hovered ? 1.0F : 0.0F) - this.catHover[i]) * Theme.lerp(this.dt, 18.0F);
          int rx = this.wx + 5;
-         int rw = SIDEBAR_W - 10;
+         int rw = SIDEBAR_W - (over ? 13 : 10);
          if (sel) {
             Draw.roundFill(g, rx, y, rw, this.rowH - 1, Theme.radius(), Theme.accent(0.22F));
             Draw.roundFill(g, rx + 1, y + 3, 2, this.rowH - 7, 1, Theme.accent());
@@ -353,10 +395,17 @@ public class FluffyMenuScreen extends FluffyBaseScreen {
          Fonts.text(g, f, c.displayName, icons ? x + 12 : x + 2, ty, sel || i == hovered ? FluffyScreen.TEXT : (fs.isEmpty() ? LABEL : FluffyScreen.TEXT_DIM), false);
          if (Theme.get().categoryCounts) {
             String count = onCount(fs) + "/" + fs.size();
-            Fonts.text(g, f, count, this.wx + SIDEBAR_W - 10 - Fonts.width(f, count), ty, sel ? FluffyScreen.ACCENT : LABEL, false);
+            Fonts.text(g, f, count, this.wx + SIDEBAR_W - (over ? 13 : 10) - Fonts.width(f, count), ty, sel ? FluffyScreen.ACCENT : LABEL, false);
          }
       }
-      int y = this.catY(cats.length) + 8;
+      g.disableScissor();
+      if (over) {
+         int[] t = this.catThumb();
+         Draw.roundFill(g, this.wx + SIDEBAR_W - 5, this.wy + CAT_TOP, 3, this.catAreaH(), 1, 0x14FFFFFF);
+         boolean hb = this.catDrag || this.overCatBar(mx, my);
+         Draw.roundFill(g, this.wx + SIDEBAR_W - 5, t[0], 3, t[1], 1, Theme.accent(hb ? 0.9F : 0.6F));
+      }
+      int y = this.wy + CAT_TOP + this.catViewH() + 8;
       Fonts.text(g, f, "CONFIGURATION", x, y, LABEL, false);
       y += 12;
       this.updateY = y;
@@ -699,6 +748,19 @@ public class FluffyMenuScreen extends FluffyBaseScreen {
          this.minecraft.gui.setScreen(new com.fluffyaddons.core.hud.HudEditorScreen(this));
          return true;
       }
+      if (Keys.button(e) == 0 && this.overCatBar(mx, my)) {
+         int[] t = this.catThumb();
+         if (my < t[0] || my >= t[0] + t[1]) {
+            // Click on the track: jump so the thumb centres on the mouse.
+            int view = this.catAreaH();
+            this.catScroll = (my - this.wy - CAT_TOP - t[1] / 2.0) / Math.max(1, view - t[1]) * (this.catContentH() - view);
+            this.clampCatScroll();
+         }
+         this.catDrag = true;
+         this.catDragY = my;
+         this.catDragStart = this.catScroll;
+         return true;
+      }
       int cat = this.catAt(mx, my);
       if (cat >= 0) {
          selected = Category.values()[cat];
@@ -760,11 +822,19 @@ public class FluffyMenuScreen extends FluffyBaseScreen {
          this.place();
          return true;
       }
+      if (this.catDrag) {
+         int view = this.catAreaH();
+         int th = this.catThumb()[1];
+         this.catScroll = this.catDragStart + (e.y() - this.catDragY) * (this.catContentH() - view) / Math.max(1, view - th);
+         this.clampCatScroll();
+         return true;
+      }
       return super.mouseDragged(e, dx, dy);
    }
 
    @Override
    public boolean mouseReleased(MouseButtonEvent e) {
+      this.catDrag = false;
       if (this.resizing != 0) {
          this.resizing = 0;
          Theme.save();
@@ -780,12 +850,9 @@ public class FluffyMenuScreen extends FluffyBaseScreen {
          this.clampScroll();
          return true;
       }
-      int cat = this.catAt(mx, my);
-      if (cat >= 0 && !this.searching()) {
-         int n = Category.values().length;
-         selected = Category.values()[Math.floorMod(selected.ordinal() + (sy < 0 ? 1 : -1), n)];
-         this.scroll = 0.0;
-         this.layout();
+      if (this.catOverflow() && mx >= this.wx && mx < this.wx + SIDEBAR_W && my >= this.wy + CAT_TOP && my < this.wy + CAT_TOP + this.catAreaH()) {
+         this.catScroll -= sy * this.rowH;
+         this.clampCatScroll();
          return true;
       }
       return super.mouseScrolled(mx, my, sx, sy);
