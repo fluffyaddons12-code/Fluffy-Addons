@@ -39,12 +39,12 @@ final class HatModels {
          case 15 -> witch(b);
          case 16 -> bucket(b);
          case 17 -> flowers(b);
-         case 18 -> lyingCat(b, t);
-         case 19 -> pet(b, t, Pet.FOX);
-         case 20 -> pet(b, t, Pet.DOG);
-         case 21 -> pet(b, t, Pet.BUNNY);
-         case 22 -> frog(b, t);
-         case 23 -> pet(b, t, Pet.PENGUIN);
+         case 18 -> lying(b, t, Pet.CAT);
+         case 19 -> lying(b, t, Pet.FOX);
+         case 20 -> lying(b, t, Pet.DOG);
+         case 21 -> lying(b, t, Pet.BUNNY);
+         case 22 -> restingFrog(b, t);
+         case 23 -> lying(b, t, Pet.PENGUIN);
          default -> {
          }
       }
@@ -413,62 +413,199 @@ final class HatModels {
       b.pop();
    }
 
-   /** A cat lying on top of the head, chin resting at the front, tail hanging off the back and swinging; sometimes twitches an ear or shakes its head. */
-   private static void lyingCat(B b, float t) {
-      int fur = 0xE8A040;
-      int dark = 0xC07020;
-      int white = 0xF8F0E0;
+   /** A pet lying on top of the head, chin on its paws, tail hanging off the back and swinging; sometimes twitches an ear or shakes its head. */
+   private static void lying(B b, float t, Pet p) {
+      int fur = p.body;
+      int dark = shade(fur, 0.8F);
+      int white = p.belly;
+      boolean cat = p == Pet.CAT;
+      boolean fox = p == Pet.FOX;
+      boolean dog = p == Pet.DOG;
+      boolean bunny = p == Pet.BUNNY;
+      boolean peng = p == Pet.PENGUIN;
       float breath = (float)Math.sin(t * 1.6F) * 0.25F;
       b.push();
-      b.m.rotateY((float)Math.PI);
-      // body lying flat, stripes on the back
-      b.box(-3, 0, -6, 3, 3.2F + breath, 3, fur);
-      b.box(-3.01F, 1.5F, -4, 3.01F, 3.21F + breath, -3, dark);
-      b.box(-3.01F, 1.5F, -1.5F, 3.01F, 3.21F + breath, -0.5F, dark);
-      b.box(-2.5F, -0.01F, -5, 2.5F, 0.5F, 2, white);
-      // front paws stretched forward, back legs tucked at the sides
-      b.box(-2.8F, 0, 3, -1.2F, 1.2F, 6.5F, white);
-      b.box(1.2F, 0, 3, 2.8F, 1.2F, 6.5F, white);
-      b.box(-3.6F, 0, -5.5F, -2.6F, 2, -2.5F, fur);
-      b.box(2.6F, 0, -5.5F, 3.6F, 2, -2.5F, fur);
-      // tail: off the back of the head, hanging down, swinging side to side
+      b.m.rotateY((float)Math.PI).scale(p.scale);
+      // body lying flat, rounded edges
+      float bw = bunny ? 3.4F : 3.0F;
+      b.box(-bw, 0, -6, bw, 3.2F + breath, 3, fur);
+      b.box(-bw + 0.6F, 3.2F + breath, -5.4F, bw - 0.6F, 3.7F + breath, 2.4F, fur);
+      b.box(-bw - 0.3F, 0.4F, -5.4F, bw + 0.3F, 2.6F, 2.4F, fur);
+      if (cat) {
+         for (float z : new float[]{-4.5F, -2.5F, -0.5F}) {
+            b.box(-2.4F, 3.21F + breath, z, 2.4F, 3.72F + breath, z + 0.8F, dark);
+            b.box(-3.31F, 1.6F, z, 3.31F, 2.61F, z + 0.8F, dark);
+         }
+      }
+      if (peng) {
+         b.box(-2.4F, -0.02F, -5.5F, 2.4F, 1.6F, 2.8F, white);
+      } else {
+         b.box(-2.4F, -0.01F, -5, 2.4F, 0.6F, 2.4F, white);
+      }
+      // front paws (with toes) stretched forward; back legs tucked at the sides
+      if (peng) {
+         for (int s = -1; s <= 1; s += 2) {
+            b.push();
+            b.m.translate(s * 3.0F, 1.6F, 0).rotateZ(s * (0.25F + Math.abs((float)Math.sin(t * 0.8F)) * 0.15F));
+            b.box(s < 0 ? -0.6F : 0, -0.4F, -3, s < 0 ? 0 : 0.6F, 0.4F, 2, fur);
+            b.pop();
+            b.box(s * 1.6F - 0.8F, 0, -7.5F, s * 1.6F + 0.8F, 0.6F, -5.8F, p.leg);
+         }
+      } else {
+         int paw = fox ? p.leg : (dog ? fur : white);
+         for (int s = -1; s <= 1; s += 2) {
+            float x = s * 2.0F;
+            b.box(x - 0.9F, 0, 3, x + 0.9F, 1.3F, 6.4F, paw);
+            b.box(x - 0.9F, 0, 6.4F, x - 0.35F, 0.7F, 6.8F, shade(paw, 0.85F));
+            b.box(x - 0.25F, 0, 6.4F, x + 0.25F, 0.7F, 6.8F, shade(paw, 0.85F));
+            b.box(x + 0.35F, 0, 6.4F, x + 0.9F, 0.7F, 6.8F, shade(paw, 0.85F));
+            b.box(s * bw + (s < 0 ? -0.9F : 0), 0, -5.5F, s * bw + (s < 0 ? 0 : 0.9F), 2.2F, -2.2F, fur);
+            b.box(s * bw + (s < 0 ? -0.9F : 0), 0, -2.2F, s * bw + (s < 0 ? 0 : 0.9F), 0.8F, -0.8F, bunny ? white : paw);
+         }
+      }
+      // tail
+      float sw = dog ? 6.0F : 1.4F;
+      float amp = dog ? 0.7F : 0.55F;
       b.push();
-      b.m.translate(0, 1.6F, -6).rotateY((float)Math.sin(t * 1.4F) * 0.55F).rotateX(0.15F);
-      b.box(-0.8F, -0.8F, -4, 0.8F, 0.8F, 0, fur);
-      b.m.translate(0, 0, -4).rotateX(-0.9F - (float)Math.sin(t * 1.4F + 0.8F) * 0.15F).rotateY((float)Math.sin(t * 1.4F - 0.9F) * 0.4F);
-      b.box(-0.8F, -0.8F, -4, 0.8F, 0.8F, 0, fur);
-      b.m.translate(0, 0, -4).rotateX(-0.4F).rotateY((float)Math.sin(t * 1.4F - 1.8F) * 0.4F);
-      b.box(-0.8F, -0.8F, -3, 0.8F, 0.8F, 0, dark);
+      b.m.translate(0, 1.8F, -6);
+      if (bunny) {
+         b.box(-1.3F, -1.3F, -1.6F, 1.3F, 1.3F, 0.2F, 0xFFFFFF);
+         b.box(-1.0F, -1.0F, -2.0F, 1.0F, 1.0F, -1.6F, 0xFFFFFF);
+      } else if (peng) {
+         b.m.rotateY((float)Math.sin(t * 2.0F) * 0.3F);
+         b.box(-1.2F, -0.4F, -1.6F, 1.2F, 0.4F, 0, fur);
+      } else {
+         float r = fox ? 1.5F : (dog ? 0.9F : 0.8F);
+         int segs = dog ? 2 : 3;
+         b.m.rotateY((float)Math.sin(t * sw) * amp).rotateX(0.15F);
+         for (int k = 0; k < segs; k++) {
+            float rr = fox ? r * (k == 0 ? 0.8F : (k == 1 ? 1.15F : 1.0F)) : r;
+            boolean tip = k == segs - 1;
+            b.box(-rr, -rr, -4, rr, rr, 0, tip && (fox || cat) ? p.tip : fur);
+            if (fox && tip) {
+               b.box(-rr * 0.7F, -rr * 0.7F, -5, rr * 0.7F, rr * 0.7F, -4, p.tip);
+            }
+            float down = k == 0 ? -0.9F : -0.4F;
+            b.m.translate(0, 0, -4).rotateX(down - (float)Math.sin(t * sw + 0.8F * (k + 1)) * 0.15F).rotateY((float)Math.sin(t * sw - 0.9F * (k + 1)) * 0.4F);
+         }
+      }
       b.pop();
       // head resting on the paws; a short head shake every ~7 s
-      float sp = t % 7.3F;
+      float sp = (t + p.ordinal() * 1.7F) % 7.3F;
       float shake = sp < 0.6F ? (float)Math.sin(sp * 40.0F) * 0.35F * (1 - sp / 0.6F) : 0;
       float lift = sp < 0.6F ? 1.2F : 0;
       b.push();
       b.m.translate(0, 1.0F + lift, 3.5F).rotateZ(shake).rotateY((float)Math.sin(t * 0.35F) * 0.2F);
-      b.box(-2.8F, 0, -1, 2.8F, 4.2F, 3.4F, fur);
-      b.box(-1.3F, 0, 3.4F, 1.3F, 1.5F, 4.4F, white);
-      b.box(-0.5F, 1.2F, 4.4F, 0.5F, 1.8F, 4.6F, 0xF08AA0);
-      boolean sleepy = (t % 11.0F) > 6.0F;
-      boolean blink = (t % 3.7F) < 0.15F;
-      float eh = sleepy || blink ? 0.3F : 1.0F;
-      b.box(-2.2F, 2.2F, 3.4F, -0.9F, 2.2F + eh, 3.6F, 0x1A1A1A);
-      b.box(0.9F, 2.2F, 3.4F, 2.2F, 2.2F + eh, 3.6F, 0x1A1A1A);
-      if (!sleepy && !blink) {
-         b.box(-2.2F, 2.2F, 3.4F, -1.6F, 2.8F, 3.65F, 0x60C040);
-         b.box(1.6F, 2.2F, 3.4F, 2.2F, 2.8F, 3.65F, 0x60C040);
+      float hw = dog ? 2.9F : 2.8F;
+      b.box(-hw, 0, -1, hw, 4.2F, 3.4F, fur);
+      b.box(-hw + 0.5F, 4.2F, -0.6F, hw - 0.5F, 4.6F, 3.0F, fur);
+      if (cat || fox) {
+         b.box(-hw - 0.5F, 0.2F, 0.5F, -hw, 1.8F, 3.0F, white);
+         b.box(hw, 0.2F, 0.5F, hw + 0.5F, 1.8F, 3.0F, white);
       }
-      float tw = t % 4.9F;
+      if (peng) {
+         b.box(-2.0F, 0.6F, 3.4F, 2.0F, 3.4F, 3.5F, white);
+         b.box(-0.7F, 1.0F, 3.4F, 0.7F, 1.8F, 5.2F, p.leg);
+      } else {
+         int nose = cat || bunny ? 0xF08AA0 : 0x1A1A1A;
+         float sl = cat || bunny ? 1.0F : (fox ? 2.6F : 2.0F);
+         b.box(-1.4F, 0, 3.4F, 1.4F, 1.6F, 3.4F + sl, white);
+         b.box(-0.55F, 1.1F, 3.4F + sl, 0.55F, 1.75F, 3.65F + sl, nose);
+         b.box(-0.1F, 0.4F, 3.4F + sl, 0.1F, 1.1F, 3.5F + sl, shade(white, 0.7F));
+         if (dog && ((t % 5.0F) < 2.0F)) {
+            b.box(-0.6F, -0.6F, 3.6F + sl * 0.5F, 0.6F, 0.1F, 4.6F + sl * 0.5F, 0xE86A80);
+         }
+         if (cat) {
+            for (int s = -1; s <= 1; s += 2) {
+               b.box(s * 1.4F + (s < 0 ? -1.6F : 0), 0.9F, 4.3F, s * 1.4F + (s < 0 ? 0 : 1.6F), 1.0F, 4.35F, 0xF0F0F0);
+            }
+         }
+      }
+      boolean sleepy = ((t + p.ordinal() * 2.3F) % 11.0F) > 6.5F;
+      boolean blink = ((t + p.ordinal()) % 3.7F) < 0.15F;
+      float eh = sleepy || blink ? 0.3F : 1.1F;
+      int iris = cat ? 0x60C040 : (fox ? 0xE0A020 : (dog ? 0x5A3A1A : (bunny ? 0xB03040 : 0x1A1A1A)));
+      for (int s = -1; s <= 1; s += 2) {
+         float x0 = s < 0 ? -2.3F : 0.9F;
+         b.box(x0, 2.2F, 3.4F, x0 + 1.4F, 2.2F + eh, 3.6F, 0x1A1A1A);
+         if (!sleepy && !blink) {
+            b.box(x0 + (s < 0 ? 0 : 0.7F), 2.2F, 3.4F, x0 + (s < 0 ? 0.7F : 1.4F), 2.8F, 3.65F, iris);
+            b.box(x0 + (s < 0 ? 0.9F : 0.2F), 2.8F, 3.4F, x0 + (s < 0 ? 1.3F : 0.6F), 3.2F, 3.7F, 0xFFFFFF);
+         }
+      }
+      // ears
+      float tw = (t % 4.9F);
       float twL = tw < 0.3F ? (float)Math.sin(tw * 30.0F) * 0.5F : 0;
       float tr = (t + 2.1F) % 6.1F;
       float twR = tr < 0.3F ? (float)Math.sin(tr * 30.0F) * 0.5F : 0;
       for (int s = -1; s <= 1; s += 2) {
+         float twk = s < 0 ? twL : twR;
          b.push();
-         b.m.translate(s * 1.8F, 4.2F, 1).rotateZ(-s * (s < 0 ? twL : twR) + shake * 0.5F);
-         b.box(-1, 0, -0.5F, 1, 1.2F, 0.5F, fur);
-         b.box(-0.5F, 1.2F, -0.5F, 0.5F, 2.1F, 0.5F, fur);
-         b.box(-0.4F, 0.2F, 0.5F, 0.4F, 1.2F, 0.55F, 0xF0B0C0);
+         if (peng) {
+            b.pop();
+            continue;
+         }
+         if (bunny) {
+            b.m.translate(s * 1.3F, 4.4F, 0.6F).rotateZ(-s * (0.2F + twk)).rotateX(-1.1F);
+            b.box(-0.8F, 0, -0.5F, 0.8F, 5.5F, 0.5F, fur);
+            b.box(-0.4F, 0.6F, 0.5F, 0.4F, 5.0F, 0.55F, 0xF0B0C0);
+         } else if (dog) {
+            b.m.translate(s * hw, 4.0F, 1.2F).rotateZ(s * (0.15F + twk * 0.5F + shake));
+            b.box(s < 0 ? -1.1F : 0, -3.4F, -1.1F, s < 0 ? 0 : 1.1F, 0.3F, 1.1F, p.ear);
+         } else {
+            b.m.translate(s * 1.8F, 4.4F, 1).rotateZ(-s * twk + shake * 0.5F);
+            b.box(-1.1F, 0, -0.5F, 1.1F, 1.2F, 0.5F, fur);
+            b.box(-0.6F, 1.2F, -0.5F, 0.6F, fox ? 2.6F : 2.1F, 0.5F, fur);
+            if (fox) {
+               b.box(-0.61F, 2.0F, -0.51F, 0.61F, 2.61F, 0.51F, p.ear);
+            }
+            b.box(-0.5F, 0.2F, 0.5F, 0.5F, 1.4F, 0.55F, cat ? 0xF0B0C0 : white);
+         }
          b.pop();
+      }
+      b.pop();
+      b.pop();
+   }
+
+   private static int shade(int c, float f) {
+      return ((int)(((c >> 16) & 255) * f)) << 16 | ((int)(((c >> 8) & 255) * f)) << 8 | (int)((c & 255) * f);
+   }
+
+   /** A frog resting on top of the head: breathing throat, blinks, sometimes looks around or shakes its head. */
+   private static void restingFrog(B b, float t) {
+      float sp = t % 6.7F;
+      float shake = sp < 0.5F ? (float)Math.sin(sp * 40.0F) * 0.3F * (1 - sp / 0.5F) : 0;
+      float throat = Math.abs((float)Math.sin(t * 3.0F)) * 0.6F;
+      int g = 0x4CAF50;
+      int d = 0x2E7D32;
+      int belly = 0xC8E6A0;
+      b.push();
+      b.m.rotateY((float)Math.PI + (float)Math.sin(t * 0.3F) * 0.25F);
+      for (int s = -1; s <= 1; s += 2) {
+         b.box(s * 2.0F - 1, 0, -3.5F, s * 4.2F, 1.2F, 0.5F, d);
+         b.box(s * 3.4F - 0.7F, 0, 0.5F, s * 3.4F + 0.7F, 0.6F, 1.3F, d);
+         b.box(s * 2.0F - 0.6F, 0, 2.2F, s * 2.0F + 0.6F, 1.4F, 3.6F, d);
+         b.box(s * 2.0F - 0.8F, 0, 3.6F, s * 2.0F + 0.8F, 0.5F, 4.2F, d);
+      }
+      b.box(-3, 0.4F, -3, 3, 3.0F, 3, g);
+      b.box(-2.4F, 3.0F, -2.4F, 2.4F, 3.6F, 2.0F, g);
+      for (float x : new float[]{-1.5F, 1.0F}) {
+         b.box(x, 3.6F, -1.5F, x + 0.6F, 3.8F, -0.8F, d);
+      }
+      b.push();
+      b.m.translate(0, 1.0F, 2.0F).rotateZ(shake);
+      b.box(-2.8F, 0, 0, 2.8F, 2.4F, 2.4F, g);
+      b.box(-2.0F, -0.4F - throat, 1.0F, 2.0F, 0.4F, 2.6F + throat * 0.4F, belly);
+      b.box(-2.2F, 1.0F, 2.4F, 2.2F, 1.2F, 2.45F, 0x1B4D1E);
+      boolean blink = (t % 4.1F) < 0.15F;
+      for (int s = -1; s <= 1; s += 2) {
+         float x = s * 1.7F;
+         b.box(x - 1.1F, 2.0F, 0.6F, x + 1.1F, 3.6F, 2.4F, g);
+         b.box(x - 0.8F, blink ? 3.0F : 2.4F, 2.4F, x + 0.8F, 3.4F, 2.5F, blink ? g : 0xD8C040);
+         if (!blink) {
+            b.box(x - 0.6F, 2.6F, 2.5F, x + 0.6F, 3.0F, 2.55F, 0x1A1A1A);
+            b.box(x + 0.1F, 3.0F, 2.5F, x + 0.4F, 3.3F, 2.56F, 0xFFFFFF);
+         }
       }
       b.pop();
       b.pop();
