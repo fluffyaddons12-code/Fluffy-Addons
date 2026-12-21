@@ -564,6 +564,95 @@ Porting: CC0 and BSD-3 code can be ported with credit (BSD needs the notice kept
 | Sound manager / toggles |  | ● |  |  |  |  |  |  |  |  |  |  | 1 | ✅ |
 | Arrow hit sound |  | ● |  |  |  |  |  |  |  |  |  |  | 1 |  |
 
+## Not in Fluffy yet (from the 12 main mods)
+
+The 25 features from the tables above that Fluffy doesn't have (empty) or only partly has (◐), by category. These were not in the "from more mods" list below.
+
+### Mining
+
+| Feature | OD | NA | QU | SH | ST | MQ | SB | FM | NEU | SBA | SO | SS | # | Fluffy |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Efficient miner overlay |  |  |  | ● |  | ● |  |  |  |  |  |  | 2 |  |
+| Gemstone & area retextures, desync fix |  |  | ● |  |  |  |  |  |  |  | ● |  | 2 |  |
+| Lobby finder |  |  |  |  |  | ● |  |  |  |  |  |  | 1 |  |
+
+### Farming / Garden
+
+| Feature | OD | NA | QU | SH | ST | MQ | SB | FM | NEU | SBA | SO | SS | # | Fluffy |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Farming HUD (BPS, speed, milestones) |  |  |  | ● |  |  | ● |  |  |  |  |  | 2 | ◐ |
+| Rancher's boots / mouse lock |  |  |  | ● |  |  | ● |  |  |  |  |  | 2 |  |
+| Farming weight |  |  |  | ● |  |  |  |  |  |  |  |  | 1 |  |
+
+### Fishing
+
+| Feature | OD | NA | QU | SH | ST | MQ | SB | FM | NEU | SBA | SO | SS | # | Fluffy |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Sea creature alerts & HP |  |  |  | ● |  |  |  |  |  |  |  |  | 1 | ◐ |
+| Lava → water (Crimson) |  | ● |  |  |  |  |  |  |  |  | ● |  | 2 |  |
+
+### Foraging
+
+| Feature | OD | NA | QU | SH | ST | MQ | SB | FM | NEU | SBA | SO | SS | # | Fluffy |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Treecapitator cooldown |  |  |  | ● |  |  |  |  |  | ● |  |  | 2 |  |
+| Lotum helper |  |  |  |  |  |  |  |  |  |  |  | ● | 1 |  |
+
+### Combat
+
+| Feature | OD | NA | QU | SH | ST | MQ | SB | FM | NEU | SBA | SO | SS | # | Fluffy |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Ragnarock / Tac timers |  | ● |  |  |  |  |  |  |  |  |  |  | 1 | ◐ |
+| Arrow trajectories |  |  | ● |  |  |  |  |  |  |  |  |  | 1 |  |
+
+### Kuudra / Crimson Isle
+
+| Feature | OD | NA | QU | SH | ST | MQ | SB | FM | NEU | SBA | SO | SS | # | Fluffy |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Kuudra waypoints (supplies, pearls) | ● |  |  | ● |  |  | ● |  |  |  |  |  | 3 | ◐ |
+| Kuudra build helper | ● |  |  |  |  |  |  |  |  |  |  |  | 1 |  |
+| Vanquisher alert |  |  |  | ● |  |  |  |  |  |  |  |  | 1 |  |
+
+### Events
+
+| Feature | OD | NA | QU | SH | ST | MQ | SB | FM | NEU | SBA | SO | SS | # | Fluffy |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Jerry / Great Spook |  |  | ● | ● |  |  | ● |  |  |  |  |  | 3 |  |
+
+### Inventory & items
+
+| Feature | OD | NA | QU | SH | ST | MQ | SB | FM | NEU | SBA | SO | SS | # | Fluffy |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Separate inventory / tooltip scale |  |  |  |  |  |  |  |  |  |  |  | ● | 1 |  |
+
+### Chat
+
+| Feature | OD | NA | QU | SH | ST | MQ | SB | FM | NEU | SBA | SO | SS | # | Fluffy |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Custom chat rules |  |  |  |  |  |  | ● |  |  |  |  |  | 1 | ◐ |
+| Smooth chat animation |  |  |  |  |  |  |  |  |  |  |  | ● | 1 |  |
+
+### HUD & info
+
+| Feature | OD | NA | QU | SH | ST | MQ | SB | FM | NEU | SBA | SO | SS | # | Fluffy |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Action bar background |  |  |  |  |  |  |  |  |  |  |  | ● | 1 |  |
+
+### Visual / render
+
+| Feature | OD | NA | QU | SH | ST | MQ | SB | FM | NEU | SBA | SO | SS | # | Fluffy |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Time changer |  | ● |  |  |  |  |  |  |  |  |  |  | 1 |  |
+| Block overlay |  | ● |  |  |  |  |  |  |  |  |  |  | 1 |  |
+| Glass pane sync |  |  |  |  |  | ● |  |  |  |  |  |  | 1 |  |
+| 1.8 hitboxes |  |  |  |  |  |  | ● |  |  |  |  |  | 1 |  |
+
+### Misc / QoL
+
+| Feature | OD | NA | QU | SH | ST | MQ | SB | FM | NEU | SBA | SO | SS | # | Fluffy |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Arrow hit sound |  | ● |  |  |  |  |  |  |  |  |  |  | 1 |  |
+
 ## ⚠ Automation / macro features (not in the tables above)
 
 These break Hypixel rules and can get accounts banned. ✅ = Fluffy already has it.
