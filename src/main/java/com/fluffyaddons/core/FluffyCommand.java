@@ -77,6 +77,10 @@ public final class FluffyCommand {
                com.fluffyaddons.features.partyslayer.PartySlayer.dump();
                return 1;
             }))
+            .then(ClientCommands.literal("fishingbests").executes(ctx -> {
+               com.fluffyaddons.features.fishing.FishingRecords.Bests.print();
+               return 1;
+            }))
             .then(ClientCommands.literal("resetburrows").executes(ctx -> {
                com.fluffyaddons.features.diana.BurrowGuesser.INSTANCE.resetCommand();
                return 1;

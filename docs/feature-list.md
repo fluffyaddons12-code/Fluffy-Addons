@@ -4,7 +4,7 @@
 
 Every notable feature from open-source Hypixel Skyblock mods, grouped by category, with which mods have it and whether Fluffy-Addons already does. Built Dec 12 2026 (updated Dec 13 for Fluffy 1.33.9) from each mod's README / Modrinth page. ● = mod has it, # = how many of the listed mods have it, ✅ = in Fluffy-Addons, ◐ = partly (see the module list below), ✖ = Akame passed on it or had it removed. Coverage is best-effort; small sub-features are folded into the closest row.
 
-**Totals:** 175 features listed from 12 mods. Fluffy fully covers 140 and partly covers 5 (checked against the code on Dec 21 2026, v1.21.30). Fluffy has 196 modules in all, listed under "What Fluffy-Addons has". Another 146 features from 23 more mods are under "Not in Fluffy yet" at the bottom.
+**Totals:** 175 features listed from 12 mods. Fluffy fully covers 140 and partly covers 5 (checked against the code on Dec 21 2026, v1.21.30). Fluffy has 198 modules in all, listed under "What Fluffy-Addons has". Another 145 features from 23 more mods are under "Not in Fluffy yet" at the bottom.
 
 ## What Fluffy-Addons has
 
@@ -121,16 +121,18 @@ Every module in the mod, read from the code on Dec 21 2026 (main after v1.21.30,
 | Pest Tracker | Marks Garden pests through walls with a line to each one |
 | Visitor Helper | Shows whether you can accept a Garden visitor's offer, and which items you still need |
 
-### Fishing (7)
+### Fishing (9)
 
 | Module | What it does |
 |---|---|
 | Auto Fish | Reels in on a bite after a random delay and casts again |
 | Bobber Timer | Shows how long your fishing bobber has been out, and when a fish bites |
 | Fishing Slot Info | Shows Thunder, Storm and Hurricane Bottle charge, Moby-Duck progress and rod parts on the item's slot |
+| Fishing Bests | Keeps your fishing records: sharks per festival, Double Hook streak and treasure streaks, with an alert when you beat one |
 | Hide Other Bobbers | Hides other players' fishing bobbers and lines, so you only see your own |
 | Nearby Counter | Counts the players (Legion) and fishing hooks (Bobbin' Time) within 30 blocks, and shows the bonus you get |
 | Sea Creature Alerts | Big alert and sound for rare sea creatures and double hooks, optional party message |
+| Shark Counter | Counts the sharks you catch in a Fishing Festival by type, with the time left, your best and a summary at the end |
 | Trophy Fish Tracker | Counts the trophy fish you catch by tier (bronze, silver, gold, diamond) |
 
 ### Foraging (2)
@@ -796,7 +798,6 @@ SkyHanni (LGPL-2.1) was gone through again using its full list ([docs/FEATURES.m
 | Rare fishing drop title / sound with price, share in party | Fishing | Feesh |
 | Bait display and warnings, Fishing Bag / Bait Sack off warning | Fishing | Feesh, SkyHanni |
 | Totem of Corruption overlay, lootshare range sphere | Fishing | SkyHanni |
-| Fishing Festival shark counter, fishing personal bests | Fishing | Feesh, SkyHanni |
 | Trash enchanted book highlight while fishing | Fishing | Feesh |
 | Tree progress HUD, foraging tracker, Moonglade beacon solver | Foraging | SkyHanni |
 | Critter Safari shard checklist, shard fusion display, Hideonleaf finder | Hunting | SkyHanni |
