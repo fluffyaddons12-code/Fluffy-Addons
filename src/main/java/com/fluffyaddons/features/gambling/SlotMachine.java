@@ -65,6 +65,10 @@ final class SlotMachine {
       g.pose().scale(scale, scale);
       g.text(font, this.title, -font.width(this.title) / 2, 0, col, true);
       g.pose().popMatrix();
+      if (elapsed > this.duration()) {
+         String price = CaseSpin.price(this.reels.get(2).get(this.reels.get(2).size() - 2));
+         if (price != null) g.centeredText(font, "§6" + price, cx, cy + (int) (38 * scale), 0xFFFFFFFF);
+      }
       if (elapsed > this.duration() + 600) g.centeredText(font, "§7Press Esc to close", cx, cy + bh / 2 - 14, 0xFFFFFFFF);
    }
 

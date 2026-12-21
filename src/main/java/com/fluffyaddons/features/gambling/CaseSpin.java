@@ -18,12 +18,12 @@ import net.minecraft.world.item.ItemStack;
 final class CaseSpin {
    private static final int SCALE = 4;
    private static final int CARD_W = 24, CARD_H = 18;
-   private static final int COUNT = 50, WINNER = COUNT - 10, GAP = 5;
+   private static final int PRE = 30, COUNT = 50 + PRE, WINNER = COUNT - 10, GAP = 5;
    private static final int FULL_W = CARD_W * SCALE + GAP, FULL_H = CARD_H * SCALE;
    private final List<ItemStack> items = new ArrayList<>();
    private final int offset;
    private final double seconds;
-   private int lastSound;
+   private int lastSound = PRE;
 
    CaseSpin(Supplier<ItemStack> random, ItemStack winner, double seconds) {
       this.seconds = seconds;
@@ -65,6 +65,17 @@ final class CaseSpin {
       return c;
    }
 
+   /** "1.2M coins" style price of a stack, or null when it has none. */
+   static String price(ItemStack st) {
+      String key = com.fluffyaddons.features.itemvalue.ItemValue.priceKey(st);
+      if (key == null) return null;
+      double v = com.fluffyaddons.features.itemvalue.ItemValue.unitPrice(key, false) * st.getCount();
+      if (v <= 0) return null;
+      String n = v >= 1e9 ? String.format(java.util.Locale.ROOT, "%.2fB", v / 1e9) : v >= 1e6 ? String.format(java.util.Locale.ROOT, "%.2fM", v / 1e6)
+         : v >= 1e3 ? String.format(java.util.Locale.ROOT, "%.1fK", v / 1e3) : String.valueOf((long) v);
+      return n + " coins";
+   }
+
    private static int findColor(ItemStack st) {
       java.util.List<String> lore = com.fluffyaddons.core.util.ItemData.lore(st);
       for (int i = lore.size() - 1; i >= 0 && i >= lore.size() - 3; i--) {
@@ -86,14 +97,14 @@ final class CaseSpin {
    void draw(GuiGraphicsExtractor g, Font font, int w, int h, long elapsed, boolean dim) {
       float raw = elapsed / (float) this.duration();
       float progress = Mth.clamp(raw + 0.25F, 0F, 1F);
-      float end = WINNER * FULL_W * ease(progress);
-      int idx = (int) end / FULL_W;
+      float end = (WINNER - PRE) * FULL_W * ease(progress);
+      int idx = (int) end / FULL_W + PRE;
       if (idx > this.lastSound) {
          this.lastSound = idx;
          Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.ITEM_PICKUP, 2.0F, 0.6F));
       }
       if (dim) g.fill(0, 0, w, h, 0xC0000000);
-      float baseX = w / 2F - end - (8 * SCALE + this.offset);
+      float baseX = w / 2F - end - PRE * FULL_W - (8 * SCALE + this.offset);
       int baseY = (h - FULL_H) / 2;
       for (int i = 0; i < this.items.size(); i++) {
          float x = baseX + i * FULL_W;
@@ -117,6 +128,8 @@ final class CaseSpin {
          g.pose().scale(sc, sc);
          g.text(font, name, -font.width(name) / 2, 0, 0xFFFFFFFF, true);
          g.pose().popMatrix();
+         String price = price(this.items.get(WINNER));
+         if (price != null) g.centeredText(font, "§6" + price, w / 2, (int) (h * 0.2F) + 34, 0xFFFFFFFF);
       }
       if (raw >= 1.2F) g.centeredText(font, "§7Press Esc to close", w / 2, baseY + FULL_H + 24, 0xFFFFFFFF);
    }
