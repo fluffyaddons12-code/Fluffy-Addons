@@ -118,13 +118,14 @@ Every module in the mod, read from the code on Dec 21 2026 (main after v1.21.30,
 | Pest Tracker | Marks Garden pests through walls with a line to each one |
 | Visitor Helper | Shows whether you can accept a Garden visitor's offer, and which items you still need |
 
-### Fishing (5)
+### Fishing (6)
 
 | Module | What it does |
 |---|---|
 | Auto Fish | Reels in on a bite after a random delay and casts again |
 | Bobber Timer | Shows how long your fishing bobber has been out, and when a fish bites |
 | Hide Other Bobbers | Hides other players' fishing bobbers and lines, so you only see your own |
+| Nearby Counter | Counts the players (Legion) and fishing hooks (Bobbin' Time) within 30 blocks, and shows the bonus you get |
 | Sea Creature Alerts | Big alert and sound for rare sea creatures and double hooks, optional party message |
 | Trophy Fish Tracker | Counts the trophy fish you catch by tier (bronze, silver, gold, diamond) |
 
@@ -794,7 +795,6 @@ SkyHanni (LGPL-2.1) was gone through again using its full list ([docs/FEATURES.m
 | Thunder Bottle charge %, Moby-Duck progress, rod parts shown on the slot | Fishing | Feesh, SkyHanni |
 | Totem of Corruption overlay, lootshare range sphere | Fishing | SkyHanni |
 | Fishing Festival shark counter, fishing personal bests | Fishing | Feesh, SkyHanni |
-| Nearby players / hooks counter (Legion, Bobbin' Time) | Fishing | Feesh, SBO, SkyHanni |
 | Trash enchanted book highlight while fishing | Fishing | Feesh |
 | Tree progress HUD, foraging tracker, Moonglade beacon solver | Foraging | SkyHanni |
 | Critter Safari shard checklist, shard fusion display, Hideonleaf finder | Hunting | SkyHanni |

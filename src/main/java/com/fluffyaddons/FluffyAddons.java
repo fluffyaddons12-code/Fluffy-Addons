@@ -240,6 +240,7 @@ public final class FluffyAddons implements ClientModInitializer {
       FeatureManager.register(com.fluffyaddons.features.mininghelpers.MiningHelpers.Ghosts.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.mininghelpers.MiningHelpers.Events.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.bobber.HideBobbers.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.bobber.NearbyCounter.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.crimson.CrimsonHelper.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.garden.ComposterDisplay.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.minion.MinionHelper.INSTANCE);

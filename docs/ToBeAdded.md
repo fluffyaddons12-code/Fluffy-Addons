@@ -4,7 +4,7 @@ Every SkyBlock feature from the mods we track, by category, and whether Fluffy-A
 
 **Fluffy column:** ✅ = added, ◐ = partly added, ✖ = Akame passed on it or had it removed, empty = not added yet. ● = that mod has it, # = how many mods have it. "Other mods" names mods outside the 12 columns (licenses in the mod tables at the bottom; *idea only* = never copy the code).
 
-**Totals:** 328 features. Added 147, partly 5, passed / removed 10, not added yet 166.
+**Totals:** 328 features. Added 148, partly 5, passed / removed 10, not added yet 165.
 
 ## Mining
 
@@ -83,7 +83,7 @@ Every SkyBlock feature from the mods we track, by category, and whether Fluffy-A
 | Thunder Bottle charge %, Moby-Duck progress, rod parts shown on the slot |  |  |  | ● |  |  |  |  |  |  |  |  | Feesh | 2 |  |
 | Totem of Corruption overlay, lootshare range sphere |  |  |  | ● |  |  |  |  |  |  |  |  |  | 1 |  |
 | Fishing Festival shark counter, fishing personal bests |  |  |  | ● |  |  |  |  |  |  |  |  | Feesh | 2 |  |
-| Nearby players / hooks counter (Legion, Bobbin' Time) |  |  |  | ● |  |  |  |  |  |  |  |  | Feesh, SBO | 3 |  |
+| Nearby players / hooks counter (Legion, Bobbin' Time) |  |  |  | ● |  |  |  |  |  |  |  |  | Feesh, SBO | 3 | ✅ |
 | Trash enchanted book highlight while fishing |  |  |  |  |  |  |  |  |  |  |  |  | Feesh | 1 |  |
 
 ## Foraging
