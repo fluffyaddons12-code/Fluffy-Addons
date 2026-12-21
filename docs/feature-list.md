@@ -281,21 +281,21 @@ Porting: CC0 and BSD-3 code can be ported with credit (BSD needs the notice kept
 
 ## Biggest gaps (most common features Fluffy doesn't have)
 
-1. **Inventory search** (Inventory & items) — in 5 mods
-2. **Waypoints** (Visual / render) — in 5 mods
-3. **Crystal Hollows waypoints / scanner** (Mining) — in 4 mods
-4. **Metal detector solver** (Mining) — in 4 mods
-5. **Puzzler / Fetchur solver** (Mining) — in 4 mods
-6. **Mob highlight / ESP** (Combat) — in 4 mods
-7. **Boss highlight** (Slayer) — in 4 mods
-8. **Chest profit / Croesus** (Dungeons) — in 4 mods
-9. **Item list / recipe viewer** (Inventory & items) — in 4 mods
-10. **Craft helper** (Inventory & items) — in 4 mods
-11. **Crystal Hollows map** (Mining) — in 3 mods
-12. **Powder / HOTM display** (Mining) — in 3 mods
-13. **Mining profit / powder tracker** (Mining) — in 3 mods
-14. **Pest tracker / waypoints** (Farming / Garden) — in 3 mods
-15. **Bobber timer / hook display** (Fishing) — in 3 mods
+1. **Kuudra waypoints (supplies, pearls)** (Kuudra / Crimson Isle) — in 3 mods (Fluffy has part of it)
+2. **Jerry / Great Spook** (Events) — in 3 mods
+3. **Efficient miner overlay** (Mining) — in 2 mods
+4. **Gemstone & area retextures, desync fix** (Mining) — in 2 mods
+5. **Farming HUD (BPS, speed, milestones)** (Farming / Garden) — in 2 mods (Fluffy has part of it)
+6. **Rancher's boots / mouse lock** (Farming / Garden) — in 2 mods
+7. **Lava → water (Crimson)** (Fishing) — in 2 mods
+8. **Treecapitator cooldown** (Foraging) — in 2 mods
+9. **Lobby finder** (Mining) — in 1 mods
+10. **Farming weight** (Farming / Garden) — in 1 mods
+11. **Sea creature alerts & HP** (Fishing) — in 1 mods (Fluffy has part of it)
+12. **Lotum helper** (Foraging) — in 1 mods
+13. **Ragnarock / Tac timers** (Combat) — in 1 mods (Fluffy has part of it)
+14. **Arrow trajectories** (Combat) — in 1 mods
+15. **Kuudra build helper** (Kuudra / Crimson Isle) — in 1 mods
 
 ## Mining
 
