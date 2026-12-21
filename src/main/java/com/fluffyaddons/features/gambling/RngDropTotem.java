@@ -329,7 +329,7 @@ public final class RngDropTotem extends Feature {
 
    private TotemSnap snap(ItemStack drop, String coloured, String enchant, String kind, int kindColor, Rarity rarity) {
       return new TotemSnap(drop, titleFor(coloured, enchant), subtitleFor(coloured, enchant), kind, kindColor, rarity,
-         Opts.n(ID, "time", 4), Opts.n(ID, "size", 5), Opts.b(ID, "sounds", true), Opts.b(ID, "particles", true));
+         Opts.n(ID, "time", 4), Opts.n(ID, "size", 5), Opts.b(ID, "sounds", true), Opts.b(ID, "particles", true), Opts.i(ID, "quality", 0) == 0);
    }
 
    /** Swaps in a better look for drops still playing: the real item from your inventory, or the repo's once loaded. */
@@ -434,6 +434,7 @@ public final class RngDropTotem extends Feature {
       OptsScreen[] self = new OptsScreen[1];
       self[0] = new OptsScreen(parent, this, s -> s
          .button("Test", "▶ Play", () -> this.test(self[0]))
+         .dropdown("quality", "Quality", new String[]{"High (lots of effects)", "Low (no particles or effects)"}, 0)
          .dropdown("types", "Drops", new String[]{"All (RARE DROP! and up)", "VERY RARE DROP! and up", "CRAZY RARE DROP! and up", "PRAY TO RNGESUS only"}, 0)
          .dropdown("rarity", "Minimum item rarity", new String[]{"Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythic"}, 0)
          .toggle("hideChat", "Hide chat during the animation", true)
