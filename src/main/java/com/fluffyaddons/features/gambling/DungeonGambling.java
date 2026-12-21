@@ -31,7 +31,7 @@ import org.lwjgl.glfw.GLFW;
 
 /**
  * Dungeon Gambling: opening an Obsidian or Bedrock chest (in the run or at Croesus) or a Kuudra Paid / Free chest first
- * plays a slot machine through the possible drops, landing on the best item that is really in the chest.
+ * opens a CS-style case through the possible drops, landing on the best item that is really in the chest.
  */
 public final class DungeonGambling extends Feature {
    public static final DungeonGambling INSTANCE = new DungeonGambling();
@@ -48,12 +48,12 @@ public final class DungeonGambling extends Feature {
       Map.entry("Master Catacombs - Floor III", "M3"), Map.entry("Master Catacombs - Floor IV", "M4"), Map.entry("Master Catacombs - Floor V", "M5"),
       Map.entry("Master Catacombs - Floor VI", "M6"), Map.entry("Master Catacombs - Floor VII", "M7"));
 
-   private SlotMachine slots;
+   private CaseSpin slots;
    private int menu = -1;
    private long start;
 
    private DungeonGambling() {
-      super(ID, "Dungeon Gambling", "Plays a slot machine when you open an Obsidian or Bedrock dungeon chest, or a Kuudra chest", Category.GAMBLING, false);
+      super(ID, "Dungeon Gambling", "Opens a CS-style case when you open an Obsidian or Bedrock dungeon chest, or a Kuudra chest", Category.GAMBLING, false);
    }
 
    @Override
@@ -137,8 +137,7 @@ public final class DungeonGambling extends Feature {
       }
       this.menu = id;
       ThreadLocalRandom r = ThreadLocalRandom.current();
-      String title = type.equals("kuudra") ? "§6§lKUUDRA §d§lSLOTS" : "§c§lDUNGEON §d§lSLOTS";
-      this.slots = new SlotMachine(() -> pool.get(r.nextInt(pool.size())), winner == null ? null : winner.copy(), Opts.n(ID, "time", 3), title);
+      this.slots = new CaseSpin(() -> pool.get(r.nextInt(pool.size())), winner == null ? null : winner.copy(), Opts.n(ID, "time", 5));
       this.start = System.currentTimeMillis();
    }
 
@@ -149,7 +148,7 @@ public final class DungeonGambling extends Feature {
    private boolean draw(AbstractContainerScreen<?> s, GuiGraphicsExtractor g) {
       if (this.slots == null || s.getMenu().containerId != this.menu) return false;
       long elapsed = System.currentTimeMillis() - this.start;
-      if (elapsed > this.slots.duration() + 2500) {
+      if (elapsed > this.slots.duration() * 1.3) {
          this.stop();
          return false;
       }
@@ -174,8 +173,9 @@ public final class DungeonGambling extends Feature {
          if (this.slots == null || s.getMenu().containerId != this.menu) return false;
          if (e.key() == GLFW.GLFW_KEY_ESCAPE) {
             // Esc skips to the result; a second Esc shows the chest.
-            if (System.currentTimeMillis() - this.start < this.slots.duration()) {
-               this.start = System.currentTimeMillis() - this.slots.duration() - 1;
+            if (System.currentTimeMillis() - this.start < this.slots.revealAt()) {
+               this.start = System.currentTimeMillis() - this.slots.revealAt();
+               this.slots.skip();
                return true;
             }
             this.stop();
@@ -215,7 +215,7 @@ public final class DungeonGambling extends Feature {
 
    private static final String[] TEST_FLOORS = {"F5", "F6", "F7", "M1", "M2", "M3", "M4", "M5", "M6", "M7"};
 
-   /** Plays the slot machine on a test screen: a random dungeon floor's Bedrock / Obsidian chest, or a Kuudra chest. */
+   /** Plays the case on a test screen: a random dungeon floor's Bedrock / Obsidian chest, or a Kuudra chest. */
    private void test(Screen parent, boolean kuudra) {
       ThreadLocalRandom r = ThreadLocalRandom.current();
       List<ItemStack> pool = new ArrayList<>();
@@ -235,9 +235,13 @@ public final class DungeonGambling extends Feature {
          title = "§c§lDUNGEON §d§lSLOTS";
       }
       ItemStack winner = pool.get(r.nextInt(pool.size())).copy();
-      SlotMachine m = new SlotMachine(() -> pool.get(r.nextInt(pool.size())), winner, Opts.n(ID, "time", 3), title);
-      Minecraft.getInstance().gui.setScreen(new GamblingPreview(parent, m.duration() + 2500, m.duration() + 1,
-         (g, font, w, h, t) -> m.draw(g, font, w, h, t, true)));
+      CaseSpin m = new CaseSpin(() -> pool.get(r.nextInt(pool.size())), winner, Opts.n(ID, "time", 5));
+      String head = title.replace("SLOTS", "CASE");
+      Minecraft.getInstance().gui.setScreen(new GamblingPreview(parent, (long) (m.duration() * 1.3), m.revealAt(),
+         (g, font, w, h, t) -> {
+            m.draw(g, font, w, h, t, true);
+            g.centeredText(font, head, w / 2, 20, 0xFFFFFFFF);
+         }));
    }
 
    @Override
@@ -249,7 +253,7 @@ public final class DungeonGambling extends Feature {
          .button("Test Kuudra chest", "▶ Play", () -> this.test(self[0], true))
          .toggle("croesus", "Also at Croesus (hides chest contents)", true)
          .toggle("kuudra", "Kuudra Paid / Free chests", true)
-         .slider("time", "Spin time", 1, 10, 1, 3, v -> (int) v + "s"));
+         .slider("time", "Spin time", 1, 10, 1, 5, v -> (int) v + "s"));
       return self[0];
    }
 }

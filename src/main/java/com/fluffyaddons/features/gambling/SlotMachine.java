@@ -89,7 +89,11 @@ final class SlotMachine {
       for (int o = -2; o <= 3; o++) {
          int idx = Mth.clamp(base + o, 0, r.size() - 1);
          int iy = y + off - (int) (o * SLOT * scale);
-         g.item(r.get(idx), x - 8, iy - 8);
+         ItemStack st = r.get(idx);
+         int col = CaseSpin.rarityColor(st);
+         g.fillGradient(x - 11, iy - 11, x + 11, iy + 11, 0x80303030, (col & 0xFFFFFF) | 0x70000000);
+         g.fill(x - 11, iy + 10, x + 11, iy + 11, col);
+         g.item(st, x - 8, iy - 8);
       }
       g.disableScissor();
    }

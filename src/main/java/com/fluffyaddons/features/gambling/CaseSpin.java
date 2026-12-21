@@ -50,10 +50,37 @@ final class CaseSpin {
       return t < 0.5F ? (float) (1 - Math.sqrt(1 - Math.pow(2 * t, 2))) / 2F : (float) (Math.sqrt(1 - Math.pow(-2 * t + 2, 2)) + 1) / 2F;
    }
 
-   private static int rarityColor(ItemStack st) {
+   private static final String[] TIERS = {"VERY SPECIAL", "SPECIAL", "DIVINE", "MYTHIC", "LEGENDARY", "EPIC", "RARE", "UNCOMMON", "COMMON"};
+   private static final int[] TIER_COLS = {0xFF5555, 0xFF5555, 0x55FFFF, 0xFF55FF, 0xFFAA00, 0xAA00AA, 0x5555FF, 0x55FF55, 0xFFFFFF};
+   private static final java.util.Map<ItemStack, Integer> CACHE = new java.util.IdentityHashMap<>();
+
+   /** Rarity colour of an item (from its lore's rarity line, else its name colour), cached per stack. */
+   static int rarityColor(ItemStack st) {
+      Integer c = CACHE.get(st);
+      if (c == null) {
+         c = 0xFF000000 | findColor(st);
+         if (CACHE.size() > 500) CACHE.clear();
+         CACHE.put(st, c);
+      }
+      return c;
+   }
+
+   private static int findColor(ItemStack st) {
+      java.util.List<String> lore = com.fluffyaddons.core.util.ItemData.lore(st);
+      for (int i = lore.size() - 1; i >= 0 && i >= lore.size() - 3; i--) {
+         String l = com.fluffyaddons.core.util.Skyblock.strip(lore.get(i)).trim();
+         for (int t = 0; t < TIERS.length; t++) if (l.startsWith(TIERS[t]) || l.contains(" " + TIERS[t])) return TIER_COLS[t];
+      }
       TextColor c = st.getHoverName().getStyle().getColor();
       if (c == null && !st.getHoverName().getSiblings().isEmpty()) c = st.getHoverName().getSiblings().get(0).getStyle().getColor();
-      return 0xFF000000 | (c == null ? 0xFFFFFF : c.getValue());
+      if (c != null) return c.getValue();
+      String n = st.getHoverName().getString();
+      if (n.length() > 1 && n.charAt(0) == '\u00a7') {
+         net.minecraft.ChatFormatting f = net.minecraft.ChatFormatting.getByCode(n.charAt(1));
+         TextColor tc = f == null ? null : TextColor.fromLegacyFormat(f);
+         if (tc != null) return tc.getValue();
+      }
+      return 0xFFFFFF;
    }
 
    void draw(GuiGraphicsExtractor g, Font font, int w, int h, long elapsed, boolean dim) {
