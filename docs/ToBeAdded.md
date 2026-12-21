@@ -4,7 +4,7 @@ Every SkyBlock feature from the mods we track, by category, and whether Fluffy-A
 
 **Fluffy column:** ✅ = added, ◐ = partly added, ✖ = Akame passed on it or had it removed, empty = not added yet. ● = that mod has it, # = how many mods have it. "Other mods" names mods outside the 12 columns (licenses in the mod tables at the bottom; *idea only* = never copy the code).
 
-**Totals:** 328 features. Added 153, partly 5, passed / removed 10, not added yet 160.
+**Totals:** 328 features. Added 155, partly 5, passed / removed 10, not added yet 158.
 
 ## Mining
 
@@ -75,7 +75,7 @@ Every SkyBlock feature from the mods we track, by category, and whether Fluffy-A
 | Fishing radar solver, rare sea creature highlight |  |  |  |  |  |  |  |  |  |  |  |  | NoFrills | 1 |  |
 | Fishing profit tracker and sea creature tracker (session / total, per hour, double hooks) |  |  |  | ● |  |  |  |  |  |  |  |  | Feesh | 2 |  |
 | Barn fishing timer (sea creatures alive, how long) |  |  |  | ● |  |  |  |  |  |  |  |  | Feesh | 2 |  |
-| Hotspot alert, waypoint and radar guesser; wormhole locator |  |  |  | ● |  |  |  |  |  |  |  |  | Feesh | 2 |  |
+| Hotspot alert, waypoint and radar guesser; wormhole locator |  |  |  | ● |  |  |  |  |  |  |  |  | Feesh | 2 | ✅ |
 | Golden Fish timer |  |  |  | ● |  |  |  |  |  |  |  |  | Feesh | 2 |  |
 | Weather timer and schedule (Galatea / Backwater areas) |  |  |  |  |  |  |  |  |  |  |  |  | Feesh | 1 |  |
 | Rare fishing drop title / sound with price, share in party |  |  |  |  |  |  |  |  |  |  |  |  | Feesh | 1 | ✅ |

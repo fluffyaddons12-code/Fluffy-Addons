@@ -11,7 +11,7 @@ import java.util.function.Predicate;
  *
  * <p>Trail geometry measured by SkyBlock Overhaul (Apache-2.0), see THIRD_PARTY_NOTICES. Plain maths, no game classes.
  */
-final class SpadeCurve {
+public final class SpadeCurve {
    /** Largest distance a particle may be off the curve: the server rounds positions to floats. */
    static final double MAX_ERROR = 0.0001;
    private static final double STEP = 1.8875;
@@ -171,7 +171,7 @@ final class SpadeCurve {
     * Fallback for a full trail when no block fits exactly (the look wasn't known): fits a cubic to the particles and runs
     * it on to the end of the curve. Returns the end point.
     */
-   static double[] extrapolate(List<double[]> points) {
+   public static double[] extrapolate(List<double[]> points) {
       int n = points.size();
       if (n < 4) return null;
       double[][] m = new double[4][7];

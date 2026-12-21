@@ -219,6 +219,8 @@ public final class FluffyAddons implements ClientModInitializer {
       FeatureManager.register(com.fluffyaddons.features.gfs.AutoGfs.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.timers.SkyblockKick.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.bobber.BobberTimer.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.fishing.HotspotFinder.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.fishing.WormholeLocator.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.chocolate.ChocolateFactory.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.crystalhollows.CrystalMap.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.crystalhollows.CrystalWaypoints.INSTANCE);

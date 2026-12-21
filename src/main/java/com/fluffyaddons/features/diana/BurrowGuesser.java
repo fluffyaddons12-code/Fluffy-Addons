@@ -860,14 +860,14 @@ public final class BurrowGuesser extends Feature {
    }
 
    /** Keeps far markers inside the drawn world: same direction, closer. */
-   static Vec3 clamp(Vec3 cam, Vec3 at, double max) {
+   public static Vec3 clamp(Vec3 cam, Vec3 at, double max) {
       Vec3 d = at.subtract(cam);
       double len = d.length();
       return len <= max ? at : cam.add(d.scale(max / len));
    }
 
    /** A soft beacon beam. Far ones are drawn closer and thinner, so they look the same. */
-   static void beam(LevelRenderContext ctx, Vec3 cam, Vec3 at, int argb) {
+   public static void beam(LevelRenderContext ctx, Vec3 cam, Vec3 at, int argb) {
       Vec3 p = clamp(cam, at, 90.0);
       double k = p.distanceTo(cam) / Math.max(1.0, at.distanceTo(cam));
       double w = Math.max(0.12, 0.3 * k);
@@ -888,7 +888,7 @@ public final class BurrowGuesser extends Feature {
    }
 
    /** A label that stays readable at any distance, with an optional second line under it. */
-   static void label(LevelRenderContext ctx, Vec3 cam, Vec3 at, String label, String below) {
+   public static void label(LevelRenderContext ctx, Vec3 cam, Vec3 at, String label, String below) {
       Vec3 p = clamp(cam, at, 60.0);
       double d = p.distanceTo(cam);
       float scale = (float)Math.max(1.0, d / 9.0);

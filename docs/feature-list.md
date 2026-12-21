@@ -4,13 +4,13 @@
 
 Every notable feature from open-source Hypixel Skyblock mods, grouped by category, with which mods have it and whether Fluffy-Addons already does. Built Dec 12 2026 (updated Dec 13 for Fluffy 1.33.9) from each mod's README / Modrinth page. ● = mod has it, # = how many of the listed mods have it, ✅ = in Fluffy-Addons, ◐ = partly (see the module list below), ✖ = Akame passed on it or had it removed. Coverage is best-effort; small sub-features are folded into the closest row.
 
-**Totals:** 175 features listed from 12 mods. Fluffy fully covers 140 and partly covers 5 (checked against the code on Dec 21 2026, v1.21.30). Fluffy has 198 modules in all, listed under "What Fluffy-Addons has". Another 145 features from 23 more mods are under "Not in Fluffy yet" at the bottom.
+**Totals:** 175 features listed from 12 mods. Fluffy fully covers 140 and partly covers 5 (checked against the code on Dec 21 2026, v1.21.30). Fluffy has 202 modules in all, listed under "What Fluffy-Addons has". Another 145 features from 23 more mods are under "Not in Fluffy yet" at the bottom.
 
 ## What Fluffy-Addons has
 
 Every module in the mod, read from the code on Dec 21 2026 (main after v1.21.30, Events added after v1.21.33), by menu category. Use this to check a row above before building something.
 
-### Dungeons (35)
+### Dungeons (37)
 
 | Module | What it does |
 |---|---|
@@ -88,7 +88,7 @@ Every module in the mod, read from the code on Dec 21 2026 (main after v1.21.30,
 | Reputation & Quest Helper | Crimson Isle: shows your faction reputation and today's faction quests (done ones ticked) on screen |
 | Rescue Mission Pathfinder | Crimson Isle daily quest: shows the sneaky path to the hostage for your quest rank. Open the Rescue quest menu first so the rank is known |
 
-### Mining (19)
+### Mining (20)
 
 | Module | What it does |
 |---|---|
@@ -123,7 +123,7 @@ Every module in the mod, read from the code on Dec 21 2026 (main after v1.21.30,
 | Pest Tracker | Marks Garden pests through walls with a line to each one |
 | Visitor Helper | Shows whether you can accept a Garden visitor's offer, and which items you still need |
 
-### Fishing (9)
+### Fishing (11)
 
 | Module | What it does |
 |---|---|
@@ -132,10 +132,12 @@ Every module in the mod, read from the code on Dec 21 2026 (main after v1.21.30,
 | Fishing Slot Info | Shows Thunder, Storm and Hurricane Bottle charge, Moby-Duck progress and rod parts on the item's slot |
 | Fishing Bests | Keeps your fishing records: sharks per festival, Double Hook streak and treasure streaks, with an alert when you beat one |
 | Hide Other Bobbers | Hides other players' fishing bobbers and lines, so you only see your own |
+| Hotspot Finder | Alerts you to fishing hotspots, marks them with a waypoint, shows where your Hotspot Radar points and shares the coordinates |
 | Nearby Counter | Counts the players (Legion) and fishing hooks (Bobbin' Time) within 30 blocks, and shows the bonus you get |
 | Sea Creature Alerts | Big alert and sound for rare sea creatures and double hooks, optional party message |
 | Shark Counter | Counts the sharks you catch in a Fishing Festival by type, with the time left, your best and a summary at the end |
 | Trophy Fish Tracker | Counts the trophy fish you catch by tier (bronze, silver, gold, diamond) |
+| Wormhole Locator | Marks the wormhole your Diamond or Gold Froggles point at, and tells you when it closes |
 
 ### Foraging (2)
 
@@ -794,7 +796,6 @@ SkyHanni (LGPL-2.1) was gone through again using its full list ([docs/FEATURES.m
 | Jacob's contest: FF needed per medal, warning before a contest | Farming | SkyHanni |
 | Fishing profit tracker and sea creature tracker (session / total, per hour, double hooks) | Fishing | Feesh, SkyHanni |
 | Barn fishing timer (sea creatures alive, how long) | Fishing | Feesh, SkyHanni |
-| Hotspot alert, waypoint and radar guesser; wormhole locator | Fishing | Feesh, SkyHanni |
 | Golden Fish timer | Fishing | Feesh, SkyHanni |
 | Weather timer and schedule (Galatea / Backwater areas) | Fishing | Feesh |
 | Rare fishing drop title / sound with price, share in party | Fishing | Feesh |
