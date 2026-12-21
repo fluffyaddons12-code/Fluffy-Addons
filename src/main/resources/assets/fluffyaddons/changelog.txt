@@ -2,6 +2,19 @@
 # Each release starts with a line "##" + space + version. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top, BELOW these comment lines.
 
+## 1.21.35
+* Diana Rare Mob Helper
+- Shows whether you have loot share, warns when a rare mob is low, Fire Freeze timer, cocoon alert, kill times with personal best
+- Boxes around mobs you dug out, glow on the Siamese Lynx you can hit, see-through or hidden players next to a rare mob
+- Off by default: no-shuriken warning, party messages for loot share and kill time
+* Diana Stats
+- Mobs and burrows since each rare drop, and your Magic Find on drops
+* Diana Burrow Guesser: chain kept after a restart, beacon beams, own colour for the last burrow, Griffin pet warning
+* Diana Rare Mob Alert: sound choice, time left on shared mobs, message when a shared mob dies
+- Option to hide burrows while a shared mob is up (off by default)
+* Diana Profit Tracker and Diana Mob Tracker: loot share drops counted separately, past events screen
+- Option to hide drop messages in chat (off by default)
+
 ## 1.21.34
 * New Events category
 * Diana Burrow Guesser
