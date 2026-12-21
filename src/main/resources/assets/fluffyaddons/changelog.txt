@@ -2,6 +2,26 @@
 # Each release starts with a line "##" + space + version. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top, BELOW these comment lines.
 
+## 1.21.34
+* New Events category
+* Diana Burrow Guesser
+- Finds the next burrow from the spade's trail and from the arrow after a dig; shows only the chain you're on, plus other burrows while you're near them
+- /fluffy resetburrows clears the shown burrows
+* Diana Warp
+- Shows the name of the warp nearest to your burrow, on screen and at the warp; a key runs the warp, and a second key warps to a shared rare mob
+* Diana Rare Mob Alert
+- Pick which mobs send their coordinates and which ones you get from other players, as waypoints; in party chat a second line lets SkyHanni and SBO users see them too
+* Diana Profit Tracker and Diana Mob Tracker
+- Drops, feathers, ancient claws, dug-up and scavenger coins, profit per hour; mobs dug since each rare one
+* Crown of Avarice Tracker
+- Coins on the crown, coins per hour, coins dug from burrows, time until it is full and its active bonuses
+* Sphinx Solver
+- Marks the right answer in chat
+* RNG Drop Totem plays for Diana drops
+- Setting: Off, worth 1M+ or all; with its own Test button
+* Fixed colours that came out wrong after picking one
+- Auto Messages, Blood Camp Helper, Corpse ESP labels, Fairy Soul Waypoints, Ghost Highlight, Metal Detector, Pest Tracker, Rescue Mission, Rift Highlight and Watcher Head Prediction
+
 ## 1.21.07
 * Auto Requeue (Dungeons)
 - Starts the next run of the same floor when a run ends; party leader and party size checks, delay, skips if someone asks for downtime
