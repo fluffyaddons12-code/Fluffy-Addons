@@ -7,12 +7,22 @@ import com.fluffyaddons.core.opts.Opts;
 import com.fluffyaddons.core.opts.OptsScreen;
 import com.fluffyaddons.core.util.ChatBus;
 import com.fluffyaddons.features.itemlist.ItemRepo;
+import com.fluffyaddons.core.util.ItemData;
+import com.fluffyaddons.core.util.Skyblock;
+import com.fluffyaddons.features.profileviewer.PvModels;
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.Deque;
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Map;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
@@ -21,6 +31,8 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.HoverEvent;
+import net.minecraft.resources.Identifier;
 import net.minecraft.network.chat.Style;
 import net.minecraft.network.chat.TextColor;
 import net.minecraft.world.item.ItemStack;
@@ -43,7 +55,7 @@ public final class RngDropTotem extends Feature {
       {"CRAZY RARE DROP!", "d", "§6Judgement Core"},
       {"PET DROP!", "6", "§dBlack Cat"},
       {"PRAY TO RNGESUS DROP!", "d", "§6Shard of the Shredded"},
-      {"RARE DROP!", "6", "§aEnchanted Book"},
+      {"CRAZY RARE DROP!", "d", "§9Enchanted Book", "§d§lSoul Eater I"},
    };
 
    public enum Rarity {
@@ -159,43 +171,203 @@ public final class RngDropTotem extends Feature {
       int at = plain.indexOf(name, lead + m.start(2));
       char nameColor = at >= 0 ? colors.charAt(at) : 'f';
       char kindColor = colors.length() > lead ? colors.charAt(lead) : '6';
-      this.play(kind, kindColor, "§" + nameColor + name);
+      this.play(kind, kindColor, "§" + nameColor + name, hover(message));
    }
 
-   /** Item for a drop name (with its colour code first), from the item repository when it knows it. */
-   private static ItemStack itemFor(String coloured) {
-      String name = coloured.substring(2);
-      String lower = name.toLowerCase(Locale.ROOT);
-      ItemStack found = null;
-      if (ItemRepo.ready()) {
+   /** A drop whose look can still get better: the real item once it lands in the inventory, or the repo's once loaded. */
+   private static final class Pending {
+      final TotemSnap snap;
+      final String coloured;
+      final boolean book;
+      final boolean watchInventory;
+      final Map<String, Integer> before;
+      String enchant;
+      boolean real;
+      boolean fromRepo;
+      int ticks;
+
+      Pending(TotemSnap snap, String coloured, String enchant, boolean real, boolean watchInventory) {
+         this.snap = snap;
+         this.coloured = coloured;
+         this.book = isBook(coloured);
+         this.enchant = enchant;
+         this.real = real;
+         this.watchInventory = watchInventory;
+         this.before = watchInventory ? inventory() : Map.of();
+      }
+   }
+
+   private final List<Pending> pending = new ArrayList<>();
+
+   private static boolean isBook(String coloured) {
+      return coloured.replaceAll("§.", "").trim().equalsIgnoreCase("Enchanted Book");
+   }
+
+   /** Inventory items by name + first lore line, to spot the drop when it arrives. */
+   private static Map<String, Integer> inventory() {
+      Map<String, Integer> m = new HashMap<>();
+      Minecraft mc = Minecraft.getInstance();
+      if (mc.player == null) return m;
+      for (ItemStack st : mc.player.getInventory().getNonEquipmentItems()) {
+         if (!st.isEmpty()) m.merge(key(st), st.getCount(), Integer::sum);
+      }
+      return m;
+   }
+
+   private static String key(ItemStack st) {
+      List<String> lore = ItemData.lore(st);
+      return Skyblock.strip(st.getHoverName().getString()) + "|" + (lore.isEmpty() ? "" : Skyblock.strip(lore.get(0)));
+   }
+
+   /** The item a chat message shows when you hover it, if it has one. */
+   private static Object[] hover(Component message) {
+      Object[] out = new Object[2];
+      message.visit((Style style, String text) -> {
+         HoverEvent h = style.getHoverEvent();
+         if (h instanceof HoverEvent.ShowItem si && out[0] == null) {
+            try {
+               out[0] = si.item().create();
+            } catch (Exception ignored) {
+            }
+         } else if (h instanceof HoverEvent.ShowText st && out[1] == null) {
+            out[1] = st.value();
+         }
+         return Optional.empty();
+      }, Style.EMPTY);
+      return out;
+   }
+
+   /** The book's enchant from a hover text: the first line after the name. */
+   private static String enchantFromText(Component text) {
+      String[] lines = ItemData.formatted(text).split("\n");
+      for (int i = 1; i < lines.length; i++) {
+         String p = Skyblock.strip(lines[i]).trim();
+         if (!p.isEmpty()) return lines[i].trim();
+      }
+      return null;
+   }
+
+   private static String firstLore(ItemStack st) {
+      List<String> lore = ItemData.lore(st);
+      for (String l : lore) {
+         if (!Skyblock.strip(l).trim().isEmpty()) return l.trim();
+      }
+      return null;
+   }
+
+   /** The item repository's version of a drop (with the SkyBlock pack's model), or null if it isn't known (yet). */
+   private static ItemStack repoStack(String name) {
+      if (!ItemRepo.ready()) {
+         ItemRepo.load(false);
+         return null;
+      }
+      String plain = name.replaceAll("§.", "").trim();
+      String lower = plain.toLowerCase(Locale.ROOT);
+      ItemRepo.Entry hit = ItemRepo.get(plain.toUpperCase(Locale.ROOT).replace("'", "").replaceAll("[^A-Z0-9]+", "_").replaceAll("^_|_$", ""));
+      if (hit == null || !hit.plainName.equals(lower)) {
+         hit = null;
          ItemRepo.Entry pet = null;
          for (ItemRepo.Entry e : ItemRepo.all()) {
-            if (e.plainName.equals(lower) && (e.kind == ItemRepo.Kind.ITEM || e.kind == ItemRepo.Kind.ENCHANT)) {
-               found = e.stack();
-               break;
+            if (e.plainName.equals(lower) && e.kind != ItemRepo.Kind.MOB && e.kind != ItemRepo.Kind.NPC) {
+               if (e.kind == ItemRepo.Kind.ITEM || e.kind == ItemRepo.Kind.ENCHANT) {
+                  hit = e;
+                  break;
+               }
+               if (hit == null) hit = e;
             }
             if (pet == null && e.kind == ItemRepo.Kind.PET && e.plainName.endsWith("] " + lower)) pet = e;
          }
-         if (found == null && pet != null) found = pet.stack();
-      } else {
-         ItemRepo.load(false);
+         if (hit == null) hit = pet;
       }
-      if (found == null) found = new ItemStack(lower.contains("book") ? Items.ENCHANTED_BOOK : Items.NETHER_STAR);
-      found = found.copy();
-      found.set(DataComponents.CUSTOM_NAME, Component.literal(coloured));
-      return found;
+      if (hit == null) return null;
+      ItemStack st = hit.stack().copy();
+      Identifier model = PvModels.find(hit.id.replace(':', '-'));
+      if (model != null) st.set(DataComponents.ITEM_MODEL, model);
+      return st;
    }
 
-   private void play(String kind, char kindColor, String colouredName) {
+   /** Best item for a drop right now: an enchant's book, the repo's item, or a stand-in until one is known. */
+   private static ItemStack resolve(String coloured, String enchant, boolean[] fromRepo) {
+      ItemStack st = enchant != null ? repoStack(enchant) : null;
+      if (st == null) st = repoStack(coloured);
+      fromRepo[0] = st != null;
+      if (st == null) st = new ItemStack(isBook(coloured) ? Items.ENCHANTED_BOOK : Items.PAPER);
+      st.set(DataComponents.CUSTOM_NAME, Component.literal(enchant != null ? enchant : coloured));
+      return st;
+   }
+
+   private static String titleFor(String coloured, String enchant) {
+      return enchant != null ? enchant : coloured;
+   }
+
+   private static String subtitleFor(String coloured, String enchant) {
+      return enchant != null ? coloured : null;
+   }
+
+   private void play(String kind, char kindColor, String colouredName, Object[] hov) {
       Rarity rarity = Rarity.of(colouredName.charAt(1));
       if (rarity.ordinal() < Opts.i(ID, "rarity", 0)) return;
       int kc = rgb(kindColor);
       Minecraft mc = Minecraft.getInstance();
       mc.execute(() -> {
-         TotemSnap snap = new TotemSnap(itemFor(colouredName), kind, kc, rarity, Opts.n(ID, "time", 4), Opts.n(ID, "size", 5), Opts.b(ID, "sounds", true));
+         ItemStack real = hov[0] instanceof ItemStack st && !st.isEmpty() ? st.copy() : null;
+         String enchant = null;
+         if (isBook(colouredName)) {
+            if (real != null) enchant = firstLore(real);
+            if (enchant == null && hov[1] instanceof Component c) enchant = enchantFromText(c);
+         }
+         boolean[] repo = {false};
+         ItemStack drop = real != null ? real : resolve(colouredName, enchant, repo);
+         TotemSnap snap = this.snap(drop, colouredName, enchant, kind, kc, rarity);
+         Pending p = new Pending(snap, colouredName, enchant, real != null, true);
+         p.fromRepo = repo[0];
+         this.pending.add(p);
          if (this.current == null) this.begin(snap);
          else if (this.queue.size() < 3) this.queue.add(snap);
       });
+   }
+
+   private TotemSnap snap(ItemStack drop, String coloured, String enchant, String kind, int kindColor, Rarity rarity) {
+      return new TotemSnap(drop, titleFor(coloured, enchant), subtitleFor(coloured, enchant), kind, kindColor, rarity,
+         Opts.n(ID, "time", 4), Opts.n(ID, "size", 5), Opts.b(ID, "sounds", true), Opts.b(ID, "particles", true));
+   }
+
+   /** Swaps in a better look for drops still playing: the real item from your inventory, or the repo's once loaded. */
+   private void tickPending() {
+      if (this.pending.isEmpty()) return;
+      Minecraft mc = Minecraft.getInstance();
+      Map<String, Integer> now = null;
+      for (Iterator<Pending> it = this.pending.iterator(); it.hasNext(); ) {
+         Pending p = it.next();
+         if (++p.ticks > 100 || (p.snap != this.current && !this.queue.contains(p.snap))) {
+            it.remove();
+            continue;
+         }
+         if (p.watchInventory && !p.real && mc.player != null && p.ticks % 4 == 0) {
+            if (now == null) now = inventory();
+            String want = Skyblock.strip(p.coloured).trim();
+            for (ItemStack st : mc.player.getInventory().getNonEquipmentItems()) {
+               if (st.isEmpty()) continue;
+               String k = key(st);
+               if (!k.startsWith(want + "|") || now.getOrDefault(k, 0) <= p.before.getOrDefault(k, 0)) continue;
+               p.real = true;
+               p.snap.setDrop(st.copyWithCount(1));
+               if (p.book && p.enchant == null) {
+                  p.enchant = firstLore(st);
+                  p.snap.setTitle(titleFor(p.coloured, p.enchant), subtitleFor(p.coloured, p.enchant));
+               }
+               break;
+            }
+         }
+         if (!p.real && !p.fromRepo && ItemRepo.ready()) {
+            boolean[] repo = {false};
+            ItemStack st = resolve(p.coloured, p.enchant, repo);
+            if (repo[0]) {
+               p.fromRepo = true;
+               p.snap.setDrop(st);
+            }
+         }
+      }
    }
 
    private void begin(TotemSnap snap) {
@@ -216,6 +388,10 @@ public final class RngDropTotem extends Feature {
       ChatBus.listen((message, overlay) -> {
          if (!overlay && this.isEnabled()) this.onChat(message);
       });
+      ClientTickEvents.END_CLIENT_TICK.register(mc -> this.tickPending());
+      ClientPlayConnectionEvents.JOIN.register((h, sender, mc) -> {
+         if (this.isEnabled()) ItemRepo.load(false);
+      });
       HudElementRegistry.replaceElement(VanillaHudElements.CHAT, old -> (HudElement) (g, d) -> {
          if (!hidingChat()) old.extractRenderState(g, d);
       });
@@ -235,8 +411,12 @@ public final class RngDropTotem extends Feature {
    /** Plays the next sample drop on a test screen over the settings. */
    private void test(Screen parent) {
       String[] s = SAMPLES[this.sample++ % SAMPLES.length];
-      TotemSnap snap = new TotemSnap(itemFor(s[2]), s[0], rgb(s[1].charAt(0)),
-         Rarity.of(s[2].charAt(1)), Opts.n(ID, "time", 4), Opts.n(ID, "size", 5), Opts.b(ID, "sounds", true));
+      String enchant = s.length > 3 ? s[3] : null;
+      boolean[] repo = {false};
+      TotemSnap snap = this.snap(resolve(s[2], enchant, repo), s[2], enchant, s[0], rgb(s[1].charAt(0)), Rarity.of(s[2].charAt(1)));
+      Pending p = new Pending(snap, s[2], enchant, false, false);
+      p.fromRepo = repo[0];
+      this.pending.add(p);
       this.queue.clear();
       this.begin(snap);
       Minecraft.getInstance().gui.setScreen(new GamblingPreview(parent, snap.duration(), -1, (g, font, w, h, t) -> snap.draw(g, font, w, h, t)) {
@@ -250,6 +430,7 @@ public final class RngDropTotem extends Feature {
 
    @Override
    public Screen createSettingsScreen(Screen parent) {
+      ItemRepo.load(false);
       OptsScreen[] self = new OptsScreen[1];
       self[0] = new OptsScreen(parent, this, s -> s
          .button("Test", "▶ Play", () -> this.test(self[0]))
