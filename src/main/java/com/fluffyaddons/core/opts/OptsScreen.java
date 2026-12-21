@@ -52,6 +52,17 @@ public class OptsScreen extends FluffyScreen {
       return this;
    }
 
+   /** A row that runs something when clicked, showing value on its right (for example a Test button). */
+   public OptsScreen button(String label, String value, Runnable run) {
+      this.rows.add(new Action(label, run) {
+         @Override
+         protected String value() {
+            return value;
+         }
+      });
+      return this;
+   }
+
    @Override
    protected boolean canReset() {
       return true;

@@ -1,0 +1,71 @@
+package com.fluffyaddons.features.gambling;
+
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
+import org.lwjgl.glfw.GLFW;
+
+/** Test screen for a gambling animation: plays it once over the game, then goes back to the settings. */
+class GamblingPreview extends Screen {
+   interface Anim {
+      void draw(GuiGraphicsExtractor g, Font font, int w, int h, long elapsed);
+   }
+
+   private final Screen parent;
+   private final Anim anim;
+   private final long length;
+   private long start = System.currentTimeMillis();
+   private final long skipTo;
+
+   /** skipTo: where Esc jumps during the animation (the result), or -1 to close straight away. */
+   GamblingPreview(Screen parent, long length, long skipTo, Anim anim) {
+      super(Component.literal("Gambling Test"));
+      this.parent = parent;
+      this.length = length;
+      this.skipTo = skipTo;
+      this.anim = anim;
+   }
+
+   @Override
+   public boolean keyPressed(net.minecraft.client.input.KeyEvent e) {
+      if (e.key() == GLFW.GLFW_KEY_ESCAPE) {
+         long elapsed = System.currentTimeMillis() - this.start;
+         if (this.skipTo >= 0 && elapsed < this.skipTo) {
+            this.start = System.currentTimeMillis() - this.skipTo;
+            return true;
+         }
+         this.onClose();
+         return true;
+      }
+      return super.keyPressed(e);
+   }
+
+   @Override
+   public void onClose() {
+      this.minecraft.gui.setScreen(this.parent);
+   }
+
+   @Override
+   public boolean isPauseScreen() {
+      return false;
+   }
+
+   @Override
+   public void extractBackground(GuiGraphicsExtractor g, int mx, int my, float dt) {
+      // In a world the game stays visible behind the animation, like the real thing.
+      if (this.minecraft.level == null) super.extractBackground(g, mx, my, dt);
+   }
+
+   @Override
+   public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float dt) {
+      super.extractRenderState(g, mx, my, dt);
+      long elapsed = System.currentTimeMillis() - this.start;
+      if (elapsed > this.length) {
+         this.onClose();
+         return;
+      }
+      this.anim.draw(g, this.font, this.width, this.height, elapsed);
+      g.centeredText(this.font, "§8Test preview · Esc to " + (this.skipTo >= 0 && elapsed < this.skipTo ? "skip" : "close"), this.width / 2, this.height - 12, 0xFFFFFFFF);
+   }
+}

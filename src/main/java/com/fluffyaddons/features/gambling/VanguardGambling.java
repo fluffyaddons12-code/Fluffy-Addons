@@ -134,11 +134,27 @@ public final class VanguardGambling extends Feature {
       }
    }
 
+   /** Opens the case on a test screen with a random Vanguard drop as the winner. */
+   private void test(Screen parent) {
+      List<GamblingData.Weighted> pool = GamblingData.vanguard();
+      if (pool.isEmpty()) return;
+      CaseSpin spin = new CaseSpin(() -> GamblingData.stack(GamblingData.random(pool)), GamblingData.stack(GamblingData.random(pool)), Opts.n(ID, "time", 5));
+      boolean dim = Opts.b(ID, "hideChat", true);
+      Minecraft.getInstance().gui.setScreen(new GamblingPreview(parent, (long) (spin.duration() * 1.2) + 3000, spin.revealAt(), (g, font, w, h, t) -> {
+         spin.draw(g, font, w, h, t, dim);
+         g.centeredText(font, "§lVANGUARD §d§lCASE", w / 2, 20, 0xFFFFFFFF);
+      }));
+   }
+
    @Override
    public Screen createSettingsScreen(Screen parent) {
-      return new OptsScreen(parent, this, s -> s
+      ItemRepo.load(false);
+      OptsScreen[] self = new OptsScreen[1];
+      self[0] = new OptsScreen(parent, this, s -> s
+         .button("Test", "▶ Play", () -> this.test(self[0]))
          .dropdown("mode", "Winner", new String[]{"Rare drops only", "Most expensive"}, 0)
          .toggle("hideChat", "Darken screen (hides chat)", true)
          .slider("time", "Spin time", 1, 10, 1, 5, v -> (int) v + "s"));
+      return self[0];
    }
 }

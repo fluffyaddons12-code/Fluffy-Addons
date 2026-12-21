@@ -1,0 +1,265 @@
+package com.fluffyaddons.features.gambling;
+
+import com.fluffyaddons.FluffyAddons;
+import com.fluffyaddons.core.Category;
+import com.fluffyaddons.core.Feature;
+import com.fluffyaddons.core.opts.Opts;
+import com.fluffyaddons.core.opts.OptsScreen;
+import com.fluffyaddons.core.util.ChatBus;
+import com.fluffyaddons.features.itemlist.ItemRepo;
+import java.util.ArrayDeque;
+import java.util.Deque;
+import java.util.Locale;
+import java.util.Optional;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.Style;
+import net.minecraft.network.chat.TextColor;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+
+/**
+ * RNG Drop Totem: when you get an RNG drop, chat is hidden and a totem pops up like Minecraft's totem animation, snaps in
+ * half and the drop comes out of it with giant text in its rarity's colour.
+ */
+public final class RngDropTotem extends Feature {
+   public static final RngDropTotem INSTANCE = new RngDropTotem();
+   private static final String ID = "rngdroptotem";
+   /** Drop messages, strongest last. Group 1 = kind, group 2 = the rest (item and magic find). */
+   private static final Pattern DROP = Pattern.compile(
+      "^((?:PRAY TO RNGESUS|RNGESUS INCARNATE|CRAZY RARE|VERY RARE|INSANE|RARE|PET|ENCHANTED BOOK) (?:DROP|REWARD)!) +(.+)$");
+   private static final Pattern MAGIC_FIND = Pattern.compile("\\s*\\(\\+[^)]*Magic Find\\)\\s*$");
+   private static final String[][] SAMPLES = {
+      {"RARE DROP!", "6", "§9Foul Flesh"},
+      {"VERY RARE DROP!", "5", "§5Overflux Capacitor"},
+      {"CRAZY RARE DROP!", "d", "§6Judgement Core"},
+      {"PET DROP!", "6", "§dBlack Cat"},
+      {"PRAY TO RNGESUS DROP!", "d", "§6Shard of the Shredded"},
+      {"RARE DROP!", "6", "§aEnchanted Book"},
+   };
+
+   public enum Rarity {
+      COMMON("COMMON", 0xFFFFFFFF, false), UNCOMMON("UNCOMMON", 0xFF55FF55, false), RARE("RARE", 0xFF5555FF, false),
+      EPIC("EPIC", 0xFFAA00AA, false), LEGENDARY("LEGENDARY", 0xFFFFAA00, false), MYTHIC("MYTHIC", 0xFFFF55FF, true),
+      DIVINE("DIVINE", 0xFF55FFFF, true), SPECIAL("SPECIAL", 0xFFFF5555, true), VERY_SPECIAL("VERY SPECIAL", 0xFFAA0000, true);
+
+      final String label;
+      final int color;
+      final boolean rainbow;
+
+      Rarity(String label, int color, boolean rainbow) {
+         this.label = label;
+         this.color = color;
+         this.rainbow = rainbow;
+      }
+
+      static Rarity of(char code) {
+         return switch (Character.toLowerCase(code)) {
+            case 'a' -> UNCOMMON;
+            case '9' -> RARE;
+            case '5' -> EPIC;
+            case '6' -> LEGENDARY;
+            case 'd' -> MYTHIC;
+            case 'b' -> DIVINE;
+            case 'c' -> SPECIAL;
+            case '4' -> VERY_SPECIAL;
+            default -> COMMON;
+         };
+      }
+   }
+
+   private static final String CODES = "0123456789abcdef";
+   private static final int[] RGB = {0x000000, 0x0000AA, 0x00AA00, 0x00AAAA, 0xAA0000, 0xAA00AA, 0xFFAA00, 0xAAAAAA,
+      0x555555, 0x5555FF, 0x55FF55, 0x55FFFF, 0xFF5555, 0xFF55FF, 0xFFFF55, 0xFFFFFF};
+
+   private static int rgb(char code) {
+      int i = CODES.indexOf(Character.toLowerCase(code));
+      return 0xFF000000 | (i < 0 ? 0xFFAA00 : RGB[i]);
+   }
+
+   private TotemSnap current;
+   private long start;
+   private final Deque<TotemSnap> queue = new ArrayDeque<>();
+   private int sample;
+
+   private RngDropTotem() {
+      super(ID, "RNG Drop Totem", "On an RNG drop, hides chat and a totem pops, snaps in half and your drop comes out with giant rarity text", Category.GAMBLING, false);
+   }
+
+   @Override
+   public String icon() {
+      return "✦";
+   }
+
+   /** True while the animation plays and chat should be hidden. */
+   public static boolean hidingChat() {
+      return INSTANCE.current != null && Opts.b(ID, "hideChat", true);
+   }
+
+   private static int drops(String kind) {
+      if (kind.startsWith("PRAY TO RNGESUS") || kind.startsWith("RNGESUS INCARNATE")) return 3;
+      if (kind.startsWith("CRAZY RARE") || kind.startsWith("INSANE")) return 2;
+      if (kind.startsWith("VERY RARE")) return 1;
+      return 0;
+   }
+
+   /** The message as one string with § colour codes, from its styles (and any codes already in its text). */
+   private static String legacy(Component message) {
+      StringBuilder sb = new StringBuilder();
+      message.visit((Style style, String text) -> {
+         TextColor c = style.getColor();
+         if (c != null) {
+            for (int i = 0; i < 16; i++) {
+               if (RGB[i] == c.getValue()) {
+                  sb.append('§').append(CODES.charAt(i));
+                  break;
+               }
+            }
+         }
+         sb.append(text);
+         return Optional.empty();
+      }, Style.EMPTY);
+      return sb.toString();
+   }
+
+   private void onChat(Component message) {
+      String raw = legacy(message);
+      StringBuilder plain = new StringBuilder();
+      StringBuilder colors = new StringBuilder();
+      char color = 'f';
+      for (int i = 0; i < raw.length(); i++) {
+         char ch = raw.charAt(i);
+         if (ch == '§' && i + 1 < raw.length()) {
+            char code = Character.toLowerCase(raw.charAt(++i));
+            if ("0123456789abcdef".indexOf(code) >= 0) color = code;
+            else if (code == 'r') color = 'f';
+            continue;
+         }
+         plain.append(ch);
+         colors.append(color);
+      }
+      String s = plain.toString().trim();
+      int lead = plain.indexOf(s);
+      Matcher m = DROP.matcher(s);
+      if (!m.matches()) return;
+      String kind = m.group(1);
+      if (drops(kind) < Opts.i(ID, "types", 0)) return;
+      String rest = MAGIC_FIND.matcher(m.group(2)).replaceAll("").trim();
+      if (rest.startsWith("(") && rest.endsWith(")")) rest = rest.substring(1, rest.length() - 1).trim();
+      String name = rest.replaceAll("^\\d[\\d,]*x ", "").replaceAll(" x\\d[\\d,]*$", "").trim();
+      if (name.isEmpty()) return;
+      int at = plain.indexOf(name, lead + m.start(2));
+      char nameColor = at >= 0 ? colors.charAt(at) : 'f';
+      char kindColor = colors.length() > lead ? colors.charAt(lead) : '6';
+      this.play(kind, kindColor, "§" + nameColor + name);
+   }
+
+   /** Item for a drop name (with its colour code first), from the item repository when it knows it. */
+   private static ItemStack itemFor(String coloured) {
+      String name = coloured.substring(2);
+      String lower = name.toLowerCase(Locale.ROOT);
+      ItemStack found = null;
+      if (ItemRepo.ready()) {
+         ItemRepo.Entry pet = null;
+         for (ItemRepo.Entry e : ItemRepo.all()) {
+            if (e.plainName.equals(lower) && (e.kind == ItemRepo.Kind.ITEM || e.kind == ItemRepo.Kind.ENCHANT)) {
+               found = e.stack();
+               break;
+            }
+            if (pet == null && e.kind == ItemRepo.Kind.PET && e.plainName.endsWith("] " + lower)) pet = e;
+         }
+         if (found == null && pet != null) found = pet.stack();
+      } else {
+         ItemRepo.load(false);
+      }
+      if (found == null) found = new ItemStack(lower.contains("book") ? Items.ENCHANTED_BOOK : Items.NETHER_STAR);
+      found = found.copy();
+      found.set(DataComponents.CUSTOM_NAME, Component.literal(coloured));
+      return found;
+   }
+
+   private void play(String kind, char kindColor, String colouredName) {
+      Rarity rarity = Rarity.of(colouredName.charAt(1));
+      if (rarity.ordinal() < Opts.i(ID, "rarity", 0)) return;
+      int kc = rgb(kindColor);
+      Minecraft mc = Minecraft.getInstance();
+      mc.execute(() -> {
+         TotemSnap snap = new TotemSnap(itemFor(colouredName), kind, kc, rarity, Opts.n(ID, "time", 4), Opts.n(ID, "size", 5), Opts.b(ID, "sounds", true));
+         if (this.current == null) this.begin(snap);
+         else if (this.queue.size() < 3) this.queue.add(snap);
+      });
+   }
+
+   private void begin(TotemSnap snap) {
+      this.current = snap;
+      this.start = System.currentTimeMillis();
+      Minecraft mc = Minecraft.getInstance();
+      if (Opts.b(ID, "particles", true) && mc.player != null) mc.particleEngine.createTrackingEmitter(mc.player, ParticleTypes.TOTEM_OF_UNDYING, 30);
+   }
+
+   private void finish() {
+      this.current = null;
+      TotemSnap next = this.queue.poll();
+      if (next != null) this.begin(next);
+   }
+
+   @Override
+   public void init() {
+      ChatBus.listen((message, overlay) -> {
+         if (!overlay && this.isEnabled()) this.onChat(message);
+      });
+      HudElementRegistry.replaceElement(VanillaHudElements.CHAT, old -> (HudElement) (g, d) -> {
+         if (!hidingChat()) old.extractRenderState(g, d);
+      });
+      HudElementRegistry.addLast(FluffyAddons.id("rng_drop_totem"), (g, d) -> {
+         if (this.current == null) return;
+         Minecraft mc = Minecraft.getInstance();
+         if (mc.gui.screen() instanceof GamblingPreview) return;
+         long t = System.currentTimeMillis() - this.start;
+         if (t > this.current.duration()) {
+            this.finish();
+            return;
+         }
+         this.current.draw(g, mc.font, g.guiWidth(), g.guiHeight(), t);
+      });
+   }
+
+   /** Plays the next sample drop on a test screen over the settings. */
+   private void test(Screen parent) {
+      String[] s = SAMPLES[this.sample++ % SAMPLES.length];
+      TotemSnap snap = new TotemSnap(itemFor(s[2]), s[0], rgb(s[1].charAt(0)),
+         Rarity.of(s[2].charAt(1)), Opts.n(ID, "time", 4), Opts.n(ID, "size", 5), Opts.b(ID, "sounds", true));
+      this.queue.clear();
+      this.begin(snap);
+      Minecraft.getInstance().gui.setScreen(new GamblingPreview(parent, snap.duration(), -1, (g, font, w, h, t) -> snap.draw(g, font, w, h, t)) {
+         @Override
+         public void removed() {
+            super.removed();
+            if (RngDropTotem.this.current == snap) RngDropTotem.this.current = null;
+         }
+      });
+   }
+
+   @Override
+   public Screen createSettingsScreen(Screen parent) {
+      OptsScreen[] self = new OptsScreen[1];
+      self[0] = new OptsScreen(parent, this, s -> s
+         .button("Test", "▶ Play", () -> this.test(self[0]))
+         .dropdown("types", "Drops", new String[]{"All (RARE DROP! and up)", "VERY RARE DROP! and up", "CRAZY RARE DROP! and up", "PRAY TO RNGESUS only"}, 0)
+         .dropdown("rarity", "Minimum item rarity", new String[]{"Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythic"}, 0)
+         .toggle("hideChat", "Hide chat during the animation", true)
+         .toggle("particles", "Totem particles around you", true)
+         .toggle("sounds", "Sounds", true)
+         .slider("size", "Text size", 2, 8, 0.5, 5, v -> String.format(Locale.ROOT, "%.1fx", v))
+         .slider("time", "Show drop for", 2, 8, 0.5, 4, v -> String.format(Locale.ROOT, "%.1fs", v)));
+      return self[0];
+   }
+}

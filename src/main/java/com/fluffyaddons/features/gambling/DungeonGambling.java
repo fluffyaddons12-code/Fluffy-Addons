@@ -213,11 +213,43 @@ public final class DungeonGambling extends Feature {
       });
    }
 
+   private static final String[] TEST_FLOORS = {"F5", "F6", "F7", "M1", "M2", "M3", "M4", "M5", "M6", "M7"};
+
+   /** Plays the slot machine on a test screen: a random dungeon floor's Bedrock / Obsidian chest, or a Kuudra chest. */
+   private void test(Screen parent, boolean kuudra) {
+      ThreadLocalRandom r = ThreadLocalRandom.current();
+      List<ItemStack> pool = new ArrayList<>();
+      String title;
+      if (kuudra) {
+         for (String k : KUUDRA) pool.add(GamblingData.stack(k));
+         title = "§6§lKUUDRA §d§lSLOTS";
+      } else {
+         List<GamblingData.Weighted> weighted = null;
+         for (int i = 0; i < 10 && (weighted == null || weighted.isEmpty()); i++) {
+            String floor = TEST_FLOORS[r.nextInt(TEST_FLOORS.length)];
+            weighted = GamblingData.dungeon(floor, "bedrock");
+            if (weighted == null || weighted.isEmpty()) weighted = GamblingData.dungeon(floor, "obsidian");
+         }
+         if (weighted == null || weighted.isEmpty()) return;
+         for (int i = 0; i < 60; i++) pool.add(GamblingData.stack(GamblingData.random(weighted)));
+         title = "§c§lDUNGEON §d§lSLOTS";
+      }
+      ItemStack winner = pool.get(r.nextInt(pool.size())).copy();
+      SlotMachine m = new SlotMachine(() -> pool.get(r.nextInt(pool.size())), winner, Opts.n(ID, "time", 3), title);
+      Minecraft.getInstance().gui.setScreen(new GamblingPreview(parent, m.duration() + 2500, m.duration() + 1,
+         (g, font, w, h, t) -> m.draw(g, font, w, h, t, true)));
+   }
+
    @Override
    public Screen createSettingsScreen(Screen parent) {
-      return new OptsScreen(parent, this, s -> s
+      com.fluffyaddons.features.itemlist.ItemRepo.load(false);
+      OptsScreen[] self = new OptsScreen[1];
+      self[0] = new OptsScreen(parent, this, s -> s
+         .button("Test dungeon chest", "▶ Play", () -> this.test(self[0], false))
+         .button("Test Kuudra chest", "▶ Play", () -> this.test(self[0], true))
          .toggle("croesus", "Also at Croesus (hides chest contents)", true)
          .toggle("kuudra", "Kuudra Paid / Free chests", true)
          .slider("time", "Spin time", 1, 10, 1, 3, v -> (int) v + "s"));
+      return self[0];
    }
 }
