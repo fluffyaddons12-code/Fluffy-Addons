@@ -4,7 +4,7 @@
 
 Every notable feature from open-source Hypixel Skyblock mods, grouped by category, with which mods have it and whether Fluffy-Addons already does. Built Dec 12 2026 (updated Dec 13 for Fluffy 1.33.9) from each mod's README / Modrinth page. ● = mod has it, # = how many of the listed mods have it, ✅ = in Fluffy-Addons, ◐ = partly (see the module list below), ✖ = Akame passed on it or had it removed. Coverage is best-effort; small sub-features are folded into the closest row.
 
-**Totals:** 175 features listed from 12 mods. Fluffy fully covers 140 and partly covers 5 (checked against the code on Dec 21 2026, v1.21.30). Fluffy has 198 modules in all, listed under "What Fluffy-Addons has". Another 145 features from 23 more mods are under "Not in Fluffy yet" at the bottom.
+**Totals:** 175 features listed from 12 mods. Fluffy fully covers 140 and partly covers 5 (checked against the code on Dec 21 2026, v1.21.30). Fluffy has 199 modules in all, listed under "What Fluffy-Addons has". Another 145 features from 23 more mods are under "Not in Fluffy yet" at the bottom.
 
 ## What Fluffy-Addons has
 
@@ -70,7 +70,7 @@ Every module in the mod, read from the code on Dec 21 2026 (main after v1.21.30,
 | Vampire Slayer | Riftstalker Bloodfiend: highlight (turns color when steakable), line, steak alert, Twinclaws title, Ichor and Spring highlight |
 | Voidgloom Slayer | Voidgloom Seraph: highlight, line, beacon highlight/warning/line, Nukekubi skulls and phase (hits / laser / damage) |
 
-### Combat (11)
+### Combat (12)
 
 | Module | What it does |
 |---|---|
@@ -79,6 +79,7 @@ Every module in the mod, read from the code on Dec 21 2026 (main after v1.21.30,
 | DPS Meter | Shows your damage per second from the damage numbers around you |
 | Deployable Timer | HUD with the time left on your power orb / flare / wisp, and a warning before it runs out |
 | Dojo | Helpers for every Dojo test: highlights, blocked wrong hits, auto swap and aim |
+| End Stone Protector | Shows where the End Stone Protector (Golem) will rise, its stage and spawn countdown, then your DPS and loot quality |
 | Etherwarp Overlay | Shows where your Etherwarp will land and whether it will work |
 | Kuudra Waypoints | Marks supply crates and where to drop them in Kuudra, with tracer lines |
 | Low Health Alert | Big red LOW HEALTH warning in the middle of the screen when your health drops below a % of your max |
@@ -752,7 +753,6 @@ SkyHanni (LGPL-2.1) was gone through again using its full list ([docs/FEATURES.m
 | Secrets clicked box and sounds | Dungeons | Devonian |
 | Current room name / cleared | Dungeons | Devonian |
 | Goldor frenzy timer, boss splits | Dungeons | Devonian |
-| End Stone Protector (Golem) waypoint, DPS, loot quality, spawn timer | Combat | Devonian |
 | Diana mob and drop trackers | Diana | Devonian |
 | Inventory history log | Inventory | Devonian |
 | Disable vignette, water and suffocation overlays | Visual | Devonian |
