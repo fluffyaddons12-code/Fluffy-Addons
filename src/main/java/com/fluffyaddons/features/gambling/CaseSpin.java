@@ -30,7 +30,7 @@ final class CaseSpin {
       for (int i = 0; i < COUNT; i++) this.items.add(random.get());
       if (winner != null) this.items.set(WINNER, winner);
       ThreadLocalRandom r = ThreadLocalRandom.current();
-      this.offset = (4 * SCALE + r.nextInt(4 * SCALE)) * (r.nextBoolean() ? 1 : -1);
+      this.offset = r.nextInt(2 * SCALE + 1) - SCALE;
    }
 
    long duration() {
@@ -104,7 +104,7 @@ final class CaseSpin {
          Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.ITEM_PICKUP, 2.0F, 0.6F));
       }
       if (dim) g.fill(0, 0, w, h, 0xC0000000);
-      float baseX = w / 2F - end - PRE * FULL_W - (8 * SCALE + this.offset);
+      float baseX = w / 2F - end - PRE * FULL_W - (CARD_W * SCALE / 2F + this.offset);
       int baseY = (h - FULL_H) / 2;
       for (int i = 0; i < this.items.size(); i++) {
          float x = baseX + i * FULL_W;
