@@ -30,7 +30,8 @@ final class CaseSpin {
       for (int i = 0; i < COUNT; i++) this.items.add(random.get());
       if (winner != null) this.items.set(WINNER, winner);
       ThreadLocalRandom r = ThreadLocalRandom.current();
-      this.offset = r.nextInt(2 * SCALE + 1) - SCALE;
+      int half = CARD_W * SCALE / 2 - 4; // stop anywhere on the winning card
+      this.offset = r.nextInt(2 * half + 1) - half;
    }
 
    long duration() {
