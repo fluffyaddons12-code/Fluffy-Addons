@@ -29,7 +29,7 @@ import net.minecraft.world.item.component.ItemLore;
  * source it uses (SkyHelperBot/Prices pricesV2.json), item data (stars, gem slots, categories) from Hypixel's items
  * resource. Same rules: base price, then each applied upgrade at its "application worth" share.
  */
-final class SkyNetworth {
+public final class SkyNetworth {
    private static final String PRICES = "https://raw.githubusercontent.com/SkyHelperBot/Prices/main/pricesV2.json";
    private static final String ITEMS = "https://api.hypixel.net/v2/resources/skyblock/items";
    private static volatile Map<String, Double> prices = Map.of();
@@ -42,7 +42,7 @@ final class SkyNetworth {
    }
 
    /** True once both price list and item data are loaded (starts loading them). */
-   static boolean ready() {
+   public static boolean ready() {
       load();
       return !prices.isEmpty() && !items.isEmpty();
    }
@@ -198,7 +198,38 @@ final class SkyNetworth {
    }
 
    /** Networth of one item stack (from the profile viewer's decoded items), or 0. */
-   static double item(ItemStack stack) {
+   /** Breakdown collector for {@link #breakdown}; null when not recording (client thread only). */
+   private static java.util.LinkedHashMap<String, Double> bd;
+   private static double bdLast;
+
+   private static void track(String label, double price) {
+      if (bd != null) {
+         double d = price - bdLast;
+         if (d > 0.5) bd.merge(label, d, Double::sum);
+         bdLast = price;
+      }
+   }
+
+   /** Value of a stack split into parts (Base, Enchants, Gemstones...), largest first, plus "Total". */
+   public static java.util.LinkedHashMap<String, Double> breakdown(ItemStack stack) {
+      bd = new java.util.LinkedHashMap<>();
+      bdLast = 0;
+      java.util.LinkedHashMap<String, Double> out = new java.util.LinkedHashMap<>();
+      try {
+         double total = item(stack);
+         java.util.LinkedHashMap<String, Double> parts = bd;
+         double sum = 0;
+         for (double v : parts.values()) sum += v;
+         if (total - sum > 0.5) parts.put("Base", total - sum);
+         parts.entrySet().stream().sorted((a, b) -> Double.compare(b.getValue(), a.getValue())).forEach(e -> out.put(e.getKey(), e.getValue()));
+         out.put("Total", total);
+      } finally {
+         bd = null;
+      }
+      return out;
+   }
+
+   public static double item(ItemStack stack) {
       if (stack == null || stack.isEmpty()) {
          return 0;
       }
@@ -270,6 +301,7 @@ final class SkyNetworth {
             }
          }
       }
+      track("Prestige", price);
       // Midas weapons
       String[][] midas = {{"MIDAS_SWORD", "50000000", "MIDAS_SWORD_50M"}, {"STARRED_MIDAS_SWORD", "250000000", "STARRED_MIDAS_SWORD_250M"},
          {"MIDAS_STAFF", "100000000", "MIDAS_STAFF_100M"}, {"STARRED_MIDAS_STAFF", "500000000", "STARRED_MIDAS_STAFF_500M"}};
@@ -325,11 +357,13 @@ final class SkyNetworth {
             price += p("ENCHANTMENT_" + n + "_" + lv) * ENCHANTMENTS_WORTH.getOrDefault(n, aw("enchantments"));
          }
       }
+      track("Enchants", price);
       price += num(ea, "sack_pss") * p("POCKET_SACK_IN_A_SACK") * aw("pocketSackInASack");
       price += num(ea, "wood_singularity_count") * p("WOOD_SINGULARITY") * aw("woodSingularity");
       price += num(ea, "jalapeno_count") * p("JALAPENO_BOOK") * aw("jalapenoBook");
       price += num(ea, "tuned_transmission") * p("TRANSMISSION_TUNER") * aw("tunedTransmission");
       price += num(ea, "mana_disintegrator_count") * p("MANA_DISINTEGRATOR") * aw("manaDisintegrator");
+      track("Upgrades", price);
       if (itemId.equals("PULSE_RING") && num(ea, "thunder_charge") > 0) {
          price += Math.floor(Math.min(num(ea, "thunder_charge"), 5_000_000) / 50_000.0) * p("THUNDER_IN_A_BOTTLE") * aw("thunderInABottle");
       }
@@ -357,6 +391,7 @@ final class SkyNetworth {
       if (!str(ea, "talisman_enrichment").isEmpty()) {
          price += p("ACCESSORY_ENRICHMENT") * aw("enrichment");
       }
+      track("Upgrades", price);
       // Recombobulator
       String category = sb.has("category") ? sb.get("category").getAsString() : "";
       String last = lore.isEmpty() ? "" : lore.get(lore.size() - 1);
@@ -364,16 +399,19 @@ final class SkyNetworth {
          && (!ench.isEmpty() || RECOMB_CATEGORIES.contains(category) || RECOMB_IDS.contains(itemId) || last.contains("ACCESSORY") || last.contains("HATCESSORY"))) {
          price += p("RECOMBOBULATOR_3000") * aw("recombobulator") * (itemId.equals("BONE_BOOMERANG") ? 0.5 : 1);
       }
+      track("Recombobulator", price);
       // Gemstones
       price += gems(ea, sb, baseId);
       if (!str(ea, "power_ability_scroll").isEmpty()) {
          price += p(str(ea, "power_ability_scroll")) * aw("gemstonePowerScroll");
       }
+      track("Gemstones", price);
       // Reforge
       String mod = str(ea, "modifier");
       if (!mod.isEmpty() && !category.equals("ACCESSORY") && REFORGES.containsKey(mod)) {
          price += p(REFORGES.get(mod));
       }
+      track("Reforge", price);
       // Stars
       int stars = Math.max(num(ea, "dungeon_item_level"), num(ea, "upgrade_level"));
       if (sb.has("upgrade_costs") && stars > 0) {
@@ -385,15 +423,18 @@ final class SkyNetworth {
             }
          }
       }
+      track("Stars", price);
       var scrolls = ea.getListOrEmpty("ability_scroll");
       for (int i = 0; i < scrolls.size(); i++) {
          price += p(scrolls.get(i).asString().orElse("").toUpperCase(Locale.ROOT));
       }
+      track("Ability Scrolls", price);
       for (String k : new String[]{"drill_part_upgrade_module", "drill_part_fuel_tank", "drill_part_engine"}) {
          if (!str(ea, k).isEmpty()) {
             price += p(str(ea, k).toUpperCase(Locale.ROOT));
          }
       }
+      track("Drill Parts", price);
       if (num(ea, "ethermerge") > 0) {
          price += p("ETHERWARP_CONDUIT");
       }
@@ -412,6 +453,7 @@ final class SkyNetworth {
          price += p(boosters.get(i).asString().orElse("").toUpperCase(Locale.ROOT) + "_BOOSTER") * aw("booster");
       }
       price += num(ea, "levelable_overclocks") * p("OVERCLOCKER_3000") * aw("overclocker3000");
+      track("Other", price);
       return Math.max(0, base + price);
    }
 
