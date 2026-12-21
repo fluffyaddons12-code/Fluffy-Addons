@@ -65,7 +65,7 @@ public final class StorageValue extends Feature {
    @Override
    public Screen createSettingsScreen(Screen parent) {
       return new OptsScreen(parent, this, s -> s
-         .toggle("trade", "Trade values (full item worth + breakdown)", false)
+         .toggle("trade", "Trade values (count full item worth in the list)", false)
          .slider("rows", "Max rows", 5, 30, 1, 15, v -> String.valueOf((int) v))
          .toggle("left", "Show on the left side", false));
    }
@@ -97,7 +97,7 @@ public final class StorageValue extends Feature {
          ItemStack st = s.getMenu().getSlot(i).getItem();
          hash = hash * 31 + (st.isEmpty() ? 0 : System.identityHashCode(st) * 7 + st.getCount());
       }
-      boolean loading = trade && !SkyNetworth.ready();
+      boolean loading = !SkyNetworth.ready();
       if (s == lastScreen && trade == lastTrade && hash == lastHash && !loading && now - lastAt < 30_000) {
          lastAt = now;
          return;
@@ -115,8 +115,8 @@ public final class StorageValue extends Feature {
          if (key == null) continue; // menu glass, buttons
          double v;
          LinkedHashMap<String, Double> parts = null;
-         if (trade) {
-            parts = SkyNetworth.breakdown(st);
+         if (SkyNetworth.ready()) parts = SkyNetworth.breakdown(st);
+         if (trade && parts != null) {
             v = parts.getOrDefault("Total", 0.0);
          } else {
             v = ItemValue.unitPrice(key, false) * st.getCount();
@@ -124,7 +124,7 @@ public final class StorageValue extends Feature {
          if (v <= 0) continue;
          sum += v;
          // Upgraded items stay separate in trade mode; plain items group by id.
-         String group = trade && parts.size() > 2 ? key + "#" + i : key;
+         String group = trade && parts != null && parts.size() > 2 ? key + "#" + i : key;
          Entry e = map.computeIfAbsent(group, k -> new Entry(st, st.getHoverName().getString()));
          e.count += st.getCount();
          e.value += v;
@@ -165,7 +165,7 @@ public final class StorageValue extends Feature {
          g.text(font, v, x + w - 4 - font.width(v), ry + 2, 0xFFFFAA00, true);
          if (mx >= x && mx < x + w && my >= ry && my < ry + ROW) hover = e;
       }
-      if (trade && hover != null && hover.parts != null) breakdown(g, font, hover, mx, my);
+      if (hover != null && hover.parts != null) breakdown(g, font, hover, mx, my);
    }
 
    private static void breakdown(net.minecraft.client.gui.GuiGraphicsExtractor g, net.minecraft.client.gui.Font font, Entry e, int mx, int my) {
