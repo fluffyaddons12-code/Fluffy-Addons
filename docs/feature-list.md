@@ -1,8 +1,264 @@
 # Skyblock feature list (open-source mods)
 
-Every notable feature from open-source Hypixel Skyblock mods, grouped by category, with which mods have it and whether Fluffy-Addons already does. Built Dec 12 2026 (updated Dec 13 for Fluffy 1.33.9) from each mod's README / Modrinth page. ● = mod has it, # = how many of the listed mods have it, ✅ = in Fluffy-Addons, ✖ = Akame passed on it or had it removed. Coverage is best-effort; small sub-features are folded into the closest row.
+Every notable feature from open-source Hypixel Skyblock mods, grouped by category, with which mods have it and whether Fluffy-Addons already does. Built Dec 12 2026 (updated Dec 13 for Fluffy 1.33.9) from each mod's README / Modrinth page. ● = mod has it, # = how many of the listed mods have it, ✅ = in Fluffy-Addons, ◐ = partly (see the module list below), ✖ = Akame passed on it or had it removed. Coverage is best-effort; small sub-features are folded into the closest row.
 
-**Totals:** 175 features listed from 12 mods. Fluffy covers 143 of them (checked against the code on Dec 21 2026, v1.21.30). Another 152 features from 23 more mods (and a second pass over SkyHanni) are under "Not in Fluffy yet" at the bottom.
+**Totals:** 175 features listed from 12 mods. Fluffy fully covers 139 and partly covers 5 (checked against the code on Dec 21 2026, v1.21.30). Fluffy has 182 modules in all, listed under "What Fluffy-Addons has". Another 147 features from 23 more mods are under "Not in Fluffy yet" at the bottom.
+
+## What Fluffy-Addons has
+
+Every module in the mod, read from the code on Dec 21 2026 (main after v1.21.30), 182 in all, by menu category. Use this to check a row above before building something.
+
+### Dungeons (35)
+
+| Module | What it does |
+|---|---|
+| Auto Close Chest | Closes dungeon secret chests as soon as they open |
+| Auto Requeue | Starts the next run of the same floor when a dungeon run ends |
+| Blessing Display | Shows the total Power, Life, Wisdom, Stone and Time blessings found this run |
+| Blood Camp Helper | Highlights the blood mobs and tracers the nearest one while you camp the blood room |
+| Chest Profit | Value, cost and profit of every dungeon reward chest, in Croesus and at the end of a run |
+| Door & Key ESP | Highlights Wither, Blood and Fairy room doors and the keys that open them |
+| Dungeon Map | Live dungeon map: every room, doors, names, secrets and your teammates' heads |
+| F7 Devices | F7 device solvers: Simon Says, Arrow Align and Lights Device (lever highlight, optional triggerbot) |
+| F7 Titles | F7 boss titles as bubbles: crystals, wither stuns and deaths, lightning and terminal progress |
+| Fire Freeze Timer | F3/M3: counts down to the moment to use Fire Freeze on the Professor's guardians |
+| GFS | Automatically gets items from your sacks (/gfs) when a dungeon starts, up to the amounts you set |
+| Hide Dungeon Tags | Hides damage numbers and mob nametags in dungeons |
+| Leap Menu | A cleaner Spirit Leap menu with sorting, leap keys and a party leap message |
+| Mage Beam | Draws the Mage beam as a clean coloured line and hides its particles and sheep |
+| Mask Timers | Cooldown timers for Bonzo's Mask, Spirit Mask and Phoenix, with ready alerts |
+| Maxor Crystals | F7 crystal spawn timer, placement time with PB and a place reminder |
+| Melody Alert | Sends a party message when you get the Melody terminal and alerts you when a teammate does |
+| Mimic Detection | Alerts when the Mimic is killed (and tells your party) for the +2 score |
+| Party Finder Helper | Party Finder: missing classes, level requirement, class levels in tooltips, highlights parties that need you |
+| Party Requirements | Kicks Party Finder joiners who miss your Magical Power, PB or item requirements (per floor) |
+| Puzzle Solvers | Solves every dungeon puzzle: Blaze, Weirdos, Beams, Boulder, Quiz, Teleport Maze, Water, Tic Tac Toe, Ice |
+| Rag Axe Timer | Ragnarock Axe cast, buff and cooldown timer with cancel alerts |
+| Relics Helper | M7 P5: marks relic spots, draws a line to the right cauldron while you hold a relic and times your place |
+| Score Calculator | Live dungeon score with 270 / 300 alerts and secrets needed for S+ |
+| Secret Waypoints | Shows every secret in the room you're in until you get it |
+| Splits | Dungeon run splits: blood, portal and every boss phase, with real and server tick times |
+| Spring Boots Display | Shows how charged your Spring Boots jump is while you sneak |
+| Star Mob Highlight | Highlights starred dungeon mobs, Fels, minibosses and secret bats |
+| Teammate Highlight | Outlines your dungeon teammates in their class colour, with their class above them |
+| Terminal Solvers | F7 terminal solver: custom menu, sounds and a simulator |
+| Terminal Waypoints | Highlights the inactive terminals in your Goldor section |
+| Terracotta Timer | F6/M6: countdown over each spot until its terracotta respawns |
+| Tick Timers | Server tick timers: death tick, Storm pad, Storm PY, Goldor start and Goldor death tick |
+| Watcher Head Prediction | Predicts where the Watcher's skulls land in the Blood Room and when the mob spawns |
+| Wither Dragons | M7 P5: spawn timers for each dragon, alerts which dragon to go for by your priority (R O G B P) |
+
+### Slayers (13)
+
+| Module | What it does |
+|---|---|
+| Blaze Slayer | Inferno Demonlord HUD with Hellion Shield attunements, the next attunement and a big switch-dagger popup |
+| Boss Health HUD | Shows your slayer boss's name tag (name, health, timer) as a movable HUD element |
+| Ferocity Tracker | Counts Ferocity procs on every mob (per boss on Voidgloom) and shows your Fatal Tempo bonus |
+| Gummy Bear Timer | Reheated Gummy Polar Bear time left, with expiring, expired and renew reminders |
+| Party Slayer Alert | Alert, ESP and tracer for your party's slayer bosses |
+| Revenant Slayer | Revenant Horror: highlight and line to your boss, BOOM warning before the T5 explosion |
+| Slayer Profit Tracker | Tracks drops, bosses done and spawn costs for each slayer boss on its own |
+| Slayer Timer | Times each slayer quest and boss kill and sends the times in chat, with personal bests |
+| Sven Slayer | Sven Packmaster: highlight, line, Bloodfrenzy stacks display and alert, mute Wolf Repellent |
+| Tarantula Slayer | Tarantula Broodfather: highlight (changes when invincible), line, egg sac highlight and T5 phase |
+| Twilight Arrow Poison | Counts your Twilight Arrow Poison and reminds you when you're low before slayer bosses |
+| Vampire Slayer | Riftstalker Bloodfiend: highlight (turns color when steakable), line, steak alert, Twinclaws title, Ichor and Spring highlight |
+| Voidgloom Slayer | Voidgloom Seraph: highlight, line, beacon highlight/warning/line, Nukekubi skulls and phase (hits / laser / damage) |
+
+### Combat (11)
+
+| Module | What it does |
+|---|---|
+| Arrows | HUD with your quiver's arrow count and type, and a popup when you're running low |
+| Compact Damage | Shortens floating damage numbers, like 3865659 to 3.9m |
+| DPS Meter | Shows your damage per second from the damage numbers around you |
+| Deployable Timer | HUD with the time left on your power orb / flare / wisp, and a warning before it runs out |
+| Dojo | Helpers for every Dojo test: highlights, blocked wrong hits, auto swap and aim |
+| Etherwarp Overlay | Shows where your Etherwarp will land and whether it will work |
+| Kuudra Waypoints | Marks supply crates and where to drop them in Kuudra, with tracer lines |
+| Low Health Alert | Big red LOW HEALTH warning in the middle of the screen when your health drops below a % of your max |
+| Mob Highlight | Highlights your slayer boss and any mobs you name (Zealot, Voidling...) with a glow or box |
+| Reputation & Quest Helper | Crimson Isle: shows your faction reputation and today's faction quests (done ones ticked) on screen |
+| Rescue Mission Pathfinder | Crimson Isle daily quest: shows the sneaky path to the hostage for your quest rank. Open the Rescue quest menu first so the rank is known |
+
+### Mining (19)
+
+| Module | What it does |
+|---|---|
+| Auto Claim Commission | Claims finished commissions in the Royal Pigeon menu, optionally opening it when one completes. May be bannable |
+| Break Ticks | How many ticks the block you look at takes to break, for ping gliding |
+| Commissions HUD | Shows your commissions and their progress in a HUD |
+| Completed Commissions | Highlights finished commissions in the Royal Pigeon and Emissary menus |
+| Corpse ESP | Highlights Glacite Mineshaft corpses through walls with their type and distance |
+| Crystal Hollows Map | A small map of the Crystal Hollows zones with you and your marked places |
+| Crystal Hollows Waypoints | Remembers and marks the special locations you find in the Crystal Hollows |
+| Custom Break Sounds | Change (or mute) block break and mining sounds |
+| Fossil Excavator Solver | In the Fossil Excavator, marks the squares most likely to hold the rest of the fossil (green = dig here) |
+| Ghost & Creeper Highlight | Dwarven Mines: outlines Ghosts (invisible, in the Mist) in blue and Creepers in green, through walls |
+| Metal Detector Solver | Finds the Mines of Divan treasure chest from the Metal Detector's distance |
+| Mining Ability Alert | Bubble popup or title, sound and an optional cooldown HUD when your mining ability is ready |
+| Mining Event Display | Mining calendar: the running mining event and the next one (2x Powder, Gourmand, Raffle...) with how long until it starts, from the shared mining event schedule. Shows anywhere in SkyBlock |
+| Organ Donor Mute | Mute the Organ Donor accessory's corpse ding in Mineshafts |
+| Pickobulus Outline | Outlines the ores your Pickobulus would mine, sized by your Core of the Mountain level |
+| Powder Display | Shows your Mithril, Gemstone and Glacite powder on screen |
+| Powder Tracker | Powder gained this session and per hour. Shows only while you gain powder, hides after 1 minute AFK (keeps the data) and pauses the hourly rate until you gain again |
+| Puzzler & Fetchur | Shows the Puzzler's answer block and tells you which item Fetchur wants |
+| Tunnel Maps | Glacite Tunnels paths: pick a destination in your inventory |
+
+### Farming (5)
+
+| Module | What it does |
+|---|---|
+| Composter Display | Shows the Garden composter's time left, organic matter, fuel and stored compost on screen (needs the Composter tab widget on) |
+| Farming HUD | Crops per second, speed, yaw/pitch and tool counter while farming |
+| Jacob's Contest Display | Shows your current Jacob's contest crop, score and medal bracket on screen |
+| Pest Tracker | Marks Garden pests through walls with a line to each one |
+| Visitor Helper | Shows whether you can accept a Garden visitor's offer, and which items you still need |
+
+### Fishing (5)
+
+| Module | What it does |
+|---|---|
+| Auto Fish | Reels in on a bite after a random delay and casts again |
+| Bobber Timer | Shows how long your fishing bobber has been out, and when a fish bites |
+| Hide Other Bobbers | Hides other players' fishing bobbers and lines, so you only see your own |
+| Sea Creature Alerts | Big alert and sound for rare sea creatures and double hooks, optional party message |
+| Trophy Fish Tracker | Counts the trophy fish you catch by tier (bronze, silver, gold, diamond) |
+
+### Foraging (2)
+
+| Module | What it does |
+|---|---|
+| Galatea Helper | Waypoints on Galatea: /galateawp add &lt;name&gt; saves where you stand, /galateawp remove &lt;name&gt;, /galateawp list, /galateawp clear |
+| Heart of the Forest Display | Shows your Forest Whispers and Heart of the Forest info from the tab list on screen |
+
+### Rift (9)
+
+| Module | What it does |
+|---|---|
+| Effigy Status | Shows which Blood Effigies are up (red) or down (grey) on screen |
+| Effigy Waypoints | Marks the six Blood Effigies in Stillgore Château: red = up, grey = down |
+| Enigma Soul Waypoints | Shows every Enigma Soul in the Rift; ones you collect this session disappear |
+| Mirrorverse Helper | Shows the Dance Room moves big and clear in the Rift's Mirrorverse |
+| Mirrorverse Parkour | Shows the path for the Mirrorverse lava maze and upside-down parkour |
+| Motes Tracker | Tracks motes gained this session and per hour in the Rift |
+| Rift Highlight | Boxes Rift targets through walls: Larva, Living Metal, Ichor, Shy/Crux, Agaricus and more |
+| Rift Time | Shows your Rift time left on screen and warns you when it's running out |
+| Vampire Slayer Helper | Alerts for Twinclaws and Mania, and when your Bloodfiend can be staked |
+
+### Chat (8)
+
+| Module | What it does |
+|---|---|
+| Auto Messages | Sends a message or /command when you reach a block you set. Stand on it: /fluffy block add \"name\" &lt;radius&gt; &lt;message&gt;, /fluffy block edit \"name\" &lt;radius&gt;, /fluffy block remove \"name\", /fluffy block list |
+| Chat Commands | Answers !commands in party, guild, private and co-op chat (warp, kick, coinflip, 8ball and more) |
+| Chat Extender | Keeps chat history longer so you can scroll back to older messages |
+| Chat Peek | Hold a key to see the whole chat, full screen height, without opening it |
+| Chat Replacements | Hides dungeon spam, shortens Party Finder messages and hides chat spam |
+| Chat Tweaks | Hides useless chat spam and your own regex filters, and shows Explosive Shot damage per enemy |
+| Image Preview in Chat | When an image link (png, jpg, gif, Imgur, Tenor, Giphy) is posted in chat, shows the picture while your chat is open |
+| Party Blacklist | Auto-kicks blacklisted players who join your party. /pblacklist add &lt;name&gt;, /pblacklist remove &lt;name&gt;, /pblacklist list |
+
+### Misc (37)
+
+| Module | What it does |
+|---|---|
+| Auction Price Input | A proper price box for auctions, with lowest BIN, 10m / 5k input and an undercut mode |
+| Auto Book Combine | Combines matching enchanted books in the Anvil for you |
+| Carnival Helper | Zombie Shootout: outlines zombies by helmet tier (diamond gives the most points) with the tier above them |
+| Chocolate Factory Helper | Marks the best-value rabbit upgrade and highlights stray rabbits |
+| Clock | Shows your computer's time and date on screen |
+| Command Keybinds | Keys for pets, storage, wardrobe, loadouts, stats, dungeon hub and potion bag |
+| Command Shortcuts | Short commands (/d = /warp dungeon_hub) and keys for commands (G = /storage), with SkyBlock presets |
+| Cookie Warning | Warns when your Booster Cookie has run out or is about to |
+| Equipment Display | Shows your equipped necklace, cloak, belt and gloves next to your inventory (click them to open your stats menu) |
+| Experiment Solvers | Solves Chronomatron, Ultrasequencer and Superpairs at the Experimentation Table |
+| FPS / Ping / TPS | Shows your FPS, ping and the server's TPS, together or as separate HUDs |
+| Fairy Soul Waypoints | Shows the fairy souls you haven't collected yet on your island; collected ones are remembered |
+| Full Inventory Warning | Warns you with a title and a sound when your inventory fills up |
+| Inventory Buttons | Buttons beside your inventory that run your own commands. /invbutton add &lt;label&gt; / &lt;command&gt;, /invbutton remove &lt;number&gt;, /invbutton list |
+| Item List | Every SkyBlock item beside your inventory: search, recipes (R), usages (U), favorites (F), calculator and inventory search |
+| Item Value | Adds SkyCofl prices to item tooltips: lowest BIN, value of similar auctions, volume and full craft cost, or Bazaar buy / sell |
+| Keep Cursor Position | Your cursor stays in the same spot when a new menu opens instead of jumping to the center |
+| Left Click Etherwarp | Left-click with an etherwarp item to etherwarp (sneaks and right-clicks for you) |
+| Minion Helper | In a minion's menu, shows the bazaar value of its stored items and how full its storage is |
+| Music Display | Shows the song playing on your PC (Spotify, Apple Music, YouTube, etc.) with cover art, time and lyrics |
+| No Recipe Book | Removes the recipe book and its button from your inventory and crafting screens |
+| Pack Disabler | Skips Hypixel's SkyBlock resource pack and keeps the classic item look |
+| Pet Display | Shows your active pet and its level in a HUD |
+| Profile Viewer | /pv &lt;name&gt;: skills, dungeons, slayers, gear, inventory, pets and collections of any player |
+| Profit Tracker | Tracks everything you gain and your profit per hour |
+| Protect Item | Stops protected items being dropped, sold or salvaged. Use /protectitem or the key |
+| Sack Value | Shows the total coin value of the items in an open sack (bazaar sell price) |
+| Scrollable Tooltips | Scroll item tooltips that are taller than the screen with the mouse wheel |
+| Sell Protection | Stops you selling valuable items to NPC shops by accident (hold Ctrl to sell anyway) |
+| Sign Calculator | Does maths on auction and bazaar price signs (1.5m*3, 250k/4) and fills in the result |
+| Skyblock Kick | Countdown until you can rejoin SkyBlock after a kick, plus a warp cooldown timer |
+| Slot Binding | Bind inventory slots to hotbar slots and shift-click to swap them |
+| Sound Toggles | Turn Minecraft sounds off all at once, by group, or one by one (with search) |
+| Storage Overlay | Replaces /storage with a full-screen view of every ender chest page and backpack |
+| Toggle Sprint | Always sprint when moving forward |
+| Trade Value | Shows the total value of both sides of a player trade |
+| Wardrobe Keys | In the Wardrobe, press 1-9 to equip that slot |
+
+### Lore (10)
+
+| Module | What it does |
+|---|---|
+| Calendar Real Time | Shows the real date and time under Starts in / Ends in timers in SkyBlock tooltips |
+| Compact Level Bars | Skill task lists show each task with its XP on one line |
+| Drill Parts | Shows a drill's fuel tank, engine and upgrade module as three short lines |
+| Dye Hex | Shows the hex colour of dyed leather armour |
+| Hidden Pet Candy | Max level pets show how many Pet Candies were used |
+| Item Quality | Shows a dungeon item's quality (stat boost) and the floor it dropped from at the bottom of its lore |
+| Midas Bid Breakdown | Midas weapons show the original bid and added coins under Price paid |
+| Prehistoric Egg Blocks | Shows how many blocks a Prehistoric Egg has been walked |
+| Skill Overflow | Shows overflow levels and XP past the skill cap in the SkyBlock Your Skills menu |
+| Storage Preview | Hover an Ender Chest page or backpack in /storage to see what's inside (open each once first) |
+
+### Visual (20)
+
+| Module | What it does |
+|---|---|
+| Armor Hider | Hide your armor, specific pieces, or other players' armor |
+| Custom Inventory | Dark rounded look for your inventory and every menu: chests, Pets, Storage, crafting |
+| Custom Names | Custom names and a prefix that replaces your Hypixel rank, shown to every Fluffy-Addons user. |
+| Custom Scoreboard | A cleaner sidebar: rounded dark panel, centred title, no red numbers, movable |
+| Dark Mode | Darkens the screen with an adjustable tint |
+| Enchant Colours | Colours enchantments in item lore by how good the level is |
+| Fancy Tab List | Shows the SkyBlock tab list as clean themed panels without the empty lines |
+| Inventory HUD | Shows your inventory, hotbar, equipment and character on screen |
+| Item Animations | Move, rotate and scale your held item and change the swing |
+| Item Rarity | Draws each item's rarity color behind its slot |
+| Item Rename & Dyes | Rename, dye, re-model or re-skin any item (armour too), only on your screen. /itemrename opens the menu |
+| Nametag Tweaks | Show your own nametag, change nametag backgrounds, hide Dinnerbone tags |
+| Particle Hider | Hide all particles, or choose which ones to hide (with search) |
+| Player Display | Hide vanilla bars and action bar stats, and show health, mana and defense as movable HUDs |
+| Player ESP | Highlights other players through walls with a glow, model fill and/or box. |
+| Player Scale | Make your player wider, taller, deeper or smaller on each axis, and spin. Other Fluffy-Addons users see it too. |
+| Render Optimiser | Text shadow, fog, full bright, and hide particles, fire, blindness, inventory potion effects and dungeon clutter |
+| Screen Stretch | Stretched resolution (4:3, 5:3, 16:10, custom) and HUDs that stay put when the resolution changes |
+| Waypoints | Routes and waypoints: route editor, import from Skytils, Skyblocker, Odin, ColeWeight, Soopy and more, export to Odin and others |
+| Zoom | Zoom in with a key (hold or toggle), scroll to zoom further |
+
+### Cosmetics (5)
+
+| Module | What it does |
+|---|---|
+| Cape | Wear any image or GIF (Discord, Giphy, Tenor, Imgur...) as a cape. Other Fluffy-Addons users see it too. |
+| Cat Ears | Fluffy cat ears that bounce and flop as you move, turn and jump. Other Fluffy-Addons users see them too. |
+| Cat Tail | A soft cat tail that sways and flows behind you as you move. Other Fluffy-Addons users see it too. |
+| Galaxy | Animated galaxy texture on your hand, held items and (optionally) your whole character |
+| Hats | Pixel hats and animated pets (cat, fox, dog...) on your head. Other Fluffy-Addons users see them too. Includes the Kippy straw hat. |
+
+### Gambling (3)
+
+| Module | What it does |
+|---|---|
+| Dungeon Gambling | Opens a CS-style case when you open an Obsidian or Bedrock dungeon chest, or a Kuudra chest |
+| RNG Drop Totem | On an RNG drop, hides chat and a totem pops, snaps in half and your drop comes out with its name in giant text |
+| Vanguard Gambling | Opens a CS-style case when you loot a Vanguard corpse, landing on your best drop |
 
 ## Mods
 
@@ -72,7 +328,7 @@ Porting: CC0 and BSD-3 code can be ported with credit (BSD needs the notice kept
 | Feature | OD | NA | QU | SH | ST | MQ | SB | FM | NEU | SBA | SO | SS | # | Fluffy |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | Visitor helper |  |  |  | ● |  |  | ● |  |  |  |  |  | 2 | ✅ |
-| Farming HUD (BPS, speed, milestones) |  |  |  | ● |  |  | ● |  |  |  |  |  | 2 | ✅ |
+| Farming HUD (BPS, speed, milestones) |  |  |  | ● |  |  | ● |  |  |  |  |  | 2 | ◐ |
 | Pest tracker / waypoints |  |  |  | ● |  |  | ● |  |  |  | ● |  | 3 | ✅ |
 | Jacob's contest display |  |  |  | ● |  |  |  |  | ● |  |  |  | 2 | ✅ |
 | Rancher's boots / mouse lock |  |  |  | ● |  |  | ● |  |  |  |  |  | 2 |  |
@@ -84,7 +340,7 @@ Porting: CC0 and BSD-3 code can be ported with credit (BSD needs the notice kept
 | Feature | OD | NA | QU | SH | ST | MQ | SB | FM | NEU | SBA | SO | SS | # | Fluffy |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | Bobber timer / hook display |  |  |  | ● |  |  | ● |  |  |  | ● |  | 3 | ✅ |
-| Sea creature alerts & HP |  |  |  | ● |  |  |  |  |  |  |  |  | 1 | ✅ |
+| Sea creature alerts & HP |  |  |  | ● |  |  |  |  |  |  |  |  | 1 | ◐ |
 | Trophy fish tracker |  |  |  | ● |  |  |  |  |  |  | ● |  | 2 | ✅ |
 | Fishing particle helper |  |  |  | ● |  |  | ● | ● |  |  |  |  | 3 | ✖ passed |
 | Lava → water (Crimson) |  | ● |  |  |  |  |  |  |  |  | ● |  | 2 |  |
@@ -110,7 +366,7 @@ Porting: CC0 and BSD-3 code can be ported with credit (BSD needs the notice kept
 | Ability cooldown HUD |  |  |  |  |  |  | ● |  |  | ● |  |  | 2 | ✖ passed |
 | Quiver / low arrows alert |  |  |  | ● |  |  |  |  |  | ● |  |  | 2 | ✅ |
 | DPS meter |  |  |  |  |  |  |  |  |  |  |  |  | 0 | ✅ |
-| Ragnarock / Tac timers |  | ● |  |  |  |  |  |  |  |  |  |  | 1 | ✅ |
+| Ragnarock / Tac timers |  | ● |  |  |  |  |  |  |  |  |  |  | 1 | ◐ |
 | Arrow trajectories |  |  | ● |  |  |  |  |  |  |  |  |  | 1 |  |
 
 ## Slayer
@@ -181,7 +437,7 @@ Porting: CC0 and BSD-3 code can be ported with credit (BSD needs the notice kept
 
 | Feature | OD | NA | QU | SH | ST | MQ | SB | FM | NEU | SBA | SO | SS | # | Fluffy |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Kuudra waypoints (supplies, pearls) | ● |  |  | ● |  |  | ● |  |  |  |  |  | 3 | ✅ |
+| Kuudra waypoints (supplies, pearls) | ● |  |  | ● |  |  | ● |  |  |  |  |  | 3 | ◐ |
 | Kuudra build helper | ● |  |  |  |  |  |  |  |  |  |  |  | 1 |  |
 | Dojo helper |  |  | ● | ● |  |  | ● |  |  |  |  |  | 3 | ✅ |
 | Vanquisher alert |  |  |  | ● |  |  |  |  |  |  |  |  | 1 |  |
@@ -244,7 +500,7 @@ Porting: CC0 and BSD-3 code can be ported with credit (BSD needs the notice kept
 | Copy chat / infinite history |  |  | ● | ● |  |  |  |  |  |  |  |  | 2 | ✅ |
 | Party helper |  | ● |  | ● |  |  |  |  |  |  |  |  | 2 | ✅ |
 | Image preview |  |  |  | ● |  |  |  | ● |  |  |  |  | 2 | ✅ |
-| Custom chat rules |  |  |  |  |  |  | ● |  |  |  |  |  | 1 |  |
+| Custom chat rules |  |  |  |  |  |  | ● |  |  |  |  |  | 1 | ◐ |
 | Smooth chat animation |  |  |  |  |  |  |  |  |  |  |  | ● | 1 |  |
 
 ## HUD & info
@@ -358,19 +614,16 @@ SkyHanni (LGPL-2.1) was gone through again using its full list ([docs/FEATURES.m
 | Forest node waypoints, Lushlilac / Sea Lumies highlight, forest temple solver | Foraging | Skyblocker |
 | Kuudra danger warning, safe-spot waypoints | Kuudra | Skyblocker |
 | Crimson fog radius | Visual | Skyblocker |
-| Status bars (health, mana, defence, speed, XP) | HUD | Skyblocker |
+| Speed and SkyBlock XP bars | HUD | Skyblocker |
 | Armor trims / animated dyes | Cosmetic | Skyblocker |
-| Rare drop effects, dungeon score title / sound | Dungeons | Skyblocker |
-| Guardian HP, Livid glow fix, hide Soulweaver skulls | Dungeons | Skyblocker |
-| Enderman slayer: beacon, Yang glyph, Nukekubi, laser timer | Slayers | Skyblocker, Zen |
-| Blaze slayer: attunement, fire pillar countdown | Slayers | Skyblocker, NoFrills |
-| Compactor preview, backpack preview | Inventory | Skyblocker |
+| Guardian HP | Dungeons | Skyblocker |
+| Compactor preview | Inventory | Skyblocker |
 | AH / BZ search, auction browser | Inventory | Skyblocker |
 | Hotbar lock, durability bar, slot text | Inventory | Skyblocker |
 | NYE cake helper, math teacher, raffle, bits helper | Misc | Skyblocker |
 | End HUD (Zealots, eyes), ender nodes | Combat | Skyblocker, Devonian |
-| Position sharing / chat waypoints | Misc | Skyblocker, NoFrills, Devonian |
-| No Render, viewmodel / item scale | Visual | NoFrills |
+| Chat waypoints (shared coordinates become waypoints) | Misc | Skyblocker, NoFrills, Devonian |
+| No Render options, viewmodel / item scale | Visual | NoFrills |
 | No loading screen, no confirm screen, instant sneak, legacy textures | Tweaks | NoFrills |
 | Hotbar swap, hotbar scroll lock, GUI keybinds | Misc | NoFrills |
 | Streamer mode, auto tip, sound blocker | Misc | NoFrills |
@@ -378,8 +631,8 @@ SkyHanni (LGPL-2.1) was gone through again using its full list ([docs/FEATURES.m
 | Fishing radar solver, rare sea creature highlight | Fishing | NoFrills |
 | Hunting: Invisibug / Cinderbat highlight, lasso alert, shard tracker, Huntaxe lock | Hunting | NoFrills |
 | Fusion keybinds | Hunting | NoFrills |
-| Secret bat highlight, secret chime, spirit bow highlight | Dungeons | NoFrills |
-| Dupe class alert, class nametags, platform highlight | Dungeons | NoFrills |
+| Secret chime, spirit bow highlight | Dungeons | NoFrills |
+| Dupe class alert, platform highlight | Dungeons | NoFrills |
 | Kuudra: build pile / drop-off highlight, Vesuvius solver, shop cleaner | Kuudra | NoFrills |
 | Chalice highlight, egg hits display, beacon tracer | Slayers | NoFrills |
 | Glowing mushrooms, vacuum solver, watering helper, Phantomleaf solver | Farming | NoFrills |
@@ -389,21 +642,21 @@ SkyHanni (LGPL-2.1) was gone through again using its full list ([docs/FEATURES.m
 | Goldor frenzy timer, boss splits | Dungeons | Devonian |
 | End Stone Protector (Golem) waypoint, DPS, loot quality, spawn timer | Combat | Devonian |
 | Diana mob and drop trackers | Diana | Devonian |
-| Inventory history log, quiver display | Inventory | Devonian |
-| Disable vignette / fog / water and suffocation overlays | Visual | Devonian |
-| No hurt camera, no death animation, remove lightning | Visual | Devonian, Zen |
+| Inventory history log | Inventory | Devonian |
+| Disable vignette, water and suffocation overlays | Visual | Devonian |
+| No hurt camera, no death animation | Visual | Devonian, Zen |
 | Accurate absorption, crouch height | Visual | Devonian |
-| Copy chat, compact chat, disable chat auto-scroll | Chat | Devonian |
+| Disable chat auto-scroll | Chat | Devonian |
 | World age, previous lobby | Misc | Devonian, Zen |
 | Guild / party message formatter, friend join messages | Chat | Zen |
 | Same-server alert | Misc | Zen |
 | Show missing enchants, trash highlighter | Inventory | Zen |
 | Item pickup log | Inventory | Zen |
-| Armor HUD, vanilla HP HUD, stats display | HUD | Zen |
-| Fatal Tempo overlay, effective area overlay | Combat | Zen |
+| Vanilla-style HP HUD | HUD | Zen |
+| Effective area overlay | Combat | Zen |
 | Bestiary mob highlight, Zealot spawn locations | Combat | Zen |
 | Vengeance proc timer and damage tracker, carry counter | Slayers | Zen |
-| Blood timer, crypt reminder, reaper timer, server lag timer | Dungeons | Zen |
+| Crypt reminder, reaper timer, server lag timer | Dungeons | Zen |
 | Livid ice spray timer, Scarf spawn timers | Dungeons | Zen |
 | Coherent rod overlay, larva silk lines | Misc | Zen |
 
@@ -417,10 +670,10 @@ SkyHanni (LGPL-2.1) was gone through again using its full list ([docs/FEATURES.m
 | Mineshaft pity display, cave-in timer, profit per corpse / excavation | Mining | SkyHanni |
 | Powder chest timer, Sky Mall display, Flowstate helper, Fallen Star cult timer | Mining | SkyHanni |
 | Crystal Hollows area walls and area names | Mining | SkyHanni |
-| Drill fuel bar and fuel number HUD | Mining | SBT, SkyCubed |
+| Drill fuel bar and fuel number HUD (Drill Parts only shows fuel in the lore) | Mining | SBT, SkyCubed |
 | Crop milestone display, best crop / ETA, garden level display | Farming | SkyHanni |
 | Crop money per hour, true farming fortune and FF breakdown | Farming | SkyHanni |
-| Yaw / pitch display, optimal angles, crop start location | Farming | SkyHanni, CookiesMod |
+| Optimal angles, crop start location (yaw / pitch is already in Farming HUD) | Farming | SkyHanni, CookiesMod |
 | Plot borders, warp to pest plot key, spray display, pest trap warnings | Farming | SkyHanni |
 | Pest profit tracker, Dicer and armor drop counters | Farming | SkyHanni |
 | Greenhouse growth cycle, DNA analyser solver | Farming | SkyHanni |
@@ -440,9 +693,9 @@ SkyHanni (LGPL-2.1) was gone through again using its full list ([docs/FEATURES.m
 | Trash enchanted book highlight while fishing | Fishing | Feesh |
 | Tree progress HUD, foraging tracker, Moonglade beacon solver | Foraging | SkyHanni |
 | Critter Safari shard checklist, shard fusion display, Hideonleaf finder | Hunting | SkyHanni |
-| Boss HP indicator: big HP display, time to kill, phases (Voidgloom hits, Revenant BOOM) | Slayers | SkyHanni |
+| Boss HP indicator for any boss with time to kill (slayer phases are already in the slayer modules) | Slayers | SkyHanni |
 | Slayer RNG meter display | Slayers | SkyHanni |
-| Slayer kill timer, cocoon alert, remaining kills to spawn, wrong slayer warning | Slayers | SkyHanni |
+| Slayer cocoon alert, remaining kills to spawn, wrong slayer warning | Slayers | SkyHanni |
 | Broken Hyperion warning | Slayers | SkyHanni |
 | Arachne highlight, spawn countdown and kill timer; area boss timers | Combat | SkyHanni |
 | Ghost counter / ghost profit tracker | Combat | SkyHanni |
@@ -462,7 +715,7 @@ SkyHanni (LGPL-2.1) was gone through again using its full list ([docs/FEATURES.m
 | Ability announce in party chat (Spirit Spark, Ichor Pool, Mana Drain) | Kuudra | IQ Addons |
 | Crimson: Matriarch helper, miniboss respawn timer, volcano explosivity | Crimson | SkyHanni |
 | Diana trackers (loot, mobs, Magic Find), rare mob sharing and lootshare display, Sphinx solver (no burrow guessing: Akame removed it) | Events | SBO, SkyHanni |
-| Hoppity collection highlights, stray rabbit alert, Time Tower warnings | Events | SkyHanni |
+| Hoppity collection highlights, Time Tower warnings | Events | SkyHanni |
 | Great Spook primal fear solvers | Events | SkyHanni |
 | Anvil combine helper | Inventory | CookiesMod, SkyHanni |
 | Reforge helper / reforge filter | Inventory | SkyHanni, SBT |
@@ -485,8 +738,6 @@ SkyHanni (LGPL-2.1) was gone through again using its full list ([docs/FEATURES.m
 | Chat translator | Chat | SkyHanni |
 | Chat colour bar by message type | Chat | SkyCubed |
 | Skill progress HUD with XP per hour | HUD | SBT, SkyHanni |
-| Action bar filters (hide health / defence / mana parts) | HUD | SBT |
-| Hide vanilla hearts, armor and hunger bars | HUD | SBT, CookiesMod |
 | Effective HP, damage reduction % and overflow mana numbers | HUD | SBT |
 | Location info at the top, NPC dialogue overlay | HUD | SkyCubed |
 | Island minimap with NPCs (outside dungeons) | HUD | SkyCubed |
