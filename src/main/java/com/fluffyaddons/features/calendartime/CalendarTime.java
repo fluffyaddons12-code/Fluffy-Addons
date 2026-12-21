@@ -20,7 +20,7 @@ public final class CalendarTime extends Feature {
    private static final DateTimeFormatter FMT = DateTimeFormatter.ofPattern("EEE d MMM yyyy, HH:mm", Locale.ENGLISH);
 
    private CalendarTime() {
-      super("calendartime", "Calendar Real Time", "Shows the real date and time under Starts in / Ends in timers in SkyBlock tooltips", Category.MISC, true);
+      super("calendartime", "Calendar Real Time", "Shows the real date and time under Starts in / Ends in timers in SkyBlock tooltips", Category.LORE, true);
    }
 
    @Override

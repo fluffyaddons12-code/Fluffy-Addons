@@ -34,7 +34,7 @@ public final class SkillOverflow extends Feature {
    private boolean loading;
 
    private SkillOverflow() {
-      super("skilloverflow", "Skill Overflow", "Shows overflow levels and XP past the skill cap in the SkyBlock Your Skills menu", Category.MISC, true);
+      super("skilloverflow", "Skill Overflow", "Shows overflow levels and XP past the skill cap in the SkyBlock Your Skills menu", Category.LORE, true);
    }
 
    @Override

@@ -10,6 +10,8 @@ import net.minecraft.client.gui.screens.Screen;
 public class OptsScreen extends FluffyScreen {
    private final Feature feature;
    private final Consumer<OptsScreen> builder;
+   private Runnable onSave = () -> {};
+   private Runnable onReset = () -> {};
 
    public OptsScreen(Screen parent, Feature feature, Consumer<OptsScreen> builder) {
       super(feature.name, parent);
@@ -52,6 +54,36 @@ public class OptsScreen extends FluffyScreen {
       return this;
    }
 
+   /** A toggle bound to a module's own config field instead of {@link Opts}. */
+   public OptsScreen toggle(String label, java.util.function.BooleanSupplier get, Consumer<Boolean> set) {
+      this.rows.add(new Toggle(label, get, set));
+      return this;
+   }
+
+   /** A slider bound to a module's own config field. */
+   public OptsScreen slider(String label, double min, double max, double step, java.util.function.DoubleSupplier get, java.util.function.DoubleConsumer set, DoubleFunction<String> fmt) {
+      this.rows.add(new Slider(label, min, max, step, get, set, fmt));
+      return this;
+   }
+
+   /** A text box bound to a module's own config field. */
+   public OptsScreen text(String label, String placeholder, int max, java.util.function.Supplier<String> get, Consumer<String> set) {
+      this.rows.add(new TextInput(label, placeholder, max, get, set));
+      return this;
+   }
+
+   /** Saves the module's own config too when the screen closes. */
+   public OptsScreen onSave(Runnable r) {
+      this.onSave = r;
+      return this;
+   }
+
+   /** Resets the module's own config fields when Reset is pressed. */
+   public OptsScreen onReset(Runnable r) {
+      this.onReset = r;
+      return this;
+   }
+
    /** A row that runs something when clicked, showing value on its right (for example a Test button). */
    public OptsScreen button(String label, String value, Runnable run) {
       this.rows.add(new Action(label, run) {
@@ -71,11 +103,13 @@ public class OptsScreen extends FluffyScreen {
    @Override
    protected boolean reset() {
       Opts.reset(this.feature.id);
+      this.onReset.run();
       return true;
    }
 
    @Override
    protected void save() {
       Opts.save();
+      this.onSave.run();
    }
 }

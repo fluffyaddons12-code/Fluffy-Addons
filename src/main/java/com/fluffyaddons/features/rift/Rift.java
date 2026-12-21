@@ -2,6 +2,8 @@ package com.fluffyaddons.features.rift;
 
 import com.fluffyaddons.core.Category;
 import com.fluffyaddons.core.Feature;
+import com.fluffyaddons.core.opts.Opts;
+import com.fluffyaddons.core.opts.OptsScreen;
 import com.fluffyaddons.core.JsonConfig;
 import com.fluffyaddons.core.hud.HudPos;
 import com.fluffyaddons.core.render.WorldBoxes;
@@ -119,6 +121,11 @@ public final class Rift {
 
       private Time() {
          super("rifttime", "Rift Time", "Shows your Rift time left on screen and warns you when it's running out", Category.RIFT, false);
+      }
+
+      @Override
+      public net.minecraft.client.gui.screens.Screen createSettingsScreen(net.minecraft.client.gui.screens.Screen parent) {
+         return new OptsScreen(parent, this, s -> s.slider("Warn at", 10, 300, 10, () -> Cfg.get().warnSeconds, v -> Cfg.get().warnSeconds = (int)Math.round(v), v -> Math.round(v) + "s left").onSave(() -> Cfg.get().save()).onReset(() -> {Cfg.get().warnSeconds = new Cfg().warnSeconds;}));
       }
 
       @Override
@@ -267,6 +274,11 @@ public final class Rift {
       }
 
       @Override
+      public net.minecraft.client.gui.screens.Screen createSettingsScreen(net.minecraft.client.gui.screens.Screen parent) {
+         return new OptsScreen(parent, this, s -> s.color("color", "Box colour", 0xFFFF55FF));
+      }
+
+      @Override
       public String icon() {
          return "◎";
       }
@@ -281,7 +293,7 @@ public final class Rift {
                   String n = Skyblock.strip(e.getCustomName().getString());
                   for (String k : NAMES) {
                      if (n.contains(k)) {
-                        WorldBoxes.outline(ctx, e.getBoundingBox().inflate(0.3, 0, 0.3).expandTowards(0, -2, 0), 0xFFFF55FF, 2.0F, true);
+                        WorldBoxes.outline(ctx, e.getBoundingBox().inflate(0.3, 0, 0.3).expandTowards(0, -2, 0), Opts.color("riftmobhighlight", "color", 0xFFFF55FF), 2.0F, true);
                         break;
                      }
                   }

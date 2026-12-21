@@ -2,6 +2,8 @@ package com.fluffyaddons.features.dungeons;
 
 import com.fluffyaddons.core.Category;
 import com.fluffyaddons.core.Feature;
+import com.fluffyaddons.core.opts.Opts;
+import com.fluffyaddons.core.opts.OptsScreen;
 import com.fluffyaddons.core.JsonConfig;
 import com.fluffyaddons.core.hud.HudPos;
 import com.fluffyaddons.core.hud.TextHud;
@@ -85,6 +87,11 @@ public final class F7Helpers {
 
       private Dragons() {
          super("witherdragons", "Wither Dragons", "M7 P5: spawn timers for each dragon, alerts which dragon to go for by your priority (R O G B P)", Category.DUNGEONS, false);
+      }
+
+      @Override
+      public net.minecraft.client.gui.screens.Screen createSettingsScreen(net.minecraft.client.gui.screens.Screen parent) {
+         return new OptsScreen(parent, this, s -> s.text("Priority (R O G B P)", "ROBPG", 5, () -> Cfg.get().priority, v -> Cfg.get().priority = v.toUpperCase(java.util.Locale.ROOT)).onSave(() -> Cfg.get().save()).onReset(() -> {Cfg.get().priority = new Cfg().priority;}));
       }
 
       @Override
@@ -243,6 +250,11 @@ public final class F7Helpers {
 
       private Melody() {
          super("melodyalert", "Melody Alert", "Sends a party message when you get the Melody terminal and alerts you when a teammate does", Category.DUNGEONS, false);
+      }
+
+      @Override
+      public net.minecraft.client.gui.screens.Screen createSettingsScreen(net.minecraft.client.gui.screens.Screen parent) {
+         return new OptsScreen(parent, this, s -> s.toggle("Tell your party", () -> Cfg.get().melodyParty, v -> Cfg.get().melodyParty = v).text("Party message", "Melody!", 64, () -> Cfg.get().melodyMessage, v -> Cfg.get().melodyMessage = v).onSave(() -> Cfg.get().save()).onReset(() -> {Cfg d = new Cfg(); Cfg.get().melodyParty = d.melodyParty; Cfg.get().melodyMessage = d.melodyMessage;}));
       }
 
       @Override

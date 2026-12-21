@@ -2,6 +2,8 @@ package com.fluffyaddons.features.dungeons;
 
 import com.fluffyaddons.core.Category;
 import com.fluffyaddons.core.Feature;
+import com.fluffyaddons.core.opts.Opts;
+import com.fluffyaddons.core.opts.OptsScreen;
 import com.fluffyaddons.core.JsonConfig;
 import com.fluffyaddons.core.hud.HudPos;
 import com.fluffyaddons.core.hud.TextHud;
@@ -74,6 +76,11 @@ public final class MoreHelpers {
 
       private Mimic() {
          super("mimicdetect", "Mimic Detection", "Alerts when the Mimic is killed (and tells your party) for the +2 score", Category.DUNGEONS, false);
+      }
+
+      @Override
+      public net.minecraft.client.gui.screens.Screen createSettingsScreen(net.minecraft.client.gui.screens.Screen parent) {
+         return new OptsScreen(parent, this, s -> s.toggle("Tell your party", () -> Cfg.get().mimicParty, v -> Cfg.get().mimicParty = v).onSave(() -> Cfg.get().save()).onReset(() -> {Cfg.get().mimicParty = new Cfg().mimicParty;}));
       }
 
       @Override
@@ -342,6 +349,11 @@ public final class MoreHelpers {
 
       private SeaCreatures() {
          super("seacreaturealerts", "Sea Creature Alerts", "Big alert and sound for rare sea creatures and double hooks, optional party message", Category.FISHING, false);
+      }
+
+      @Override
+      public net.minecraft.client.gui.screens.Screen createSettingsScreen(net.minecraft.client.gui.screens.Screen parent) {
+         return new OptsScreen(parent, this, s -> s.toggle("Tell your party", () -> Cfg.get().seaCreatureParty, v -> Cfg.get().seaCreatureParty = v).onSave(() -> Cfg.get().save()).onReset(() -> {Cfg.get().seaCreatureParty = new Cfg().seaCreatureParty;}));
       }
 
       @Override

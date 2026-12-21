@@ -261,6 +261,22 @@ public final class FluffyAddons implements ClientModInitializer {
 
       com.fluffyaddons.core.License.register();
       FeatureManager.init();
+      if ("1".equals(System.getenv("FLUFFY_MODULE_AUDIT"))) {
+         // CI/dev only: every module has started; list each with its category, settings screen and HUD elements, then quit.
+         int bad = 0;
+         java.util.Set<com.fluffyaddons.core.Feature> withHud = new java.util.HashSet<>();
+         for (com.fluffyaddons.core.hud.Movable m : com.fluffyaddons.core.hud.HudLayout.registered()) {
+            com.fluffyaddons.core.Feature o = com.fluffyaddons.core.hud.HudLayout.owner(m);
+            if (o != null) withHud.add(o);
+         }
+         for (com.fluffyaddons.core.Feature f : FeatureManager.all()) {
+            String set;
+            try { set = f.createSettingsScreen(null) == null ? "none" : "yes"; } catch (Throwable t) { set = "ERR " + t; bad++; }
+            System.out.println("AUDIT " + f.category + " | " + f.name + " | settings=" + set + " | hud=" + withHud.contains(f));
+         }
+         System.out.println("AUDIT_DONE features=" + FeatureManager.all().size() + " huds=" + com.fluffyaddons.core.hud.HudLayout.registered().size() + " errors=" + bad);
+         Runtime.getRuntime().halt(0);
+      }
       com.fluffyaddons.features.chatcopier.ChatCopier.register();
       FluffyCommand.register();
       UpdatePopup.register();

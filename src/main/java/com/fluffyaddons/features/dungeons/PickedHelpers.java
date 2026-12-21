@@ -2,6 +2,8 @@ package com.fluffyaddons.features.dungeons;
 
 import com.fluffyaddons.core.Category;
 import com.fluffyaddons.core.Feature;
+import com.fluffyaddons.core.opts.Opts;
+import com.fluffyaddons.core.opts.OptsScreen;
 import com.fluffyaddons.core.JsonConfig;
 import com.fluffyaddons.core.hud.HudPos;
 import com.fluffyaddons.core.hud.TextHud;
@@ -60,6 +62,11 @@ public final class PickedHelpers {
       }
 
       @Override
+      public net.minecraft.client.gui.screens.Screen createSettingsScreen(net.minecraft.client.gui.screens.Screen parent) {
+         return new OptsScreen(parent, this, s -> s.toggle("label", "Show class above them", true));
+      }
+
+      @Override
       public String icon() {
          return "☻";
       }
@@ -79,7 +86,7 @@ public final class PickedHelpers {
                   int col = Dungeon.classColor(t.clazz()) | 0xFF000000;
                   AABB box = p.getBoundingBox().move(p.getPosition(pt).subtract(p.position()));
                   WorldBoxes.outline(ctx, box, col, 2.0F, true);
-                  WorldBoxes.text(ctx, p.getPosition(pt).add(0, p.getBbHeight() + 0.9, 0), t.clazz(), col & 0xFFFFFF, 1.0F, true);
+                  if (Opts.b("teammatehighlight", "label", true)) WorldBoxes.text(ctx, p.getPosition(pt).add(0, p.getBbHeight() + 0.9, 0), t.clazz(), col & 0xFFFFFF, 1.0F, true);
                }
             } catch (Throwable ignored) {
             }

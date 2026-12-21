@@ -2,6 +2,8 @@ package com.fluffyaddons.features.mininghelpers;
 
 import com.fluffyaddons.core.Category;
 import com.fluffyaddons.core.Feature;
+import com.fluffyaddons.core.opts.Opts;
+import com.fluffyaddons.core.opts.OptsScreen;
 import com.fluffyaddons.core.JsonConfig;
 import com.fluffyaddons.core.hud.HudPos;
 import com.fluffyaddons.core.hud.TextHud;
@@ -111,6 +113,11 @@ public final class MiningHelpers {
       }
 
       @Override
+      public net.minecraft.client.gui.screens.Screen createSettingsScreen(net.minecraft.client.gui.screens.Screen parent) {
+         return new OptsScreen(parent, this, s -> s.toggle("ghosts", "Ghosts", true).color("ghostColor", "Ghost colour", 0xFF55AAFF).toggle("creepers", "Creepers", true).color("creeperColor", "Creeper colour", 0xFF55FF55));
+      }
+
+      @Override
       public String icon() {
          return "👻";
       }
@@ -128,7 +135,8 @@ public final class MiningHelpers {
                float pt = mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
                for (Creeper c : mc.level.getEntitiesOfClass(Creeper.class, mc.player.getBoundingBox().inflate(48.0), Creeper::isAlive)) {
                   boolean ghost = c.isInvisible() || c.isPowered();
-                  int col = ghost ? 0xFF55AAFF : 0xFF55FF55;
+                  if (!Opts.b("ghosthighlight", ghost ? "ghosts" : "creepers", true)) continue;
+                  int col = ghost ? Opts.color("ghosthighlight", "ghostColor", 0xFF55AAFF) : Opts.color("ghosthighlight", "creeperColor", 0xFF55FF55);
                   AABB box = c.getBoundingBox().move(c.getPosition(pt).subtract(c.position()));
                   WorldBoxes.outline(ctx, box, col, 2.0F, true);
                   if (ghost) WorldBoxes.text(ctx, c.getPosition(pt).add(0, c.getBbHeight() + 0.5, 0), "Ghost", col & 0xFFFFFF, 1.0F, true);
