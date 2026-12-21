@@ -87,6 +87,7 @@ public final class ItemRenameScreen extends Screen {
       this.dye = box(y + 36, "#ff66cc", 15);
       this.model = box(y + 72, "minecraft_stick", 64);
       this.skin = box(y + 108, "player name or texture", 32767);
+      this.addRenderableWidget(Button.builder(Component.literal("Copy Head"), b -> copyHead()).bounds(this.fx + 196, y + 108, 64, 16).build());
       this.addRenderableWidget(Button.builder(Component.literal("Save"), b -> save()).bounds(this.fx, y + 136, 60, 20).build());
       this.addRenderableWidget(Button.builder(Component.literal("Reset"), b -> reset()).bounds(this.fx + 66, y + 136, 60, 20).build());
       this.addRenderableWidget(Button.builder(Component.literal("Done"), b -> this.onClose()).bounds(this.fx + 132, y + 136, 60, 20).build());
@@ -256,7 +257,7 @@ public final class ItemRenameScreen extends Screen {
       g.text(this.font, "§7Name", this.fx, y, 0xFFFFFFFF, false);
       g.text(this.font, "§7Leather dye (hex, or #a-#b animated)", this.fx, y + 36, 0xFFFFFFFF, false);
       g.text(this.font, "§7Item model (e.g. minecraft_stick)", this.fx, y + 72, 0xFFFFFFFF, false);
-      g.text(this.font, "§7Head skin (player name or texture)", this.fx, y + 108, 0xFFFFFFFF, false);
+      g.text(this.font, "§7Head skin (username, then Copy Head)", this.fx, y + 108, 0xFFFFFFFF, false);
       int sy = cy(this.items.size() - 1) + CELL + 4;
       for (var line : this.font.split(Component.literal(this.status), 9 * CELL)) {
          g.text(this.font, line, this.gx, sy, 0xFFFFFFFF, false);
@@ -300,5 +301,31 @@ public final class ItemRenameScreen extends Screen {
    @Override
    public boolean isPauseScreen() {
       return false;
+   }
+
+   /** Looks up the typed username on Mojang and puts that player's skin texture in the head skin box. */
+   private void copyHead() {
+      String n = this.skin.getValue().trim();
+      if (!n.matches("[A-Za-z0-9_]{1,16}")) { this.status = "§cType a Minecraft username in the head skin box first."; return; }
+      this.status = "§7Looking up " + n + "...";
+      Thread t = new Thread(() -> {
+         String res, msg;
+         try {
+            var http = com.fluffyaddons.core.util.Http.CLIENT;
+            var r1 = http.send(java.net.http.HttpRequest.newBuilder(java.net.URI.create("https://api.mojang.com/users/profiles/minecraft/" + n)).build(), java.net.http.HttpResponse.BodyHandlers.ofString());
+            if (r1.statusCode() != 200) throw new IllegalStateException("No player named " + n);
+            String id = com.google.gson.JsonParser.parseString(r1.body()).getAsJsonObject().get("id").getAsString();
+            var r2 = http.send(java.net.http.HttpRequest.newBuilder(java.net.URI.create("https://sessionserver.mojang.com/session/minecraft/profile/" + id)).build(), java.net.http.HttpResponse.BodyHandlers.ofString());
+            String tex = null;
+            for (var e : com.google.gson.JsonParser.parseString(r2.body()).getAsJsonObject().getAsJsonArray("properties"))
+               if ("textures".equals(e.getAsJsonObject().get("name").getAsString())) tex = e.getAsJsonObject().get("value").getAsString();
+            if (tex == null) throw new IllegalStateException("No skin found for " + n);
+            res = tex; msg = "§aCopied " + n + "'s head skin. Press Save to apply.";
+         } catch (Exception e) { res = null; msg = "§c" + (e instanceof IllegalStateException ? e.getMessage() : "Skin lookup failed."); }
+         final String fr = res, fm = msg;
+         net.minecraft.client.Minecraft.getInstance().execute(() -> { if (fr != null) this.skin.setValue(fr); this.status = fm; });
+      }, "fluffy-copy-head");
+      t.setDaemon(true);
+      t.start();
    }
 }
