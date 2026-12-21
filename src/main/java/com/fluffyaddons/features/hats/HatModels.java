@@ -12,7 +12,7 @@ final class HatModels {
    static final String[] NAMES = {
       "Top Hat", "Fedora", "Beret", "Crown", "Cowboy Hat", "Wizard Hat", "Baseball Cap", "Beanie", "Party Hat", "Chef Hat",
       "Viking Helmet", "Pirate Hat", "Santa Hat", "Halo", "Propeller Cap", "Witch Hat", "Bucket Hat", "Flower Crown",
-      "Cat", "Fox", "Dog", "Bunny", "Frog", "Penguin"
+      "Cat", "Fox", "Dog", "Bunny", "Frog", "Penguin", "Kippy Hat"
    };
    private static final float P = 1.0F / 32.0F;
 

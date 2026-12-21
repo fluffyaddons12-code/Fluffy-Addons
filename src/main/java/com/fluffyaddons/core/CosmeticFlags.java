@@ -3,7 +3,6 @@ package com.fluffyaddons.core;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import com.fluffyaddons.features.kippyhat.KippyHatFeature;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
@@ -70,7 +69,7 @@ public final class CosmeticFlags {
    }
 
    private static int own() {
-      return (KippyHatFeature.INSTANCE.isEnabled() ? KIPPY_HAT : 0) | com.fluffyaddons.features.hats.HatsFeature.flags() | com.fluffyaddons.features.catcosmetics.CatSync.flags();
+      return com.fluffyaddons.features.hats.HatsFeature.flags() | com.fluffyaddons.features.catcosmetics.CatSync.flags();
    }
 
    /** Whether another player (by entity id) has this cosmetic on. */

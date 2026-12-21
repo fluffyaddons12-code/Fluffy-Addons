@@ -14,6 +14,7 @@ import org.slf4j.LoggerFactory;
 
 public final class HatsLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
    private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath("fluffyaddons", "textures/entity/hat_white.png");
+   private static final Identifier KIPPY = Identifier.fromNamespaceAndPath("fluffyaddons", "textures/entity/kippy_hat.png");
    private static boolean failed;
 
    public HatsLayer(RenderLayerParent<AvatarRenderState, PlayerModel> parent) {
@@ -33,7 +34,14 @@ public final class HatsLayer extends RenderLayer<AvatarRenderState, PlayerModel>
          if (s.id == mc.player.getId()) {
             hat = HatsFeature.INSTANCE.isEnabled() ? HatsFeature.own() : 0;
          } else {
-            hat = (CosmeticFlags.of(s.id) >> 1) & 31;
+            if (!com.fluffyaddons.core.opts.Opts.b("hats", "showOthers", true)) {
+               return;
+            }
+            int f = CosmeticFlags.of(s.id);
+            hat = (f >> 1) & 31;
+            if (hat == 0 && (f & CosmeticFlags.KIPPY_HAT) != 0) {
+               hat = HatModels.NAMES.length; // older Fluffy versions: Kippy Hat bit
+            }
          }
          if (hat <= 0 || hat > HatModels.NAMES.length) {
             return;
@@ -42,6 +50,11 @@ public final class HatsLayer extends RenderLayer<AvatarRenderState, PlayerModel>
          int idx = hat - 1;
          pose.pushPose();
          this.getParentModel().head.translateAndRotate(pose);
+         if (idx == HatModels.NAMES.length - 1) {
+            out.submitCustomGeometry(pose, RenderTypes.entityCutout(KIPPY), (p, vc) -> com.fluffyaddons.features.kippyhat.KippyHatLayer.drawHat(p, vc, light));
+            pose.popPose();
+            return;
+         }
          out.submitCustomGeometry(pose, RenderTypes.entityCutout(TEXTURE), (p, vc) -> HatModels.draw(idx, t, new HatModels.B(p, vc, light)));
          pose.popPose();
       } catch (Throwable e) {

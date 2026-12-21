@@ -106,7 +106,6 @@ public final class FluffyAddons implements ClientModInitializer {
       FeatureManager.register(ProtectItem.INSTANCE);
       FeatureManager.register(DarkMode.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.playeresp.PlayerEspFeature.INSTANCE);
-      FeatureManager.register(com.fluffyaddons.features.kippyhat.KippyHatFeature.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.hats.HatsFeature.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.catcosmetics.CatEars.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.catcosmetics.CatTail.INSTANCE);

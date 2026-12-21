@@ -41,7 +41,11 @@ public final class HatsFeature extends Feature {
    }
 
    public static int flags() {
-      return INSTANCE.isEnabled() ? (own() & 31) << 1 : 0;
+      if (!INSTANCE.isEnabled()) {
+         return 0;
+      }
+      // Kippy Hat also sets the old Kippy bit so older Fluffy versions still see it.
+      return ((own() & 31) << 1) | (own() == HatModels.NAMES.length ? CosmeticFlags.KIPPY_HAT : 0);
    }
 
    @Override
@@ -51,7 +55,7 @@ public final class HatsFeature extends Feature {
 
    @Override
    public Screen createSettingsScreen(Screen parent) {
-      return new OptsScreen(parent, this, s -> s.dropdown("type", "Hat", HatModels.NAMES, 0));
+      return new OptsScreen(parent, this, s -> s.dropdown("type", "Hat", HatModels.NAMES, 0).toggle("showOthers", "Show other players' hats", true));
    }
 
    public String icon() {

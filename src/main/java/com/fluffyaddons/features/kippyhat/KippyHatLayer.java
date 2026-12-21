@@ -45,7 +45,7 @@ public final class KippyHatLayer extends RenderLayer<AvatarRenderState, PlayerMo
       }
    }
 
-   private static void drawHat(Pose var0, VertexConsumer var1, int var2) {
+   public static void drawHat(Pose var0, VertexConsumer var1, int var2) {
       float var3 = 0.52F;
       float var4 = (float)Math.sqrt(var3 * var3 + 0.4096F);
       float var5 = -0.64F / var4;
