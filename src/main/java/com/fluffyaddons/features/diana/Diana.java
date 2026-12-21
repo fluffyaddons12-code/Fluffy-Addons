@@ -1,6 +1,7 @@
 package com.fluffyaddons.features.diana;
 
 import com.fluffyaddons.core.Feature;
+import com.fluffyaddons.core.opts.Opts;
 import com.fluffyaddons.core.util.ChatBus;
 import com.fluffyaddons.core.util.ItemData;
 import com.fluffyaddons.core.util.Skyblock;
@@ -10,6 +11,7 @@ import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.fabricmc.fabric.api.event.player.AttackBlockCallback;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.minecraft.client.Minecraft;
@@ -95,6 +97,14 @@ final class Diana {
       default void drop(String name, Component message, boolean lootShare) {
       }
 
+      /** You cocooned a Diana mob: the same one hatches again a little later. */
+      default void cocoon(Mob mob) {
+      }
+
+      /** A rare mob near you died, yours or somebody else's. */
+      default void rareDied(RareMobs.Seen mob) {
+      }
+
       default void death() {
       }
 
@@ -127,6 +137,8 @@ final class Diana {
    static long heldSince;
    static BlockPos clicked;
    static long clickedAt;
+   /** When you last got loot share, from chat or from a mob you did enough damage to. */
+   private static long lootShareAt;
    private static final List<Object[]> CLICKS = new ArrayList<>();
    private static ClientLevel level;
    private static boolean ready;
@@ -144,6 +156,7 @@ final class Diana {
       ChatBus.listen((message, overlay) -> {
          if (!overlay && hub) onChat(message);
       });
+      ClientReceiveMessageEvents.ALLOW_GAME.register((message, overlay) -> overlay || !doing || !hidden(message));
       AttackBlockCallback.EVENT.register((player, world, hand, pos, dir) -> {
          click(pos);
          return InteractionResult.PASS;
@@ -218,7 +231,13 @@ final class Diana {
       // One message can hold several lines; Diana's own are always single.
       String s = Skyblock.strip(message.getString());
       String t = s.trim();
+      if (t.startsWith("LOOT SHARE") && t.contains(" for assisting ")) lootShared();
       for (Listener l : LISTENERS) l.chat(t, message);
+      if (t.startsWith("CAUGHT!") && t.contains("You cocooned")) {
+         Mob mob = Mob.in(t);
+         if (mob != null) for (Listener l : LISTENERS) l.cocoon(mob);
+         return;
+      }
       if (s.startsWith(" ☠ You ")) {
          for (Listener l : LISTENERS) l.death();
          return;
@@ -259,7 +278,41 @@ final class Diana {
          return;
       }
       m = DROP.matcher(t);
-      if (m.matches()) for (Listener l : LISTENERS) l.drop(m.group(1).trim(), message, false);
+      if (!m.matches()) return;
+      RareMobs.update();
+      for (Listener l : LISTENERS) l.drop(m.group(1).trim(), message, gotShare());
+   }
+
+   static boolean gotShare() {
+      return now() - lootShareAt < 2500L;
+   }
+
+   static void lootShared() {
+      lootShareAt = now();
+   }
+
+   /** Chat lines you turned off in the settings of the module they belong to. The modules still read them. */
+   private static boolean hidden(Component message) {
+      String t = Skyblock.strip(message.getString()).trim();
+      if (BurrowGuesser.INSTANCE.isEnabled()) {
+         if (Opts.b("dianaburrows", "hideBurrows", false)
+            && (t.startsWith("You dug out a Griffin Burrow!") || t.startsWith("You finished the Griffin burrow chain!") || t.startsWith("Defeat all the burrow defenders"))) return true;
+         if (Opts.b("dianaburrows", "hideSpade", false)
+            && (t.startsWith("Follow the arrows") || t.equals("There are blocks in the way!") || t.startsWith("Couldn't find an appropriate burrow") || (heldSince != 0L && t.startsWith("This ability is on cooldown")))) return true;
+      }
+      if (DianaMobs.INSTANCE.isEnabled() && Opts.b("dianamobs", "hideMobs", false)
+         && (MOB.matcher(t).matches() || (t.startsWith("Your ") && t.contains("strayed too far from it's burrow")))) return true;
+      if (DianaProfit.INSTANCE.isEnabled()) {
+         boolean small = Opts.b("dianaprofit", "hideSmall", false);
+         boolean drops = Opts.b("dianaprofit", "hideDrops", false);
+         if (!small && !drops) return false;
+         if (small && COINS.matcher(t).matches()) return true;
+         DianaDrops.Drop d = DianaDrops.read(t);
+         if (d == null) return false;
+         boolean common = d.id().equals("GRIFFIN_FEATHER") || d.id().equals("MYTHOS_FRAGMENT");
+         return common ? small : drops && t.contains("DROP! ");
+      }
+      return false;
    }
 
    // ---------------------------------------------------------------- small helpers

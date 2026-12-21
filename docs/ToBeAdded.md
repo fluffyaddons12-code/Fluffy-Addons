@@ -4,7 +4,7 @@ Every SkyBlock feature from the mods we track, by category, and whether Fluffy-A
 
 **Fluffy column:** ✅ = added, ◐ = partly added, ✖ = Akame passed on it or had it removed, empty = not added yet. ● = that mod has it, # = how many mods have it. "Other mods" names mods outside the 12 columns (licenses in the mod tables at the bottom; *idea only* = never copy the code).
 
-**Totals:** 324 features. Added 144, partly 5, passed / removed 10, not added yet 165.
+**Totals:** 328 features. Added 147, partly 5, passed / removed 10, not added yet 166.
 
 ## Mining
 
@@ -248,6 +248,10 @@ Every SkyBlock feature from the mods we track, by category, and whether Fluffy-A
 | Hoppity solver, spooky chest highlight, active pet highlight |  |  |  |  |  |  |  |  |  |  |  |  | NoFrills | 1 |  |
 | Diana mob and drop trackers |  |  |  |  |  |  |  |  |  |  |  |  | Devonian | 1 | ✅ |
 | Diana trackers (loot, mobs, Magic Find), rare mob sharing and lootshare display, Sphinx solver |  |  |  | ● |  |  |  |  |  |  |  |  | SBO | 2 | ✅ |
+| Rare Diana mob fight helper (loot share status, low health and no-shuriken warnings, kill times, Fire Freeze timer, boxes, see-through players) |  |  |  |  |  |  |  |  |  |  |  |  | SBO | 1 | ✅ |
+| Griffin pet warning |  |  |  | ● |  |  |  |  |  |  |  |  |  | 1 | ✅ |
+| Burrow chains kept after a restart, past Diana events |  |  |  |  |  |  |  |  |  |  |  |  | SBO | 1 | ✅ |
+| Diana party finder, guide, achievements, cloud sync and clips |  |  |  |  |  |  |  |  |  |  |  |  | SBO | 1 |  |
 | Hoppity collection highlights, Time Tower warnings |  |  |  | ● |  |  |  |  |  |  |  |  |  | 1 |  |
 | Great Spook primal fear solvers |  |  |  | ● |  |  |  |  |  |  |  |  |  | 1 |  |
 

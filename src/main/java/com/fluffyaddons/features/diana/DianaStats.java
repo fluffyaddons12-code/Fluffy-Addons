@@ -1,6 +1,7 @@
 package com.fluffyaddons.features.diana;
 
 import com.fluffyaddons.core.JsonConfig;
+import com.fluffyaddons.core.opts.Opts;
 import com.fluffyaddons.core.util.ItemData;
 import com.fluffyaddons.core.util.Skyblock;
 import com.fluffyaddons.features.tunnelmaps.Area;
@@ -32,6 +33,9 @@ final class DianaStats {
       Map<String, Integer> mobs = new HashMap<>();
       /** Mobs dug since the last one of each rare mob. */
       Map<String, Integer> since = new HashMap<>();
+      /** The part of items, and the rare mobs, that came from loot share. */
+      Map<String, Long> shared = new HashMap<>();
+      Map<String, Integer> sharedMobs = new HashMap<>();
       long burrows;
       long digCoins;
       long scavengerCoins;
@@ -46,6 +50,12 @@ final class DianaStats {
          if (this.items == null) this.items = new LinkedHashMap<>();
          if (this.mobs == null) this.mobs = new HashMap<>();
          if (this.since == null) this.since = new HashMap<>();
+         if (this.shared == null) this.shared = new HashMap<>();
+         if (this.sharedMobs == null) this.sharedMobs = new HashMap<>();
+      }
+
+      boolean empty() {
+         return this.burrows == 0L && this.items.isEmpty() && this.mobs.isEmpty() && this.sharedMobs.isEmpty();
       }
    }
 
@@ -56,6 +66,37 @@ final class DianaStats {
       Map<String, Integer> view = new HashMap<>();
       String crownUuid = "";
       long crownLast = -1L;
+      /** Earlier Diana events, newest first. */
+      List<Past> past = new ArrayList<>();
+      /** Mobs since the last drop, by item: the ones you dug out, and the ones you had loot share on. */
+      Map<String, Integer> dropSince = new HashMap<>();
+      Map<String, Integer> sharedSince = new HashMap<>();
+      /** Highest Magic Find a drop came with. */
+      Map<String, Integer> magicFind = new HashMap<>();
+      String lastFind = "";
+      int lastFindAmount;
+      /** Fastest kill of each rare mob, in milliseconds. */
+      Map<String, Long> killTimes = new HashMap<>();
+   }
+
+   static final class Past {
+      long term;
+      Stats stats;
+   }
+
+   /** The drops worth counting towards, and the mob that has them. */
+   static final Map<String, Diana.Mob> CHASED = new LinkedHashMap<>();
+   private static final int MAX_PAST = 40;
+
+   static {
+      CHASED.put("ULTIMATE_CHIMERA;1", Diana.Mob.INQUISITOR);
+      CHASED.put("SHIMMERING_WOOL", Diana.Mob.KING);
+      CHASED.put("MANTI_CORE", Diana.Mob.MANTICORE);
+      CHASED.put("FATEFUL_STINGER", Diana.Mob.MANTICORE);
+      CHASED.put("BRAIN_FOOD", Diana.Mob.SPHINX);
+      CHASED.put("LOOTING_NEW;7", Diana.Mob.SPHINX);
+      CHASED.put("MINOS_RELIC", Diana.Mob.CHAMPION);
+      CHASED.put("DAEDALUS_STICK", Diana.Mob.MINOTAUR);
    }
 
    /** Diana's drops by the name chat and sacks use. QUIET ones never get a drop message. */
@@ -102,11 +143,15 @@ final class DianaStats {
    private static final Pattern SACK_LINE = Pattern.compile("^\\s*([+-])([\\d,]+) (.+?) \\(.+\\)\\s*$");
    private static final Pattern PURSE = Pattern.compile("^(?:Purse|Piggy): ([\\d,]+)");
    private static final Pattern SHARD = Pattern.compile("^(?:CHARM! You charmed the .+? and|LOOT SHARE You) received (\\d+) (.+?) Shards?\\b.*$");
+   /** The High Class Archfiend Helmet doubles or deletes a drop, right after the message about it. */
+   private static final Pattern HELMET = Pattern.compile("^(?:JACKPOT|WOMP WOMP)! You(?:r High Class Archfiend Helmet)? just (DOUBLED|DELETED) an? (.+?)(?: x[\\d,]+)?!$");
+   private static final Pattern FIND = Pattern.compile("\\(\\+([\\d,]+)[^)]*Magic Find\\)");
    private static final Pattern SUPERCRAFT = Pattern.compile("^You Supercrafted Enchanted Ancient Claw(?: x([\\d,]+))?!?$");
    private static final Pattern DYE = Pattern.compile("^[A-Z ]*WOW! (.*?) \\w+ an? Mythological Dye\\b.*$");
    /** Bigger gains than this aren't scavenger coins but a sale or a trade. */
    private static final long MAX_SCAVENGER = 150_000L;
    private static final long IDLE_MS = 90_000L;
+   private static final java.time.format.DateTimeFormatter TERM_DATE = java.time.format.DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ENGLISH);
    private static final long COMBAT_MS = 90_000L;
 
    private static Data data;
@@ -123,6 +168,11 @@ final class DianaStats {
    private static long screenAt;
    private static int[] inventory;
    private static int supercrafted;
+   /** The last mob you dug out, to tell a cocoon of it from one of somebody else's. */
+   private static Diana.Mob lastDug;
+   /** Somebody else's rare mob that just died. */
+   private static RareMobs.Seen lastShared;
+   private static long lastSharedAt;
    private static int tick;
 
    private DianaStats() {
@@ -138,6 +188,15 @@ final class DianaStats {
          }
          if (data.view == null) data.view = new HashMap<>();
          if (data.crownUuid == null) data.crownUuid = "";
+         if (data.past == null) data.past = new ArrayList<>();
+         data.past.removeIf(p -> p == null || p.stats == null);
+         for (Past p : data.past) p.stats.fix();
+         if (data.dropSince == null) data.dropSince = new HashMap<>();
+         if (data.sharedSince == null) data.sharedSince = new HashMap<>();
+         if (data.magicFind == null) data.magicFind = new HashMap<>();
+         if (data.lastFind == null) data.lastFind = "";
+         if (data.killTimes == null) data.killTimes = new HashMap<>();
+         if (Opts.b("dianaprofit", "freshSession", false)) data.stats[0] = new Stats();
       }
       return data;
    }
@@ -147,8 +206,22 @@ final class DianaStats {
    }
 
    static void nextView(String module) {
-      data().view.put(module, (view(module) + 1) % 3);
+      nextView(module, 3);
+   }
+
+   static void nextView(String module, int views) {
+      data().view.put(module, (view(module) + 1) % views);
       dirty = true;
+   }
+
+   /** Notes a kill and returns the best time before it, or 0. */
+   static long killTime(Diana.Mob mob, long ms) {
+      long best = data().killTimes.getOrDefault(mob.key(), 0L);
+      if (best == 0L || ms < best) {
+         data().killTimes.put(mob.key(), ms);
+         dirty = true;
+      }
+      return best;
    }
 
    static Stats shown(String module) {
@@ -207,11 +280,22 @@ final class DianaStats {
          public void mob(Diana.Mob mob, BlockPos pos) {
             touch();
             lastMob = System.currentTimeMillis();
-            for (Stats s : all()) {
-               s.mobs.merge(mob.key(), 1, Integer::sum);
-               for (Diana.Mob m : Diana.Mob.values()) if (m.rare) s.since.merge(m.key(), 1, Integer::sum);
-               if (mob.rare) s.since.put(mob.key(), 0);
-            }
+            lastDug = mob;
+            count(mob);
+         }
+
+         @Override
+         public void cocoon(Diana.Mob mob) {
+            // It hatches as one more mob of yours.
+            if (mob == lastDug) count(mob);
+         }
+
+         @Override
+         public void rareDied(RareMobs.Seen mob) {
+            if (mob.own) return;
+            lastShared = mob;
+            lastSharedAt = System.currentTimeMillis();
+            if (Diana.gotShare()) countShared();
          }
 
          @Override
@@ -236,7 +320,22 @@ final class DianaStats {
             String id = dropId(name);
             if (id == null) return;
             touch();
+            Data d = data();
+            long had = d.stats[2].items.getOrDefault(id, 0L);
+            long hadShared = d.stats[2].shared.getOrDefault(id, 0L);
             add(id, 1);
+            if (lootShare) for (Stats s : all()) s.shared.merge(id, 1L, Long::sum);
+            Matcher m = FIND.matcher(Skyblock.strip(message.getString()));
+            int find = m.find() ? Integer.parseInt(m.group(1).replace(",", "")) : 0;
+            if (find > 0) {
+               d.lastFind = id;
+               d.lastFindAmount = find;
+               d.magicFind.merge(id, find, Math::max);
+            }
+            if (!CHASED.containsKey(id)) return;
+            Map<String, Integer> since = lootShare ? d.sharedSince : d.dropSince;
+            DianaSince.dropped(id, since.getOrDefault(id, 0), lootShare, find, lootShare ? hadShared > 0L : had > hadShared);
+            since.put(id, 0);
          }
 
          @Override
@@ -252,6 +351,33 @@ final class DianaStats {
             inventory = null;
             if (dirty) save();
          }
+      });
+   }
+
+   private static void count(Diana.Mob mob) {
+      Data d = data();
+      if (mob.rare) DianaSince.dug(mob, d.stats[2].since.getOrDefault(mob.key(), 0) + 1, d.stats[2].mobs.getOrDefault(mob.key(), 0) > 0);
+      for (Stats s : all()) {
+         s.mobs.merge(mob.key(), 1, Integer::sum);
+         for (Diana.Mob m : Diana.Mob.values()) if (m.rare) s.since.merge(m.key(), 1, Integer::sum);
+         if (mob.rare) s.since.put(mob.key(), 0);
+      }
+      CHASED.forEach((id, from) -> {
+         if (from == mob) d.dropSince.merge(id, 1, Integer::sum);
+      });
+   }
+
+   /** A rare mob of somebody else died and you got loot share: once per mob. */
+   private static void countShared() {
+      RareMobs.Seen s = lastShared;
+      long now = System.currentTimeMillis();
+      if (s == null || now - lastSharedAt > 3000L) return;
+      lastShared = null;
+      touch();
+      lastMob = now;
+      for (Stats st : all()) st.sharedMobs.merge(s.mob.key(), 1, Integer::sum);
+      CHASED.forEach((id, from) -> {
+         if (from == s.mob) data().sharedSince.merge(id, 1, Integer::sum);
       });
    }
 
@@ -283,6 +409,13 @@ final class DianaStats {
             if (mob != null) add("SHARD_" + mob.label.toUpperCase(Locale.ROOT).replace(' ', '_'), Integer.parseInt(m.group(1)));
          }
          if (Diana.doing) lastMob = System.currentTimeMillis();
+         if (Diana.gotShare()) countShared();
+         return;
+      }
+      if (t.contains("just D")) {
+         Matcher m = HELMET.matcher(t);
+         String id = m.matches() ? dropId(m.group(2)) : null;
+         if (id != null) for (Stats s : all()) s.items.merge(id, m.group(1).equals("DOUBLED") ? 1L : -1L, Long::sum);
          return;
       }
       if (t.startsWith("You Supercrafted")) {
@@ -375,12 +508,27 @@ final class DianaStats {
       if (dirty && tick % 600 == 0) save();
    }
 
+   /** The SkyBlock year whose election started this term, and when that was. */
+   static String termName(long term) {
+      long start = 1_560_275_700_000L + 88L * 1_200_000L + term * 446_400_000L;
+      return "Year " + (term + 1L) + " §7· " + java.time.Instant.ofEpochMilli(start).atZone(java.time.ZoneId.systemDefault()).format(TERM_DATE);
+   }
+
    /** The event numbers start over with each mayor term (a SkyBlock year, starting on Late Spring 27th). */
    private static void checkTerm(long now) {
       long term = Math.floorDiv(now - 1_560_275_700_000L - 88L * 1_200_000L, 446_400_000L);
       Data d = data();
       if (d.term == term) return;
-      if (d.term != 0L) d.stats[1] = new Stats();
+      if (d.term != 0L) {
+         if (!d.stats[1].empty()) {
+            Past p = new Past();
+            p.term = d.term;
+            p.stats = d.stats[1];
+            d.past.add(0, p);
+            if (d.past.size() > MAX_PAST) d.past.remove(d.past.size() - 1);
+         }
+         d.stats[1] = new Stats();
+      }
       d.term = term;
       dirty = true;
    }

@@ -77,6 +77,8 @@
 		"custominventory.ContainerLabelsMixin",
 		"keepcursor.MouseReleaseMixin",
 		"dungeons.DungeonGlowMixin",
+		"diana.FadedPlayerMixin",
+		"diana.FadedTintMixin",
 		"dungeons.DungeonEntityRenderMixin",
 		"nametags.NametagSubmitMixin",
 		"nametags.NametagBackgroundMixin",

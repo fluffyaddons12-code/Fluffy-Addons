@@ -39,6 +39,7 @@ public final class DianaProfit extends Feature {
    public void init() {
       Diana.init(this);
       DianaStats.init();
+      RareMobs.init(this);
       Diana.LISTENERS.add(new Diana.Listener() {
          @Override
          public void treasure(String item, long coins, BlockPos pos) {
@@ -58,6 +59,7 @@ public final class DianaProfit extends Feature {
    private void reset() {
       DianaStats.Stats s = DianaStats.shown(ID);
       s.items.clear();
+      s.shared.clear();
       s.burrows = 0L;
       s.digCoins = 0L;
       s.scavengerCoins = 0L;
@@ -73,6 +75,7 @@ public final class DianaProfit extends Feature {
       if (!DianaDrops.worth(id, Opts.n(ID, "announceMin", 1) * 1_000_000.0)) return;
       double price = ItemValue.unitPrice(id, false);
       String label = DianaStats.label(id);
+      DianaSounds.play(ID, "dropSound", DianaSounds.NONE, 1.0);
       // The RNG Drop Totem already shows the drop's name.
       if (Opts.b(ID, "dropTitle", true) && !RngDropTotem.playsFor(id)) Diana.title("§6§l" + label, price > 0.0 ? "§a+" + Diana.num(price) + " coins" : "", 50);
       if (Opts.b(ID, "dropParty", false)) Chat.command("pc Fluffy-Addons: RARE DROP! " + label + (price > 0.0 ? " (" + Diana.num(price) + ")" : ""));
@@ -80,6 +83,7 @@ public final class DianaProfit extends Feature {
 
    private PanelHud.Panel panel(boolean preview) {
       DianaStats.Stats s = DianaStats.shown(ID);
+      String badge = DianaStats.VIEWS[DianaStats.view(ID)];
       if (preview && s.items.isEmpty()) {
          s = new DianaStats.Stats();
          s.items.put("ULTIMATE_CHIMERA;1", 1L);
@@ -90,18 +94,27 @@ public final class DianaProfit extends Feature {
          s.scavengerCoins = 3_800_000L;
          s.profitMs = 5_520_000L;
       }
+      return build(s, badge, Opts.i(ID, "max", 8), DianaStats.active() || preview ? null : "paused");
+   }
+
+   static PanelHud hud() {
+      return INSTANCE.hud;
+   }
+
+   static PanelHud.Panel build(DianaStats.Stats s, String badge, int max, String state) {
       PanelHud.Panel p = new PanelHud.Panel("Diana Profit");
-      p.badge = DianaStats.VIEWS[DianaStats.view(ID)];
+      p.badge = badge;
+      boolean split = Opts.b(ID, "split", true);
       List<Object[]> rows = new ArrayList<>();
       double total = 0.0;
       for (Map.Entry<String, Long> e : new LinkedHashMap<>(s.items).entrySet()) {
          if (e.getValue() <= 0L) continue;
          double v = ItemValue.unitPrice(e.getKey(), false) * e.getValue();
          total += v;
-         rows.add(new Object[]{Diana.num(e.getValue()) + "x " + DianaStats.label(e.getKey()), v});
+         long ls = split ? s.shared.getOrDefault(e.getKey(), 0L) : 0L;
+         rows.add(new Object[]{Diana.num(e.getValue()) + "x " + DianaStats.label(e.getKey()) + (ls > 0L ? " §b(" + ls + " LS)" : ""), v});
       }
       rows.sort((a, b) -> Double.compare((double)b[1], (double)a[1]));
-      int max = Opts.i(ID, "max", 8);
       double hidden = 0.0;
       for (int i = 0; i < rows.size(); i++) {
          double v = (double)rows.get(i)[1];
@@ -122,7 +135,7 @@ public final class DianaProfit extends Feature {
       String perBurrow = s.burrows > 0L ? Diana.num(total / s.burrows) + " each" : null;
       p.row("Burrows", String.format(java.util.Locale.ROOT, "%,d", s.burrows), perBurrow);
       p.row("Profit", Diana.num(total), s.profitMs >= 60_000L ? Diana.num(total / (s.profitMs / 3_600_000.0)) + "/h" : null, PanelHud.GOOD);
-      p.row("Time", Diana.time(s.profitMs), DianaStats.active() || preview ? null : "paused");
+      p.row("Time", Diana.time(s.profitMs), state);
       return p;
    }
 
@@ -131,10 +144,17 @@ public final class DianaProfit extends Feature {
       return new OptsScreen(parent, this, s -> {
          s.slider("max", "Items shown", 3, 20, 1, 8, v -> Long.toString(Math.round(v)))
             .toggle("crown", "Count Crown of Avarice progress as profit", true)
+            .toggle("split", "Show how many came from loot share (LS)", true)
+            .toggle("freshSession", "Start a new session with the game", false)
+            .button("Past Diana events", "Open", () -> DianaEventsScreen.open(s))
             .header("Rare drops")
             .toggle("dropTitle", "Title on valuable drops", true)
             .toggle("dropParty", "Tell your party", false)
-            .slider("announceMin", "Only if worth at least", 0, 50, 1, 1, v -> Math.round(v) + "M")
+            .slider("announceMin", "Only if worth at least", 0, 50, 1, 1, v -> Math.round(v) + "M");
+         DianaSounds.options(s, ID, "dropSound", "Drop sound", DianaSounds.NONE, 1.0);
+         s.header("Chat")
+            .toggle("hideSmall", "Hide coins, feathers and fragments", false)
+            .toggle("hideDrops", "Hide every other drop message", false)
             .header("HUD");
          PanelHud.options(s, "dianaprofit", 6);
          s.button("Switch or reset", "Click the HUD with your inventory open", () -> {

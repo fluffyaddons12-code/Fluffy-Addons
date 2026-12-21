@@ -23,8 +23,8 @@ BSD-3-Clause (full text: features/*/LICENSE-BSD-3-Clause.txt, dungeons/qmap/LICE
 
 Apache-2.0 (full text: features/diana/LICENSE-SkyblockOverhaul-Apache-2.0.txt)
   SkyBlock Overhaul (https://github.com/SkyblockOverhaul/SBO-Kotlin).
-  Used in: the Diana modules (features/diana). Burrow arrow and spade trail measurements, warp costs, chat formats and
-  tracker rules; rewritten in Java and changed for this mod.
+  Used in: the Diana modules (features/diana). Burrow arrow and spade trail measurements, warp costs, chat formats,
+  loot share and tracker rules; rewritten in Java and changed for this mod.
 
 BSD-3-Clause (full text: licenses/LICENSE-wabisabi.txt)
   wabisabi: the "Wabi" HUD style.

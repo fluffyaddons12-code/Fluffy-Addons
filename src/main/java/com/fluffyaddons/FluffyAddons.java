@@ -253,8 +253,10 @@ public final class FluffyAddons implements ClientModInitializer {
       FeatureManager.register(com.fluffyaddons.features.diana.BurrowGuesser.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.diana.BurrowWarp.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.diana.RareMobAlert.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.diana.RareMobHelper.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.diana.DianaProfit.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.diana.DianaMobs.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.diana.DianaSince.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.diana.CrownTracker.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.diana.SphinxSolver.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.gambling.DungeonGambling.INSTANCE);

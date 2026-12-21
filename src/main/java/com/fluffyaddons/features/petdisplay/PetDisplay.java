@@ -47,6 +47,9 @@ public final class PetDisplay extends Feature {
       .thenComparing(info -> info.getTeam() == null ? "" : info.getTeam().getName())
       .thenComparing(info -> info.getProfile().name(), String.CASE_INSENSITIVE_ORDER);
    private static long chatChangeAt;
+   private static final java.util.List<java.util.function.BooleanSupplier> WATCHERS = new java.util.ArrayList<>();
+   /** The pet was read since the game started, so the saved name isn't an old one. */
+   private static boolean known;
 
    private int tick;
 
@@ -107,12 +110,12 @@ public final class PetDisplay extends Feature {
          g.pose().popMatrix();
       });
       com.fluffyaddons.core.util.ChatBus.listen((message, overlay) -> {
-         if (!overlay && this.isEnabled()) {
+         if (!overlay && (this.isEnabled() || watched())) {
             onChat(message);
          }
       });
       ClientTickEvents.END_CLIENT_TICK.register(mc -> {
-         if (!this.isEnabled() || mc.player == null || ++this.tick % 10 != 0) {
+         if (mc.player == null || ++this.tick % (this.isEnabled() ? 10 : 40) != 0 || !(this.isEnabled() || watched())) {
             return;
          }
          if (mc.gui.screen() instanceof AbstractContainerScreen<?> s && Skyblock.strip(s.getTitle().getString()).startsWith("Pets")) {
@@ -147,7 +150,23 @@ public final class PetDisplay extends Feature {
       HudStyle.centered(g, Minecraft.getInstance().font, text, w, h, 0xFFFFFFFF);
    }
 
+   /** Another module needs to know the pet too, while {@code when} is true. */
+   public static void watch(java.util.function.BooleanSupplier when) {
+      WATCHERS.add(when);
+   }
+
+   private static boolean watched() {
+      for (java.util.function.BooleanSupplier w : WATCHERS) if (w.getAsBoolean()) return true;
+      return false;
+   }
+
+   /** The pet that is out, coloured; empty for none and null while it isn't known since you started the game. */
+   public static String active() {
+      return known ? c().petName : null;
+   }
+
    private static void set(String name, int level) {
+      known = true;
       PetDisplayConfig c = c();
       if (!name.equals(c.petName) || level != c.petLevel) {
          c.petName = name;

@@ -8,7 +8,6 @@ import com.fluffyaddons.core.opts.OptsScreen;
 import com.fluffyaddons.core.render.WorldBoxes;
 import com.fluffyaddons.core.ui.HudMessage;
 import com.fluffyaddons.core.util.Chat;
-import com.fluffyaddons.core.util.Skyblock;
 import com.mojang.blaze3d.platform.InputConstants;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -23,10 +22,8 @@ import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.player.RemotePlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -44,9 +41,6 @@ public final class RareMobAlert extends Feature {
    private static final Pattern BRACKETS = Pattern.compile("\\[[^]]*]");
    private static final Pattern NAME = Pattern.compile("\\w{2,16}");
    private static final Pattern DEAD = Pattern.compile("^(.+?): .*(?:mob|inquisitor|king minos|manticore|sphinx).{0,20}\\bdead\\b.*$", Pattern.CASE_INSENSITIVE);
-   private static final Pattern HEALTH = Pattern.compile("([\\d.,]+[kKmMbB]?)/([\\d.,]+[kKmMbB]?)[❤♥]");
-   /** How close you must be to a mob for loot share. */
-   private static final double LOOT_SHARE = 30.0;
 
    private static final class Mark {
       final Vec3 pos;
@@ -72,9 +66,8 @@ public final class RareMobAlert extends Feature {
    private Diana.Mob lastMob;
    private BlockPos lastPos;
    private long lastAt;
-   private Entity seen;
-   private Diana.Mob seenMob;
-   private String health = "";
+   /** The mob whose coordinates went to the party last, so its death can be told too. */
+   private Diana.Mob shared;
    private int tick;
    /** The same coordinates written the way SkyHanni and SBO read them, waiting to be sent. */
    private String plain;
@@ -104,12 +97,16 @@ public final class RareMobAlert extends Feature {
       return INSTANCE.marks.get(INSTANCE.marks.size() - 1).pos;
    }
 
+   /** Burrows step aside while somebody's rare mob is up. */
+   static boolean focusing() {
+      return !INSTANCE.marks.isEmpty() && INSTANCE.isEnabled() && b("focus", false);
+   }
+
    /** RGB glow colour, or -1. Called from the glow mixin for every entity. */
    public static int glowColor(Entity e) {
       Map<Integer, Integer> m = glowing;
-      if (m.isEmpty()) return -1;
-      Integer c = m.get(e.getId());
-      return c == null ? -1 : c;
+      Integer c = m.isEmpty() ? null : m.get(e.getId());
+      return c == null ? RareMobHelper.lynxGlow(e) : c;
    }
 
    @Override
@@ -120,15 +117,14 @@ public final class RareMobAlert extends Feature {
    private void clear() {
       this.marks.clear();
       this.plain = null;
+      this.shared = null;
       glowing = Map.of();
-      this.seen = null;
-      this.seenMob = null;
-      this.health = "";
    }
 
    @Override
    public void init() {
       Diana.init(this);
+      RareMobs.init(this);
       this.shareKey = KeyMappingHelper.registerKeyMapping(
          new KeyMapping("key.fluffyaddons.diana.share", InputConstants.Type.KEYSYM, InputConstants.UNKNOWN.getValue(), FluffyAddons.KEY_CATEGORY));
       Diana.LISTENERS.add(new Diana.Listener() {
@@ -143,6 +139,11 @@ public final class RareMobAlert extends Feature {
          }
 
          @Override
+         public void rareDied(RareMobs.Seen mob) {
+            if (RareMobAlert.this.isEnabled()) RareMobAlert.this.onDied(mob);
+         }
+
+         @Override
          public void world() {
             RareMobAlert.this.clear();
          }
@@ -151,7 +152,7 @@ public final class RareMobAlert extends Feature {
       LevelRenderEvents.COLLECT_SUBMITS.register(ctx -> {
          if (Diana.hub && !this.marks.isEmpty() && this.isEnabled()) this.render(ctx);
       });
-      PanelHud.register(this, "Diana Rare Mob", "raremob", 4, 58, 13, () -> Diana.hub, this::panel);
+      PanelHud.register(this, "Diana Rare Mob", "raremob", 4, 66, 13, () -> Diana.hub, this::panel);
    }
 
    // ---------------------------------------------------------------- sending
@@ -163,9 +164,19 @@ public final class RareMobAlert extends Feature {
       this.lastAt = Diana.now();
       if (mob.rare && b("alert", true)) {
          Diana.title("§" + mob.code + "§l" + mob.label, "§fYou dug it out!", 40);
-         if (b("sound", true)) Diana.ding(1.0F);
+         if (b("sound", true)) DianaSounds.play(ID, "ownSound", DianaSounds.PLING, 1.0);
       }
       if (Opts.b(ID, "send_" + mob.key(), mob.rare)) this.share();
+   }
+
+   /** Its waypoint is done, here and for the party members you called. */
+   private void onDied(RareMobs.Seen s) {
+      Vec3 at = s.body.position();
+      this.marks.removeIf(k -> k.pos.distanceTo(at) < 40.0);
+      if (!s.own || s.mob != this.shared) return;
+      this.shared = null;
+      // The words SkyHanni looks for to take the waypoint away.
+      if (b("died", true)) Chat.command("pc Rare Diana Mob dead!");
    }
 
    /** Fluffy Addons - x: 10 y: 72 z: -40 || Minos Inquisitor */
@@ -178,6 +189,7 @@ public final class RareMobAlert extends Feature {
       Chat.command(COMMANDS[ch] + " Fluffy Addons - x: " + x + " y: " + y + " z: " + z + " || " + this.lastMob.label);
       // SkyHanni and SBO only read a party message that starts with the coordinates, and only rare mobs. A moment
       // later, because Hypixel drops messages sent too fast.
+      if (ch == 0 && this.lastMob.rare) this.shared = this.lastMob;
       if (ch == 0 && this.lastMob.rare && b("plain", true)) {
          this.plain = "pc x: " + x + ", y: " + y + ", z: " + z + " | " + this.lastMob.label;
          this.plainAt = Diana.now() + 1200L;
@@ -187,6 +199,10 @@ public final class RareMobAlert extends Feature {
    // ---------------------------------------------------------------- receiving
 
    private void onChat(String t) {
+      if (t.startsWith("You are not in a party")) {
+         this.plain = null;
+         this.shared = null;
+      }
       if (!b("receive", true)) return;
       if (t.indexOf("x:") > 0) {
          Matcher m = COORDS.matcher(t);
@@ -233,7 +249,7 @@ public final class RareMobAlert extends Feature {
       if (this.marks.size() > 8) this.marks.remove(0);
       if (again) return;
       if (b("alertOthers", true)) Diana.title(mark.name(), "§7from §f" + who, 40);
-      if (b("sound", true)) Diana.ding(1.4F);
+      if (b("sound", true)) DianaSounds.play(ID, "otherSound", DianaSounds.PLING, 1.4);
    }
 
    // ---------------------------------------------------------------- tracking
@@ -253,55 +269,12 @@ public final class RareMobAlert extends Feature {
       long now = Diana.now();
       Vec3 me = mc.player.position();
       this.marks.removeIf(k -> now - k.at > life || k.pos.distanceToSqr(me) < 36.0);
-      this.scan(mc);
-   }
-
-   /** Finds rare mobs around you: they are player entities named after the mob, with a health tag above them. */
-   private void scan(Minecraft mc) {
       Map<Integer, Integer> glow = new HashMap<>();
-      Entity near = null;
-      Diana.Mob nearMob = null;
-      double best = Double.MAX_VALUE;
-      List<Entity> tags = new ArrayList<>();
-      for (Entity e : mc.level.entitiesForRendering()) {
-         // Real players have version 4 ids, so somebody called "Sphinx" isn't mistaken for one.
-         if (e instanceof RemotePlayer && e.getUUID().version() != 4) {
-            String n = e.getName().getString();
-            if (n.length() < 5) continue;
-            Diana.Mob mob = null;
-            for (Diana.Mob m : Diana.Mob.values()) if (m.rare && Skyblock.strip(n).trim().equals(m.label)) mob = m;
-            if (mob == null || !e.isAlive()) continue;
-            if (b("glow", true)) glow.put(e.getId(), colour(mob));
-            double d = e.distanceToSqr(mc.player);
-            if (d < best) {
-               best = d;
-               near = e;
-               nearMob = mob;
-            }
-         } else if (e instanceof ArmorStand && e.hasCustomName()) {
-            tags.add(e);
-         }
-      }
+      if (b("glow", true)) for (RareMobs.Seen s : RareMobs.AROUND) glow.put(s.body.getId(), colour(s.mob));
       glowing = glow;
-      if (this.seen != null && near == null && this.seenMob != null) {
-         // It died or left: its waypoint is done.
-         Vec3 at = this.seen.position();
-         if (at.distanceTo(mc.player.position()) < 40.0) this.marks.removeIf(k -> k.pos.distanceTo(at) < 40.0);
-      }
-      this.seen = near;
-      this.seenMob = nearMob;
-      this.health = "";
-      if (near == null) return;
-      for (Entity t : tags) {
-         if (t.distanceToSqr(near) > 36.0) continue;
-         String s = Skyblock.strip(t.getCustomName().getString());
-         if (!s.contains(nearMob.label)) continue;
-         Matcher m = HEALTH.matcher(s);
-         if (m.find()) this.health = m.group(1) + " / " + m.group(2);
-      }
    }
 
-   private static int colour(Diana.Mob m) {
+   static int colour(Diana.Mob m) {
       return switch (m) {
          case KING -> 0xFFAA00;
          case MANTICORE -> 0x4CD964;
@@ -315,6 +288,9 @@ public final class RareMobAlert extends Feature {
    private void render(LevelRenderContext ctx) {
       Vec3 cam = ctx.levelState().cameraRenderState.pos;
       Minecraft mc = Minecraft.getInstance();
+      double life = Opts.n(ID, "life", 75) * 1000.0;
+      boolean left = b("left", true);
+      boolean beam = b("beam", true);
       for (Mark k : this.marks) {
          int c = 0xFF000000 | (k.mob == null ? 0xFF77DD : colour(k.mob));
          double d = k.pos.distanceTo(cam);
@@ -323,7 +299,8 @@ public final class RareMobAlert extends Feature {
             WorldBoxes.filled(ctx, a, c & 0xFFFFFF | 0x50000000, true);
             WorldBoxes.outline(ctx, a, c, 3.0F, true);
          }
-         BurrowGuesser.label(ctx, cam, k.pos.add(0.0, 1.4, 0.0), k.name() + " §7(" + k.sender + ")", "§f" + Math.round(d) + "m");
+         BurrowGuesser.label(ctx, cam, k.pos.add(0.0, 1.4, 0.0), k.name() + " §7(" + k.sender + ")", "§f" + Math.round(d) + "m" + (left ? " §7" + this.left(k, life) + " left" : ""));
+         if (beam) BurrowGuesser.beam(ctx, cam, k.pos, c);
       }
       if (b("line", true) && mc.player != null) {
          Mark k = this.marks.get(this.marks.size() - 1);
@@ -332,17 +309,26 @@ public final class RareMobAlert extends Feature {
       }
    }
 
+   /** Rare mobs are gone 75 seconds after they were dug out. */
+   private String left(Mark k, double life) {
+      return Diana.time((long)Math.max(0.0, life - (Diana.now() - k.at)));
+   }
+
    private PanelHud.Panel panel(boolean preview) {
       if (preview) {
-         return new PanelHud.Panel("Minos Inquisitor").row("From", "Steve").row("Health", "21.4M / 40M", null, 0xFFFF7B7B).row("Loot share", "In range", null, PanelHud.GOOD);
+         return new PanelHud.Panel("Minos Inquisitor").row("From", "Steve").row("Health", "21.4M / 40M", null, 0xFFFF7B7B).row("Loot share", "Done", null, PanelHud.GOOD);
       }
       Minecraft mc = Minecraft.getInstance();
       if (mc.player == null) return null;
-      if (this.seen != null) {
-         PanelHud.Panel p = new PanelHud.Panel(this.seenMob.label);
-         if (!this.health.isEmpty()) p.row("Health", this.health, null, 0xFFFF7B7B);
-         double d = Math.sqrt(this.seen.distanceToSqr(mc.player));
-         p.row("Loot share", d <= LOOT_SHARE ? "In range" : Math.round(d - LOOT_SHARE) + "m too far", null, d <= LOOT_SHARE ? PanelHud.GOOD : PanelHud.WARN);
+      RareMobs.Seen s = RareMobs.nearest(mc.player);
+      if (s != null) {
+         PanelHud.Panel p = new PanelHud.Panel(s.mob.label);
+         if (!s.health.isEmpty()) p.row("Health", s.health, null, 0xFFFF7B7B);
+         double d = Math.sqrt(s.body.distanceToSqr(mc.player));
+         if (s.own) p.row("Dug out", RareMobHelper.seconds(Diana.now() - s.dugAt) + " ago");
+         else if (d > RareMobs.SHARE_RANGE) p.row("Loot share", Math.round(d - RareMobs.SHARE_RANGE) + "m too far", null, PanelHud.WARN);
+         else if (s.secured()) p.row("Loot share", "Done", null, PanelHud.GOOD);
+         else p.row("Loot share", s.damage > 0.0 ? RareMobHelper.progress(s) + "% there" : "Hit it!", null, PanelHud.WARN);
          return p;
       }
       if (this.marks.isEmpty()) return null;
@@ -350,7 +336,7 @@ public final class RareMobAlert extends Feature {
       PanelHud.Panel p = new PanelHud.Panel(k.mob == null ? "Rare Mob" : k.mob.label);
       p.row("From", k.sender);
       p.row("Distance", Math.round(k.pos.distanceTo(mc.player.position())) + "m");
-      p.row("Shared", Diana.time(Diana.now() - k.at) + " ago");
+      p.row("Gone in", this.left(k, Opts.n(ID, "life", 75) * 1000.0));
       return p;
    }
 
@@ -358,11 +344,14 @@ public final class RareMobAlert extends Feature {
    public Screen createSettingsScreen(Screen parent) {
       return new OptsScreen(parent, this, s -> {
          s.toggle("alert", "Title when you dig out a rare mob", true)
-            .toggle("sound", "Sound", true)
-            .toggle("glow", "Glow on rare mobs", true)
-            .header("Send coordinates for")
+            .toggle("sound", "Sounds", true)
+            .toggle("glow", "Glow on rare mobs", true);
+         DianaSounds.options(s, ID, "ownSound", "Your mob sound", DianaSounds.PLING, 1.0);
+         DianaSounds.options(s, ID, "otherSound", "Shared mob sound", DianaSounds.PLING, 1.4);
+         s.header("Send coordinates for")
             .dropdown("channel", "Send to", CHANNELS, 0)
             .toggle("plain", "Party: 2nd line for SkyHanni and SBO users", true)
+            .toggle("died", "Tell your party when a mob you shared is dead", true)
             .key("Share last mob key", this.shareKey);
          for (Diana.Mob m : Diana.Mob.values()) s.toggle("send_" + m.key(), m.label, m.rare);
          s.header("Receive coordinates")
@@ -373,6 +362,9 @@ public final class RareMobAlert extends Feature {
             .toggle("get_none", "Coordinates without a mob name", true)
             .toggle("alertOthers", "Title when one comes in", true)
             .toggle("line", "Line to the newest one", true)
+            .toggle("beam", "Beacon beam", true)
+            .toggle("left", "Show how long it has left", true)
+            .toggle("focus", "Hide burrows while one is up", false)
             .slider("life", "Keep waypoints for", 15, 180, 5, 75, v -> Math.round(v) + "s")
             .header("HUD");
          PanelHud.options(s, "raremob", 13);

@@ -2,20 +2,27 @@ package com.fluffyaddons.features.diana;
 
 import com.fluffyaddons.core.Category;
 import com.fluffyaddons.core.Feature;
+import com.fluffyaddons.core.JsonConfig;
 import com.fluffyaddons.core.opts.Opts;
 import com.fluffyaddons.core.opts.OptsScreen;
 import com.fluffyaddons.core.render.WorldBoxes;
 import com.fluffyaddons.core.ui.HudMessage;
 import com.fluffyaddons.core.ui.Palette;
 import com.fluffyaddons.core.util.Chat;
+import com.fluffyaddons.core.util.ChatBus;
 import com.fluffyaddons.core.util.PacketHooks;
+import com.fluffyaddons.core.util.Skyblock;
+import com.fluffyaddons.features.petdisplay.PetDisplay;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
@@ -27,6 +34,8 @@ import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleType;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.ClickEvent;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket;
 import net.minecraft.world.InteractionResult;
@@ -50,10 +59,13 @@ public final class BurrowGuesser extends Feature {
    private static final int TREASURE = 3;
    private static final String[] TYPES = {"Burrow", "Start", "Mob", "Treasure"};
    private static final int[] COLORS = {11, 10, 12, 6};
+   private static final int LAST_COLOR = 17;
    /** Burrow particles reach this far; a little less than the real 32 so a missing one is really missing. */
    private static final double PARTICLE_RANGE = 28.0;
    private static final long CHAIN_LIFE = 30 * 60_000L;
    private static final long SPADE_WINDOW = 3000L;
+   private static final long PET_EVERY = 30_000L;
+   private static final Pattern PROFILE = Pattern.compile("^(?:You are playing on profile|Your profile was changed to): (\\w+)");
 
    /** The next burrow of a chain. */
    static final class Target {
@@ -62,7 +74,7 @@ public final class BurrowGuesser extends Feature {
       int step;
       int total;
       int type;
-      final long born = System.currentTimeMillis();
+      long born = System.currentTimeMillis();
       /** Quarter seconds in particle range without this burrow showing any. */
       int missing;
       boolean seen;
@@ -83,6 +95,31 @@ public final class BurrowGuesser extends Feature {
       boolean chain() {
          return this.step > 1;
       }
+
+      boolean last() {
+         return this.total > 1 && this.step == this.total;
+      }
+   }
+
+   /** What survives a restart (diana_chain.json): burrows stay yours for a while after you log out. */
+   private static final class Saved {
+      String player = "";
+      String profile = "";
+      int nextStep;
+      int total;
+      boolean follows;
+      List<Point> points = new ArrayList<>();
+   }
+
+   private static final class Point {
+      boolean active;
+      int step;
+      int total;
+      int type;
+      boolean seen;
+      boolean opened;
+      long born;
+      List<int[]> blocks;
    }
 
    private static final class Found {
@@ -121,6 +158,12 @@ public final class BurrowGuesser extends Feature {
    private boolean particles;
    private BlockPos mobDig;
    private int tick;
+   private boolean loaded;
+   private String savedState = "";
+   private String profile = "";
+   /** The last dig or lobby change: autopet rules need a moment after those. */
+   private long petAt;
+   private long petWarned;
 
    private BurrowGuesser() {
       super(ID, "Diana Burrow Guesser", "Finds the next Griffin burrow from your spade and from the arrow after a dig. Shows only the chain you're on, plus burrows right next to you",
@@ -173,6 +216,8 @@ public final class BurrowGuesser extends Feature {
 
          @Override
          public void world() {
+            BurrowGuesser.this.saveChain();
+            BurrowGuesser.this.petAt = Diana.now();
             // Burrows are yours on every hub, so the chain survives a server switch; what was seen here is read again.
             BurrowGuesser.this.found.clear();
             BurrowGuesser.this.removed.clear();
@@ -183,6 +228,11 @@ public final class BurrowGuesser extends Feature {
          }
       });
       PacketHooks.register(this::onPacket);
+      ClientLifecycleEvents.CLIENT_STOPPING.register(mc -> this.saveChain());
+      ChatBus.listen((message, overlay) -> {
+         if (!overlay && this.isEnabled()) this.onProfile(message.getString());
+      });
+      PetDisplay.watch(() -> this.isEnabled() && b("pet", true));
       UseItemCallback.EVENT.register((player, level, hand) -> this.onUse());
       UseBlockCallback.EVENT.register((player, level, hand, hit) -> this.onUse());
       ClientTickEvents.END_CLIENT_TICK.register(this::onTick);
@@ -276,6 +326,7 @@ public final class BurrowGuesser extends Feature {
 
    private void onDug(int k, int n, BlockPos pos) {
       this.mobDig = null;
+      this.petAt = Diana.now();
       if (pos != null) {
          this.found.remove(pos);
          this.removed.put(pos, Diana.now());
@@ -600,6 +651,11 @@ public final class BurrowGuesser extends Feature {
       this.tickLook = look(mc.player.getYRot(), mc.player.getXRot());
       if (++this.tick % 5 != 0) return;
       long now = Diana.now();
+      if (!this.loaded) this.loadChain(mc);
+      if (this.tick % 20 == 0) {
+         this.saveChain();
+         this.checkPet(now);
+      }
       Vec3 me = mc.player.position();
       this.removed.values().removeIf(t -> now - t > 1500L);
       // Digging without an arrow: nothing shows the next burrow but the spade.
@@ -624,6 +680,98 @@ public final class BurrowGuesser extends Feature {
             this.resume("The chain ran out of time");
          }
       }
+   }
+
+   // ---------------------------------------------------------------- chains over a restart
+
+   private void loadChain(Minecraft mc) {
+      this.loaded = true;
+      if (this.active != null || !this.paused.isEmpty()) return;
+      Saved s = JsonConfig.load("diana_chain", Saved.class, Saved::new);
+      if (s.points == null || !mc.player.getStringUUID().equals(s.player) || (!this.profile.isEmpty() && s.profile != null && !s.profile.isEmpty() && !this.profile.equals(s.profile))) return;
+      if (this.profile.isEmpty() && s.profile != null) this.profile = s.profile;
+      for (Point p : s.points) {
+         if (p == null || p.blocks == null || p.blocks.isEmpty() || Diana.now() - p.born > CHAIN_LIFE) continue;
+         List<BlockPos> options = new ArrayList<>();
+         for (int[] b : p.blocks) if (b != null && b.length == 3) options.add(new BlockPos(b[0], b[1], b[2]));
+         if (options.isEmpty()) continue;
+         Target t = new Target(options, p.step, p.total);
+         t.type = Math.max(0, Math.min(TYPES.length - 1, p.type));
+         t.seen = p.seen;
+         t.opened = p.opened;
+         t.born = p.born;
+         if (p.active && this.active == null) this.active = t;
+         else this.paused.add(t);
+      }
+      if (this.active == null && this.paused.isEmpty()) return;
+      this.nextStep = s.nextStep;
+      this.total = s.total;
+      this.spadeFollowsChain = s.follows;
+      if (this.active == null) this.resume("");
+      HudMessage.show("§aPicked up your burrow chain again");
+   }
+
+   /** Written only when something about the chain changed. */
+   private void saveChain() {
+      Minecraft mc = Minecraft.getInstance();
+      if (!this.loaded || mc.player == null) return;
+      StringBuilder key = new StringBuilder(this.profile);
+      if (this.active != null) describe(key.append('!'), this.active);
+      for (Target t : this.paused) describe(key.append(';'), t);
+      String state = key.toString();
+      if (state.equals(this.savedState)) return;
+      this.savedState = state;
+      Saved s = new Saved();
+      s.player = mc.player.getStringUUID();
+      s.profile = this.profile;
+      s.nextStep = this.nextStep;
+      s.total = this.total;
+      s.follows = this.spadeFollowsChain;
+      if (this.active != null) s.points.add(point(this.active, true));
+      for (Target t : this.paused) s.points.add(point(t, false));
+      JsonConfig.save("diana_chain", s);
+   }
+
+   private static void describe(StringBuilder sb, Target t) {
+      sb.append(t.pos().asLong()).append(',').append(t.options.size()).append(',').append(t.step).append(',').append(t.type).append(t.seen).append(t.opened);
+   }
+
+   private static Point point(Target t, boolean active) {
+      Point p = new Point();
+      p.active = active;
+      p.step = t.step;
+      p.total = t.total;
+      p.type = t.type;
+      p.seen = t.seen;
+      p.opened = t.opened;
+      p.born = t.born;
+      p.blocks = new ArrayList<>();
+      for (BlockPos b : t.options) if (p.blocks.size() < 12) p.blocks.add(new int[]{b.getX(), b.getY(), b.getZ()});
+      return p;
+   }
+
+   /** Each profile has its own burrows. */
+   private void onProfile(String raw) {
+      if (!raw.contains("profile")) return;
+      Matcher m = PROFILE.matcher(Skyblock.strip(raw).trim());
+      if (!m.find()) return;
+      String name = m.group(1);
+      boolean other = !this.profile.isEmpty() && !this.profile.equals(name);
+      this.profile = name;
+      if (other) this.reset();
+   }
+
+   // ---------------------------------------------------------------- pet
+
+   /** Without a Griffin pet out there are no burrows. Stays quiet while the pet isn't known. */
+   private void checkPet(long now) {
+      if (Diana.heldSince == 0L || now - Diana.heldSince < 2500L || now - this.petAt < 5000L || !b("pet", true)) return;
+      String pet = PetDisplay.active();
+      if (pet == null || pet.contains("Griffin")) return;
+      if (now - this.petWarned < PET_EVERY) return;
+      this.petWarned = now;
+      Diana.title("§cGriffin pet!", pet.isEmpty() ? "§7You have no pet out" : "§7You have your " + pet + " §7out", 40);
+      Chat.mod(Component.literal("§eYour Griffin pet isn't out. §b§nOpen the pets menu").withStyle(st -> st.withClickEvent(new ClickEvent.RunCommand("/pets"))));
    }
 
    /** Drops guesses that turn out to be wrong once you are close enough to know. */
@@ -657,9 +805,13 @@ public final class BurrowGuesser extends Feature {
       return Palette.argb(Opts.color(ID, "color" + type, COLORS[type]));
    }
 
+   private static int color(Target t) {
+      return t.last() && b("lastColor", true) ? Palette.argb(Opts.color(ID, "colorLast", LAST_COLOR)) : color(t.type);
+   }
+
    private void render(LevelRenderContext ctx) {
       Minecraft mc = Minecraft.getInstance();
-      if (mc.player == null) return;
+      if (mc.player == null || RareMobAlert.focusing()) return;
       Vec3 cam = ctx.levelState().cameraRenderState.pos;
       Target t = this.active;
       double near = near();
@@ -672,15 +824,16 @@ public final class BurrowGuesser extends Feature {
          }
          for (Target o : this.paused) {
             if (this.found.containsKey(o.pos()) || Math.sqrt(o.pos().distToCenterSqr(mc.player.position())) > near) continue;
-            box(ctx, cam, o.pos(), color(o.type), 0x30, 1.5F, "§7" + TYPES[o.type] + " " + o.step + "/" + o.total, null);
+            box(ctx, cam, o.pos(), color(o), 0x30, 1.5F, "§7" + TYPES[o.type] + " " + o.step + "/" + o.total, null);
          }
       }
       if (t == null) return;
       BlockPos pos = t.pos();
-      int c = color(t.type);
-      String step = t.chain() && t.total > 0 ? " §7" + t.step + "/" + t.total : "";
+      int c = color(t);
+      String step = t.chain() && t.total > 0 ? (t.last() ? " §f" : " §7") + t.step + "/" + t.total : "";
       double d = Math.sqrt(pos.distToCenterSqr(mc.player.position()));
       box(ctx, cam, pos, c, 0x58, 3.0F, code(t.type) + "§l" + TYPES[t.type] + step, t.opened ? "§fDig again" : "§f" + Math.round(d) + "m");
+      if (b("beam", true) && d > 6.0) beam(ctx, cam, Vec3.atCenterOf(pos).add(0.0, 0.5, 0.0), c);
       if (b("line", true)) {
          Vec3 from = mc.player.getEyePosition(mc.getDeltaTracker().getGameTimeDeltaPartialTick(false)).add(mc.player.getLookAngle());
          WorldBoxes.line(ctx, from, clamp(cam, Vec3.atCenterOf(pos).add(0.0, 0.5, 0.0), 90.0), c, (float)Opts.n(ID, "lineWidth", 2.5), true);
@@ -704,6 +857,16 @@ public final class BurrowGuesser extends Feature {
       Vec3 d = at.subtract(cam);
       double len = d.length();
       return len <= max ? at : cam.add(d.scale(max / len));
+   }
+
+   /** A soft beacon beam. Far ones are drawn closer and thinner, so they look the same. */
+   static void beam(LevelRenderContext ctx, Vec3 cam, Vec3 at, int argb) {
+      Vec3 p = clamp(cam, at, 90.0);
+      double k = p.distanceTo(cam) / Math.max(1.0, at.distanceTo(cam));
+      double w = Math.max(0.12, 0.3 * k);
+      AABB core = new AABB(p.x - w / 2.0, p.y, p.z - w / 2.0, p.x + w / 2.0, p.y + 150.0, p.z + w / 2.0);
+      WorldBoxes.filled(ctx, core, argb & 0xFFFFFF | 0x70000000, true);
+      WorldBoxes.filled(ctx, core.inflate(w * 0.6, 0.0, w * 0.6), argb & 0xFFFFFF | 0x28000000, true);
    }
 
    private static void box(LevelRenderContext ctx, Vec3 cam, BlockPos pos, int argb, int fill, float width, String label, String below) {
@@ -735,7 +898,7 @@ public final class BurrowGuesser extends Feature {
       if (t != null) {
          Minecraft mc = Minecraft.getInstance();
          if (t.chain() && t.total > 0) p.row("Chain", t.step + " / " + t.total);
-         p.row("Next", t.type == UNKNOWN ? "Guess" : TYPES[t.type], t.opened ? "dig again" : null, color(t.type));
+         p.row("Next", t.type == UNKNOWN ? "Guess" : TYPES[t.type], t.opened ? "dig again" : null, color(t));
          if (mc.player != null) p.row("Distance", Math.round(Math.sqrt(t.pos().distToCenterSqr(mc.player.position()))) + "m");
          if (!this.paused.isEmpty()) p.row("Other chains", Integer.toString(this.paused.size()), null, PanelHud.DIM);
          return p;
@@ -758,17 +921,24 @@ public final class BurrowGuesser extends Feature {
             .toggle("arrow", "Guess from the arrow after a dig", true)
             .toggle("spadeTitle", "Title when you need the spade", true)
             .toggle("muteMusic", "Mute the spade's broken music", true)
+            .toggle("pet", "Warn when your Griffin pet isn't out", true)
             .header("Shown burrows")
             .toggle("nearby", "Show other burrows near you", true)
             .slider("near", "Show others within", 5, 60, 5, 30, v -> Math.round(v) + " blocks")
             .toggle("others", "Show other places the arrow can mean", false)
             .toggle("foundSound", "Sound when a burrow shows up", false)
             .toggle("line", "Line to the next burrow", true)
+            .toggle("beam", "Beacon beam on it", true)
             .slider("lineWidth", "Line width", 1, 6, 0.5, 2.5, v -> String.format(java.util.Locale.ROOT, "%.1f", v))
             .color("color0", "Unknown burrow", COLORS[0])
             .color("color1", "Start burrow", COLORS[1])
             .color("color2", "Mob burrow", COLORS[2])
             .color("color3", "Treasure burrow", COLORS[3])
+            .toggle("lastColor", "Own colour for the last burrow of a chain", true)
+            .color("colorLast", "Last burrow", LAST_COLOR)
+            .header("Chat")
+            .toggle("hideBurrows", "Hide burrow messages", false)
+            .toggle("hideSpade", "Hide spade messages", false)
             .header("HUD");
          PanelHud.options(s, "burrow", 14);
       });
