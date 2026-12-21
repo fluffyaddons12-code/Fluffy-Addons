@@ -4,7 +4,7 @@
 
 Every notable feature from open-source Hypixel Skyblock mods, grouped by category, with which mods have it and whether Fluffy-Addons already does. Built Dec 12 2026 (updated Dec 13 for Fluffy 1.33.9) from each mod's README / Modrinth page. ● = mod has it, # = how many of the listed mods have it, ✅ = in Fluffy-Addons, ◐ = partly (see the module list below), ✖ = Akame passed on it or had it removed. Coverage is best-effort; small sub-features are folded into the closest row.
 
-**Totals:** 175 features listed from 12 mods. Fluffy fully covers 140 and partly covers 5 (checked against the code on Dec 21 2026, v1.21.30). Fluffy has 193 modules in all, listed under "What Fluffy-Addons has". Another 147 features from 23 more mods are under "Not in Fluffy yet" at the bottom.
+**Totals:** 175 features listed from 12 mods. Fluffy fully covers 140 and partly covers 5 (checked against the code on Dec 21 2026, v1.21.30). Fluffy has 195 modules in all, listed under "What Fluffy-Addons has". Another 147 features from 23 more mods are under "Not in Fluffy yet" at the bottom.
 
 ## What Fluffy-Addons has
 
@@ -39,6 +39,8 @@ Every module in the mod, read from the code on Dec 21 2026 (main after v1.21.30,
 | Relics Helper | M7 P5: marks relic spots, draws a line to the right cauldron while you hold a relic and times your place |
 | Score Calculator | Live dungeon score with 270 / 300 alerts and secrets needed for S+ |
 | Secret Waypoints | Shows every secret in the room you're in until you get it |
+| Secret Chime | Plays a sound when you collect a secret, one for all or one per type |
+| Spirit Bow Highlight | Highlights the Spirit Bow when it drops in the Thorn fight (F4 / M4) |
 | Splits | Dungeon run splits: blood, portal and every boss phase, with real and server tick times |
 | Spring Boots Display | Shows how charged your Spring Boots jump is while you sneak |
 | Star Mob Highlight | Highlights starred dungeon mobs, Fels, minibosses and secret bats |

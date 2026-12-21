@@ -14,6 +14,8 @@ public final class DungeonSecretCompletionSound {
 
     public static void play(DungeonConfig config) {
         if (config != null && !config.secretCompletionSound()) return;
+        // Secret Chime plays its own sound for the same secret.
+        if (com.fluffyaddons.features.dungeons.SecretChime.INSTANCE.isEnabled()) return;
         long now = System.currentTimeMillis();
         if (now - lastPlayedAtMillis < DEBOUNCE_MS) return;
         lastPlayedAtMillis = now;

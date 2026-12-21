@@ -194,6 +194,8 @@ public final class FluffyAddons implements ClientModInitializer {
       FeatureManager.register(com.fluffyaddons.features.dungeons.MageBeam.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.dungeons.DungeonMap.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.dungeons.SecretWaypoints.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.dungeons.SecretChime.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.dungeons.SpiritBowHighlight.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.dungeons.PuzzleSolvers.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.dungeons.TerminalSolvers.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.dungeons.HideDungeonTags.INSTANCE);
@@ -269,6 +271,7 @@ public final class FluffyAddons implements ClientModInitializer {
       com.fluffyaddons.core.util.PartyTracker.register();
       com.fluffyaddons.core.util.Ticks.register();
       com.fluffyaddons.core.util.F7.register();
+      com.fluffyaddons.core.util.Secrets.init();
       com.fluffyaddons.core.util.ServerStats.register();
 
       com.fluffyaddons.core.License.register();

@@ -120,7 +120,7 @@ public final class DungeonTriggerDetector {
         advanceCurrentAction(Waypoint.FLAG_DUNGEON_ITEM, x, y, z);
     }
 
-    static boolean isSecretItemName(String rawName) {
+    public static boolean isSecretItemName(String rawName) {
         if (rawName == null || rawName.isEmpty()) return false;
         String name = rawName.toLowerCase(Locale.ROOT);
         for (String secretName : SECRET_ITEM_NAMES) {
