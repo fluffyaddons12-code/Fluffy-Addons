@@ -334,25 +334,10 @@ public final class InventoryOverlay {
       return new int[]{c.listX, c.listY, Math.round(w * c.listScale), Math.round(h * c.listScale)};
    }
 
-   /** Dwarven Mines, Crystal Hollows or Mineshafts. */
-   private static boolean onMiningIsland() {
-      String i = com.fluffyaddons.core.util.Skyblock.island().toLowerCase(java.util.Locale.ROOT);
-      return i.contains("dwarven") || i.contains("crystal hollows") || i.contains("mineshaft") || com.fluffyaddons.core.util.Skyblock.inMining();
-   }
-
    private static void draw(Screen screen, GuiGraphicsExtractor g, int mx, int my, float pt) {
       Font font = Minecraft.getInstance().font;
       if (!TunnelMaps.isEnabled()) {
          entries = List.of();
-         if (TunnelMapsFeature.INSTANCE.isEnabled() && TunnelMapsConfig.get().areaHint && onMiningIsland()) {
-            String area = Area.current();
-            String hint = "§7Tunnel Maps: §8only in the Glacite Tunnels" + (area.isEmpty() ? "" : " §8(you're in: " + area + ")");
-            g.pose().pushMatrix();
-            g.pose().translate(TunnelMapsConfig.get().listX, TunnelMapsConfig.get().listY);
-            g.pose().scale(TunnelMapsConfig.get().listScale, TunnelMapsConfig.get().listScale);
-            g.text(font, Draw.title(hint), 0, 0, -1, true);
-            g.pose().popMatrix();
-         }
          return;
       }
       List<InventoryOverlay.Entry> list = buildEntries(font);

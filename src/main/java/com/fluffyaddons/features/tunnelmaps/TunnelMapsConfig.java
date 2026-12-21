@@ -23,7 +23,6 @@ public final class TunnelMapsConfig {
    public int listY = 20;
    public float listScale = 1.0F;
    /** Show a one-line note in the inventory when the module is on but you aren't in the Glacite Tunnels. */
-   public boolean areaHint = true;
    public static final String[] PATH_COLOR_NAMES = new String[]{"Green", "Aqua", "Yellow", "Red", "Light Purple", "White", "Gold", "Blue"};
    public static final int[] PATH_COLORS = new int[]{-11141291, -11141121, -171, -43691, -43521, -1, -22016, -11184641};
    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();

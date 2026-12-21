@@ -29,7 +29,6 @@ public class TunnelMapsScreen extends FluffyScreen {
       this.rows.add(new Toggle("Compact gemstone", () -> c.compactGemstone, v -> c.compactGemstone = v));
       this.rows.add(new Toggle("Exclude fairy", () -> c.excludeFairy, v -> c.excludeFairy = v));
       this.rows.add(new Link("Move / resize list", () -> Math.round(c.listScale * 100) + "%", () -> new com.fluffyaddons.core.hud.HudEditorScreen(this)));
-      this.rows.add(new Toggle("Hint outside tunnels", () -> c.areaHint, v -> c.areaHint = v));
    }
 
 
@@ -56,7 +55,6 @@ public class TunnelMapsScreen extends FluffyScreen {
       c.listX = d.listX;
       c.listY = d.listY;
       c.listScale = d.listScale;
-      c.areaHint = d.areaHint;
       return true;
    }
 
