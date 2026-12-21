@@ -91,7 +91,7 @@ public final class RngDropTotem extends Feature {
    private int sample;
 
    private RngDropTotem() {
-      super(ID, "RNG Drop Totem", "On an RNG drop, hides chat and a totem pops, snaps in half and your drop comes out with giant rarity text", Category.GAMBLING, false);
+      super(ID, "RNG Drop Totem", "On an RNG drop, hides chat and a totem pops, snaps in half and your drop comes out with its name in giant text", Category.GAMBLING, false);
    }
 
    @Override

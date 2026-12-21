@@ -5,7 +5,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
-import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
@@ -232,8 +231,8 @@ final class TotemSnap {
       float k = Mth.clamp((s - 200) / 250F, 0F, 1F);
       int alpha = (int) (255 * out);
       if (alpha < 8) return;
-      // Rarity name: giant, slams in, bigger and wilder for rarer items.
-      String word = "§l" + this.rarity.label + "!";
+      // The drop's name: giant, in its rarity's colour, slams in, bigger and wilder for rarer items.
+      String word = "§l" + this.drop.getHoverName().getString().replaceAll("§.", "");
       float target = this.textSize * (0.8F + 0.1F * Math.min(this.rarity.ordinal(), 6));
       target = Math.min(target, w * 0.9F / Math.max(1, font.width(word)));
       float sc = target * (2.2F - 1.2F * easeOutBack(k));
@@ -249,20 +248,12 @@ final class TotemSnap {
          g.text(font, word, -font.width(word) / 2, 0, a << 24 | (color & 0xFFFFFF), true);
          g.pose().popMatrix();
       }
-      float below = y + 10 * target;
-      // What kind of drop and the item's name.
+      // What kind of drop, above the name.
       if (s > 450) {
          float k2 = Mth.clamp((s - 450) / 300F, 0F, 1F);
          int a2 = (int) (alpha * k2);
          if (a2 >= 8) {
-            float sc2 = Math.max(1.5F, target * 0.42F);
-            Component name = this.drop.getHoverName();
-            g.pose().pushMatrix();
-            g.pose().translate(cx, below);
-            g.pose().scale(sc2, sc2);
-            g.text(font, name, -font.width(name) / 2, 0, a2 << 24 | 0xFFFFFF, true);
-            g.pose().popMatrix();
-            float sc3 = Math.max(1F, sc2 * 0.6F);
+            float sc3 = Math.max(1.2F, target * 0.35F);
             String kind = "§l" + this.dropText;
             g.pose().pushMatrix();
             g.pose().translate(cx, y - 11 * sc3 - 4);
