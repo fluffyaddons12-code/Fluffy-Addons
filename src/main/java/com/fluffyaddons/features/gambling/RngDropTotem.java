@@ -53,6 +53,12 @@ public final class RngDropTotem extends Feature {
    /** Drop messages, strongest last. Group 1 = kind, group 2 = the rest (item and magic find). */
    private static final Pattern DROP = Pattern.compile(
       "^((?:PRAY TO RNGESUS|RNGESUS INCARNATE|CRAZY RARE|VERY RARE|INSANE|RARE|PET|ENCHANTED BOOK) (?:DROP|REWARD)!) +(.+)$");
+   /** Crystal Nucleus loot: a header, item lines indented by four spaces, then a line of ▬ (same format SkyHanni reads). */
+   private static final Pattern NUCLEUS_START = Pattern.compile("^\\s*CRYSTAL NUCLEUS LOOT BUNDLE.*");
+   private static final Pattern NUCLEUS_END = Pattern.compile("^▬{20,}$");
+   private static final Pattern AMOUNT_AFTER = Pattern.compile("^(.+?) x([\\d,]+)$");
+   private static final Pattern AMOUNT_BEFORE = Pattern.compile("^([\\d,]+)x (.+)$");
+   private static final Pattern BOOK = Pattern.compile("^Enchanted Book \\((.+)\\)$");
    private static final Pattern MAGIC_FIND = Pattern.compile("\\s*\\(\\+[^)]*Magic Find\\)\\s*$");
    private static final String[][] SAMPLES = {
       {"RARE DROP!", "6", "§9Foul Flesh"},
@@ -147,7 +153,81 @@ public final class RngDropTotem extends Feature {
       return sb.toString();
    }
 
+   private boolean nucleus;
+   private int nucleusLines;
+   private final List<String[]> nucleusLoot = new ArrayList<>();
+
+   /** Reads a Crystal Nucleus loot message; true while the line belonged to it. */
+   private boolean nucleusLine(String line) {
+      String t = line.trim();
+      if (NUCLEUS_START.matcher(t).matches()) {
+         this.nucleus = true;
+         this.nucleusLines = 0;
+         this.nucleusLoot.clear();
+         ItemRepo.load(false);
+         return true;
+      }
+      if (!this.nucleus) return false;
+      if (++this.nucleusLines > 40) {
+         this.nucleus = false;
+         return false;
+      }
+      if (NUCLEUS_END.matcher(t).matches()) {
+         if (!this.nucleusLoot.isEmpty()) {
+            this.nucleus = false;
+            this.nucleusDone();
+         }
+         return true;
+      }
+      if (!line.startsWith("    ") || t.isEmpty() || t.contains(" Powder") || t.equals("REWARDS")) return true;
+      String name = t, amount = "1";
+      Matcher a = AMOUNT_AFTER.matcher(t);
+      Matcher b = AMOUNT_BEFORE.matcher(t);
+      if (a.matches()) {
+         name = a.group(1);
+         amount = a.group(2);
+      } else if (b.matches()) {
+         name = b.group(2);
+         amount = b.group(1);
+      }
+      this.nucleusLoot.add(new String[]{name.trim(), amount.replace(",", "")});
+      return true;
+   }
+
+   /** Plays the totem for the nucleus run's most valuable item (or only when it's worth 1M+, by the setting). */
+   private void nucleusDone() {
+      int mode = Opts.i(ID, "nucleus", 1);
+      if (mode == 0 || this.nucleusLoot.isEmpty()) return;
+      String best = null, bestEnchant = null;
+      double bestValue = -1;
+      for (String[] l : this.nucleusLoot) {
+         String name = l[0], enchant = null;
+         Matcher bm = BOOK.matcher(name);
+         if (bm.matches()) enchant = bm.group(1);
+         ItemRepo.Entry e = enchant != null ? enchantEntry(enchant) : repoEntry(name);
+         String id = e != null ? e.id : idGuess(name);
+         double v;
+         try {
+            v = ItemValue.unitPrice(id, false) * Double.parseDouble(l[1]);
+         } catch (NumberFormatException ex) {
+            v = 0;
+         }
+         if (v > bestValue) {
+            bestValue = v;
+            best = enchant != null ? "Enchanted Book" : name;
+            bestEnchant = enchant;
+         }
+      }
+      this.nucleusLoot.clear();
+      if (best == null || (mode == 1 && bestValue < 1_000_000)) return;
+      ItemRepo.Entry e = bestEnchant != null ? enchantEntry(bestEnchant) : repoEntry(best);
+      char code = e != null && e.name.length() > 1 && e.name.charAt(0) == '§' && !isBook(best) ? e.name.charAt(1) : bestEnchant != null ? '9' : 'f';
+      Object[] hov = new Object[2];
+      this.play("NUCLEUS LOOT!", '5', "§" + code + best, hov, bestEnchant == null ? null : "§9" + bestEnchant);
+   }
+
    private void onChat(Component message) {
+      if (this.nucleusLine(Skyblock.strip(message.getString()))) return;
       String raw = legacy(message);
       StringBuilder plain = new StringBuilder();
       StringBuilder colors = new StringBuilder();
@@ -176,7 +256,7 @@ public final class RngDropTotem extends Feature {
       int at = plain.indexOf(name, lead + m.start(2));
       char nameColor = at >= 0 ? colors.charAt(at) : 'f';
       char kindColor = colors.length() > lead ? colors.charAt(lead) : '6';
-      this.play(kind, kindColor, "§" + nameColor + name, hover(message));
+      this.play(kind, kindColor, "§" + nameColor + name, hover(message), null);
    }
 
    /** A drop whose look can still get better: the real item once it lands in the inventory, or the repo's once loaded. */
@@ -263,6 +343,16 @@ public final class RngDropTotem extends Feature {
 
    /** The item repository's version of a drop (with the SkyBlock pack's model), or null if it isn't known (yet). */
    private static ItemStack repoStack(String name) {
+      ItemRepo.Entry hit = repoEntry(name);
+      if (hit == null) return null;
+      ItemStack st = hit.stack().copy();
+      Identifier model = PvModels.find(hit.id.replace(':', '-'));
+      if (model != null) st.set(DataComponents.ITEM_MODEL, model);
+      return st;
+   }
+
+   /** The item repository's entry for a drop name, or null if it isn't known (yet). */
+   private static ItemRepo.Entry repoEntry(String name) {
       if (!ItemRepo.ready()) {
          ItemRepo.load(false);
          return null;
@@ -286,11 +376,7 @@ public final class RngDropTotem extends Feature {
          }
          if (hit == null) hit = pet;
       }
-      if (hit == null) return null;
-      ItemStack st = hit.stack().copy();
-      Identifier model = PvModels.find(hit.id.replace(':', '-'));
-      if (model != null) st.set(DataComponents.ITEM_MODEL, model);
-      return st;
+      return hit;
    }
 
    private static String idGuess(String name) {
@@ -331,15 +417,15 @@ public final class RngDropTotem extends Feature {
       return enchant != null ? coloured : null;
    }
 
-   private void play(String kind, char kindColor, String colouredName, Object[] hov) {
+   private void play(String kind, char kindColor, String colouredName, Object[] hov, String presetEnchant) {
       Rarity rarity = Rarity.of(colouredName.charAt(1));
       if (rarity.ordinal() < Opts.i(ID, "rarity", 0)) return;
       int kc = rgb(kindColor);
       Minecraft mc = Minecraft.getInstance();
       mc.execute(() -> {
          ItemStack real = hov[0] instanceof ItemStack st && !st.isEmpty() ? st.copy() : null;
-         String enchant = null;
-         if (isBook(colouredName)) {
+         String enchant = presetEnchant;
+         if (enchant == null && isBook(colouredName)) {
             if (real != null) enchant = firstLore(real);
             if (enchant == null && hov[1] instanceof Component c) enchant = enchantFromText(c);
          }
@@ -480,6 +566,7 @@ public final class RngDropTotem extends Feature {
          .button("Test", "▶ Play", () -> this.test(self[0]))
          .dropdown("quality", "Quality", new String[]{"High (lots of effects)", "Low (no particles or effects)"}, 0)
          .dropdown("types", "Drops", new String[]{"All (RARE DROP! and up)", "VERY RARE DROP! and up", "CRAZY RARE DROP! and up", "PRAY TO RNGESUS only"}, 0)
+         .dropdown("nucleus", "Crystal Nucleus loot", new String[]{"Off", "Best item, if worth 1M+", "Always the best item"}, 1)
          .dropdown("rarity", "Minimum item rarity", new String[]{"Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythic"}, 0)
          .toggle("hideChat", "Hide chat during the animation", true)
          .toggle("particles", "Totem particles around you", true)
