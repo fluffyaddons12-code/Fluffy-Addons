@@ -4,11 +4,11 @@
 
 Every notable feature from open-source Hypixel Skyblock mods, grouped by category, with which mods have it and whether Fluffy-Addons already does. Built Dec 12 2026 (updated Dec 13 for Fluffy 1.33.9) from each mod's README / Modrinth page. ● = mod has it, # = how many of the listed mods have it, ✅ = in Fluffy-Addons, ◐ = partly (see the module list below), ✖ = Akame passed on it or had it removed. Coverage is best-effort; small sub-features are folded into the closest row.
 
-**Totals:** 175 features listed from 12 mods. Fluffy fully covers 139 and partly covers 5 (checked against the code on Dec 21 2026, v1.21.30). Fluffy has 182 modules in all, listed under "What Fluffy-Addons has". Another 147 features from 23 more mods are under "Not in Fluffy yet" at the bottom.
+**Totals:** 175 features listed from 12 mods. Fluffy fully covers 140 and partly covers 5 (checked against the code on Dec 21 2026, v1.21.30). Fluffy has 190 modules in all, listed under "What Fluffy-Addons has". Another 147 features from 23 more mods are under "Not in Fluffy yet" at the bottom.
 
 ## What Fluffy-Addons has
 
-Every module in the mod, read from the code on Dec 21 2026 (main after v1.21.30), 182 in all, by menu category. Use this to check a row above before building something.
+Every module in the mod, read from the code on Dec 21 2026 (main after v1.21.30, Events added after v1.21.33), by menu category. Use this to check a row above before building something.
 
 ### Dungeons (35)
 
@@ -254,6 +254,18 @@ Every module in the mod, read from the code on Dec 21 2026 (main after v1.21.30)
 | Galaxy | Animated galaxy texture on your hand, held items and (optionally) your whole character |
 | Hats | Pixel hats and animated pets (cat, fox, dog...) on your head. Other Fluffy-Addons users see them too. Includes the Kippy straw hat. |
 
+### Events (7)
+
+| Module | What it does |
+|---|---|
+| Crown of Avarice Tracker | Your crown's coins, coins per hour, coins dug from burrows, profit, time until it is full and its active bonuses |
+| Diana Burrow Guesser | Finds the next Griffin burrow from the spade's trail and the arrow after a dig; shows only your chain plus burrows right next to you. /fluffy resetburrows clears them |
+| Diana Mob Tracker | Counts every Diana mob you dig out and how many mobs it has been since each rare one |
+| Diana Profit Tracker | Every Diana drop, feathers, ancient claws, dug-up and scavenger coins, with profit per hour and per burrow |
+| Diana Rare Mob Alert | Title on rare mobs, sends the coordinates of the mobs you pick and turns other people's into waypoints, with a switch per mob |
+| Diana Warp | Shows the name of the warp nearest to your burrow and warps you there with a key |
+| Sphinx Solver | Marks the right answer to the Sphinx's question in chat |
+
 ### Gambling (3)
 
 | Module | What it does |
@@ -457,7 +469,7 @@ Porting: CC0 and BSD-3 code can be ported with credit (BSD needs the notice kept
 
 | Feature | OD | NA | QU | SH | ST | MQ | SB | FM | NEU | SBA | SO | SS | # | Fluffy |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Diana / Mythological burrows |  |  |  | ● | ● |  | ● |  |  |  |  |  | 3 | ✖ removed |
+| Diana / Mythological burrows |  |  |  | ● | ● |  | ● |  |  |  |  |  | 3 | ✅ |
 | Chocolate factory |  |  | ● | ● |  |  | ● |  |  |  |  |  | 3 | ✅ |
 | Carnival |  |  | ● | ● |  |  | ● |  |  |  |  |  | 3 | ✅ |
 | Jerry / Great Spook |  |  | ● | ● |  |  | ● |  |  |  |  |  | 3 |  |
@@ -805,7 +817,7 @@ SkyHanni (LGPL-2.1) was gone through again using its full list ([docs/FEATURES.m
 | Block useless Kuudra perks, block Pickobulus in Kuudra | Kuudra | IQ Addons |
 | Ability announce in party chat (Spirit Spark, Ichor Pool, Mana Drain) | Kuudra | IQ Addons |
 | Crimson: Matriarch helper, miniboss respawn timer, volcano explosivity | Crimson | SkyHanni |
-| Diana trackers (loot, mobs, Magic Find), rare mob sharing and lootshare display, Sphinx solver (no burrow guessing: Akame removed it) | Events | SBO, SkyHanni |
+| Diana trackers (loot, mobs, Magic Find), rare mob sharing and lootshare display, Sphinx solver | Events | SBO, SkyHanni |
 | Hoppity collection highlights, Time Tower warnings | Events | SkyHanni |
 | Great Spook primal fear solvers | Events | SkyHanni |
 | Anvil combine helper | Inventory | CookiesMod, SkyHanni |

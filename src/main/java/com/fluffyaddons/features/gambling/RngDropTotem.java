@@ -6,6 +6,7 @@ import com.fluffyaddons.core.Feature;
 import com.fluffyaddons.core.opts.Opts;
 import com.fluffyaddons.core.opts.OptsScreen;
 import com.fluffyaddons.core.util.ChatBus;
+import com.fluffyaddons.features.diana.DianaDrops;
 import com.fluffyaddons.features.itemlist.ItemRepo;
 import com.fluffyaddons.core.util.ItemData;
 import com.fluffyaddons.core.util.Skyblock;
@@ -41,7 +42,7 @@ import net.minecraft.world.item.Items;
 
 /**
  * RNG Drop Totem: when you get an RNG drop, chat is hidden and a totem pops up like Minecraft's totem animation, snaps in
- * half and the drop comes out of it with giant text in its rarity's colour.
+ * half and the drop comes out of it with giant text in its rarity's colour. Also plays for Crystal Nucleus and Diana drops.
  */
 public final class RngDropTotem extends Feature {
    private static final java.util.regex.Pattern RX_FMT = java.util.regex.Pattern.compile("§.");
@@ -67,6 +68,11 @@ public final class RngDropTotem extends Feature {
       {"PET DROP!", "6", "§dBlack Cat"},
       {"PRAY TO RNGESUS DROP!", "d", "§6Shard of the Shredded"},
       {"CRAZY RARE DROP!", "d", "§9Enchanted Book", "§d§lSoul Eater I"},
+   };
+   private static final String[][] DIANA_SAMPLES = {
+      {"RARE DROP!", "6", "§9Enchanted Book", "§d§lChimera I"},
+      {"RARE DROP!", "6", "§6Daedalus Stick"},
+      {"RARE DROP!", "6", "§5Minos Relic"},
    };
 
    public enum Rarity {
@@ -245,6 +251,11 @@ public final class RngDropTotem extends Feature {
       }
       String s = plain.toString().trim();
       int lead = plain.indexOf(s);
+      DianaDrops.Drop diana = DianaDrops.read(s);
+      if (diana != null) {
+         this.dianaDrop(diana, message, plain, colors, lead);
+         return;
+      }
       Matcher m = DROP.matcher(s);
       if (!m.matches()) return;
       String kind = m.group(1);
@@ -257,6 +268,32 @@ public final class RngDropTotem extends Feature {
       char nameColor = at >= 0 ? colors.charAt(at) : 'f';
       char kindColor = colors.length() > lead ? colors.charAt(lead) : '6';
       this.play(kind, kindColor, "§" + nameColor + name, hover(message), null);
+   }
+
+   /** Whether a Diana drop gets the animation, so the Diana Profit Tracker can leave its own title out. */
+   public static boolean playsFor(String dianaId) {
+      int mode = Opts.i(ID, "diana", 1);
+      return INSTANCE.isEnabled() && (mode == 2 || mode == 1 && DianaDrops.worth(dianaId, 1_000_000));
+   }
+
+   /**
+    * Plays the totem for a Diana drop. Those all say "RARE DROP!", feathers and Chimeras alike, so what they are worth
+    * decides instead of the kind of drop.
+    */
+   private void dianaDrop(DianaDrops.Drop drop, Component message, StringBuilder plain, StringBuilder colors, int lead) {
+      if (!playsFor(drop.id())) return;
+      String name = drop.name();
+      String enchant = null;
+      Matcher book = BOOK.matcher(name);
+      if (book.matches()) {
+         int at = plain.indexOf(book.group(1));
+         char c = at >= 0 ? colors.charAt(at) : '9';
+         enchant = "§" + c + (c == 'd' ? "§l" : "") + book.group(1);
+         name = "Enchanted Book";
+      }
+      int at = plain.indexOf(name, Math.max(0, lead));
+      char nameColor = at >= 0 ? colors.charAt(at) : '6';
+      this.play(drop.kind(), colors.length() > lead ? colors.charAt(lead) : '6', "§" + nameColor + name, hover(message), enchant);
    }
 
    /** A drop whose look can still get better: the real item once it lands in the inventory, or the repo's once loaded. */
@@ -539,8 +576,8 @@ public final class RngDropTotem extends Feature {
    }
 
    /** Plays the next sample drop on a test screen over the settings. */
-   private void test(Screen parent) {
-      String[] s = SAMPLES[this.sample++ % SAMPLES.length];
+   private void test(Screen parent, String[][] samples) {
+      String[] s = samples[this.sample++ % samples.length];
       String enchant = s.length > 3 ? s[3] : null;
       boolean[] repo = {false};
       TotemSnap snap = this.snap(resolve(s[2], enchant, repo), s[2], enchant, s[0], rgb(s[1].charAt(0)), Rarity.of(s[2].charAt(1)));
@@ -563,10 +600,12 @@ public final class RngDropTotem extends Feature {
       ItemRepo.load(false);
       OptsScreen[] self = new OptsScreen[1];
       self[0] = new OptsScreen(parent, this, s -> s
-         .button("Test", "▶ Play", () -> this.test(self[0]))
+         .button("Test", "▶ Play", () -> this.test(self[0], SAMPLES))
+         .button("Test a Diana drop", "▶ Play", () -> this.test(self[0], DIANA_SAMPLES))
          .dropdown("quality", "Quality", new String[]{"High (lots of effects)", "Low (no particles or effects)"}, 0)
          .dropdown("types", "Drops", new String[]{"All (RARE DROP! and up)", "VERY RARE DROP! and up", "CRAZY RARE DROP! and up", "PRAY TO RNGESUS only"}, 0)
          .dropdown("nucleus", "Crystal Nucleus loot", new String[]{"Off", "Best item, if worth 1M+", "Always the best item"}, 1)
+         .dropdown("diana", "Diana drops", new String[]{"Off", "If worth 1M+", "All, feathers too"}, 1)
          .dropdown("rarity", "Minimum item rarity", new String[]{"Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythic"}, 0)
          .toggle("hideChat", "Hide chat during the animation", true)
          .toggle("particles", "Totem particles around you", true)

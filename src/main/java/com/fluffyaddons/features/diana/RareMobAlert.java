@@ -1,0 +1,362 @@
+package com.fluffyaddons.features.diana;
+
+import com.fluffyaddons.FluffyAddons;
+import com.fluffyaddons.core.Category;
+import com.fluffyaddons.core.Feature;
+import com.fluffyaddons.core.opts.Opts;
+import com.fluffyaddons.core.opts.OptsScreen;
+import com.fluffyaddons.core.render.WorldBoxes;
+import com.fluffyaddons.core.ui.HudMessage;
+import com.fluffyaddons.core.util.Chat;
+import com.fluffyaddons.core.util.Skyblock;
+import com.mojang.blaze3d.platform.InputConstants;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.player.RemotePlayer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * Diana Rare Mob Alert: tells you when you dig out a rare mob, sends its coordinates for the mobs you picked, and turns
+ * other players' coordinates into waypoints for the mobs you want to hear about.
+ */
+public final class RareMobAlert extends Feature {
+   public static final RareMobAlert INSTANCE = new RareMobAlert();
+   private static final String ID = "dianararemobs";
+   private static final String[] CHANNELS = {"Party", "All chat", "Guild", "Co-op"};
+   private static final String[] COMMANDS = {"pc", "ac", "gc", "cc"};
+   /** Sender, then coordinates in any of the usual shapes ("x: 1 y: 2 z: 3", "x: 1, y: 2, z: 3 | Mob"), then the rest. */
+   private static final Pattern COORDS = Pattern.compile("^(.+?): .*?\\bx: ?(-?\\d+)(?:\\.\\d+)?,? ?y: ?(-?\\d+)(?:\\.\\d+)?,? ?z: ?(-?\\d+)(?:\\.\\d+)?(.*)$");
+   private static final Pattern BRACKETS = Pattern.compile("\\[[^]]*]");
+   private static final Pattern NAME = Pattern.compile("\\w{2,16}");
+   private static final Pattern DEAD = Pattern.compile("^(.+?): .*(?:mob|inquisitor|king minos|manticore|sphinx).{0,20}\\bdead\\b.*$", Pattern.CASE_INSENSITIVE);
+   private static final Pattern HEALTH = Pattern.compile("([\\d.,]+[kKmMbB]?)/([\\d.,]+[kKmMbB]?)[❤♥]");
+   /** How close you must be to a mob for loot share. */
+   private static final double LOOT_SHARE = 30.0;
+
+   private static final class Mark {
+      final Vec3 pos;
+      /** Null when the message didn't name one. */
+      final Diana.Mob mob;
+      final String sender;
+      final long at = System.currentTimeMillis();
+
+      Mark(Vec3 pos, Diana.Mob mob, String sender) {
+         this.pos = pos;
+         this.mob = mob;
+         this.sender = sender;
+      }
+
+      String name() {
+         return this.mob == null ? "§dRare Mob" : this.mob.coloured();
+      }
+   }
+
+   private final List<Mark> marks = new ArrayList<>();
+   private static volatile Map<Integer, Integer> glowing = Map.of();
+   private KeyMapping shareKey;
+   private Diana.Mob lastMob;
+   private BlockPos lastPos;
+   private long lastAt;
+   private Entity seen;
+   private Diana.Mob seenMob;
+   private String health = "";
+   private int tick;
+
+   private RareMobAlert() {
+      super(ID, "Diana Rare Mob Alert", "Alerts you to rare Diana mobs, sends the coordinates of the mobs you pick and shows other people's as waypoints", Category.EVENTS, false);
+   }
+
+   @Override
+   public String icon() {
+      return "☠";
+   }
+
+   @Override
+   public int iconColor() {
+      return 0xFFFF77DD;
+   }
+
+   private static boolean b(String key, boolean def) {
+      return Opts.b(ID, key, def);
+   }
+
+   /** Where the newest shared rare mob is, for Diana Warp. */
+   static Vec3 target() {
+      if (!INSTANCE.isEnabled() || INSTANCE.marks.isEmpty()) return null;
+      return INSTANCE.marks.get(INSTANCE.marks.size() - 1).pos;
+   }
+
+   /** RGB glow colour, or -1. Called from the glow mixin for every entity. */
+   public static int glowColor(Entity e) {
+      Map<Integer, Integer> m = glowing;
+      if (m.isEmpty()) return -1;
+      Integer c = m.get(e.getId());
+      return c == null ? -1 : c;
+   }
+
+   @Override
+   protected void onToggle(boolean enabled) {
+      this.clear();
+   }
+
+   private void clear() {
+      this.marks.clear();
+      glowing = Map.of();
+      this.seen = null;
+      this.seenMob = null;
+      this.health = "";
+   }
+
+   @Override
+   public void init() {
+      Diana.init(this);
+      this.shareKey = KeyMappingHelper.registerKeyMapping(
+         new KeyMapping("key.fluffyaddons.diana.share", InputConstants.Type.KEYSYM, InputConstants.UNKNOWN.getValue(), FluffyAddons.KEY_CATEGORY));
+      Diana.LISTENERS.add(new Diana.Listener() {
+         @Override
+         public void mob(Diana.Mob mob, BlockPos pos) {
+            if (RareMobAlert.this.isEnabled()) RareMobAlert.this.onDug(mob, pos);
+         }
+
+         @Override
+         public void chat(String plain, net.minecraft.network.chat.Component message) {
+            if (RareMobAlert.this.isEnabled()) RareMobAlert.this.onChat(plain);
+         }
+
+         @Override
+         public void world() {
+            RareMobAlert.this.clear();
+         }
+      });
+      ClientTickEvents.END_CLIENT_TICK.register(this::onTick);
+      LevelRenderEvents.COLLECT_SUBMITS.register(ctx -> {
+         if (Diana.hub && !this.marks.isEmpty() && this.isEnabled()) this.render(ctx);
+      });
+      PanelHud.register(this, "Diana Rare Mob", "raremob", 4, 58, 13, () -> Diana.hub, this::panel);
+   }
+
+   // ---------------------------------------------------------------- sending
+
+   private void onDug(Diana.Mob mob, BlockPos pos) {
+      Minecraft mc = Minecraft.getInstance();
+      this.lastMob = mob;
+      this.lastPos = pos != null ? pos : mc.player == null ? null : mc.player.blockPosition();
+      this.lastAt = Diana.now();
+      if (mob.rare && b("alert", true)) {
+         Diana.title("§" + mob.code + "§l" + mob.label, "§fYou dug it out!", 40);
+         if (b("sound", true)) Diana.ding(1.0F);
+      }
+      if (Opts.b(ID, "send_" + mob.key(), mob.rare)) this.share();
+   }
+
+   /** Fluffy Addons - x: 10 y: 72 z: -40 || Minos Inquisitor */
+   private void share() {
+      if (this.lastPos == null || this.lastMob == null) return;
+      int ch = Math.max(0, Math.min(COMMANDS.length - 1, Opts.i(ID, "channel", 0)));
+      Chat.command(COMMANDS[ch] + " Fluffy Addons - x: " + this.lastPos.getX() + " y: " + (this.lastPos.getY() + 1) + " z: " + this.lastPos.getZ() + " || " + this.lastMob.label);
+   }
+
+   // ---------------------------------------------------------------- receiving
+
+   private void onChat(String t) {
+      if (!b("receive", true)) return;
+      if (t.indexOf("x:") > 0) {
+         Matcher m = COORDS.matcher(t);
+         if (m.matches()) this.onCoords(m);
+      } else if (!this.marks.isEmpty() && t.contains("dead")) {
+         Matcher m = DEAD.matcher(t);
+         if (!m.matches()) return;
+         String who = sender(m.group(1));
+         this.marks.removeIf(k -> k.sender.equals(who));
+      }
+   }
+
+   /** The player's name out of "Party > [MVP+] Name", "[312] Name" or "Guild > Name [Officer]". */
+   private static String sender(String header) {
+      Matcher m = NAME.matcher(BRACKETS.matcher(header).replaceAll(" "));
+      String last = "";
+      while (m.find()) last = m.group();
+      return last;
+   }
+
+   private void onCoords(Matcher m) {
+      Minecraft mc = Minecraft.getInstance();
+      String header = m.group(1);
+      String who = sender(header);
+      if (mc.player == null || who.isEmpty() || who.equals(mc.player.getGameProfile().name())) return;
+      int from = Opts.i(ID, "from", 0);
+      boolean party = header.startsWith("Party >");
+      boolean known = party || header.startsWith("Guild >") || header.startsWith("Co-op >") || header.startsWith("From ");
+      if ((from == 2 && !party) || (from == 1 && !known)) return;
+      String rest = m.group(5).replace("|", " ").trim();
+      Diana.Mob mob = Diana.Mob.in(rest);
+      if (mob == null) mob = Diana.Mob.of(rest);
+      if (mob == null && !rest.isEmpty() && rest.toLowerCase(java.util.Locale.ROOT).contains("inquis")) mob = Diana.Mob.INQUISITOR;
+      String key = mob == null ? "none" : mob.rare ? mob.key() : "other";
+      if (!Opts.b(ID, "get_" + key, true)) return;
+      double x = Integer.parseInt(m.group(2)) + 0.5;
+      double y = Integer.parseInt(m.group(3));
+      double z = Integer.parseInt(m.group(4)) + 0.5;
+      // Only places on the Hub can be a Diana mob.
+      if (x < -300 || x > 220 || y < 40 || y > 220 || z < -260 || z > 220) return;
+      Mark mark = new Mark(new Vec3(x, y, z), mob, who);
+      boolean again = this.marks.removeIf(k -> k.sender.equals(who) && k.mob == mark.mob && k.pos.distanceToSqr(mark.pos) < 100.0);
+      this.marks.add(mark);
+      if (this.marks.size() > 8) this.marks.remove(0);
+      if (again) return;
+      if (b("alertOthers", true)) Diana.title(mark.name(), "§7from §f" + who, 40);
+      if (b("sound", true)) Diana.ding(1.4F);
+   }
+
+   // ---------------------------------------------------------------- tracking
+
+   private void onTick(Minecraft mc) {
+      if (this.shareKey == null || mc.player == null || !Diana.hub || !this.isEnabled()) return;
+      while (this.shareKey.consumeClick()) {
+         if (this.lastMob == null || Diana.now() - this.lastAt > 300_000L) HudMessage.show("§cNo mob dug out in the last 5 minutes");
+         else this.share();
+      }
+      if (++this.tick % 10 != 0) return;
+      long life = (long)(Opts.n(ID, "life", 75) * 1000.0);
+      long now = Diana.now();
+      Vec3 me = mc.player.position();
+      this.marks.removeIf(k -> now - k.at > life || k.pos.distanceToSqr(me) < 36.0);
+      this.scan(mc);
+   }
+
+   /** Finds rare mobs around you: they are player entities named after the mob, with a health tag above them. */
+   private void scan(Minecraft mc) {
+      Map<Integer, Integer> glow = new HashMap<>();
+      Entity near = null;
+      Diana.Mob nearMob = null;
+      double best = Double.MAX_VALUE;
+      List<Entity> tags = new ArrayList<>();
+      for (Entity e : mc.level.entitiesForRendering()) {
+         // Real players have version 4 ids, so somebody called "Sphinx" isn't mistaken for one.
+         if (e instanceof RemotePlayer && e.getUUID().version() != 4) {
+            String n = e.getName().getString();
+            if (n.length() < 5) continue;
+            Diana.Mob mob = null;
+            for (Diana.Mob m : Diana.Mob.values()) if (m.rare && Skyblock.strip(n).trim().equals(m.label)) mob = m;
+            if (mob == null || !e.isAlive()) continue;
+            if (b("glow", true)) glow.put(e.getId(), colour(mob));
+            double d = e.distanceToSqr(mc.player);
+            if (d < best) {
+               best = d;
+               near = e;
+               nearMob = mob;
+            }
+         } else if (e instanceof ArmorStand && e.hasCustomName()) {
+            tags.add(e);
+         }
+      }
+      glowing = glow;
+      if (this.seen != null && near == null && this.seenMob != null) {
+         // It died or left: its waypoint is done.
+         Vec3 at = this.seen.position();
+         if (at.distanceTo(mc.player.position()) < 40.0) this.marks.removeIf(k -> k.pos.distanceTo(at) < 40.0);
+      }
+      this.seen = near;
+      this.seenMob = nearMob;
+      this.health = "";
+      if (near == null) return;
+      for (Entity t : tags) {
+         if (t.distanceToSqr(near) > 36.0) continue;
+         String s = Skyblock.strip(t.getCustomName().getString());
+         if (!s.contains(nearMob.label)) continue;
+         Matcher m = HEALTH.matcher(s);
+         if (m.find()) this.health = m.group(1) + " / " + m.group(2);
+      }
+   }
+
+   private static int colour(Diana.Mob m) {
+      return switch (m) {
+         case KING -> 0xFFAA00;
+         case MANTICORE -> 0x4CD964;
+         case SPHINX -> 0x55FFFF;
+         default -> 0xFF77DD;
+      };
+   }
+
+   // ---------------------------------------------------------------- drawing
+
+   private void render(LevelRenderContext ctx) {
+      Vec3 cam = ctx.levelState().cameraRenderState.pos;
+      Minecraft mc = Minecraft.getInstance();
+      for (Mark k : this.marks) {
+         int c = 0xFF000000 | (k.mob == null ? 0xFF77DD : colour(k.mob));
+         double d = k.pos.distanceTo(cam);
+         if (d < 90.0) {
+            AABB a = new AABB(k.pos.x - 0.5, k.pos.y - 1.0, k.pos.z - 0.5, k.pos.x + 0.5, k.pos.y, k.pos.z + 0.5);
+            WorldBoxes.filled(ctx, a, c & 0xFFFFFF | 0x50000000, true);
+            WorldBoxes.outline(ctx, a, c, 3.0F, true);
+         }
+         BurrowGuesser.label(ctx, cam, k.pos.add(0.0, 1.4, 0.0), k.name() + " §7(" + k.sender + ")", "§f" + Math.round(d) + "m");
+      }
+      if (b("line", true) && mc.player != null) {
+         Mark k = this.marks.get(this.marks.size() - 1);
+         Vec3 from = mc.player.getEyePosition(mc.getDeltaTracker().getGameTimeDeltaPartialTick(false)).add(mc.player.getLookAngle());
+         WorldBoxes.line(ctx, from, BurrowGuesser.clamp(cam, k.pos, 90.0), 0xFF000000 | (k.mob == null ? 0xFF77DD : colour(k.mob)), 2.5F, true);
+      }
+   }
+
+   private PanelHud.Panel panel(boolean preview) {
+      if (preview) {
+         return new PanelHud.Panel("Minos Inquisitor").row("From", "Steve").row("Health", "21.4M / 40M", null, 0xFFFF7B7B).row("Loot share", "In range", null, PanelHud.GOOD);
+      }
+      Minecraft mc = Minecraft.getInstance();
+      if (mc.player == null) return null;
+      if (this.seen != null) {
+         PanelHud.Panel p = new PanelHud.Panel(this.seenMob.label);
+         if (!this.health.isEmpty()) p.row("Health", this.health, null, 0xFFFF7B7B);
+         double d = Math.sqrt(this.seen.distanceToSqr(mc.player));
+         p.row("Loot share", d <= LOOT_SHARE ? "In range" : Math.round(d - LOOT_SHARE) + "m too far", null, d <= LOOT_SHARE ? PanelHud.GOOD : PanelHud.WARN);
+         return p;
+      }
+      if (this.marks.isEmpty()) return null;
+      Mark k = this.marks.get(this.marks.size() - 1);
+      PanelHud.Panel p = new PanelHud.Panel(k.mob == null ? "Rare Mob" : k.mob.label);
+      p.row("From", k.sender);
+      p.row("Distance", Math.round(k.pos.distanceTo(mc.player.position())) + "m");
+      p.row("Shared", Diana.time(Diana.now() - k.at) + " ago");
+      return p;
+   }
+
+   @Override
+   public Screen createSettingsScreen(Screen parent) {
+      return new OptsScreen(parent, this, s -> {
+         s.toggle("alert", "Title when you dig out a rare mob", true)
+            .toggle("sound", "Sound", true)
+            .toggle("glow", "Glow on rare mobs", true)
+            .header("Send coordinates for")
+            .dropdown("channel", "Send to", CHANNELS, 0);
+         for (Diana.Mob m : Diana.Mob.values()) s.toggle("send_" + m.key(), m.label, m.rare);
+         s.header("Receive coordinates")
+            .toggle("receive", "Show other people's coordinates", true)
+            .dropdown("from", "Read them from", new String[]{"Every chat", "Party, guild, co-op, messages", "Party only"}, 0);
+         for (Diana.Mob m : Diana.Mob.values()) if (m.rare) s.toggle("get_" + m.key(), m.label, true);
+         s.toggle("get_other", "Other Diana mobs", true)
+            .toggle("get_none", "Coordinates without a mob name", true)
+            .toggle("alertOthers", "Title when one comes in", true)
+            .toggle("line", "Line to the newest one", true)
+            .slider("life", "Keep waypoints for", 15, 180, 5, 75, v -> Math.round(v) + "s")
+            .header("HUD");
+         PanelHud.options(s, "raremob", 13);
+      });
+   }
+}

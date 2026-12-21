@@ -77,6 +77,10 @@ public final class FluffyCommand {
                com.fluffyaddons.features.partyslayer.PartySlayer.dump();
                return 1;
             }))
+            .then(ClientCommands.literal("resetburrows").executes(ctx -> {
+               com.fluffyaddons.features.diana.BurrowGuesser.INSTANCE.resetCommand();
+               return 1;
+            }))
             .then(ClientCommands.literal("update").executes(ctx -> update(ctx.getSource())))
             .then(ClientCommands.literal("disableall").executes(ctx -> disableAll(ctx.getSource())))
             .then(ClientCommands.literal("toggle")

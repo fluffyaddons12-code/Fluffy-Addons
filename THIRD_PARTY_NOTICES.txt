@@ -14,11 +14,17 @@ GPL-3.0 (full text: features/quoi/LICENSE-GPL-3.0.txt and the other LICENSE-GPL-
 LGPL-2.1 (full text: features/tunnelmaps/LICENSE-LGPL-2.1.txt)
   Used in: Tunnel Maps, Rescue Mission Pathfinder, and the Revenant, Tarantula, Sven, Voidgloom and Vampire Slayer modules (based on SkyHanni slayer features).
   Used in: Tunnel Maps.
+  Used in: the Diana modules (features/diana), based on SkyHanni's Diana features (https://github.com/hannibal002/SkyHanni).
 
 BSD-3-Clause (full text: features/*/LICENSE-BSD-3-Clause.txt, dungeons/qmap/LICENSE-Odin-BSD-3.txt)
   Odin, Copyright (c) 2025, odtheking and the Odin contributors (https://github.com/odtheking/Odin);
   Etherwarp voxel traversal by Bloom.
   Used in: Player Display, Chat Commands, Command Keybinds, Etherwarp Overlay, Dungeon Map scanner.
+
+Apache-2.0 (full text: features/diana/LICENSE-SkyblockOverhaul-Apache-2.0.txt)
+  SkyBlock Overhaul (https://github.com/SkyblockOverhaul/SBO-Kotlin).
+  Used in: the Diana modules (features/diana). Burrow arrow and spade trail measurements, warp costs, chat formats and
+  tracker rules; rewritten in Java and changed for this mod.
 
 BSD-3-Clause (full text: licenses/LICENSE-wabisabi.txt)
   wabisabi: the "Wabi" HUD style.

@@ -4,7 +4,7 @@ Every SkyBlock feature from the mods we track, by category, and whether Fluffy-A
 
 **Fluffy column:** ✅ = added, ◐ = partly added, ✖ = Akame passed on it or had it removed, empty = not added yet. ● = that mod has it, # = how many mods have it. "Other mods" names mods outside the 12 columns (licenses in the mod tables at the bottom; *idea only* = never copy the code).
 
-**Totals:** 322 features. Added 139, partly 5, passed / removed 11, not added yet 167.
+**Totals:** 324 features. Added 144, partly 5, passed / removed 10, not added yet 165.
 
 ## Mining
 
@@ -238,14 +238,16 @@ Every SkyBlock feature from the mods we track, by category, and whether Fluffy-A
 
 | Feature | OD | NA | QU | SH | ST | MQ | SB | FM | NEU | SBA | SO | SS | Other mods | # | Fluffy |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Diana / Mythological burrows |  |  |  | ● | ● |  | ● |  |  |  |  |  |  | 3 | ✖ |
+| Diana / Mythological burrows |  |  |  | ● | ● |  | ● |  |  |  |  |  | SBO | 4 | ✅ |
+| Warp to the area nearest the burrow |  |  |  | ● |  |  |  |  |  |  |  |  | SBO | 2 | ✅ |
+| Crown of Avarice tracker |  |  |  | ● |  |  |  |  |  |  |  |  |  | 1 | ✅ |
 | Chocolate factory |  |  | ● | ● |  |  | ● |  |  |  |  |  |  | 3 | ✅ |
 | Carnival |  |  | ● | ● |  |  | ● |  |  |  |  |  |  | 3 | ✅ |
 | Jerry / Great Spook |  |  | ● | ● |  |  | ● |  |  |  |  |  |  | 3 |  |
 | Calendar notifications |  |  |  | ● |  |  | ● |  |  |  |  |  |  | 2 | ✖ |
 | Hoppity solver, spooky chest highlight, active pet highlight |  |  |  |  |  |  |  |  |  |  |  |  | NoFrills | 1 |  |
-| Diana mob and drop trackers |  |  |  |  |  |  |  |  |  |  |  |  | Devonian | 1 |  |
-| Diana trackers (loot, mobs, Magic Find), rare mob sharing and lootshare display, Sphinx solver (no burrow guessing: Akame removed it) |  |  |  | ● |  |  |  |  |  |  |  |  | SBO | 2 |  |
+| Diana mob and drop trackers |  |  |  |  |  |  |  |  |  |  |  |  | Devonian | 1 | ✅ |
+| Diana trackers (loot, mobs, Magic Find), rare mob sharing and lootshare display, Sphinx solver |  |  |  | ● |  |  |  |  |  |  |  |  | SBO | 2 | ✅ |
 | Hoppity collection highlights, Time Tower warnings |  |  |  | ● |  |  |  |  |  |  |  |  |  | 1 |  |
 | Great Spook primal fear solvers |  |  |  | ● |  |  |  |  |  |  |  |  |  | 1 |  |
 

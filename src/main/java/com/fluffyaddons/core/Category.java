@@ -11,6 +11,7 @@ public enum Category {
    COMBAT("Combat", 0xFFFFAA00, "⚔"),
    SLAYERS("Slayers", 0xFFAA55FF, "☣"),
    RIFT("Rift", 0xFFAA00AA, "♒"),
+   EVENTS("Events", 0xFFFF9D3C, "★"),
    GAMBLING("Gambling", 0xFFFFC94D, "♦"),
    LORE("Lore", 0xFF7FD4FF, "✎"),
    CHAT("Chat", 0xFF77DD77, "✉"),

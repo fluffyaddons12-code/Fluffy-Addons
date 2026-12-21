@@ -13,7 +13,8 @@ public class DungeonGlowMixin {
    @Inject(method = {"isCurrentlyGlowing"}, at = {@At("HEAD")}, cancellable = true)
    private void fluffy$dungeonGlow(CallbackInfoReturnable<Boolean> cir) {
       if (StarMobHighlight.glowColor((Entity)(Object)this) != -1
-         || com.fluffyaddons.features.mobhighlight.MobHighlight.glowColor((Entity)(Object)this) != -1) {
+         || com.fluffyaddons.features.mobhighlight.MobHighlight.glowColor((Entity)(Object)this) != -1
+         || com.fluffyaddons.features.diana.RareMobAlert.glowColor((Entity)(Object)this) != -1) {
          cir.setReturnValue(true);
       }
    }
@@ -23,6 +24,9 @@ public class DungeonGlowMixin {
       int c = StarMobHighlight.glowColor((Entity)(Object)this);
       if (c == -1) {
          c = com.fluffyaddons.features.mobhighlight.MobHighlight.glowColor((Entity)(Object)this);
+      }
+      if (c == -1) {
+         c = com.fluffyaddons.features.diana.RareMobAlert.glowColor((Entity)(Object)this);
       }
       if (c != -1) {
          cir.setReturnValue(c);
