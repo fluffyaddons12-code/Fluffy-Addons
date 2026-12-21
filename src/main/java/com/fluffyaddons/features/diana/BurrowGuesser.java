@@ -324,6 +324,11 @@ public final class BurrowGuesser extends Feature {
       return null;
    }
 
+   /** Its particles were seen here, or a chain's next burrow is guessed to be here. */
+   static boolean isBurrow(BlockPos pos) {
+      return INSTANCE.found.containsKey(pos) || INSTANCE.owner(pos) != null;
+   }
+
    private void onDug(int k, int n, BlockPos pos) {
       this.mobDig = null;
       this.petAt = Diana.now();
@@ -635,7 +640,9 @@ public final class BurrowGuesser extends Feature {
       LevelChunk chunk = mc.level.getChunkSource().getChunk(b[0] >> 4, b[2] >> 4, ChunkStatus.FULL, false);
       if (chunk == null) return true;
       BlockPos pos = new BlockPos(b[0], b[1], b[2]);
-      if (!chunk.getBlockState(pos).is(Blocks.GRASS_BLOCK)) return false;
+      BlockState ground = chunk.getBlockState(pos);
+      // A block you just dug at can be gone for a moment.
+      if (!ground.is(Blocks.GRASS_BLOCK) && !(ground.isAir() && Diana.recentClicks().contains(pos))) return false;
       BlockState above = chunk.getBlockState(pos.above());
       return above.isAir() || above.getCollisionShape(mc.level, pos.above()).isEmpty();
    }
@@ -934,7 +941,7 @@ public final class BurrowGuesser extends Feature {
             .color("color1", "Start burrow", COLORS[1])
             .color("color2", "Mob burrow", COLORS[2])
             .color("color3", "Treasure burrow", COLORS[3])
-            .toggle("lastColor", "Own colour for the last burrow of a chain", true)
+            .toggle("lastColor", "Own colour for a chain's last one", true)
             .color("colorLast", "Last burrow", LAST_COLOR)
             .header("Chat")
             .toggle("hideBurrows", "Hide burrow messages", false)

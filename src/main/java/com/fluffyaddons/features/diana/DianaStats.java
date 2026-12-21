@@ -174,6 +174,10 @@ final class DianaStats {
    private static RareMobs.Seen lastShared;
    private static long lastSharedAt;
    private static int tick;
+   /** The last drop, as it was before it: the Archfiend Helmet can still double it or take it away. */
+   private static String dropped;
+   private static boolean droppedShared;
+   private static int droppedSince;
 
    private DianaStats() {
    }
@@ -332,8 +336,11 @@ final class DianaStats {
                d.lastFindAmount = find;
                d.magicFind.merge(id, find, Math::max);
             }
-            if (!CHASED.containsKey(id)) return;
             Map<String, Integer> since = lootShare ? d.sharedSince : d.dropSince;
+            dropped = id;
+            droppedShared = lootShare;
+            droppedSince = since.getOrDefault(id, 0);
+            if (!CHASED.containsKey(id)) return;
             DianaSince.dropped(id, since.getOrDefault(id, 0), lootShare, find, lootShare ? hadShared > 0L : had > hadShared);
             since.put(id, 0);
          }
@@ -415,7 +422,7 @@ final class DianaStats {
       if (t.contains("just D")) {
          Matcher m = HELMET.matcher(t);
          String id = m.matches() ? dropId(m.group(2)) : null;
-         if (id != null) for (Stats s : all()) s.items.merge(id, m.group(1).equals("DOUBLED") ? 1L : -1L, Long::sum);
+         if (id != null) helmet(id, m.group(1).equals("DOUBLED"));
          return;
       }
       if (t.startsWith("You Supercrafted")) {
@@ -431,6 +438,23 @@ final class DianaStats {
       else if (isOwnDye(t)) add("DYE_MYTHOLOGICAL", 1);
    }
 
+   /** One more of a drop, or the one you just got is gone again. */
+   private static void helmet(String id, boolean doubled) {
+      boolean last = id.equals(dropped);
+      dropped = null;
+      for (Stats s : all()) {
+         change(s.items, id, doubled);
+         if (last && droppedShared) change(s.shared, id, doubled);
+      }
+      if (last && !doubled && CHASED.containsKey(id)) (droppedShared ? data().sharedSince : data().dropSince).put(id, droppedSince);
+   }
+
+   private static void change(Map<String, Long> counts, String id, boolean up) {
+      long n = counts.getOrDefault(id, 0L) + (up ? 1L : -1L);
+      if (n > 0L) counts.put(id, n);
+      else counts.remove(id);
+   }
+
    static boolean isMythTheFish(String t) {
       return t.contains("You just dug out") && t.contains("Myth the Fish");
    }
@@ -440,7 +464,10 @@ final class DianaStats {
       if (!t.contains("WOW!")) return false;
       Matcher m = DYE.matcher(t);
       Minecraft mc = Minecraft.getInstance();
-      return m.matches() && mc.player != null && m.group(1).endsWith(mc.player.getGameProfile().name());
+      if (!m.matches() || mc.player == null) return false;
+      // "[MVP+] Steve": the last word is the name.
+      String who = m.group(1).trim();
+      return who.substring(who.lastIndexOf(' ') + 1).equals(mc.player.getGameProfile().name());
    }
 
    private static int takeSupercrafted(int n) {

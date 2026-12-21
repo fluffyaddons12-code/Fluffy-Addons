@@ -46,7 +46,7 @@ public final class RareMobHelper extends Feature {
    static final String ID = "dianamobhelper";
    private static final long FREEZE_DELAY = 5000L;
    private static final long FREEZE_TIME = 10_000L;
-   private static final double FREEZE_RANGE = 25.0;
+   private static final double FREEZE_RANGE = 5.0;
    private static final IntOpenHashSet NOBODY = new IntOpenHashSet();
 
    /** A common mob you dug out, waiting for its name tag. */
@@ -226,16 +226,22 @@ public final class RareMobHelper extends Feature {
       if (mc.level == null) return false;
       Cat best = null;
       double bestD = 2.25;
+      double second = Double.MAX_VALUE;
       for (Cat c : mc.level.getEntitiesOfClass(Cat.class, new AABB(p.x(), p.y(), p.z(), p.x(), p.y(), p.z()).inflate(4.0))) {
          // The particles are placed by where the server has the cat, which is a little ahead of where it is drawn.
          Vec3 at = c.getPositionCodec().getBase();
          double d = (at.x - p.x()) * (at.x - p.x()) + (at.z - p.z()) * (at.z - p.z());
-         if (d < bestD && Math.abs(p.y() - at.y) <= 3.0) {
+         if (Math.abs(p.y() - at.y) > 3.0) continue;
+         if (d < bestD) {
+            second = best == null ? second : bestD;
             bestD = d;
             best = c;
+         } else {
+            second = Math.min(second, d);
          }
       }
-      if (best != null) {
+      // Two cats on top of each other can't be told apart: better keep the last answer.
+      if (best != null && Math.sqrt(second) - Math.sqrt(bestD) >= 0.2) {
          lynx = best.getId();
          lynxAt = Diana.now();
       }
@@ -250,13 +256,19 @@ public final class RareMobHelper extends Feature {
       this.frozeAt = now;
       for (RareMobs.Seen s : RareMobs.AROUND) {
          // A Manticore can't be frozen.
-         if (s.mob == Diana.Mob.MANTICORE || flat(s.body.position(), mc.player.position()) > FREEZE_RANGE) continue;
+         if (s.mob == Diana.Mob.MANTICORE || !circled(s.body.position(), mc.player.position())) continue;
          s.freezeAt = now + FREEZE_DELAY;
          s.freezeFrom = mc.player.position();
          s.freezeWarned = false;
       }
    }
 
+   /** Inside the Fire Freeze circle around {@code centre}. */
+   private static boolean circled(Vec3 at, Vec3 centre) {
+      return flat(at, centre) <= FREEZE_RANGE * FREEZE_RANGE && Math.abs(at.y - centre.y) <= FREEZE_RANGE;
+   }
+
+   /** Squared distance without the height. */
    private static double flat(Vec3 a, Vec3 b) {
       return (a.x - b.x) * (a.x - b.x) + (a.z - b.z) * (a.z - b.z);
    }
@@ -298,7 +310,7 @@ public final class RareMobHelper extends Feature {
    }
 
    /** The mob under a name tag. Both are spawned together, so its id is right next to the tag's. */
-   private static LivingEntity bodyOf(Minecraft mc, ArmorStand tag) {
+   static LivingEntity bodyOf(Minecraft mc, ArmorStand tag) {
       for (int k = 1; k <= 5; k++) {
          if (mc.level.getEntity(tag.getId() - k) instanceof LivingEntity e && isBody(e, tag)) return e;
          if (mc.level.getEntity(tag.getId() + k) instanceof LivingEntity e && isBody(e, tag)) return e;
@@ -362,7 +374,7 @@ public final class RareMobHelper extends Feature {
       if (s.freezeAt != 0L) {
          if (now >= s.freezeAt && s.freezeFrom != null) {
             // Only what is still in the circle when it goes off gets frozen.
-            if (flat(s.body.position(), s.freezeFrom) > FREEZE_RANGE) s.freezeAt = 0L;
+            if (!circled(s.body.position(), s.freezeFrom)) s.freezeAt = 0L;
             s.freezeFrom = null;
          } else if (now >= s.freezeAt + FREEZE_TIME) {
             s.freezeAt = 0L;

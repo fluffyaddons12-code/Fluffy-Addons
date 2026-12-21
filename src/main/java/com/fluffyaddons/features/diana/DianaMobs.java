@@ -95,15 +95,14 @@ public final class DianaMobs extends Feature {
       return new OptsScreen(parent, this, s -> {
          s.toggle("common", "Show common mobs", true)
             .toggle("empty", "Show mobs you haven't dug out yet", false)
-            .toggle("since", "Mobs dug since each rare one (instead of its share)", true)
-            .toggle("shared", "Add rare mobs you had loot share on (LS)", true)
-            .toggle("blackHole", "Black Hole title for mobs with a shard", false)
+            .toggle("since", "Rare mobs: mobs since, not percent", true)
+            .toggle("shared", "Add loot shared rare mobs (LS)", true)
+            .toggle("blackHole", "Black Hole title on shard mobs", false)
             .toggle("hideMobs", "Hide the dug-out messages in chat", false)
             .button("Past Diana events", "Open", () -> DianaEventsScreen.open(s))
             .header("HUD");
          PanelHud.options(s, "dianamobs", 16);
-         s.button("Switch or reset", "Click the HUD with your inventory open", () -> {
-         });
+         PanelHud.clickRow(s, "Switch view or reset");
       });
    }
 }

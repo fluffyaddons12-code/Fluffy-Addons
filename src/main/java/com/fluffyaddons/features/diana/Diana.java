@@ -222,9 +222,12 @@ final class Diana {
       return out;
    }
 
-   /** The burrow a dig message is about. */
+   /** The burrow a dig message is about: the last block you hit that is known to be one, else simply the last block. */
    static BlockPos dug() {
-      return clicked != null && System.currentTimeMillis() - clickedAt <= CLICK_MS ? clicked : null;
+      if (clicked == null || System.currentTimeMillis() - clickedAt > CLICK_MS) return null;
+      List<BlockPos> clicks = recentClicks();
+      for (int i = clicks.size() - 1; i >= 0; i--) if (BurrowGuesser.isBurrow(clicks.get(i))) return clicks.get(i);
+      return clicked;
    }
 
    private static void onChat(Component message) {

@@ -5,9 +5,11 @@ import com.fluffyaddons.core.util.Skyblock;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.IdentityHashMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -20,7 +22,9 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.entity.decoration.Mannequin;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -32,7 +36,9 @@ final class RareMobs {
    static final double SHARE_RANGE = 30.0;
    /** The part of its health you must take for loot share. */
    private static final double SHARE_PART = 0.01;
-   private static final Pattern HEALTH = Pattern.compile("([\\d.,]+[kKmMbB]?)/([\\d.,]+[kKmMbB]?)");
+   private static final Pattern HEALTH = Pattern.compile("([\\d.,]+[kKmMbB]?) ?/ ?([\\d.,]+[kKmMbB]?)");
+   /** King Minos counts hits instead of health for a while. */
+   private static final Pattern HITS = Pattern.compile("(\\d+) Hits");
    /** A crit's damage number: "✧12,345✧", with other symbols after it when it was a special hit. */
    private static final Pattern SPLASH = Pattern.compile("^[^\\w\\s.,]([\\d.,]+[kKmMbB]?)[^\\w\\s]*$");
    /** The number of a hit shows up within this time after it. */
@@ -41,6 +47,8 @@ final class RareMobs {
    private static final long FRESH_MS = 3000L;
    private static final long RESPAWN_MS = 3000L;
    private static final long AWAY_MS = 300_000L;
+   /** A body that lost its name tag and stands still for this long was left behind by the server. */
+   private static final long GHOST_MS = 3000L;
 
    static final class Seen {
       final Diana.Mob mob;
@@ -61,6 +69,8 @@ final class RareMobs {
       double damage;
       private final ArrayDeque<Long> hits = new ArrayDeque<>();
       private long lostAt;
+      private Vec3 lastPos;
+      private long activeAt = Diana.now();
       /** Kept by the helper: which warnings this mob already got. */
       boolean lowWarned;
       boolean starWarned;
@@ -96,6 +106,11 @@ final class RareMobs {
    /** Out of sight, but not known to be dead: the same mob can come back. */
    private static final List<Seen> AWAY = new ArrayList<>();
    private static final Set<Integer> DEAD = new HashSet<>();
+   /** Bodies without a mob in them, until a name tag shows up over one again. */
+   private static final Set<Integer> GHOSTS = new HashSet<>();
+   /** Name tags of rare mobs, and every other named stand with the text it was checked for. */
+   private static final Map<ArmorStand, Diana.Mob> TAGS = new IdentityHashMap<>();
+   private static final Map<ArmorStand, Component> CHECKED = new IdentityHashMap<>();
    private static final List<Dug> DIGS = new ArrayList<>();
    /** Name tags and damage numbers that just appeared and have no text yet. */
    private static final ArrayDeque<Fresh> FRESH = new ArrayDeque<>();
@@ -121,7 +136,8 @@ final class RareMobs {
       });
       AttackEntityCallback.EVENT.register((player, level, hand, entity, hit) -> {
          if (on && player == Minecraft.getInstance().player) {
-            for (Seen s : AROUND) if (s.body == entity) s.hits.addLast(Diana.now());
+            // The Sphinx is hit through what it rides, or its name tag.
+            for (Seen s : AROUND) if (s.body == entity || s.tag == entity || s.body.getVehicle() == entity || entity.getVehicle() == s.body) s.hits.addLast(Diana.now());
          }
          return InteractionResult.PASS;
       });
@@ -154,6 +170,9 @@ final class RareMobs {
       AROUND.clear();
       AWAY.clear();
       DEAD.clear();
+      GHOSTS.clear();
+      TAGS.clear();
+      CHECKED.clear();
       DIGS.clear();
       FRESH.clear();
    }
@@ -187,7 +206,7 @@ final class RareMobs {
       for (int i = AROUND.size() - 1; i >= 0; i--) {
          Seen s = AROUND.get(i);
          read(s);
-         boolean dead = s.hp == 0.0 || (s.body instanceof RemotePlayer p && (p.deathTime > 0 || p.getHealth() <= 0.0F));
+         boolean dead = s.hp == 0.0 || (s.body instanceof LivingEntity l && (l.deathTime > 0 || l.getHealth() <= 0.0F));
          if (dead) {
             AROUND.remove(i);
             DEAD.add(s.body.getId());
@@ -203,40 +222,93 @@ final class RareMobs {
 
    private static void scan(Minecraft mc, long now) {
       if (!AWAY.isEmpty()) AWAY.removeIf(s -> now - s.lostAt > AWAY_MS);
-      List<ArmorStand> tags = null;
+      TAGS.keySet().removeIf(Entity::isRemoved);
+      CHECKED.keySet().removeIf(Entity::isRemoved);
       for (Entity e : mc.level.entitiesForRendering()) {
-         // They are player entities named after the mob. Real players have version 4 ids, so somebody called "Sphinx"
-         // isn't mistaken for one.
-         if (e instanceof RemotePlayer && e.getUUID().version() != 4) {
+         // They are player-like entities named after the mob. Real players have version 4 ids, so somebody called
+         // "Sphinx" isn't mistaken for one.
+         if (e instanceof Mannequin || (e instanceof RemotePlayer && e.getUUID().version() != 4)) {
             Diana.Mob mob = rare(e.getName().getString());
-            if (mob != null && e.isAlive() && !DEAD.contains(e.getId())) see(mob, e, now);
-         } else if (e instanceof ArmorStand a && a.hasCustomName()) {
-            if (tags == null) tags = new ArrayList<>();
-            tags.add(a);
+            if (mob != null && e.isAlive() && !DEAD.contains(e.getId()) && !GHOSTS.contains(e.getId())) see(mob, e, now);
+         } else if (e instanceof ArmorStand a && a.getCustomName() != null && CHECKED.get(a) != a.getCustomName()) {
+            // Only read again when the text changed.
+            CHECKED.put(a, a.getCustomName());
+            String t = Skyblock.strip(a.getCustomName().getString());
+            Diana.Mob mob = countsHits(t) ? Diana.Mob.KING : rare(t);
+            if (mob != null) TAGS.put(a, mob);
+            else if (!TAGS.isEmpty()) TAGS.remove(a);
          }
       }
-      if (AROUND.isEmpty()) return;
-      if (tags != null) {
-         for (Seen s : AROUND) {
-            if (s.tag != null && !s.tag.isRemoved()) continue;
-            s.tag = null;
-            double best = 36.0;
-            for (ArmorStand t : tags) {
-               double d = t.distanceToSqr(s.body);
-               if (d < best && Skyblock.strip(t.getCustomName().getString()).contains(s.mob.label)) {
-                  best = d;
-                  s.tag = t;
-               }
+      for (Seen s : AROUND) {
+         boolean named = s.tag != null && !s.tag.isRemoved() && s.tag.getCustomName() != null;
+         // The hits King Minos still takes can be on a name tag of their own.
+         if (named && (s.mob != Diana.Mob.KING || countsHits(text(s.tag)))) continue;
+         // Its last text can still say that it died.
+         read(s);
+         ArmorStand best = null;
+         double bestD = 36.0;
+         for (Map.Entry<ArmorStand, Diana.Mob> t : TAGS.entrySet()) {
+            double d = t.getKey().distanceToSqr(s.body);
+            if (t.getValue() == s.mob && d < bestD && !taken(t.getKey(), s) && (!named || countsHits(text(t.getKey())))) {
+               bestD = d;
+               best = t.getKey();
             }
          }
+         if (best != null) s.tag = best;
       }
-      if (!DIGS.isEmpty()) matchDigs(now);
+      // A tag over something else than a body with the mob's name: whatever stands under it is the mob.
+      for (Map.Entry<ArmorStand, Diana.Mob> t : TAGS.entrySet()) {
+         if (taken(t.getKey(), null) || !fighting(t.getKey())) continue;
+         LivingEntity body = RareMobHelper.bodyOf(mc, t.getKey());
+         if (body == null || DEAD.contains(body.getId())) continue;
+         GHOSTS.remove(body.getId());
+         see(t.getValue(), body, now);
+         for (Seen s : AROUND) if (s.body == body) s.tag = t.getKey();
+      }
+      dropGhosts(mc, now);
+      if (!DIGS.isEmpty() && !AROUND.isEmpty()) matchDigs(now);
+   }
+
+   private static boolean taken(ArmorStand tag, Seen but) {
+      for (Seen s : AROUND) if (s != but && s.tag == tag) return true;
+      return false;
+   }
+
+   private static String text(ArmorStand tag) {
+      return tag.getCustomName() == null ? "" : Skyblock.strip(tag.getCustomName().getString());
+   }
+
+   private static boolean countsHits(String text) {
+      return text.contains(" Hits") && HITS.matcher(text).find();
+   }
+
+   /** Sometimes the server leaves a mob's body standing after it is gone. */
+   private static void dropGhosts(Minecraft mc, long now) {
+      for (int i = AROUND.size() - 1; i >= 0; i--) {
+         Seen s = AROUND.get(i);
+         Vec3 at = s.body.position();
+         if (!at.equals(s.lastPos) || s.tag == null || !s.tag.isRemoved() || s.body.distanceToSqr(mc.player) > 1024.0) {
+            s.lastPos = at;
+            s.activeAt = now;
+         } else if (now - s.activeAt > GHOST_MS) {
+            AROUND.remove(i);
+            GHOSTS.add(s.body.getId());
+         }
+      }
    }
 
    private static Diana.Mob rare(String name) {
       if (name.length() < 6) return null;
-      for (Diana.Mob m : Diana.Mob.values()) if (m.rare && name.contains(m.label) && Skyblock.strip(name).trim().equals(m.label)) return m;
+      for (Diana.Mob m : Diana.Mob.values()) if (m.rare && name.contains(m.label)) return m;
       return null;
+   }
+
+   /** The name tag of a real mob: "✿ Empyrean Sphinx 20M/125M❤". The flower is a resource pack symbol by now. */
+   private static boolean fighting(ArmorStand tag) {
+      String text = text(tag);
+      if (text.indexOf('✿') < 0 && text.indexOf('\uE07E') < 0) return false;
+      double[] hp = health(text);
+      return hp != null && hp[0] > 0.0;
    }
 
    private static void see(Diana.Mob mob, Entity e, long now) {
@@ -288,7 +360,11 @@ final class RareMobs {
       // The star is a resource pack symbol since the Magic Find rework.
       s.shuriken = t.indexOf('✯') >= 0 || t.indexOf('\uE01A') >= 0;
       double[] hp = health(t);
-      if (hp == null) return;
+      if (hp == null) {
+         Matcher hits = HITS.matcher(t);
+         if (hits.find()) s.health = hits.group(1) + " hits";
+         return;
+      }
       s.hp = hp[0];
       s.max = hp[1];
       Matcher m = HEALTH.matcher(t);

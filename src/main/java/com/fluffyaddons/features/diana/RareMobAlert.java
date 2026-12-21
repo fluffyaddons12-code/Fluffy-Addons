@@ -38,6 +38,8 @@ public final class RareMobAlert extends Feature {
    private static final String[] COMMANDS = {"pc", "ac", "gc", "cc"};
    /** Sender, then coordinates in any of the usual shapes ("x: 1 y: 2 z: 3", "x: 1, y: 2, z: 3 | Mob"), then the rest. */
    private static final Pattern COORDS = Pattern.compile("^(.+?): .*?\\bx: ?(-?\\d+)(?:\\.\\d+)?,? ?y: ?(-?\\d+)(?:\\.\\d+)?,? ?z: ?(-?\\d+)(?:\\.\\d+)?(.*)$");
+   /** The way old party mods write it: "A MINOS INQUISITOR has spawned near [Foraging Island] at Coords 1 2 -3". */
+   private static final Pattern SPAWNED = Pattern.compile("^(.+?): A (.+?) has spawned near .* at Coords (-?\\d+) (-?\\d+) (-?\\d+)\\b.*$", Pattern.CASE_INSENSITIVE);
    private static final Pattern BRACKETS = Pattern.compile("\\[[^]]*]");
    private static final Pattern NAME = Pattern.compile("\\w{2,16}");
    private static final Pattern DEAD = Pattern.compile("^(.+?): .*(?:mob|inquisitor|king minos|manticore|sphinx).{0,20}\\bdead\\b.*$", Pattern.CASE_INSENSITIVE);
@@ -199,14 +201,17 @@ public final class RareMobAlert extends Feature {
    // ---------------------------------------------------------------- receiving
 
    private void onChat(String t) {
-      if (t.startsWith("You are not in a party")) {
+      if (t.startsWith("You are not ") && t.contains("in a party")) {
          this.plain = null;
          this.shared = null;
       }
       if (!b("receive", true)) return;
       if (t.indexOf("x:") > 0) {
          Matcher m = COORDS.matcher(t);
-         if (m.matches()) this.onCoords(m);
+         if (m.matches()) this.onCoords(m.group(1), m.group(2), m.group(3), m.group(4), m.group(5));
+      } else if (t.contains(" at Coords ")) {
+         Matcher m = SPAWNED.matcher(t);
+         if (m.matches()) this.onCoords(m.group(1), m.group(3), m.group(4), m.group(5), m.group(2));
       } else if (!this.marks.isEmpty() && t.contains("dead")) {
          Matcher m = DEAD.matcher(t);
          if (!m.matches()) return;
@@ -223,24 +228,24 @@ public final class RareMobAlert extends Feature {
       return last;
    }
 
-   private void onCoords(Matcher m) {
+   private void onCoords(String header, String sx, String sy, String sz, String name) {
       Minecraft mc = Minecraft.getInstance();
-      String header = m.group(1);
       String who = sender(header);
-      if (mc.player == null || who.isEmpty() || who.equals(mc.player.getGameProfile().name())) return;
+      // Not your own, also not the ones you whisper to somebody.
+      if (mc.player == null || who.isEmpty() || header.startsWith("To ") || who.equals(mc.player.getGameProfile().name())) return;
       int from = Opts.i(ID, "from", 0);
       boolean party = header.startsWith("Party >");
       boolean known = party || header.startsWith("Guild >") || header.startsWith("Co-op >") || header.startsWith("From ");
       if ((from == 2 && !party) || (from == 1 && !known)) return;
-      String rest = m.group(5).replace("|", " ").trim();
+      String rest = name.replace("|", " ").trim();
       Diana.Mob mob = Diana.Mob.in(rest);
       if (mob == null) mob = Diana.Mob.of(rest);
       if (mob == null && !rest.isEmpty() && rest.toLowerCase(java.util.Locale.ROOT).contains("inquis")) mob = Diana.Mob.INQUISITOR;
       String key = mob == null ? "none" : mob.rare ? mob.key() : "other";
       if (!Opts.b(ID, "get_" + key, true)) return;
-      double x = Integer.parseInt(m.group(2)) + 0.5;
-      double y = Integer.parseInt(m.group(3));
-      double z = Integer.parseInt(m.group(4)) + 0.5;
+      double x = Integer.parseInt(sx) + 0.5;
+      double y = Integer.parseInt(sy);
+      double z = Integer.parseInt(sz) + 0.5;
       // Only places on the Hub can be a Diana mob.
       if (x < -300 || x > 220 || y < 40 || y > 220 || z < -260 || z > 220) return;
       Mark mark = new Mark(new Vec3(x, y, z), mob, who);
@@ -350,8 +355,8 @@ public final class RareMobAlert extends Feature {
          DianaSounds.options(s, ID, "otherSound", "Shared mob sound", DianaSounds.PLING, 1.4);
          s.header("Send coordinates for")
             .dropdown("channel", "Send to", CHANNELS, 0)
-            .toggle("plain", "Party: 2nd line for SkyHanni and SBO users", true)
-            .toggle("died", "Tell your party when a mob you shared is dead", true)
+            .toggle("plain", "2nd line for SkyHanni and SBO", true)
+            .toggle("died", "Tell your party when it's dead", true)
             .key("Share last mob key", this.shareKey);
          for (Diana.Mob m : Diana.Mob.values()) s.toggle("send_" + m.key(), m.label, m.rare);
          s.header("Receive coordinates")

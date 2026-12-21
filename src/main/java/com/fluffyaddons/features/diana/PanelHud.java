@@ -99,9 +99,12 @@ final class PanelHud {
    private Panel cached;
    private long cachedAt;
    private int[] cachedSize;
-   /** Where the box was drawn last, for clicks. */
+   /** Where the box was drawn last, for clicks and to keep the others clear of it. */
    private int drawnX;
    private int drawnY;
+   private int drawnW;
+   private int drawnH;
+   private long drawnAt;
    private int[] badgeBox;
    private int[] resetBox;
    /** Asks once more before a reset wipes the numbers. */
@@ -201,6 +204,14 @@ final class PanelHud {
          .slider(id + "Opacity", "Background opacity", 10, 100, 5, 60, v -> Math.round(v) + "%");
    }
 
+   /** A settings row that opens the inventory, where the HUD can be clicked. */
+   static void clickRow(OptsScreen s, String label) {
+      s.button(label, "Open inventory", () -> {
+         Minecraft mc = Minecraft.getInstance();
+         if (mc.player != null) mc.gui.setScreen(new InventoryScreen(mc.player));
+      });
+   }
+
    /** Draws a finished panel on a screen, in this HUD's style. Returns its size when {@code g} is null. */
    int[] still(GuiGraphicsExtractor g, Panel p) {
       if (g == null) return this.size(p);
@@ -236,16 +247,60 @@ final class PanelHud {
       HudPos pos = this.pos();
       int w = mc.getWindow().getGuiScaledWidth();
       int h = mc.getWindow().getGuiScaledHeight();
-      fit(pos, this.sizeOf(p));
-      int x = pos.x(w);
-      int y = pos.y(h);
-      this.drawnX = x;
-      this.drawnY = y;
+      int[] sz = fit(pos, this.sizeOf(p));
+      this.drawnX = pos.x(w);
+      this.drawnY = pos.y(h);
+      this.drawnW = Math.round(sz[0] * pos.scale);
+      this.drawnH = Math.round(sz[1] * pos.scale);
+      if (this.unmoved(pos)) this.stepAside(w, h);
+      this.drawnAt = System.currentTimeMillis();
+      int x = this.drawnX;
+      int y = this.drawnY;
       g.pose().pushMatrix();
       g.pose().translate(x, y);
       g.pose().scale(pos.scale, pos.scale);
       this.draw(g, p, clickable, mx < 0 ? -1 : (int)((mx - x) / pos.scale), my < 0 ? -1 : (int)((my - y) / pos.scale));
       g.pose().popMatrix();
+   }
+
+   private boolean unmoved(HudPos p) {
+      HudPos d = this.defaults;
+      return p.ax == d.ax && p.ay == d.ay && p.ox == d.ox && p.oy == d.oy && p.scale == d.scale;
+   }
+
+   /** A box nobody has moved yet makes room for the ones above and left of it, however big they get. */
+   private void stepAside(int w, int h) {
+      if (this.defaults.ax != 0) return;
+      PanelHud left = null;
+      for (int round = 0; round < 3; round++) {
+         for (PanelHud o : ALL) {
+            if (!this.covers(o) || o.defaults.ax != 0) continue;
+            if (o.defaults.ox < this.defaults.ox) {
+               this.drawnX = o.drawnX + o.drawnW + 4;
+               left = o;
+            } else if (o.defaults.ox == this.defaults.ox && o.defaults.oy < this.defaults.oy) {
+               this.drawnY = o.drawnY + o.drawnH + 4;
+            }
+         }
+      }
+      boolean full = this.drawnX + this.drawnW > w;
+      for (PanelHud o : ALL) full |= o.defaults.ax != 0 && this.covers(o);
+      if (!full) return;
+      // No room left on this row: go under the box next to it, or into the bottom right corner.
+      if (left != null && left.drawnY + left.drawnH + 4 + this.drawnH <= h) {
+         this.drawnX = left.drawnX;
+         this.drawnY = left.drawnY + left.drawnH + 4;
+      } else {
+         this.drawnX = w - this.drawnW - 4;
+         this.drawnY = h - this.drawnH - 4;
+      }
+   }
+
+   /** Whether the two boxes are on screen and closer than two pixels. */
+   private boolean covers(PanelHud o) {
+      return o != this && System.currentTimeMillis() - o.drawnAt < 250L
+         && this.drawnX < o.drawnX + o.drawnW + 2 && o.drawnX < this.drawnX + this.drawnW + 2
+         && this.drawnY < o.drawnY + o.drawnH + 2 && o.drawnY < this.drawnY + this.drawnH + 2;
    }
 
    private boolean click(double mx, double my) {

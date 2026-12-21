@@ -36,7 +36,7 @@ public final class DianaSince extends Feature {
       Diana.init(this);
       DianaStats.init();
       RareMobs.init(this);
-      PanelHud.register(this, "Diana Stats", "dianastats", 312, 4, 20, () -> Diana.doing, this::panel)
+      PanelHud.register(this, "Diana Stats", "dianastats", 374, 4, 20, () -> Diana.doing, this::panel)
          .onBadge(() -> DianaStats.nextView(ID, 2))
          .onReset(() -> {
             DianaStats.Data d = DianaStats.data();
@@ -106,12 +106,11 @@ public final class DianaSince extends Feature {
    public Screen createSettingsScreen(Screen parent) {
       return new OptsScreen(parent, this, s -> {
          s.toggle("mobs", "Show mobs since each rare mob too", false)
-            .toggle("shared", "Show loot shared mobs on their own (LS)", true)
+            .toggle("shared", "Count loot shared mobs apart (LS)", true)
             .toggle("chat", "Say in chat how many it took", true)
             .header("HUD");
          PanelHud.options(s, "dianastats", 20);
-         s.button("Since or Magic Find", "Click the HUD with your inventory open", () -> {
-         });
+         PanelHud.clickRow(s, "Since or Magic Find");
       });
    }
 }

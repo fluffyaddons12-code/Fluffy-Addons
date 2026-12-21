@@ -101,6 +101,8 @@ public final class CrownTracker extends Feature {
    /** The helmet slot gets a new stack whenever the server changes it, so an unchanged stack needs no reading. */
    private static void onTick(Minecraft mc) {
       if (!Diana.doing || mc.player == null) {
+         // What it gains until you are back at Diana doesn't count.
+         if (last != null) DianaStats.data().crownLast = -1L;
          last = null;
          worn = false;
          return;
@@ -239,15 +241,14 @@ public final class CrownTracker extends Feature {
    @Override
    public Screen createSettingsScreen(Screen parent) {
       return new OptsScreen(parent, this, s -> {
-         s.toggle("bonuses", "Active bonuses (damage, magic find, reforge)", true)
+         s.toggle("bonuses", "Active bonuses and reforge", true)
             .toggle("dug", "Coins dug from burrows", true)
             .toggle("profit", "Profit", true)
             .toggle("maxed", "Crowns maxed", true)
             .toggle("always", "Keep showing after taking it off", false)
             .header("HUD");
          PanelHud.options(s, "crown", 16);
-         s.button("Switch or reset", "Click the HUD with your inventory open", () -> {
-         });
+         PanelHud.clickRow(s, "Switch view or reset");
       });
    }
 }

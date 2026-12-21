@@ -51,7 +51,7 @@ public final class DianaProfit extends Feature {
             DianaProfit.this.announce(name);
          }
       });
-      this.hud = PanelHud.register(this, "Diana Profit", "dianaprofit", 160, 4, 6, () -> Diana.doing, this::panel)
+      this.hud = PanelHud.register(this, "Diana Profit", "dianaprofit", 192, 4, 6, () -> Diana.doing, this::panel)
          .onBadge(() -> DianaStats.nextView(ID))
          .onReset(this::reset);
    }
@@ -143,8 +143,8 @@ public final class DianaProfit extends Feature {
    public Screen createSettingsScreen(Screen parent) {
       return new OptsScreen(parent, this, s -> {
          s.slider("max", "Items shown", 3, 20, 1, 8, v -> Long.toString(Math.round(v)))
-            .toggle("crown", "Count Crown of Avarice progress as profit", true)
-            .toggle("split", "Show how many came from loot share (LS)", true)
+            .toggle("crown", "Count crown progress as profit", true)
+            .toggle("split", "Show loot shared drops (LS)", true)
             .toggle("freshSession", "Start a new session with the game", false)
             .button("Past Diana events", "Open", () -> DianaEventsScreen.open(s))
             .header("Rare drops")
@@ -157,8 +157,7 @@ public final class DianaProfit extends Feature {
             .toggle("hideDrops", "Hide every other drop message", false)
             .header("HUD");
          PanelHud.options(s, "dianaprofit", 6);
-         s.button("Switch or reset", "Click the HUD with your inventory open", () -> {
-         });
+         PanelHud.clickRow(s, "Switch view or reset");
       });
    }
 }
