@@ -1,8 +1,8 @@
 # Skyblock feature list (open-source mods)
 
-Every notable feature from open-source Hypixel Skyblock mods, grouped by category, with which mods have it and whether Fluffy-Addons already does. Built Dec 12 2026 (updated Dec 13 for Fluffy 1.33.9) from each mod's README / Modrinth page. ● = mod has it, # = how many of the listed mods have it, ✅ = in Fluffy-Addons. Coverage is best-effort; small sub-features are folded into the closest row.
+Every notable feature from open-source Hypixel Skyblock mods, grouped by category, with which mods have it and whether Fluffy-Addons already does. Built Dec 12 2026 (updated Dec 13 for Fluffy 1.33.9) from each mod's README / Modrinth page. ● = mod has it, # = how many of the listed mods have it, ✅ = in Fluffy-Addons, ✖ = Akame passed on it or had it removed. Coverage is best-effort; small sub-features are folded into the closest row.
 
-**Totals:** 175 features listed from 12 mods. Fluffy covers 85 of them (checked against the code on Dec 15 2026, v1.11.02).
+**Totals:** 175 features listed from 12 mods. Fluffy covers 143 of them (checked against the code on Dec 21 2026, v1.21.30). Another 152 features from 23 more mods (and a second pass over SkyHanni) are under "Not in Fluffy yet" at the bottom.
 
 ## Mods
 
@@ -86,7 +86,7 @@ Porting: CC0 and BSD-3 code can be ported with credit (BSD needs the notice kept
 | Bobber timer / hook display |  |  |  | ● |  |  | ● |  |  |  | ● |  | 3 | ✅ |
 | Sea creature alerts & HP |  |  |  | ● |  |  |  |  |  |  |  |  | 1 | ✅ |
 | Trophy fish tracker |  |  |  | ● |  |  |  |  |  |  | ● |  | 2 | ✅ |
-| Fishing particle helper |  |  |  | ● |  |  | ● | ● |  |  |  |  | 3 |  |
+| Fishing particle helper |  |  |  | ● |  |  | ● | ● |  |  |  |  | 3 | ✖ passed |
 | Lava → water (Crimson) |  | ● |  |  |  |  |  |  |  |  | ● |  | 2 |  |
 | Hide other bobbers |  |  |  | ● |  |  |  |  |  |  | ● |  | 2 | ✅ |
 
@@ -107,7 +107,7 @@ Porting: CC0 and BSD-3 code can be ported with credit (BSD needs the notice kept
 | Deployable timer (orb/flare) |  |  |  | ● |  |  |  |  |  | ● |  |  | 2 | ✅ |
 | Damage splash / compact damage |  | ● |  | ● | ● |  | ● |  |  |  |  |  | 4 | ✅ |
 | Mob highlight / ESP |  |  | ● | ● | ● |  | ● |  |  |  |  |  | 4 | ✅ |
-| Ability cooldown HUD |  |  |  |  |  |  | ● |  |  | ● |  |  | 2 |  |
+| Ability cooldown HUD |  |  |  |  |  |  | ● |  |  | ● |  |  | 2 | ✖ passed |
 | Quiver / low arrows alert |  |  |  | ● |  |  |  |  |  | ● |  |  | 2 | ✅ |
 | DPS meter |  |  |  |  |  |  |  |  |  |  |  |  | 0 | ✅ |
 | Ragnarock / Tac timers |  | ● |  |  |  |  |  |  |  |  |  |  | 1 | ✅ |
@@ -152,7 +152,7 @@ Porting: CC0 and BSD-3 code can be ported with credit (BSD needs the notice kept
 | Mage beam |  | ● |  |  |  |  |  |  |  |  |  |  | 1 | ✅ |
 | Hide dungeon damage / mob tags |  | ● |  |  |  |  |  |  |  |  |  |  | 1 | ✅ |
 | Fire Freeze timer |  |  | ● |  |  |  | ● |  |  |  |  |  | 2 | ✅ |
-| Salvage overlay |  | ● |  |  | ● |  | ● |  |  |  |  |  | 3 |  |
+| Salvage overlay |  | ● |  |  | ● |  | ● |  |  |  |  |  | 3 | ✖ passed |
 
 ## Dungeon puzzles
 
@@ -199,11 +199,11 @@ Porting: CC0 and BSD-3 code can be ported with credit (BSD needs the notice kept
 
 | Feature | OD | NA | QU | SH | ST | MQ | SB | FM | NEU | SBA | SO | SS | # | Fluffy |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Diana / Mythological burrows |  |  |  | ● | ● |  | ● |  |  |  |  |  | 3 | ✅ |
+| Diana / Mythological burrows |  |  |  | ● | ● |  | ● |  |  |  |  |  | 3 | ✖ removed |
 | Chocolate factory |  |  | ● | ● |  |  | ● |  |  |  |  |  | 3 | ✅ |
 | Carnival |  |  | ● | ● |  |  | ● |  |  |  |  |  | 3 | ✅ |
 | Jerry / Great Spook |  |  | ● | ● |  |  | ● |  |  |  |  |  | 3 |  |
-| Calendar notifications |  |  |  | ● |  |  | ● |  |  |  |  |  | 2 |  |
+| Calendar notifications |  |  |  | ● |  |  | ● |  |  |  |  |  | 2 | ✖ passed |
 
 ## Inventory & items
 
@@ -230,7 +230,7 @@ Porting: CC0 and BSD-3 code can be ported with credit (BSD needs the notice kept
 | Auction price input / sign calc |  | ● |  | ● |  |  | ● |  |  |  |  |  | 3 | ✅ |
 | Craft helper |  |  |  |  |  |  | ● | ● | ● |  | ● |  | 4 | ✅ |
 | Item rename / custom dyes |  |  |  |  |  |  | ● |  |  |  | ● |  | 2 | ✅ |
-| Pet XP / pet menu |  | ● |  | ● |  |  |  |  | ● |  |  |  | 3 |  |
+| Pet XP / pet menu |  | ● |  | ● |  |  |  |  | ● |  |  |  | 3 | ✖ passed |
 
 ## Chat
 
@@ -256,7 +256,7 @@ Porting: CC0 and BSD-3 code can be ported with credit (BSD needs the notice kept
 | Custom scoreboard |  | ● |  | ● |  |  |  |  |  |  |  |  | 2 | ✅ |
 | Music display |  |  |  |  |  |  |  |  |  |  |  |  | 0 | ✅ |
 | Fancy tab list |  |  |  | ● |  |  | ● |  |  |  |  |  | 2 | ✅ |
-| Discord rich presence |  |  |  | ● | ● |  | ● |  |  |  |  |  | 3 |  |
+| Discord rich presence |  |  |  | ● | ● |  | ● |  |  |  |  |  | 3 | ✖ passed |
 | Action bar background |  |  |  |  |  |  |  |  |  |  |  | ● | 1 |  |
 
 ## Visual / render
@@ -270,8 +270,8 @@ Porting: CC0 and BSD-3 code can be ported with credit (BSD needs the notice kept
 | Player ESP |  |  | ● |  |  |  |  |  |  |  |  |  | 1 | ✅ |
 | Armor hider |  |  |  | ● |  |  |  |  |  |  | ● |  | 2 | ✅ |
 | Zoom |  | ● |  |  |  |  |  |  |  |  |  |  | 1 | ✅ |
-| Hide players |  |  | ● | ● | ● |  |  |  |  |  |  |  | 3 |  |
-| Nick / name hider | ● |  | ● |  |  | ● |  |  |  |  |  |  | 3 |  |
+| Hide players |  |  | ● | ● | ● |  |  |  |  |  |  |  | 3 | ✖ passed |
+| Nick / name hider | ● |  | ● |  |  | ● |  |  |  |  |  |  | 3 | ✖ passed |
 | Waypoints | ● |  | ● | ● | ● |  | ● |  |  |  |  |  | 5 | ✅ |
 | Time changer |  | ● |  |  |  |  |  |  |  |  |  |  | 1 |  |
 | Block overlay |  | ● |  |  |  |  |  |  |  |  |  |  | 1 |  |
@@ -297,8 +297,8 @@ Porting: CC0 and BSD-3 code can be ported with credit (BSD needs the notice kept
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | Toggle sprint |  | ● | ● |  |  |  |  |  |  |  |  | ● | 3 | ✅ |
 | Profile viewer |  |  |  |  |  |  | ● |  | ● |  |  |  | 2 | ✅ |
-| Warp menu / quicknav |  |  |  | ● |  |  | ● |  |  |  |  |  | 2 |  |
-| Bazaar helpers / order tracker |  |  |  | ● |  |  | ● |  |  |  |  | ● | 3 |  |
+| Warp menu / quicknav |  |  |  | ● |  |  | ● |  |  |  |  |  | 2 | ✖ passed |
+| Bazaar helpers / order tracker |  |  |  | ● |  |  | ● |  |  |  |  | ● | 3 | ✖ passed |
 | Pack disabler |  |  |  |  |  |  |  |  |  |  |  |  | 0 | ✅ |
 | Minion helper |  |  |  | ● |  |  |  |  |  |  |  |  | 1 | ✅ |
 | Profit tracker (inventory + sacks) |  |  |  | ● |  |  |  |  |  |  |  |  | 1 | ✅ |
@@ -314,6 +314,45 @@ These break Hypixel rules and can get accounts banned. ✅ = Fluffy already has 
 - **NoammAddons:** Auto Terminal (inside the terminal solver) (removed).
 - **Fluffy-only:** Dojo Mastery auto shoot ✅.
 - **MiningQOL:** Click Lock (the README says it may break rules).
+
+## Not in Fluffy yet (from more mods)
+
+Features from mods outside the 12 above that Fluffy doesn't have. "Found in" names the mods; their licenses are in the mod table under this one. Rows marked *idea only* come from All Rights Reserved or non-commercial mods: never copy their code, build it from scratch. Things Akame already turned down are not listed again (see ✖ in the tables above).
+
+### More mods
+
+| Mod | License | Source | Notes |
+|---|---|---|---|
+| NoFrills | GPL-3.0 | [WhatYouThing/NoFrills](https://github.com/WhatYouThing/NoFrills) | Broad QoL, solvers, hunting |
+| Devonian | GPL-3.0-or-later | [Synnerz/devonian](https://github.com/Synnerz/devonian) | Dungeons, visual tweaks |
+| Zen | see repo | Zen mod repo | Chat, HUD, slayers |
+| SkyblockOverhaul (SBO) | Apache-2.0 | [SkyblockOverhaul/SBO-Kotlin](https://github.com/SkyblockOverhaul/SBO-Kotlin) | Diana trackers, party finder, custom sounds |
+| Feesh | Apache-2.0 | [Sleepy-Panda/Feesh](https://github.com/Sleepy-Panda/Feesh) | Fishing alerts and trackers |
+| IQ Addons | Apache-2.0 | [iqaddons/IQ](https://github.com/iqaddons/IQ) | Kuudra, every phase |
+| SkyCubed | MIT | [ThatGravyBoat/SkyCubed](https://github.com/ThatGravyBoat/SkyCubed) | HUD overlays, area map |
+| Catharsis | MIT | [meowdding/catharsis](https://github.com/meowdding/catharsis) | Retexture framework for packs |
+| Modern Warp Menu | MIT | [Yukkuritaku/ModernWarpMenu](https://github.com/Yukkuritaku/ModernWarpMenu) | Fancy warp menu |
+| Skyblock Tweaks (SBT) | LGPL-3.0-or-later | [MisterCheezeCake/SkyBlockTweaks](https://github.com/MisterCheezeCake/SkyBlockTweaks) | HUDs, action bar filters |
+| CookiesMod | LGPL-2.1 | [cookies-mod/mod](https://github.com/cookies-mod/mod) | Inventory helpers, garden |
+| BtrBz | LGPL-3.0 | [LutzLuca/BtrBz](https://github.com/LutzLuca/BtrBz) | Bazaar |
+| SkyBlock Enhancements | GPL-3.0 | [KdGaming0/SkyBlock-Enhancements](https://github.com/KdGaming0/SkyBlock-Enhancements) | Small QoL |
+| Enhanced Storage | GPL-3.0 | [KdGaming0/Enhanced-Storage](https://github.com/KdGaming0/Enhanced-Storage) | Storage overlay |
+| Enhanced SkyRecipes | GPL-3.0 | [KdGaming0/Enhanced-SkyRecipes](https://github.com/KdGaming0/Enhanced-SkyRecipes) | Recipe viewer |
+| Enhanced Sound Control | GPL-3.0 | [KdGaming0/EnhancedSoundControl](https://github.com/KdGaming0/EnhancedSoundControl) | Per-sound volume |
+| Enhanced Chat | GPL-3.0 | [KdGaming0/Enhanced-Chat](https://github.com/KdGaming0/Enhanced-Chat) | Chat tabs, search |
+| MarketGuard | GPL-3.0 | [Tangos-Mods/ScamScreener-MarketGuard](https://github.com/Tangos-Mods/ScamScreener-MarketGuard) | AH price guard |
+| Stella | GPL-3.0 | [Eclipse-5214/stella](https://github.com/Eclipse-5214/stella) | Dungeon routes |
+| Bazaar Utils | CC-BY-NC-4.0 (*idea only*) | [mkram17/Bazaar-Utils](https://github.com/mkram17/Bazaar-Utils) | Bazaar |
+| Aaron's Mod | All Rights Reserved (*idea only*) | [AzureAaron/aaron-mod](https://github.com/AzureAaron/aaron-mod) | M7, lookup commands |
+| Scatha-Pro | All Rights Reserved (*idea only*) | [NamelessJu/Scatha-Pro](https://github.com/NamelessJu/Scatha-Pro) | Scatha / worm farming |
+| SkyBlock Profile Viewer | own license (*idea only*) | [meowdding/skyblock-pv](https://github.com/meowdding/skyblock-pv) | Profile viewer |
+
+SkyHanni (LGPL-2.1) was gone through again using its full list ([docs/FEATURES.md](https://github.com/SkyHanniStudios/SkyHanni/blob/beta/docs/FEATURES.md)).
+
+### Added Dec 19 2026
+
+| Feature | Area | Found in |
+|---|---|---|
 | Wishing compass / Nucleus helpers, Glacite cold overlay | Mining | Skyblocker |
 | Ordered mining waypoints | Mining | Skyblocker |
 | Forest node waypoints, Lushlilac / Sea Lumies highlight, forest temple solver | Foraging | Skyblocker |
@@ -331,7 +370,7 @@ These break Hypixel rules and can get accounts banned. ✅ = Fluffy already has 
 | NYE cake helper, math teacher, raffle, bits helper | Misc | Skyblocker |
 | End HUD (Zealots, eyes), ender nodes | Combat | Skyblocker, Devonian |
 | Position sharing / chat waypoints | Misc | Skyblocker, NoFrills, Devonian |
-| Fullbright, No Render, viewmodel / item scale | Visual | NoFrills |
+| No Render, viewmodel / item scale | Visual | NoFrills |
 | No loading screen, no confirm screen, instant sneak, legacy textures | Tweaks | NoFrills |
 | Hotbar swap, hotbar scroll lock, GUI keybinds | Misc | NoFrills |
 | Streamer mode, auto tip, sound blocker | Misc | NoFrills |
@@ -367,3 +406,107 @@ These break Hypixel rules and can get accounts banned. ✅ = Fluffy already has 
 | Blood timer, crypt reminder, reaper timer, server lag timer | Dungeons | Zen |
 | Livid ice spray timer, Scarf spawn timers | Dungeons | Zen |
 | Coherent rod overlay, larva silk lines | Misc | Zen |
+
+### Added Dec 21 2026
+
+| Feature | Area | Found in |
+|---|---|---|
+| Scatha / worm farming HUD: worm and Scatha kills, spawn cooldown bar, pet drop alert, bedrock wall and high heat alerts | Mining | Scatha-Pro (*idea only*) |
+| Golden / Diamond Goblin spawn alert | Mining | SkyHanni, SBT, Scatha-Pro |
+| Highlight commission mobs, commission block colours | Mining | SkyHanni |
+| Mineshaft pity display, cave-in timer, profit per corpse / excavation | Mining | SkyHanni |
+| Powder chest timer, Sky Mall display, Flowstate helper, Fallen Star cult timer | Mining | SkyHanni |
+| Crystal Hollows area walls and area names | Mining | SkyHanni |
+| Drill fuel bar and fuel number HUD | Mining | SBT, SkyCubed |
+| Crop milestone display, best crop / ETA, garden level display | Farming | SkyHanni |
+| Crop money per hour, true farming fortune and FF breakdown | Farming | SkyHanni |
+| Yaw / pitch display, optimal angles, crop start location | Farming | SkyHanni, CookiesMod |
+| Plot borders, warp to pest plot key, spray display, pest trap warnings | Farming | SkyHanni |
+| Pest profit tracker, Dicer and armor drop counters | Farming | SkyHanni |
+| Greenhouse growth cycle, DNA analyser solver | Farming | SkyHanni |
+| Composter upgrade cost breakdown, plot price | Farming | CookiesMod, SkyHanni |
+| Jacob's contest: FF needed per medal, warning before a contest | Farming | SkyHanni |
+| Fishing profit tracker and sea creature tracker (session / total, per hour, double hooks) | Fishing | Feesh, SkyHanni |
+| Barn fishing timer (sea creatures alive, how long) | Fishing | Feesh, SkyHanni |
+| Hotspot alert, waypoint and radar guesser; wormhole locator | Fishing | Feesh, SkyHanni |
+| Golden Fish timer | Fishing | Feesh, SkyHanni |
+| Weather timer and schedule (Galatea / Backwater areas) | Fishing | Feesh |
+| Rare fishing drop title / sound with price, share in party | Fishing | Feesh |
+| Bait display and warnings, Fishing Bag / Bait Sack off warning | Fishing | Feesh, SkyHanni |
+| Thunder Bottle charge %, Moby-Duck progress, rod parts shown on the slot | Fishing | Feesh, SkyHanni |
+| Totem of Corruption overlay, lootshare range sphere | Fishing | SkyHanni |
+| Fishing Festival shark counter, fishing personal bests | Fishing | Feesh, SkyHanni |
+| Nearby players / hooks counter (Legion, Bobbin' Time) | Fishing | Feesh, SBO, SkyHanni |
+| Trash enchanted book highlight while fishing | Fishing | Feesh |
+| Tree progress HUD, foraging tracker, Moonglade beacon solver | Foraging | SkyHanni |
+| Critter Safari shard checklist, shard fusion display, Hideonleaf finder | Hunting | SkyHanni |
+| Boss HP indicator: big HP display, time to kill, phases (Voidgloom hits, Revenant BOOM) | Slayers | SkyHanni |
+| Slayer RNG meter display | Slayers | SkyHanni |
+| Slayer kill timer, cocoon alert, remaining kills to spawn, wrong slayer warning | Slayers | SkyHanni |
+| Broken Hyperion warning | Slayers | SkyHanni |
+| Arachne highlight, spawn countdown and kill timer; area boss timers | Combat | SkyHanni |
+| Ghost counter / ghost profit tracker | Combat | SkyHanni |
+| Dragon profit and weight tracker (Dragon's Nest) | Combat | SkyHanni |
+| Runic mob highlight, summoning mob HP display | Combat | SkyHanni |
+| Dungeon copilot (what to do next) | Dungeons | SkyHanni |
+| Clean ending (hide mobs and particles after the boss dies), hide items lying around | Dungeons | SkyHanni |
+| Kismet tracking, Croesus limit warning and unopened chest count | Dungeons | SkyHanni |
+| RNG meter floor display | Dungeons | SkyHanni |
+| M7 dragon HP, statue boxes, arrow stack waypoints | Dungeons | Aaron's Mod (*idea only*) |
+| Player lookup commands: /cata, /mp, /networth, /essence, /croesus &lt;player&gt; | Misc | Aaron's Mod (*idea only*) |
+| Kuudra pearl waypoints per spot, supply giant hitbox / double pearl alert, crate priority, supply times | Kuudra | IQ Addons |
+| Kuudra build progress % and ETA, fresh timer and party message | Kuudra | IQ Addons |
+| Kuudra HP with damage calc, spawn side alert, rend damage, backbone / danger zone alerts | Kuudra | IQ Addons |
+| Kuudra splits, profit per run / hour, personal bests | Kuudra | IQ Addons |
+| Block useless Kuudra perks, block Pickobulus in Kuudra | Kuudra | IQ Addons |
+| Ability announce in party chat (Spirit Spark, Ichor Pool, Mana Drain) | Kuudra | IQ Addons |
+| Crimson: Matriarch helper, miniboss respawn timer, volcano explosivity | Crimson | SkyHanni |
+| Diana trackers (loot, mobs, Magic Find), rare mob sharing and lootshare display, Sphinx solver (no burrow guessing: Akame removed it) | Events | SBO, SkyHanni |
+| Hoppity collection highlights, stray rabbit alert, Time Tower warnings | Events | SkyHanni |
+| Great Spook primal fear solvers | Events | SkyHanni |
+| Anvil combine helper | Inventory | CookiesMod, SkyHanni |
+| Reforge helper / reforge filter | Inventory | SkyHanni, SBT |
+| Grey out items you can't click | Inventory | SkyHanni |
+| Item cooldowns drawn on slots like vanilla cooldowns | Inventory | SkyHanni, SkyCubed |
+| Numbers as stack size (minion tier, pet level, bestiary level, HOTM perk level) | Inventory | SkyHanni, CookiesMod |
+| Auction highlighter (sold / expired), outbid warning, AH price comparison | Inventory | SkyHanni |
+| Lowest BIN guard: block listing far under or buying far over lowest BIN | Inventory | MarketGuard |
+| Bazaar price alerts, flip helper, custom buy amounts, daily limit (Akame passed on the order tracker) | Inventory | BtrBz, Bazaar Utils (*idea only*), SkyHanni |
+| Recipe search syntax: stat filters (damage&gt;100), rarity:, type:, regex, aliases (aote, hype) | Inventory | Enhanced SkyRecipes |
+| Recipe pages for mob drops, reforges, essence upgrades, shard fusions, garden mutations | Inventory | Enhanced SkyRecipes |
+| Storage overlay: rename / reorder / colour pages, instant open from cache, search-fill key | Inventory | Enhanced Storage |
+| Wardrobe overlay (armor shown on a 3D player) | Inventory | SkyCubed, SkyHanni |
+| Experiment profit tracker and dry streak | Inventory | SkyHanni |
+| Museum donated highlight, item creation date in tooltip | Inventory | SkyHanni, CookiesMod |
+| Fill inventory from sacks key, "get from sacks" in forge recipes | Inventory | SkyHanni |
+| Brewing stand overlay | Inventory | SBT, SkyHanni |
+| Chat tabs (All / Party / Guild / PM) and chat search (Ctrl+F) | Chat | Enhanced Chat |
+| Player chat format: hide ranks, level colour, reorder parts | Chat | SkyHanni |
+| Chat translator | Chat | SkyHanni |
+| Chat colour bar by message type | Chat | SkyCubed |
+| Skill progress HUD with XP per hour | HUD | SBT, SkyHanni |
+| Action bar filters (hide health / defence / mana parts) | HUD | SBT |
+| Hide vanilla hearts, armor and hunger bars | HUD | SBT, CookiesMod |
+| Effective HP, damage reduction % and overflow mana numbers | HUD | SBT |
+| Location info at the top, NPC dialogue overlay | HUD | SkyCubed |
+| Island minimap with NPCs (outside dungeons) | HUD | SkyCubed |
+| Tab widgets moved onto the HUD | HUD | SkyHanni |
+| Mayor overlay (current mayor and perks) | HUD | SkyHanni |
+| Active potion effects display, God Potion expiry warning | HUD | SkyHanni |
+| Server restart title | HUD | SkyHanni |
+| Movable / editable hotbar, SkyBlock XP on the XP bar, boss bar hider | HUD | SkyHanni, SkyCubed, SBT |
+| Hide far entities, fix ghost / dead entities | Visual | SkyHanni |
+| Pack predicates by SkyBlock id / island for retexture packs | Visual | Catharsis, Firmament |
+| Sound menu: per-sound volume and frequency, recent sounds, per-island settings | Misc | Enhanced Sound Control |
+| Custom alert sounds from your own .ogg files | Misc | SBO, Feesh, Scatha-Pro (*idea only*) |
+| Achievements | Misc | SBO, SkyHanni |
+| Confirm disconnect, no double sneak on high ping | Misc | SkyBlock Enhancements |
+| Area / NPC navigation (/shnavigate, "Navigate" button in recipes) | Misc | SkyHanni, Enhanced SkyRecipes |
+| Mark players (/shmarkplayer): highlight in world and chat | Misc | SkyHanni |
+| /wiki command, /shcalc chat calculator, /shtodos todo list | Misc | SkyHanni, SBT |
+| Hub selector lobby fullness colours, coloured HOTM / unclaimed menus | Misc | SBT, SkyHanni |
+| /coopadd and IP message confirmation | Misc | SBT |
+| Pet level up alert with leveling price | Misc | Feesh |
+| City Project helper, Trevor the Trapper helper | Misc | SkyHanni |
+| Profile viewer: PronounDB, button in Hypixel's viewer, open on party finder join | Misc | SkyBlock Profile Viewer (*idea only*) |
+| Rift extras: Vermin tracker, Timite helpers, Bacte helpers, laser parkour, Living Metal, Crux talismans | Rift | SkyHanni |
