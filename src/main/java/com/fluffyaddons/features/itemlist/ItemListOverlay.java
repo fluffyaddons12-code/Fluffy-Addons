@@ -27,6 +27,9 @@ import org.lwjgl.glfw.GLFW;
 
 /** The item panel beside container screens, the favorites panel on the other side and the shared search bar. */
 final class ItemListOverlay {
+   private static final java.util.regex.Pattern RX_FMT = java.util.regex.Pattern.compile("§.");
+   private static final java.util.regex.Pattern RX_WS = java.util.regex.Pattern.compile("\\s+");
+   private static final java.util.regex.Pattern RX_CALC = java.util.regex.Pattern.compile("(?i)=?.*\\b(bz|lb|npc|bin)\\(.*");
    static String search = "";
    /** Text cursor position in the search bar. */
    private static int cursor = -1;
@@ -176,7 +179,7 @@ final class ItemListOverlay {
    }
 
    static boolean matches(ItemRepo.Entry e, String q, boolean fuzzy) {
-      for (String word : q.split("\\s+")) {
+      for (String word : RX_WS.split(q)) {
          if (word.isEmpty()) continue;
          if (word.startsWith("#")) {
             if (!e.id.toLowerCase(Locale.ROOT).contains(word.substring(1))) return false;
@@ -192,7 +195,7 @@ final class ItemListOverlay {
 
    private static boolean loreContains(List<String> lore, String w) {
       for (String l : lore) {
-         if (l.replaceAll("§.", "").toLowerCase(Locale.ROOT).contains(w)) return true;
+         if (RX_FMT.matcher(l).replaceAll("").toLowerCase(Locale.ROOT).contains(w)) return true;
       }
       return false;
    }
@@ -210,7 +213,7 @@ final class ItemListOverlay {
       String q = search.trim().toLowerCase(Locale.ROOT);
       if (s.isEmpty()) return false;
       String name = s.getHoverName().getString().toLowerCase(Locale.ROOT);
-      for (String word : q.split("\\s+")) {
+      for (String word : RX_WS.split(q)) {
          if (word.isEmpty()) continue;
          if (name.contains(word)) continue;
          if (word.startsWith("#") && ItemData.id(s).toLowerCase(Locale.ROOT).contains(word.substring(1))) continue;
@@ -291,7 +294,7 @@ final class ItemListOverlay {
          String r = "§a= " + ItemListCalc.format(calc);
          Draw.roundFill(g, sb.x(), sb.y() - 14, font.width(r) + 10, 12, 4, 0xE0101016);
          g.text(font, r, sb.x() + 5, sb.y() - 12, 0xFFFFFFFF, false);
-      } else if (c.calculator && search.trim().matches("(?i)=?.*\\b(bz|lb|npc|bin)\\(.*")) {
+      } else if (c.calculator && RX_CALC.matcher(search.trim()).matches()) {
          ItemListCalc.refresh();
       }
       Box gear = gearBox(s);

@@ -22,6 +22,7 @@ import net.minecraft.world.item.Items;
  * <p>The totem is drawn pixel by pixel from the totem texture of the active resource packs, so a retextured totem splits too.
  */
 final class TotemSnap {
+   private static final java.util.regex.Pattern RX_FMT = java.util.regex.Pattern.compile("§.");
    static final long RISE = 750, SNAP = 1350;
    /** Depth where Minecraft's totem path stops here (closest to the camera), so the rise ends at full size. */
    private static final float END_DEPTH;
@@ -149,7 +150,7 @@ final class TotemSnap {
    void setTitle(String title, String subtitle) {
       this.title = title;
       this.subtitle = subtitle;
-      String plain = title.replaceAll("§.", "");
+      String plain = RX_FMT.matcher(title).replaceAll("");
       String[] l = new String[plain.length()];
       for (int i = 0; i < l.length; i++) l[i] = "§l" + plain.charAt(i);
       this.letters = l;

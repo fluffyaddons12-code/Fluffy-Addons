@@ -23,6 +23,8 @@ import net.minecraft.world.level.GameType;
  * with the empty filler lines dropped.
  */
 public final class FancyTabList extends Feature {
+   private static final java.util.regex.Pattern RX_KNOWN = java.util.regex.Pattern.compile("^(Info|Players \\(\\d+\\)|Account Info|Area|Server Info)$");
+   private static final java.util.regex.Pattern RX_FOOT_HEAD = java.util.regex.Pattern.compile("^(Active Effects|Cookie Buff|Mixins|Effects|Booster Cookie|Potions)$");
    public static final FancyTabList INSTANCE = new FancyTabList();
    private static final Comparator<PlayerInfo> ORDER = Comparator
       .comparingInt((PlayerInfo i) -> i.getGameMode() == GameType.SPECTATOR ? 1 : 0)
@@ -68,7 +70,7 @@ public final class FancyTabList extends Feature {
          if (c == null) continue;
          String plain = Skyblock.strip(c.getString()).trim();
          if (plain.isEmpty()) continue;
-         boolean known = plain.matches("^(Info|Players \\(\\d+\\)|Account Info|Area|Server Info)$");
+         boolean known = RX_KNOWN.matcher(plain).matches();
          boolean bold = (c.getString().contains("§l") || c.getStyle().isBold()) && !plain.startsWith("[");
          if (known || bold || cur == null) {
             curKey = plain;
@@ -93,7 +95,7 @@ public final class FancyTabList extends Feature {
       for (String rawLine : footer.getString().split("\n")) {
          String l = Skyblock.strip(rawLine).trim();
          if (l.isEmpty() || l.toLowerCase().contains("hypixel.net") || l.toLowerCase().contains("store.")) continue;
-         boolean head = l.matches("^(Active Effects|Cookie Buff|Mixins|Effects|Booster Cookie|Potions)$") || l.endsWith(":") && !l.contains(" ");
+         boolean head = RX_FOOT_HEAD.matcher(l).matches() || l.endsWith(":") && !l.contains(" ");
          if (head || cur == null) {
             cur = new ArrayList<>();
             out.add(cur);

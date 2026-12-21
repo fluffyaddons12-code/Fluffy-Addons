@@ -44,6 +44,10 @@ import net.minecraft.world.item.Items;
  * half and the drop comes out of it with giant text in its rarity's colour.
  */
 public final class RngDropTotem extends Feature {
+   private static final java.util.regex.Pattern RX_FMT = java.util.regex.Pattern.compile("§.");
+   private static final java.util.regex.Pattern RX_NONALNUM = java.util.regex.Pattern.compile("[^A-Z0-9]+");
+   private static final java.util.regex.Pattern RX_EDGE = java.util.regex.Pattern.compile("^_|_$");
+   private static final java.util.regex.Pattern RX_DIGITS = java.util.regex.Pattern.compile("\\d+");
    public static final RngDropTotem INSTANCE = new RngDropTotem();
    private static final String ID = "rngdroptotem";
    /** Drop messages, strongest last. Group 1 = kind, group 2 = the rest (item and magic find). */
@@ -202,7 +206,7 @@ public final class RngDropTotem extends Feature {
    private final List<Pending> pending = new ArrayList<>();
 
    private static boolean isBook(String coloured) {
-      return coloured.replaceAll("§.", "").trim().equalsIgnoreCase("Enchanted Book");
+      return RX_FMT.matcher(coloured).replaceAll("").trim().equalsIgnoreCase("Enchanted Book");
    }
 
    /** Inventory items by name + first lore line, to spot the drop when it arrives. */
@@ -263,7 +267,7 @@ public final class RngDropTotem extends Feature {
          ItemRepo.load(false);
          return null;
       }
-      String plain = name.replaceAll("§.", "").trim();
+      String plain = RX_FMT.matcher(name).replaceAll("").trim();
       String lower = plain.toLowerCase(Locale.ROOT);
       // By SkyBlock id first: the repo's display name can differ from the chat name (Shard of the Shredded is "Shredded Sinew").
       ItemRepo.Entry hit = ItemRepo.get(idGuess(plain));
@@ -290,7 +294,7 @@ public final class RngDropTotem extends Feature {
    }
 
    private static String idGuess(String name) {
-      return name.toUpperCase(Locale.ROOT).replace("'", "").replaceAll("[^A-Z0-9]+", "_").replaceAll("^_|_$", "");
+      return RX_EDGE.matcher(RX_NONALNUM.matcher(name.toUpperCase(Locale.ROOT).replace("'", "")).replaceAll("_")).replaceAll("");
    }
 
    private static final String[] ROMAN = {"I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"};
@@ -302,7 +306,7 @@ public final class RngDropTotem extends Feature {
       String num = name.substring(sp + 1);
       int level = -1;
       for (int i = 0; i < ROMAN.length; i++) if (ROMAN[i].equals(num)) level = i + 1;
-      if (level < 0 && num.matches("\\d+")) level = Integer.parseInt(num);
+      if (level < 0 && RX_DIGITS.matcher(num).matches()) level = Integer.parseInt(num);
       if (level < 0) return null;
       String base = idGuess(name.substring(0, sp));
       ItemRepo.Entry e = ItemRepo.get(base + ";" + level);
@@ -401,10 +405,10 @@ public final class RngDropTotem extends Feature {
       String key = ItemValue.priceKey(st);
       double v = key == null ? 0 : ItemValue.unitPrice(key, false);
       if (v <= 0 && p.enchant != null) {
-         ItemRepo.Entry e = enchantEntry(p.enchant.replaceAll("§.", "").trim());
+         ItemRepo.Entry e = enchantEntry(RX_FMT.matcher(p.enchant).replaceAll("").trim());
          if (e != null) v = ItemValue.unitPrice(e.id, false);
       }
-      if (v <= 0) v = ItemValue.unitPrice(idGuess(p.coloured.replaceAll("§.", "").trim()), false);
+      if (v <= 0) v = ItemValue.unitPrice(idGuess(RX_FMT.matcher(p.coloured).replaceAll("").trim()), false);
       if (v <= 0) return false;
       p.snap.setPrice(ItemValue.shortNum(v));
       return true;

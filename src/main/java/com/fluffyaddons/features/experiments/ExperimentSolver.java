@@ -28,6 +28,7 @@ import net.minecraft.network.chat.Component;
  * order) and Superpairs (remembers every revealed item and marks pairs).
  */
 public final class ExperimentSolver extends Feature {
+   private static final java.util.regex.Pattern RX_FMT = java.util.regex.Pattern.compile("\\u00a7.");
    public static final ExperimentSolver INSTANCE = new ExperimentSolver();
    private enum Game { NONE, CHRONO, ULTRA, PAIRS }
 
@@ -231,7 +232,7 @@ public final class ExperimentSolver extends Feature {
                g.fill(x, y, x + 16, y + 16, 0xFF101018);
                g.item(seen, x, y);
                if (c.pairsNames) {
-                  String n = seen.getHoverName().getString().replaceAll("\u00a7.", "").trim();
+                  String n = RX_FMT.matcher(seen.getHoverName().getString()).replaceAll("").trim();
                   if (n.length() > 12) n = n.substring(0, 12);
                   g.pose().pushMatrix();
                   g.pose().translate(x + 1, y + 12);
@@ -291,7 +292,7 @@ public final class ExperimentSolver extends Feature {
       Map<String, Integer> collected = new LinkedHashMap<>();
       Map<String, Integer> singles = new LinkedHashMap<>();
       for (Map.Entry<Integer, ItemStack> e : this.pairsSeen.entrySet()) {
-         String n = e.getValue().getHoverName().getString().replaceAll("\u00a7.", "").trim();
+         String n = RX_FMT.matcher(e.getValue().getHoverName().getString()).replaceAll("").trim();
          int pc = this.pairColor.getOrDefault(e.getKey(), 0);
          if (pc == MATCHED) collected.merge(n, 1, Integer::sum);
          else if (pc != MATCH) singles.merge(n, 1, Integer::sum);
@@ -436,7 +437,7 @@ public final class ExperimentSolver extends Feature {
 
    private void tick(Minecraft mc) {
       AbstractContainerScreen<?> screen = mc.gui.screen() instanceof AbstractContainerScreen<?> s ? s : null;
-      String title = screen == null ? "" : screen.getTitle().getString().replaceAll("\u00a7.", "");
+      String title = screen == null ? "" : RX_FMT.matcher(screen.getTitle().getString()).replaceAll("");
       if (!title.equals(this.lastTitle)) {
          this.lastTitle = title;
          this.reset();
