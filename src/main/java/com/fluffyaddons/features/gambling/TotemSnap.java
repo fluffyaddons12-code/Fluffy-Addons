@@ -23,6 +23,14 @@ import net.minecraft.world.item.Items;
  */
 final class TotemSnap {
    static final long RISE = 750, SNAP = 1350;
+   /** Depth where Minecraft's totem path stops here (closest to the camera), so the rise ends at full size. */
+   private static final float END_DEPTH;
+
+   static {
+      float f = 0.27F, f1 = f * f, f2 = f * f1;
+      float f3 = 10.25F * f2 * f1 - 24.95F * f1 * f1 + 25.5F * f2 - 13.8F * f1 + 4.0F * f;
+      END_DEPTH = 10F - 9F * Mth.sin(f3 * Mth.PI);
+   }
    /** After the snap: when the drop starts coming out (the halves are apart by then), how long it flies up, and when its name shows. */
    static final long DROP_AT = 230, DROP_LEN = 650, TEXT_AT = 650;
    private static final Identifier TOTEM_TEX = Identifier.withDefaultNamespace("textures/item/totem_of_undying.png");
@@ -338,19 +346,26 @@ final class TotemSnap {
       float px = cx, py = cy;
       if (t < RISE) {
          // Same path as Minecraft's totem animation, stopped where the totem is closest to the camera.
-         float f = (t / (float) RISE) * 0.27F;
+         float p = t / (float) RISE;
+         float f = p * 0.27F;
          float f1 = f * f, f2 = f * f1;
          float f3 = 10.25F * f2 * f1 - 24.95F * f1 * f1 + 25.5F * f2 - 13.8F * f1 + 4.0F * f;
          float f4 = f3 * Mth.PI;
-         scale = texel / (10F - 9F * Mth.sin(f4));
-         px += this.offX * (w / 4F) * Math.abs(Mth.sin(f4 * 2F));
-         py += this.offY * (h / 4F) * Math.abs(Mth.sin(f4 * 2F));
-         squash = Mth.cos(900F * Math.abs(Mth.sin(f4)) * Mth.DEG_TO_RAD);
-         rot = 6F * Mth.cos(f * 8F) * Mth.DEG_TO_RAD;
+         // Minecraft's path, eased into the centre, facing forward and upright by the end so it flows on without a jump.
+         float settle = p < 0.55F ? 0 : (p - 0.55F) / 0.45F;
+         settle = settle * settle * (3 - 2 * settle);
+         scale = texel * END_DEPTH / (10F - 9F * Mth.sin(f4));
+         float drift = Math.abs(Mth.sin(f4 * 2F)) * (1 - settle);
+         px += this.offX * (w / 4F) * drift;
+         py += this.offY * (h / 4F) * drift;
+         float spin = 900F * Math.abs(Mth.sin(f4));
+         spin = Mth.lerp(settle, spin, Math.round(spin / 360F) * 360F);
+         squash = Mth.cos(spin * Mth.DEG_TO_RAD);
+         rot = 6F * Mth.cos(f * 8F) * Mth.DEG_TO_RAD * (1 - settle);
       } else {
          float k = (t - RISE) / (float) (SNAP - RISE);
          scale = texel * (1 + 0.04F * k);
-         py += (float) Math.sin(t / 160.0) * texel * 0.3F;
+         py += (float) Math.sin((t - RISE) / 160.0) * texel * 0.3F * Mth.sin(k * Mth.PI);
          rot = (float) Math.sin(t * 0.06) * 0.05F * k;
          // Glow gathering behind it and energy pulled in from all around.
          if (this.high) {
@@ -465,7 +480,7 @@ final class TotemSnap {
          float x = cx + (pv[0] - this.tw / 2F) * texel + side * (pop * texel + sec * w * 0.55F);
          float y = cy + (pv[1] - this.th / 2F) * texel - sec * h * 0.45F + 0.5F * h * 1.6F * sec * sec;
          float ang = side * (sec * 4.2F + sec * sec * 2F);
-         float sc = texel * (1 + sec * 0.25F);
+         float sc = texel * (1.04F + sec * 0.25F);
          g.pose().pushMatrix();
          g.pose().translate(x, y);
          g.pose().rotate(ang);
