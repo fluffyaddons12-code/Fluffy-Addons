@@ -2,6 +2,22 @@
 # Each release starts with a line "##" + space + version. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top, BELOW these comment lines.
 
+## 1.21.36
+* Diana Rare Mob Alert and Helper find every rare mob
+- Diana Rare Mob Alert and Helper: rare mobs are found in every form the server sends them, and bodies left behind after a kill disappear
+- Diana Rare Mob Helper: King Minos' hit counter is shown, and hits on the Sphinx's mount count for loot share
+- Diana Rare Mob Helper: the Fire Freeze timer and the Lynx glow no longer pick the wrong mob
+* Diana Rare Mob Alert reads more coordinates
+- Diana Rare Mob Alert: older coordinate messages from other mods are read too, your own whispers are ignored, and there is no second line when you have no party
+* Diana Burrow Guesser keeps the right chain
+- Diana Burrow Guesser: clicking other blocks right after a dig no longer confuses the chain
+* Crown of Avarice Tracker counts only Diana coins
+- Crown of Avarice Tracker: coins the crown gained while you did something else no longer count
+* Diana Profit Tracker and Diana Stats count drops right
+- Diana Profit Tracker and Diana Stats: a drop deleted by the Archfiend Helmet is taken back fully, and a Mythological Dye is only counted when it is yours
+* Diana HUDs no longer cover each other
+- Diana HUDs: the boxes make room for each other until you move them, and long setting names fit
+
 ## 1.21.35
 * Diana Rare Mob Helper
 - Shows whether you have loot share, warns when a rare mob is low, Fire Freeze timer, cocoon alert, kill times with personal best
