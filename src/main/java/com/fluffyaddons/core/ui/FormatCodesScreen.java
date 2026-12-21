@@ -65,8 +65,7 @@ public final class FormatCodesScreen extends Screen {
       int y = this.py();
       int w = this.panelW();
       int h = this.panelH();
-      Draw.roundFill(g, x, y, w, h, 6, 0xF0141419);
-      Draw.roundOutline(g, x, y, w, h, 6, Theme.accent() | 0xFF000000);
+      Theme.popup(g, x, y, w, h);
       int cy = y + PAD;
       g.text(this.font, "§fColour codes §7(type & then the code)", x + PAD, cy, 0xFFFFFFFF, false);
       cy += 12;
@@ -91,7 +90,7 @@ public final class FormatCodesScreen extends Screen {
 
    private void cell(GuiGraphicsExtractor g, int x, int y, String code, String sample, int mx, int my) {
       if (mx >= x && mx < x + CELL_W - 4 && my >= y - 1 && my < y + CELL_H - 1) {
-         g.fill(x - 2, y - 2, x + CELL_W - 4, y + CELL_H - 2, 0x30FFFFFF);
+         g.fill(x - 2, y - 2, x + CELL_W - 4, y + CELL_H - 2, 0x24E4DCFF);
       }
       g.text(this.font, "§7&" + code, x, y, 0xFFFFFFFF, false);
       if ("01245".contains(code)) {

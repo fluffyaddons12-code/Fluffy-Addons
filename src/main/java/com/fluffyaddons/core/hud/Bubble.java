@@ -127,16 +127,16 @@ public final class Bubble {
             g.fill(0, 0, w, h, Math.round(op * 0.55F * 255.0F) << 24);
          }
       } else {
-         Draw.roundFill(g, 0, 0, w, h, h / 2, Math.round(op * 200.0F) << 24 | 0x101014);
+         Draw.roundFill(g, 0, 0, w, h, h / 2, HudStyle.fill(op));
          if (s.outline) {
-            Draw.roundOutline(g, 0, 0, w, h, h / 2, withAlpha(0xFFFFFF, Math.round(a * 0.35F)));
+            Draw.roundOutline(g, 0, 0, w, h, h / 2, FluffyScreen.alpha(HudStyle.border(op), alpha));
          }
       }
       int accent = Theme.accent();
       int x = Math.max(HudStyle.padX() + 2, h / 2 - 2);
       if (s.icon) {
          int iy = (h - ICON) / 2;
-         Draw.roundFill(g, x, iy, ICON, ICON, ICON / 2, withAlpha(accent, Math.round(a * 0.35F)));
+         Draw.roundFill(g, x, iy, ICON, ICON, ICON / 2, withAlpha(accent, Math.round(a * 0.30F)));
          text(g, f, icon, x + (ICON - Fonts.width(f, icon)) / 2 + 1, iy + 4, withAlpha(Colors.argb(s.titleColor), a), s.textShadow);
          x += ICON + 6;
       }

@@ -240,12 +240,12 @@ public final class LeapMenu extends Feature {
          int y = gy + (grid ? i / 2 : i) * (cardH + gap);
          this.cards.add(new int[]{x, y, cardW, cardH});
          boolean hover = mx >= x && mx < x + cardW && my >= y && my < y + cardH;
-         int bg = hover ? Theme.accent(0.35F) : 0x30FFFFFF;
+         int bg = hover ? Theme.accent(0.35F) : 0x18E4DCFF;
          if (e.dead() && c.tintDead) {
             bg = hover ? 0x70FF4040 : 0x40FF4040;
          }
          Draw.roundFill(g, x, y, cardW, cardH, r, bg);
-         Draw.roundOutline(g, x, y, cardW, cardH, r, hover ? Theme.accent() : 0x24FFFFFF);
+         Draw.roundOutline(g, x, y, cardW, cardH, r, hover ? Theme.accent() : 0x18E4DCFF);
          int classCol = c.classColors ? Dungeon.classColor(e.clazz()) : 0xFFFFFFFF;
          // Head, scaled to the card.
          float hs = (cardH - 12) / 16.0F;
@@ -258,11 +258,11 @@ public final class LeapMenu extends Feature {
          int ty = y + cardH / 2 - 9;
          Fonts.text(g, font, e.name(), tx, ty, classCol, true);
          String sub = e.dead() ? "DEAD" : e.clazz().isEmpty() ? "Unknown" : e.clazz();
-         Fonts.text(g, font, sub, tx, ty + 11, e.dead() ? 0xFFFF6B6B : 0xFFB0B0BA, false);
+         Fonts.text(g, font, sub, tx, ty + 11, e.dead() ? 0xFFFF6B6B : 0xFFA9A1BA, false);
          if (c.keybinds && i < 4) {
             String k = keyName(c.keys[i]);
             if (!k.isEmpty()) {
-               Fonts.text(g, font, k, x + cardW - Fonts.width(font, k) - 6, y + 5, 0xFF8A8A96, false);
+               Fonts.text(g, font, k, x + cardW - Fonts.width(font, k) - 6, y + 5, 0xFF857D99, false);
             }
          }
       }
@@ -316,7 +316,7 @@ public final class LeapMenu extends Feature {
          int x = lx + i * 84;
          this.cards.add(new int[]{x, ly, 80, 14});
          boolean hover = mx >= x && mx < x + 80 && my >= ly && my < ly + 14;
-         com.fluffyaddons.core.ui.Draw.roundFill(g, x, ly, 80, 14, 4, hover || i == hovered ? Theme.accent(0.45F) : 0x30FFFFFF);
+         com.fluffyaddons.core.ui.Draw.roundFill(g, x, ly, 80, 14, 4, hover || i == hovered ? Theme.accent(0.45F) : Theme.fade(Theme.bg(), 0.9F));
          int col = e.dead() ? 0xFFFF6B6B : c.classColors ? Dungeon.classColor(e.clazz()) : 0xFFFFFFFF;
          Fonts.text(g, font, e.name(), x + 40 - Fonts.width(font, e.name()) / 2, ly + 3, col, false);
       }

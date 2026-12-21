@@ -37,9 +37,9 @@ import net.minecraft.world.item.ItemStack;
  * With your inventory or chat open, the badge and the Reset button can be clicked.
  */
 final class PanelHud {
-   static final int LABEL = 0xFFA6A9B4;
-   static final int VALUE = 0xFFF4F4F8;
-   static final int DIM = 0xFF6F7280;
+   static final int LABEL = 0xFFA9A1BA;
+   static final int VALUE = 0xFFF2EEF9;
+   static final int DIM = 0xFF857D99;
    static final int GOOD = 0xFF5BE584;
    static final int WARN = 0xFFFFD166;
    private static final int ROW = 10;
@@ -390,14 +390,14 @@ final class PanelHud {
          int bx = right - bw;
          this.badgeBox = new int[]{bx, y - 2, bw, 12};
          boolean hover = clickable && in(this.badgeBox, mx, my);
-         Draw.roundFill(g, bx, y - 2, bw, 12, 3, hover ? 0x50FFFFFF : 0x24FFFFFF);
+         Draw.roundFill(g, bx, y - 2, bw, 12, 3, hover ? 0x50E4DCFF : 0x24E4DCFF);
          text(g, f, p.badge, bx + 3, y, hover ? 0xFFFFFFFF : VALUE);
       }
       y += ROW + 1;
       if (p.bar >= 0.0) {
          int tw = Fonts.width(f, p.barText);
          int bw = right - px - tw - 5;
-         Draw.roundFill(g, px, y + 2, bw, 4, 2, 0x40FFFFFF);
+         Draw.roundFill(g, px, y + 2, bw, 4, 2, 0x28E4DCFF);
          int fill = (int)Math.round(bw * Math.min(1.0, p.bar));
          if (fill > 0) Draw.roundFill(g, px, y + 2, fill, 4, Math.min(2, fill / 2), accent);
          text(g, f, p.barText, right - tw, y, VALUE);
@@ -423,7 +423,7 @@ final class PanelHud {
          int bw = Fonts.width(f, label) + 8;
          this.resetBox = new int[]{0, sz[1] + 2, bw, 12};
          boolean hover = in(this.resetBox, mx, my);
-         Draw.roundFill(g, 0, sz[1] + 2, bw, 12, 3, hover ? 0xD0552222 : 0xB0101014);
+         Draw.roundFill(g, 0, sz[1] + 2, bw, 12, 3, hover ? 0xE0552233 : com.fluffyaddons.core.ui.Theme.fade(com.fluffyaddons.core.ui.Theme.bg(), 0.9F));
          text(g, f, label, 4, sz[1] + 4, hover ? 0xFFFFFFFF : 0xFFFF7B7B);
          if (this.badgeClick != null) text(g, f, "Click the view to change it", 1, sz[1] + 17, LABEL);
       }

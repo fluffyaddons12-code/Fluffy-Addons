@@ -124,8 +124,7 @@ public class CapeScreen extends CapeBaseScreen {
 
    private void button(GuiGraphicsExtractor g, int[] r, String label, int mx, int my, boolean active) {
       boolean hover = active && mx >= r[0] && mx < r[2] && my >= r[1] && my < r[3];
-      Draw.roundFill(g, r[0], r[1], r[2] - r[0], r[3] - r[1], 3, hover ? HOVER : ROW);
-      Draw.roundOutline(g, r[0], r[1], r[2] - r[0], r[3] - r[1], 3, BORDER);
+      com.fluffyaddons.core.ui.Theme.button(g, r[0], r[1], r[2] - r[0], r[3] - r[1], hover ? 1.0F : 0.0F, false);
       int tw = this.font.width(label);
       g.text(this.font, label, r[0] + (r[2] - r[0] - tw) / 2, r[1] + (r[3] - r[1] - 8) / 2, active ? TEXT : TEXT_DIM, false);
    }

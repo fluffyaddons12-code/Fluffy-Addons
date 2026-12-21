@@ -3,6 +3,9 @@ package com.fluffyaddons.core.hud;
 import com.fluffyaddons.core.util.Keys;
 
 import com.fluffyaddons.core.ui.Draw;
+import com.fluffyaddons.core.ui.Fonts;
+import com.fluffyaddons.core.ui.PixelIcons;
+import com.fluffyaddons.core.ui.Theme;
 import com.fluffyaddons.core.ui.FluffyScreen;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
@@ -31,13 +34,11 @@ public class HudEditorScreen extends Screen {
    private static String query = "";
    private EditBox search;
 
-   private static final int PANEL_W = 124;
-   private static final int PANEL_HEAD = 16;
+   private static final int PANEL_W = 128;
+   private static final int PANEL_HEAD = 18;
    private static final int PANEL_ROW = 14;
    /** "All on / All off" bar under each panel title. */
-   private static final int PANEL_BAR = 14;
-   private static final int PANEL_BODY = 0xFF15151B;
-   private static final int PANEL_TOP = 0xFF1E1E27;
+   private static final int PANEL_BAR = 15;
    /** Category panels, rebuilt each frame from the registered elements. */
    private final java.util.List<Panel> panels = new java.util.ArrayList<>();
    private Panel draggingPanel;
@@ -84,8 +85,8 @@ public class HudEditorScreen extends Screen {
    @Override
    protected void init() {
       int sw = 150;
-      this.search = new EditBox(this.font, (this.width - sw) / 2 + 6, 36, sw - 12, 12, Component.literal("Search"));
-      this.search.setHint(Component.literal("§8Search HUDs..."));
+      this.search = new EditBox(this.font, (this.width - sw) / 2 + 12, 30, sw - 18, 12, Component.literal("Search"));
+      this.search.setHint(Component.literal("Search HUDs...").withStyle(st -> st.withColor(FluffyScreen.TEXT_MUTED & 0xFFFFFF)));
       this.search.setBordered(false);
       this.search.setValue(query);
       this.search.setResponder(v -> query = v);
@@ -131,7 +132,7 @@ public class HudEditorScreen extends Screen {
       // tallest panels first, each going into the shortest column.
       if (!unplaced.isEmpty()) {
          unplaced.sort((p1, p2) -> Integer.compare(p2.h(), p1.h()));
-         int top = 30;
+         int top = 48;
          int cols = Math.max(1, (this.width - 16 + 6) / (PANEL_W + 6));
          int[] colX = new int[cols];
          int[] colY = new int[cols];
@@ -184,7 +185,7 @@ public class HudEditorScreen extends Screen {
             continue;
          }
          String label = "+ " + p.title;
-         int w = this.font.width(label) + 14;
+         int w = Fonts.width(this.font, label) + 14;
          if (x + w > this.width - 6 && x > 6) {
             x = 6;
             y -= 20;
@@ -196,7 +197,7 @@ public class HudEditorScreen extends Screen {
    }
 
    private void drawPanels(GuiGraphicsExtractor g, int mx, int my) {
-      int r = Math.min(6, com.fluffyaddons.core.ui.Theme.radius());
+      int r = Math.min(6, Theme.radius());
       com.fluffyaddons.core.Feature hoverF = null;
       long now = System.currentTimeMillis();
       for (Panel p : this.panels) {
@@ -206,11 +207,9 @@ public class HudEditorScreen extends Screen {
          int x = p.x;
          int y = p.y;
          int h = p.h();
-         Draw.roundFill(g, x, y, PANEL_W, h, r, PANEL_BODY);
-         Draw.roundFill(g, x, y, PANEL_W, PANEL_HEAD, r, PANEL_TOP);
-         g.fill(x, y + PANEL_HEAD - Math.min(r, PANEL_HEAD / 2), x + PANEL_W, y + PANEL_HEAD, PANEL_TOP);
-         g.fill(x, y + PANEL_HEAD, x + PANEL_W, y + PANEL_HEAD + 1, p.color | 0xFF000000);
-         Draw.roundOutline(g, x, y, PANEL_W, h, r, this.draggingPanel == p ? com.fluffyaddons.core.ui.Theme.accent() : 0xFF2C2C38);
+         Draw.roundFill(g, x, y, PANEL_W, h, r, Theme.bg());
+         g.fill(x + 1, y + PANEL_HEAD, x + PANEL_W - 1, y + PANEL_HEAD + 1, Theme.line());
+         Draw.roundOutline(g, x, y, PANEL_W, h, r, this.draggingPanel == p ? Theme.accent() : Theme.line());
          int on = 0;
          for (com.fluffyaddons.core.Feature f : p.features) {
             if (!HudConfig.get().editorHidden(f.id)) {
@@ -222,64 +221,55 @@ public class HudEditorScreen extends Screen {
                on++;
             }
          }
-         g.text(this.font, p.icon, x + 6, y + 4, p.color | 0xFF000000, false);
-         g.text(this.font, p.title, x + 17, y + 4, 0xFFFFFFFF, false);
+         Fonts.text(g, this.font, p.icon, x + 7, y + 5, p.color | 0xFF000000, false);
+         Fonts.text(g, this.font, p.title, x + 19, y + 5, FluffyScreen.TEXT, false);
          String count = on + "/" + p.rows();
          boolean hideHover = mx >= x + PANEL_W - 15 && mx < x + PANEL_W - 2 && my >= y + 2 && my < y + PANEL_HEAD - 2;
-         g.text(this.font, count, x + PANEL_W - 18 - this.font.width(count), y + 4, 0xFF8A8A9A, false);
+         Fonts.text(g, this.font, count, x + PANEL_W - 18 - Fonts.width(this.font, count), y + 5, FluffyScreen.TEXT_MUTED, false);
          if (hideHover) {
-            Draw.roundFill(g, x + PANEL_W - 15, y + 2, 12, 12, 3, 0x30FFFFFF);
+            Draw.roundFill(g, x + PANEL_W - 15, y + 3, 12, 12, 3, 0x24E4DCFF);
          }
-         g.text(this.font, "–", x + PANEL_W - 12, y + 4, hideHover ? 0xFFFFFFFF : 0xFFA0A0B0, false);
-         int by = y + PANEL_HEAD + 3;
+         Fonts.text(g, this.font, "–", x + PANEL_W - 12, y + 5, hideHover ? FluffyScreen.TEXT : FluffyScreen.TEXT_DIM, false);
+         int by = y + PANEL_HEAD + 4;
          int bw = (PANEL_W - 12) / 2;
          boolean onHov = my >= by && my < by + 11 && mx >= x + 4 && mx < x + 4 + bw;
          boolean offHov = my >= by && my < by + 11 && mx >= x + 8 + bw && mx < x + 8 + 2 * bw;
-         Draw.roundFill(g, x + 4, by, bw, 11, 3, onHov ? 0xFF34343F : 0xFF24242E);
-         Draw.roundFill(g, x + 8 + bw, by, bw, 11, 3, offHov ? 0xFF34343F : 0xFF24242E);
-         g.text(this.font, "All on", x + 4 + (bw - this.font.width("All on")) / 2, by + 2, onHov ? 0xFFFFFFFF : 0xFFB8E0B8, false);
-         g.text(this.font, "All off", x + 8 + bw + (bw - this.font.width("All off")) / 2, by + 2, offHov ? 0xFFFFFFFF : 0xFFE0B0B0, false);
+         Draw.roundFill(g, x + 4, by, bw, 12, 3, onHov ? Theme.cardHover() : Theme.card());
+         Draw.roundFill(g, x + 8 + bw, by, bw, 12, 3, offHov ? Theme.cardHover() : Theme.card());
+         Fonts.text(g, this.font, "All on", x + 4 + (bw - Fonts.width(this.font, "All on")) / 2, by + 2, onHov ? FluffyScreen.TEXT : FluffyScreen.TEXT_DIM, false);
+         Fonts.text(g, this.font, "All off", x + 8 + bw + (bw - Fonts.width(this.font, "All off")) / 2, by + 2, offHov ? FluffyScreen.TEXT : FluffyScreen.TEXT_DIM, false);
          int ry = y + PANEL_HEAD + PANEL_BAR + 3;
          for (com.fluffyaddons.core.Feature f : p.features) {
             boolean en = !HudConfig.get().editorHidden(f.id);
             boolean hov = mx >= x + 2 && mx < x + PANEL_W - 2 && my >= ry && my < ry + PANEL_ROW;
             if (hov) {
-               Draw.roundFill(g, x + 2, ry, PANEL_W - 4, PANEL_ROW, 3, 0x1CFFFFFF);
+               Draw.roundFill(g, x + 2, ry, PANEL_W - 4, PANEL_ROW, 3, 0x14E4DCFF);
                hoverF = f;
             }
             boolean flashing = f == this.flash && now - this.flashAt < 1500L;
             String name = Draw.title(f.name);
-            int maxW = PANEL_W - 34;
-            if (this.font.width(name) > maxW) {
-               name = this.font.plainSubstrByWidth(name, maxW - this.font.width("...")) + "...";
-            }
-            g.text(this.font, name, x + 7, ry + 3, flashing ? com.fluffyaddons.core.ui.Theme.accentLight() : en ? 0xFFEDE8F5 : 0xFF6E6E7E, false);
-            int sw = 16;
-            int sx = x + PANEL_W - 8 - sw;
-            Draw.roundFill(g, sx, ry + 3, sw, 8, 4, en ? com.fluffyaddons.core.ui.Theme.accent() | 0xFF000000 : 0xFF3A3A46);
-            Draw.roundFill(g, en ? sx + sw - 7 : sx + 1, ry + 4, 6, 6, 3, 0xFFFFFFFF);
+            name = FluffyScreen.fit(this.font, name, PANEL_W - 38);
+            Fonts.text(g, this.font, name, x + 7, ry + 3, flashing ? Theme.accentLight() : en ? FluffyScreen.TEXT : FluffyScreen.TEXT_MUTED, false);
+            Theme.toggle(g, x + PANEL_W - 7 - Theme.SWITCH_W, ry + 2, en ? 1.0F : 0.0F);
             ry += PANEL_ROW;
          }
          for (Movable m : p.loose) {
             boolean en = !HudConfig.get().editorHidden(looseKey(m));
-            g.text(this.font, Draw.title(m.name()), x + 7, ry + 3, en ? 0xFFEDE8F5 : 0xFF6E6E7E, false);
-            int sw = 16;
-            int sx = x + PANEL_W - 8 - sw;
-            Draw.roundFill(g, sx, ry + 3, sw, 8, 4, en ? com.fluffyaddons.core.ui.Theme.accent() | 0xFF000000 : 0xFF3A3A46);
-            Draw.roundFill(g, en ? sx + sw - 7 : sx + 1, ry + 4, 6, 6, 3, 0xFFFFFFFF);
+            Fonts.text(g, this.font, Draw.title(m.name()), x + 7, ry + 3, en ? FluffyScreen.TEXT : FluffyScreen.TEXT_MUTED, false);
+            Theme.toggle(g, x + PANEL_W - 7 - Theme.SWITCH_W, ry + 2, en ? 1.0F : 0.0F);
             ry += PANEL_ROW;
          }
       }
       for (java.util.Map.Entry<Panel, int[]> e : this.hiddenButtons().entrySet()) {
          int[] b = e.getValue();
          boolean hov = mx >= b[0] && mx < b[0] + b[2] && my >= b[1] && my < b[1] + b[3];
-         Draw.roundFill(g, b[0], b[1], b[2], b[3], Math.min(6, com.fluffyaddons.core.ui.Theme.radius()), hov ? 0xFF2A2A36 : PANEL_TOP);
-         Draw.roundOutline(g, b[0], b[1], b[2], b[3], Math.min(6, com.fluffyaddons.core.ui.Theme.radius()), hov ? com.fluffyaddons.core.ui.Theme.accent() : (e.getKey().color | 0xFF000000));
-         g.text(this.font, "+ " + e.getKey().title, b[0] + 7, b[1] + 4, 0xFFFFFFFF, false);
+         Draw.roundFill(g, b[0], b[1], b[2], b[3], Math.min(6, Theme.radius()), hov ? Theme.cardHover() : Theme.bg());
+         Draw.roundOutline(g, b[0], b[1], b[2], b[3], Math.min(6, Theme.radius()), hov ? Theme.accent() : Theme.line());
+         Fonts.text(g, this.font, "+ " + e.getKey().title, b[0] + 7, b[1] + 4, 0xFFFFFFFF, false);
       }
       if (hoverF != null) {
          String tip = "Switch shows or hides it here (the module stays on) · double-click for settings";
-         g.text(this.font, tip, (this.width - this.font.width(tip)) / 2, this.height - 12, 0xFFB0B0C0, true);
+         Fonts.text(g, this.font, tip, (this.width - Fonts.width(this.font, tip)) / 2, this.height - 12, FluffyScreen.TEXT_DIM, true);
       }
    }
 
@@ -406,27 +396,29 @@ public class HudEditorScreen extends Screen {
 
    @Override
    public void extractBackground(GuiGraphicsExtractor g, int mx, int my, float partialTick) {
-      g.fill(0, 0, this.width, this.height, 0x70000000);
+      g.fill(0, 0, this.width, this.height, Theme.fade(Theme.sunken(), 0.55F));
       // Faint grid to line things up against.
       for (int x = 0; x < this.width; x += 20) {
-         g.fill(x, 0, x + 1, this.height, 0x10FFFFFF);
+         g.fill(x, 0, x + 1, this.height, 0x0CE4DCFF);
       }
       for (int y = 0; y < this.height; y += 20) {
-         g.fill(0, y, this.width, y + 1, 0x10FFFFFF);
+         g.fill(0, y, this.width, y + 1, 0x0CE4DCFF);
       }
-      g.fill(this.width / 2, 0, this.width / 2 + 1, this.height, 0x20F6D6FA);
-      g.fill(0, this.height / 2, this.width, this.height / 2 + 1, 0x20F6D6FA);
+      g.fill(this.width / 2, 0, this.width / 2 + 1, this.height, Theme.accent(0.30F));
+      g.fill(0, this.height / 2, this.width, this.height / 2 + 1, Theme.accent(0.30F));
    }
 
    @Override
    public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float partialTick) {
-      super.extractRenderState(g, mx, my, partialTick);
+      Theme.refresh();
       if (this.panels.isEmpty()) {
          this.buildPanels();
       }
       boolean overPanel = this.dragging == null && (this.panelAt(mx, my) != null || this.draggingPanel != null);
       Movable hover = this.dragging != null ? this.dragging : overPanel ? null : this.at(mx, my);
       boolean searching = !query.isBlank();
+      // Name tags only for what you point at or searched for, drawn last so no other HUD covers them.
+      java.util.List<Movable> named = new java.util.ArrayList<>();
       int matches = 0;
       for (Movable m : HudLayout.all()) {
          if (!shown(m)) {
@@ -436,26 +428,22 @@ public class HudEditorScreen extends Screen {
          int[] b = this.box(m);
          boolean h = m == hover || searching
             || this.flash != null && HudLayout.owner(m) == this.flash && System.currentTimeMillis() - this.flashAt < 1500L;
-         if (!com.fluffyaddons.core.ui.Theme.styleDef().glow()) {
-            Draw.roundFill(g, b[0] - 3, b[1] - 3, b[2] + 6, b[3] + 6, com.fluffyaddons.core.ui.Theme.radius(), h ? FluffyScreen.HOVER : 0x30FFFFFF);
-            Draw.roundOutline(g, b[0] - 3, b[1] - 3, b[2] + 6, b[3] + 6, com.fluffyaddons.core.ui.Theme.radius(), h ? com.fluffyaddons.core.ui.Theme.accent() : 0x80FFFFFF);
-         } else {
-         // Bubble: dark translucent box, soft light outline, faint glow (accent when hovered).
-         Draw.roundFill(g, b[0] - 4, b[1] - 4, b[2] + 8, b[3] + 8, 5, 0x90101014);
-         Draw.roundOutline(g, b[0] - 5, b[1] - 5, b[2] + 10, b[3] + 10, 6, h ? com.fluffyaddons.core.ui.Theme.accent(0.25F) : 0x14FFFFFF);
-         Draw.roundOutline(g, b[0] - 4, b[1] - 4, b[2] + 8, b[3] + 8, 5, h ? com.fluffyaddons.core.ui.Theme.accent() : 0x60FFFFFF);
+         int er = Math.min(Theme.radius(), 6);
+         if (h) {
+            Draw.roundFill(g, b[0] - 3, b[1] - 3, b[2] + 6, b[3] + 6, er, Theme.accent(0.22F));
          }
+         Draw.roundOutline(g, b[0] - 3, b[1] - 3, b[2] + 6, b[3] + 6, er, h ? Theme.accent() : 0x38E4DCFF);
          g.pose().pushMatrix();
          g.pose().translate(b[0], b[1]);
          g.pose().scale(m.scale(), m.scale());
          m.drawPreview(g);
          g.pose().popMatrix();
-         String label = Draw.title(m.name()) + " §7" + Math.round(m.scale() * 100) + "%";
-         int ly = b[1] - 14 < 0 ? b[1] + b[3] + 5 : b[1] - 14;
-         g.text(this.font, label, b[0] - 2, ly, h ? FluffyScreen.ACCENT : FluffyScreen.TEXT_DIM, true);
+         if (h) {
+            named.add(m);
+         }
       }
       if (this.dragging != null) {
-         int gc = com.fluffyaddons.core.ui.Theme.accent();
+         int gc = Theme.accent();
          if (!Double.isNaN(this.guideX)) {
             int gx = (int)Math.round(this.guideX);
             g.fill(gx, 0, gx + 1, this.height, gc);
@@ -465,20 +453,35 @@ public class HudEditorScreen extends Screen {
             g.fill(0, gy, this.width, gy + 1, gc);
          }
       }
-      String[] help = {
-         Draw.title("§d✎ Edit GUI"),
-         Draw.title("§dDrag §fto move   §dScroll §fto scale   §dRight Click §fto reset   §dDouble-Click §ffor settings   §dShift §fno snap   §7Esc to save")
-      };
-      for (int i = 0; i < help.length; i++) {
-         g.text(this.font, help[i], (this.width - this.font.width(help[i])) / 2, 8 + i * 11, -1, true);
+      if (!named.isEmpty()) {
+         g.nextStratum();
       }
-      int sx = this.search.getX() - 6;
-      int sw = this.search.getWidth() + 12;
-      Draw.roundFill(g, sx, 32, sw, 16, 8, 0xC0101014);
-      Draw.roundOutline(g, sx, 32, sw, 16, 8, this.search.isFocused() ? com.fluffyaddons.core.ui.Theme.accent(0.8F) : 0x40FFFFFF);
+      for (Movable m : named) {
+         int[] b = this.box(m);
+         String label = Draw.title(m.name());
+         String pct = Math.round(m.scale() * 100) + "%";
+         int lw = Fonts.width(this.font, label);
+         int tw = lw + Fonts.width(this.font, pct) + 14;
+         int lx = Math.max(2, Math.min(this.width - tw - 2, b[0] - 3));
+         int ly = b[1] - 19 < 0 ? b[1] + b[3] + 5 : b[1] - 19;
+         Theme.popup(g, lx, ly, tw, 14, Theme.accent());
+         Fonts.text(g, this.font, label, lx + 5, ly + 3, FluffyScreen.TEXT, false);
+         Fonts.text(g, this.font, pct, lx + 9 + lw, ly + 3, FluffyScreen.TEXT_MUTED, false);
+      }
+      // Toolbar: what the mouse does, and the search box.
+      String help = "§dDrag §7move   §dScroll §7size   §dRight-click §7reset   §dDouble-click §7settings   §dShift §7no snap   §dEsc §7save";
+      int hw = Fonts.width(this.font, help) + 16;
+      g.nextStratum();
+      Theme.popup(g, (this.width - hw) / 2, 6, hw, 16);
+      Fonts.text(g, this.font, help, (this.width - hw) / 2 + 8, 10, FluffyScreen.TEXT, false);
+      int sx = this.search.getX() - 18;
+      int sw = this.search.getWidth() + 24;
+      Theme.popup(g, sx, 26, sw, 16, this.search.isFocused() ? Theme.accent() : Theme.line());
+      PixelIcons.SEARCH.draw(g, sx + 5, 30, this.search.isFocused() ? FluffyScreen.ACCENT : FluffyScreen.TEXT_MUTED);
+      this.search.extractRenderState(g, mx, my, partialTick);
       if (searching) {
          String n = matches == 0 ? "§cNo HUDs match" : "§7" + matches + " match" + (matches == 1 ? "" : "es");
-         g.text(this.font, n, (this.width - this.font.width(n)) / 2, 52, -1, true);
+         Fonts.text(g, this.font, n, (this.width - Fonts.width(this.font, n)) / 2, 46, -1, true);
       }
       // Category panels go on top of everything, fully opaque.
       g.nextStratum();

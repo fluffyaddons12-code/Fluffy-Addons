@@ -122,18 +122,18 @@ public final class InventoryHud extends Feature {
          com.fluffyaddons.core.hud.HudStyle.box(g, sz[0], sz[1], c.background ? c.opacity : 0, c.outline);
       } else {
       if (c.background) {
-         Draw.roundFill(g, 0, 0, sz[0], sz[1], 6, a << 24 | 0x0E0E12);
+         Draw.roundFill(g, 0, 0, sz[0], sz[1], 6, com.fluffyaddons.core.hud.HudStyle.fill(a / 255.0F));
       }
       if (c.outline) {
-         Draw.roundOutline(g, 0, 0, sz[0], sz[1], 6, 0x30FFFFFF);
+         Draw.roundOutline(g, 0, 0, sz[0], sz[1], 6, com.fluffyaddons.core.hud.HudStyle.border(a / 255.0F));
       }
       }
       int x = PAD;
       int top = PAD;
       if (c.showCharacter) {
          int ch = sz[1] - PAD * 2;
-         Draw.roundFill(g, x, top, CHAR_W, ch, 4, 0xFF08080B);
-         Draw.roundOutline(g, x, top, CHAR_W, ch, 4, 0x28FFFFFF);
+         Draw.roundFill(g, x, top, CHAR_W, ch, 4, 0x18E4DCFF);
+         Draw.roundOutline(g, x, top, CHAR_W, ch, 4, 0x14E4DCFF);
          if (p != null) {
             drawCharacter(g, p, x, top, CHAR_W, ch);
          }
@@ -161,7 +161,7 @@ public final class InventoryHud extends Feature {
             for (int col = 0; col < 9; col++) {
                slot(g, x + col * SLOT, y, p == null ? ItemStack.EMPTY : p.getInventory().getItem(col));
                if (col == sel && c.highlightSelected) {
-                  Draw.roundOutline(g, x + col * SLOT, y, SLOT, SLOT, 3, 0xCCFFFFFF);
+                  Draw.roundOutline(g, x + col * SLOT, y, SLOT, SLOT, 3, com.fluffyaddons.core.ui.Theme.accentLight());
                }
             }
          }
@@ -169,7 +169,7 @@ public final class InventoryHud extends Feature {
    }
 
    private static void slot(GuiGraphicsExtractor g, int x, int y, ItemStack st) {
-      Draw.roundFill(g, x + 1, y + 1, SLOT - 2, SLOT - 2, 3, 0xFF23232B);
+      Draw.roundFill(g, x + 1, y + 1, SLOT - 2, SLOT - 2, 3, 0x1CE4DCFF);
       if (!st.isEmpty()) {
          g.item(st, x + 1, y + 1);
          g.itemDecorations(Minecraft.getInstance().font, st, x + 1, y + 1);

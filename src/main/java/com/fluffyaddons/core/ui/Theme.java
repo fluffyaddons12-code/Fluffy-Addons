@@ -23,7 +23,7 @@ public final class Theme {
    }
 
    public static final StyleDef[] STYLE_DEFS = {
-      new StyleDef("Modern", Fonts.SLEEK, -1, true, 0x12FFFFFF, 0x22FFFFFF, 0.20F, 1.0F, 0x1AFFFFFF, 0x40FFFFFF, 0.70F, false, false),
+      new StyleDef("Modern", Fonts.SLEEK, -1, true, 0x12E4DCFF, 0x22E4DCFF, 0.20F, 1.0F, 0x10E4DCFF, 0x30E4DCFF, 0.65F, false, false),
       new StyleDef("Bubble", Fonts.SLEEK, -1, true, 0xA0101014, 0xB01A1A22, 0.35F, 0.25F, 0x30FFFFFF, 0x60FFFFFF, 0.85F, true, true),
       new StyleDef("Pixel", Fonts.MINECRAFT, 2, false, 0xD10C0C10, 0xD1201828, 0.55F, 0.70F, 0x40FFFFFF, 0x60FFFFFF, 1.0F, false, false),
       new StyleDef("Neon", Fonts.SLEEK, 3, true, 0xE0050508, 0xE00B0B14, 0.25F, 0.50F, 0x50FFFFFF, 0x80FFFFFF, 1.0F, true, false),
@@ -63,9 +63,9 @@ public final class Theme {
       /** Gradient background colours (Palette values). */
       public int gradientTop = 17;
       public int gradientBottom = 0;
-      public int opacity = 92;
+      public int opacity = 96;
       public int radius = 6;
-      public int dim = 35;
+      public int dim = 45;
       public boolean animations = true;
       public boolean smooth = true;
       public boolean descriptions = true;
@@ -182,18 +182,96 @@ public final class Theme {
       return Math.round(Math.max(0.0F, Math.min(1.0F, a)) * 255.0F) << 24 | rgb & 0xFFFFFF;
    }
 
+   // ---- Shared surfaces. All of them carry a little of the accent, so every panel in the mod belongs to one family.
+
+   /** Window background, opaque. */
+   public static int bg() {
+      return mix(0xFF0E0C12, accent(), 0.07F);
+   }
+
+   /** Sunken areas (sidebar, text boxes), opaque. */
+   public static int sunken() {
+      return mix(0xFF0A080D, accent(), 0.05F);
+   }
+
+   /** Raised cards and boxes on top of {@link #bg()}, opaque. */
+   public static int card() {
+      return mix(0xFF17151D, accent(), 0.10F);
+   }
+
+   /** A raised card under the mouse, opaque. */
+   public static int cardHover() {
+      return mix(0xFF1F1C28, accent(), 0.15F);
+   }
+
+   /** Hairlines and borders, opaque. */
+   public static int line() {
+      return mix(0xFF29263A, accent(), 0.12F);
+   }
+
+   /** The same colour with this much opacity (0-1). */
+   public static int fade(int argb, float a) {
+      return withAlpha(argb, a);
+   }
+
+   /** Readable text on top of a solid accent fill: white, or near-black on light accents. */
+   public static int onAccent() {
+      int c = accent();
+      float lum = ((c >> 16 & 0xFF) * 0.299F + (c >> 8 & 0xFF) * 0.587F + (c & 0xFF) * 0.114F) / 255.0F;
+      return lum > 0.68F ? 0xFF17131F : 0xFFFFFFFF;
+   }
+
+   /** A floating box over the game or an inventory: tooltips, side panels, search bars. */
+   public static void popup(GuiGraphicsExtractor g, int x, int y, int w, int h) {
+      popup(g, x, y, w, h, line());
+   }
+
+   public static void popup(GuiGraphicsExtractor g, int x, int y, int w, int h, int border) {
+      int r = Math.min(radius(), 8);
+      Draw.roundFill(g, x, y, w, h, r, withAlpha(bg(), 0.95F));
+      Draw.roundOutline(g, x, y, w, h, r, border);
+   }
+
+   /** A small button on a panel: quiet until the mouse is over it, solid accent when it's the main one. */
+   public static void button(GuiGraphicsExtractor g, int x, int y, int w, int h, float hover, boolean primary) {
+      int r = Math.min(radius(), h / 2);
+      if (primary) {
+         Draw.roundFill(g, x, y, w, h, r, mix(accent(), 0xFFFFFFFF, 0.14F * hover));
+      } else {
+         Draw.roundFill(g, x, y, w, h, r, mix(card(), cardHover(), hover));
+         Draw.roundOutline(g, x, y, w, h, r, mix(line(), accent(), 0.7F * hover));
+      }
+   }
+
+   public static final int SWITCH_W = 18;
+   public static final int SWITCH_H = 10;
+
+   /** On/off switch; t runs from 0 (off) to 1 (on). The knob is grey while off, so only what's on stands out. */
+   public static void toggle(GuiGraphicsExtractor g, int x, int y, float t) {
+      Draw.roundFill(g, x, y, SWITCH_W, SWITCH_H, 5, mix(0x24E4DCFF, accent(), t));
+      Draw.roundFill(g, x + 1 + Math.round((SWITCH_W - 10) * FluffyScreen.ease(t)), y + 1, 8, 8, 4, mix(0xFF958CA8, onAccent(), t));
+   }
+
+   /** Soft shadow around a window: a few fading outlines, so nothing big is drawn twice. */
+   public static void shadow(GuiGraphicsExtractor g, int x, int y, int w, int h, int r) {
+      for (int i = 1; i <= 4; i++) {
+         Draw.roundOutline(g, x - i, y - i + 1, w + 2 * i, h + 2 * i, r + i, (56 - i * 12) << 24);
+      }
+   }
+
    /** Fills a window/panel with the chosen background, rounded. */
    public static void panel(GuiGraphicsExtractor g, int x, int y, int w, int h) {
       Config c = get();
       int r = radius() + 2;
       float a = c.opacity / 100.0F;
-      int base = mix(0xFF0E0E13, accent() | 0xFF000000, 0.05F);
+      int base = bg();
+      shadow(g, x, y, w, h, r);
       switch (c.background) {
          case GALAXY -> AnimatedBackground.drawIn(g, x, y, w, h, withAlpha(0x000000, Math.min(0.92F, a * 0.85F)));
          case GRADIENT -> Draw.roundGradient(g, x, y, w, h, r, withAlpha(mix(base, Palette.argb(c.gradientTop), 0.55F), a), withAlpha(mix(base, Palette.argb(c.gradientBottom), 0.55F), a));
          default -> Draw.roundFill(g, x, y, w, h, r, withAlpha(base, a));
       }
-      Draw.roundOutline(g, x, y, w, h, r, 0x24FFFFFF);
+      Draw.roundOutline(g, x, y, w, h, r, line());
    }
 
    /** Dims the game behind a menu. */
@@ -204,7 +282,7 @@ public final class Theme {
    /** Pushes the theme into the shared FluffyScreen colours. Call once per frame. */
    public static void refresh() {
       FluffyScreen.ACCENT = accentLight();
-      FluffyScreen.HOVER = accent(0.30F);
-      FluffyScreen.ENABLED = accent(0.16F);
+      FluffyScreen.HOVER = accent(0.22F);
+      FluffyScreen.ENABLED = accent(0.18F);
    }
 }

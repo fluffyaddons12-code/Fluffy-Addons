@@ -5,6 +5,7 @@ import com.fluffyaddons.core.Feature;
 import com.fluffyaddons.core.JsonConfig;
 import com.fluffyaddons.core.ui.Colors;
 import com.fluffyaddons.core.ui.Draw;
+import com.fluffyaddons.core.ui.Theme;
 import com.fluffyaddons.core.ui.FluffyScreen;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -95,14 +96,14 @@ public final class CustomInventory extends Feature {
       int w = s.imageWidth;
       int h = s.imageHeight;
       int a = Math.round(Math.max(0, Math.min(100, c.opacity)) * 2.55F);
-      Draw.roundFill(g, x, y, w, h, c.radius, a << 24 | 0x0E0E12);
+      Draw.roundFill(g, x, y, w, h, c.radius, Theme.fade(Theme.bg(), a / 255.0F));
       if (c.outline) {
-         Draw.roundOutline(g, x, y, w, h, c.radius, 0x30FFFFFF);
+         Draw.roundOutline(g, x, y, w, h, c.radius, Theme.line());
       }
       if (s instanceof InventoryScreen && c.playerFrame) {
          // Where vanilla's black character box is.
-         Draw.roundFill(g, x + 26, y + 8, 49, 70, 4, 0xFF08080B);
-         Draw.roundOutline(g, x + 26, y + 8, 49, 70, 4, 0x28FFFFFF);
+         Draw.roundFill(g, x + 26, y + 8, 49, 70, 4, Theme.sunken());
+         Draw.roundOutline(g, x + 26, y + 8, 49, 70, 4, Theme.line());
       }
       int slotCol = slotColor();
       for (Slot slot : s.getMenu().slots) {

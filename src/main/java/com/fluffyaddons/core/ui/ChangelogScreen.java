@@ -82,7 +82,7 @@ public class ChangelogScreen extends FluffyScreen {
          this.rows.add(new Note("No changelog found.", false));
          return;
       }
-      int width = PANEL_W - 2 * PAD - 14;
+      int width = PANEL_W - 2 * PAD - 22;
       if (!seeded) {
          seeded = true;
          OPEN.add(es.getFirst()[1]);
@@ -155,14 +155,24 @@ public class ChangelogScreen extends FluffyScreen {
       }
 
       @Override
+      protected int pitch() {
+         return this.h + 4;
+      }
+
+      @Override
+      protected boolean grouped() {
+         return false;
+      }
+
+      @Override
       protected void draw(GuiGraphicsExtractor g) {
          boolean open = OPEN.contains(this.version);
-         int bg = this.hoverAnim > 0.01F ? 0x22FFFFFF : 0x14FFFFFF;
-         Draw.roundFill(g, this.x, this.y + 1, this.w, this.h - 2, Theme.radius(), bg);
-         int ty = this.y + (this.h - 8) / 2;
-         Fonts.text(g, ChangelogScreen.this.font, (open ? "▾ " : "▸ ") + this.label, this.x + 6, ty, ACCENT, false);
+         Draw.roundFill(g, this.x, this.y, this.w, this.h, Theme.radius(), Theme.mix(0x0EE4DCFF, 0x20E4DCFF, this.hoverAnim));
+         int ty = this.textY();
+         (open ? PixelIcons.DOWN : PixelIcons.RIGHT).centered(g, this.x + 5, this.y, 9, this.h, open ? ACCENT : TEXT_MUTED);
+         Fonts.text(g, ChangelogScreen.this.font, this.label, this.x + 18, ty, open ? ACCENT : TEXT, false);
          String n = this.count + (this.count == 1 ? " change" : " changes");
-         Fonts.text(g, ChangelogScreen.this.font, n, this.x + this.w - 6 - Fonts.width(ChangelogScreen.this.font, n), ty, TEXT_DIM, false);
+         Fonts.text(g, ChangelogScreen.this.font, n, this.x + this.w - 8 - Fonts.width(ChangelogScreen.this.font, n), ty, TEXT_MUTED, false);
       }
    }
 
@@ -173,6 +183,17 @@ public class ChangelogScreen extends FluffyScreen {
       Note(String text, boolean bullet) {
          super(text);
          this.bullet = bullet;
+         this.h = 12;
+      }
+
+      @Override
+      protected int pitch() {
+         return this.h;
+      }
+
+      @Override
+      protected boolean grouped() {
+         return false;
       }
 
       @Override
@@ -186,11 +207,11 @@ public class ChangelogScreen extends FluffyScreen {
 
       @Override
       protected void draw(GuiGraphicsExtractor g) {
-         int ty = this.y + (this.h - 8) / 2;
+         int ty = this.y + 2;
          if (this.bullet) {
-            Draw.roundFill(g, this.x + 3, ty + 3, 3, 3, 1, Theme.accent());
+            g.fill(this.x + 9, ty + 3, this.x + 11, ty + 5, Theme.accent());
          }
-         Fonts.text(g, ChangelogScreen.this.font, this.label, this.x + 11, ty, TEXT, false);
+         Fonts.text(g, ChangelogScreen.this.font, this.label, this.x + 18, ty, this.bullet ? TEXT : TEXT_DIM, false);
       }
    }
 }

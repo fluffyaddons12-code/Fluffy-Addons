@@ -204,14 +204,14 @@ public class CommandShortcutsScreen extends FluffyScreen {
       @Override
       protected void draw(GuiGraphicsExtractor g) {
          super.draw(g);
-         int ty = this.y + (this.h - 8) / 2;
+         int ty = this.textY();
          String v = Draw.title(this.value());
          int room = this.w - 21 - Fonts.width(CommandShortcutsScreen.this.font, v);
          String n = this.name.get();
          while (n.length() > 1 && Fonts.width(CommandShortcutsScreen.this.font, n) > room) {
             n = n.substring(0, n.length() - 1);
          }
-         Fonts.text(g, CommandShortcutsScreen.this.font, n, this.x + 7, ty, this.folder ? ACCENT : TEXT, false);
+         Fonts.text(g, CommandShortcutsScreen.this.font, n, this.x + 8, ty, this.folder ? ACCENT : TEXT, false);
       }
    }
 

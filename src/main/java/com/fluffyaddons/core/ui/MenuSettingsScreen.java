@@ -67,28 +67,22 @@ public class MenuSettingsScreen extends FluffyScreen {
 
    @Override
    protected void drawCard(GuiGraphicsExtractor g, int x, int y, int w, int h, int mx, int my) {
-      Fonts.text(g, this.font, "Preview", x + PAD + 1, y + PAD, -1, false);
+      Fonts.text(g, this.font, "Preview", x + PAD + 1, y + PAD + 1, -1, false);
       int cx = x + PAD;
       int cw = w - 2 * PAD;
       int cy = y + HEADER + 2;
-      int r = Theme.radius() + 2;
       for (int i = 0; i < 2; i++) {
          boolean on = i == 0 ? this.demo : !this.demo;
          int ch = 40;
-         Draw.roundFill(g, cx, cy, cw, ch, r, on ? Theme.accent(0.22F) : 0x14FFFFFF);
-         Draw.roundOutline(g, cx, cy, cw, ch, r, on ? Theme.accent(0.75F) : 0x1FFFFFFF);
-         Draw.roundFill(g, cx + 8, cy + 9, 5, 5, 2, Theme.accent());
-         Fonts.text(g, this.font, i == 0 ? "Example Module" : "Another Module", cx + 18, cy + 8, on ? 0xFFFFFFFF : TEXT_DIM, false);
-         int sw = 16;
-         int sx = cx + cw - 8 - sw;
-         Draw.roundFill(g, sx, cy + 7, sw, 9, 4, on ? Theme.accent() : 0x33FFFFFF);
-         Draw.roundFill(g, on ? sx + sw - 8 : sx + 1, cy + 8, 7, 7, 3, 0xFFFFFFFF);
+         FluffyMenuScreen.drawCard(g, cx, cy, cw, ch, on ? 1.0F : 0.0F, 0.0F);
+         Fonts.text(g, this.font, i == 0 ? "Example" : "Another", cx + 9, cy + 9, on ? TEXT : TEXT_DIM, false);
+         Theme.toggle(g, cx + cw - 9 - Theme.SWITCH_W, cy + 8, on ? 1.0F : 0.0F);
          if (Theme.get().descriptions) {
-            Fonts.text(g, this.font, on ? "Turned on" : "Turned off", cx + 8, cy + 23, TEXT_DIM, false);
+            Fonts.text(g, this.font, on ? "Turned on" : "Turned off", cx + 9, cy + 23, TEXT_MUTED, false);
          }
          cy += ch + 6;
       }
-      Fonts.text(g, this.font, "Click a card to try it", cx, cy + 2, TEXT_DIM, false);
+      Fonts.text(g, this.font, "Click a card to try it", cx, cy + 2, TEXT_MUTED, false);
    }
 
    @Override

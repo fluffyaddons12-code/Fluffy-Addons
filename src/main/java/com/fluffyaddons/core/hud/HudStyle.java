@@ -9,7 +9,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 /**
  * Shared look for overlay HUD boxes, picked in Menu Settings ("HUD style").
  * <ul>
- *   <li>Fluffy: dark translucent box with a soft light outline, rounded by the menu's Corner roundness.</li>
+ *   <li>Fluffy: the menu's dark, accent-tinted surface with a thin border, rounded by the menu's Corner roundness.</li>
  *   <li>Wabi: matches wabisabi's default HUD panel (BSD-3, (c) 2026 mrailouis): black fill, radius 10
  *   capped at half the height, soft 0x50 drop shadow (blur 10), no outline, 0xEBEBEB text with no shadow.</li>
  *   <li>NA: in the spirit of NoammAddons' HUDs (own look, nothing copied): a near-solid dark slab with square corners,
@@ -127,11 +127,21 @@ public final class HudStyle {
          }
          return;
       }
-      int rr = Theme.radius();
-      Draw.roundFill(g, x, y, w, h, rr, Math.round(a * 200.0F) << 24 | 0x101014);
+      int rr = Math.min(Theme.radius(), h / 2);
+      Draw.roundFill(g, x, y, w, h, rr, fill(a));
       if (outline) {
-         Draw.roundOutline(g, x, y, w, h, rr, Math.round(40 + a * 100 * 0.6F) << 24 | 0xE6E6EE);
+         Draw.roundOutline(g, x, y, w, h, rr, border(a));
       }
+   }
+
+   /** Fluffy style's box colour; a = the HUD's opacity (0-1). */
+   public static int fill(float a) {
+      return Theme.fade(Theme.sunken(), a * 0.82F);
+   }
+
+   /** Fluffy style's border: the menu's hairline, a touch more accent, fading with the box. */
+   public static int border(float a) {
+      return Theme.fade(Theme.mix(Theme.line(), Theme.accent(), 0.40F), 0.35F + a * 0.55F);
    }
 
    /** HUD text in the current style: Wabi uses off-white without a shadow; NA and SkyHanni always use a shadow. */

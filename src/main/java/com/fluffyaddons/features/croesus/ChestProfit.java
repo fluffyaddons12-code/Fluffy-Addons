@@ -2,7 +2,6 @@ package com.fluffyaddons.features.croesus;
 
 import com.fluffyaddons.core.Category;
 import com.fluffyaddons.core.Feature;
-import com.fluffyaddons.core.ui.Draw;
 import com.fluffyaddons.core.ui.Theme;
 import com.fluffyaddons.core.util.ContainerHooks;
 import com.fluffyaddons.core.util.ItemData;
@@ -91,7 +90,7 @@ public final class ChestProfit extends Feature {
       g.pose().translate(slot.x + 8, slot.y + 17);
       g.pose().scale(0.6F, 0.6F);
       int w = font.width(t);
-      g.fill(-w / 2 - 2, -1, w / 2 + 2, 9, 0xC0000000);
+      g.fill(-w / 2 - 2, -1, w / 2 + 2, 9, 0xD0100D19);
       g.text(font, t, -w / 2, 0, color, false);
       g.pose().popMatrix();
    }
@@ -159,8 +158,7 @@ public final class ChestProfit extends Feature {
       for (String l : lines) w = Math.max(w, font.width(l));
       int x = ContainerHooks.left(s) - w - 18, y = ContainerHooks.top(s);
       if (x < 4) x = 4;
-      Draw.roundFill(g, x, y, w + 12, lines.size() * 10 + 10, 5, 0xE0101016);
-      Draw.roundOutline(g, x, y, w + 12, lines.size() * 10 + 10, 5, Theme.accent() | 0xFF000000);
+      Theme.popup(g, x, y, w + 12, lines.size() * 10 + 10);
       int ly = y + 6;
       for (String l : lines) {
          g.text(font, l, x + 6, ly, 0xFFFFFFFF, false);

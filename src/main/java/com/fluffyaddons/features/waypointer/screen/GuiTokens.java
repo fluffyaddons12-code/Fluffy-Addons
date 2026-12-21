@@ -41,11 +41,10 @@ public final class GuiTokens {
     public static final int MINI_CHECK = 9;
     private static final int TIGHT_BUTTON_MIN_W = 36;
     private static final int MIN_FOOTER_BUTTON_W = 60;
-    private static final int CONTROL_IDLE = 0xE0181D22;
-    private static final int CONTROL_HOVER = 0xF026343A;
-    private static final int CONTROL_DISABLED = 0xB0121519;
-    private static final int CONTROL_BORDER = 0x5AFFFFFF;
-    private static final int CONTROL_HIGHLIGHT = 0x24FFFFFF;
+    private static final int CONTROL_IDLE = 0xF0221D30;
+    private static final int CONTROL_HOVER = 0xF02C2540;
+    private static final int CONTROL_DISABLED = 0xB0130F1C;
+    private static final int CONTROL_BORDER = 0xFF3B3350;
 
     private GuiTokens() {}
 
@@ -307,24 +306,18 @@ public final class GuiTokens {
 
     static void drawControlFrame(GuiGraphicsExtractor g, int x, int y, int width, int height,
                                  boolean active, boolean highlighted, boolean focused) {
-        int x2 = x + width;
-        int y2 = y + height;
-        int border = active && focused ? ACCENT
-                : highlighted ? BORDER_STRONG : CONTROL_BORDER;
+        com.fluffyaddons.features.waypointer.screen.ui.Theme.sync();
+        int border = active && (focused || highlighted) ? ACCENT : CONTROL_BORDER;
         int fill = !active ? CONTROL_DISABLED : highlighted ? CONTROL_HOVER : CONTROL_IDLE;
-
-        g.fill(x, y, x2, y2, border);
-        g.fill(x + 1, y + 1, x2 - 1, y2 - 1, fill);
-        g.fill(x + 1, y + 1, x2 - 1, y + 2, CONTROL_HIGHLIGHT);
-        if (highlighted) {
-            g.fill(x + 1, y2 - 2, x2 - 1, y2 - 1, ACCENT);
-        }
+        int r = Math.min(com.fluffyaddons.core.ui.Theme.radius(), Math.min(6, height / 3));
+        com.fluffyaddons.core.ui.Draw.roundFill(g, x, y, width, height, r, fill);
+        com.fluffyaddons.core.ui.Draw.roundOutline(g, x, y, width, height, r, border);
     }
 
     public static void drawMiniCheck(GuiGraphicsExtractor g, int x, int y, boolean on, boolean available) {
         int border = !available ? TEXT_MUTED & 0x80FFFFFF : on ? ACCENT : TEXT_MUTED;
         g.fill(x, y, x + MINI_CHECK, y + MINI_CHECK, border);
-        g.fill(x + 1, y + 1, x + MINI_CHECK - 1, y + MINI_CHECK - 1, 0xFF0C0E11);
+        g.fill(x + 1, y + 1, x + MINI_CHECK - 1, y + MINI_CHECK - 1, 0xFF100D19);
         if (!available) {
             g.fill(x + 2, y + 4, x + MINI_CHECK - 2, y + 5, TEXT_MUTED);
         } else if (on) {

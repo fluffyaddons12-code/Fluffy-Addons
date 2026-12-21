@@ -43,8 +43,9 @@ public final class Surfaces {
 
     /** A dialog panel: translucent surface with a one-pixel border. */
     public static void panel(GuiGraphicsExtractor g, int x1, int y1, int x2, int y2) {
-        g.fill(x1, y1, x2, y2, translucent(Theme.SURFACE));
-        outline(g, x1, y1, x2, y2, Theme.BORDER);
+        int r = Math.min(com.fluffyaddons.core.ui.Theme.radius(), 6);
+        com.fluffyaddons.core.ui.Draw.roundFill(g, x1, y1, x2 - x1, y2 - y1, r, translucent(Theme.SURFACE));
+        com.fluffyaddons.core.ui.Draw.roundOutline(g, x1, y1, x2 - x1, y2 - y1, r, Theme.BORDER);
     }
 
     /** Scrim over the whole screen, then a panel. */
@@ -63,13 +64,14 @@ public final class Surfaces {
     }
 
     /**
-     * In a world with a see-through menu, replaces the vanilla blur with a light tint so the
+     * In a world, replaces the vanilla blur with a tint; with a see-through menu it's light, so the
      * world shows through. Returns false when the vanilla background should be drawn instead.
      */
     public static boolean seeThroughBackground(GuiGraphicsExtractor g, int width, int height) {
         float opacity = menuOpacity();
-        if (opacity >= 1.0f || Minecraft.getInstance().level == null) return false;
-        g.fill(0, 0, width, height, Math.round(0x50 * opacity) << 24);
+        if (Minecraft.getInstance().level == null) return false;
+        // At full opacity a deep tint in the menu's colour, which is also lighter to draw than vanilla's blur.
+        g.fill(0, 0, width, height, opacity >= 1.0f ? 0xE0161222 : Math.round(0x50 * opacity) << 24);
         return true;
     }
 }

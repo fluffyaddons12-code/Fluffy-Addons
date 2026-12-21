@@ -245,11 +245,11 @@ final class CatalogRoutePreview {
 
     private static void dot(GuiGraphicsExtractor g, double x, double y, Point point, boolean first, double guiScale) {
         if (point.subwaypoint()) {
-            square(g, x, y, 3, 0xE0101216, guiScale);
+            square(g, x, y, 3, 0xE0161222, guiScale);
             square(g, x, y, 1.5, point.color(), guiScale);
             return;
         }
-        square(g, x, y, 5, first ? TEXT : 0xE0101216, guiScale);
+        square(g, x, y, 5, first ? TEXT : 0xE0161222, guiScale);
         square(g, x, y, 3, point.color(), guiScale);
     }
 

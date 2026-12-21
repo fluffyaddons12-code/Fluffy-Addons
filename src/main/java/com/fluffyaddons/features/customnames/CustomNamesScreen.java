@@ -129,8 +129,8 @@ public class CustomNamesScreen extends FluffyScreen {
          for (NameFormat.Glyph gl : glyphs) {
             total += Fonts.width(CustomNamesScreen.this.font, new String(Character.toChars(gl.codePoint())));
          }
-         int x = this.x + this.w - 7 - total;
-         int ty = this.y + (this.h - 8) / 2;
+         int x = this.x + this.w - 8 - total;
+         int ty = this.textY();
          for (NameFormat.Glyph gl : glyphs) {
             String ch = new String(Character.toChars(gl.codePoint()));
             TextColor col = gl.color();

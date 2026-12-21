@@ -23,11 +23,11 @@ import static com.fluffyaddons.features.waypointer.screen.ui.Theme.TEXT_MUTED;
 
 /** A large selectable option: icon, name and a short description, square-edged like the mod's controls. */
 final class PublishChoiceTile extends AbstractButton {
-    private static final int FILL = 0xE0181D22;
-    private static final int FILL_HOVER = 0xF026343A;
-    private static final int BORDER_IDLE = 0x5AFFFFFF;
+    private static final int FILL = 0xF0221D30;
+    private static final int FILL_HOVER = 0xF02C2540;
+    private static final int BORDER_IDLE = 0xFF3B3350;
     private static final int BORDER_HOVER = 0xB0FFFFFF;
-    private static final int SELECTED_FILL = 0x264FB3C4;
+    private static final int SELECTED_FILL = 0x26845EF7;
 
     private final Icons.Icon icon;
     private final Component name;

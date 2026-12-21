@@ -103,7 +103,7 @@ final class RecipeScreen extends Screen {
             case KAT -> "Kat";
             case DROPS -> "Mob Drops";
          };
-         g.text(this.font, "§8" + kind, x + 8, y + 19, 0xFFFFFFFF, false);
+         g.text(this.font, "§7" + kind, x + 8, y + 19, 0xFFFFFFFF, false);
          int gx = x + 20, gy = y + 34;
          if (r.type == ItemRepo.RecipeType.CRAFTING) {
             for (int i = 0; i < 9; i++) {
@@ -154,7 +154,7 @@ final class RecipeScreen extends Screen {
             }
          }
       }
-      String hint = "§8Click: recipe  Right: uses  " + (this.history.isEmpty() ? "" : "Backspace: back");
+      String hint = "§7Click: recipe  Right: uses  " + (this.history.isEmpty() ? "" : "Backspace: back");
       g.text(this.font, hint, x + 8, y + H - 14, 0xFFFFFFFF, false);
       boolean fav = ItemListConfig.get().favorites.contains(this.view.id());
       g.text(this.font, fav ? "§d★" : "§8☆", x + W - 14, y + 19, 0xFFFFFFFF, false);
@@ -195,8 +195,8 @@ final class RecipeScreen extends Screen {
    }
 
    private void slot(GuiGraphicsExtractor g, int x, int y, ItemRepo.Stack st) {
-      Draw.roundFill(g, x, y, 18, 18, 3, 0x50000000);
-      Draw.roundOutline(g, x, y, 18, 18, 3, 0x30FFFFFF);
+      Draw.roundFill(g, x, y, 18, 18, 3, 0x18E4DCFF);
+      Draw.roundOutline(g, x, y, 18, 18, 3, 0x18E4DCFF);
       if (st == null) return;
       ItemStack s = ItemRepo.stack(st);
       g.item(s, x + 1, y + 1);

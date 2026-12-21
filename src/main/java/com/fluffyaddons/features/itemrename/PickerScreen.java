@@ -183,7 +183,7 @@ public final class PickerScreen extends Screen {
    public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float dt) {
       if (this.mode != Mode.MODELS && this.repoSize != ItemRepo.all().size()) build();
       Theme.panel(g, this.px, this.py, W, this.ph);
-      g.text(this.font, "§d" + this.mode.title + " §8(" + this.shown.size() + ")", this.px + 8, this.py + 7, 0xFFFFFFFF, true);
+      g.text(this.font, this.mode.title + " §7(" + this.shown.size() + ")", this.px + 8, this.py + 7, 0xFFFFFFFF, true);
       g.enableScissor(this.px, listY(), this.px + W, listY() + listH());
       Row hovered = null;
       int hi = cellAt(mx, my);
@@ -192,7 +192,7 @@ public final class PickerScreen extends Screen {
       for (int i = firstRow * cols; i < this.shown.size() && i < (firstRow + listH() / CELL + 2) * cols; i++) {
          Row r = this.shown.get(i);
          int cx = gridX() + (i % cols) * CELL, cy = listY() + (i / cols) * CELL - this.scroll;
-         if (i == hi) g.fill(cx + 1, cy + 1, cx + CELL - 1, cy + CELL - 1, 0x55FFFFFF);
+         if (i == hi) g.fill(cx + 1, cy + 1, cx + CELL - 1, cy + CELL - 1, 0x30E4DCFF);
          g.item(r.icon(), cx + 2, cy + 2);
          if (i == hi) hovered = r;
       }

@@ -292,18 +292,16 @@ public final class SlayerProfit extends Feature {
       int y = Math.max(0, Math.min(s.height - h, s.topPos - h - 2 + c().buttonY));
       this.button = new int[]{x, y, w, h};
       boolean hover = mx >= x && mx < x + w && my >= y && my < y + h;
-      g.fill(x, y, x + w, y + h, hover ? 0xE0553311 : 0xC0101016);
-      g.fill(x, y, x + w, y + 1, 0xFFFFAA00);
-      g.text(f, label, x + 4, y + 2, hover ? 0xFFFFFF55 : 0xFFFFAA00, false);
+      com.fluffyaddons.core.ui.Theme.button(g, x, y, w, h, hover ? 1.0F : 0.0F, false);
+      g.text(f, label, x + 4, y + 2, hover ? 0xFFFFFFFF : 0xFFFFB84D, false);
       // Session / Overall switch right of the reset button.
       String tl = c().overallView ? "Overall" : "Session";
       int tw = f.width(tl) + 8;
       int tx = x + w + 2 + tw > s.width ? x - tw - 2 : x + w + 2;
       this.toggle = new int[]{tx, y, tw, h};
       boolean th = mx >= tx && mx < tx + tw && my >= y && my < y + h;
-      g.fill(tx, y, tx + tw, y + h, th ? 0xE0553311 : 0xC0101016);
-      g.fill(tx, y, tx + tw, y + 1, 0xFF55FFFF);
-      g.text(f, tl, tx + 4, y + 2, th ? 0xFFFFFF55 : 0xFF55FFFF, false);
+      com.fluffyaddons.core.ui.Theme.button(g, tx, y, tw, h, th ? 1.0F : 0.0F, false);
+      g.text(f, tl, tx + 4, y + 2, th ? 0xFFFFFFFF : 0xFFA9A1BA, false);
    }
 
    private boolean slaying() {

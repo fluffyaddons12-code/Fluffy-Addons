@@ -292,10 +292,10 @@ public final class CommissionHud extends Feature {
       } else {
       if (c.background) {
          int a = Math.round(Math.max(0, Math.min(100, c.opacity)) * 2.55F);
-         Draw.roundFill(g, 0, 0, sz[0], sz[1], RADIUS, a << 24 | 0x14141B);
+         Draw.roundFill(g, 0, 0, sz[0], sz[1], RADIUS, com.fluffyaddons.core.hud.HudStyle.fill(a / 255.0F));
       }
       if (c.outline) {
-         Draw.roundOutline(g, 0, 0, sz[0], sz[1], RADIUS, 0x552F2F45);
+         Draw.roundOutline(g, 0, 0, sz[0], sz[1], RADIUS, com.fluffyaddons.core.hud.HudStyle.border(c.background ? c.opacity / 100.0F : 0.3F));
       }
       }
       boolean column = c.layout == 1;
@@ -331,7 +331,7 @@ public final class CommissionHud extends Feature {
 
       int barY = y + 22;
       float animated = animatedProgress(entry);
-      Draw.roundFill(g, textX, barY, maxTextW, BAR_H, 1, 0x1AFFFFFF);
+      Draw.roundFill(g, textX, barY, maxTextW, BAR_H, 1, 0x24E4DCFF);
       if (animated > 0.01F) {
          Draw.roundFill(g, textX, barY, Math.max(BAR_H, Math.round(maxTextW * animated)), BAR_H, 1, color);
       }

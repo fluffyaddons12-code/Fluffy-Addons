@@ -48,6 +48,14 @@ public final class TextHud {
       return t;
    }
 
+   /** Extra space under a title line, for the hairline. */
+   private static final int TITLE_GAP = 5;
+
+   /** Whether the first line is a heading over the rest (no "label: value" of its own). */
+   private static boolean titled(List<String> l) {
+      return l.size() >= 3 && l.getFirst().indexOf(':') < 0 && !l.get(1).isEmpty();
+   }
+
    int[] size(boolean preview) {
       return this.size(this.safe(preview));
    }
@@ -59,8 +67,8 @@ public final class TextHud {
       for (String s : l) {
          w = Math.max(w, f.width(s));
       }
-      int h = Math.max(1, l.size()) * 10 - 2;
       boolean b = this.boxed.getAsBoolean();
+      int h = Math.max(1, l.size()) * 10 - 2 + (b && titled(l) ? TITLE_GAP : 0);
       return new int[]{Math.max(20, w + (b ? HudStyle.padX() * 2 : 0)), h + (b ? HudStyle.padY() * 2 : 0)};
    }
 
@@ -89,9 +97,15 @@ public final class TextHud {
          py = HudStyle.padY();
       }
       int y = py;
+      boolean title = b && titled(l);
       for (String s : l) {
          g.text(f, s, px, y, 0xFFFFFFFF, HudStyle.shadow(true));
          y += 10;
+         if (title) {
+            title = false;
+            g.fill(px, y + 1, sz[0] - px, y + 2, 0x24E4DCFF);
+            y += TITLE_GAP;
+         }
       }
    }
 }

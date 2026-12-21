@@ -343,10 +343,10 @@ public final class CustomScoreboard extends Feature {
          com.fluffyaddons.core.hud.HudStyle.box(g, sz[0], sz[1], c.background ? c.opacity : 0, c.outline);
       } else {
       if (c.background) {
-         Draw.roundFill(g, 0, 0, sz[0], sz[1], c.radius, a << 24 | 0x0E0E12);
+         Draw.roundFill(g, 0, 0, sz[0], sz[1], c.radius, com.fluffyaddons.core.hud.HudStyle.fill(a / 255.0F));
       }
       if (c.outline) {
-         Draw.roundOutline(g, 0, 0, sz[0], sz[1], c.radius, 0x30FFFFFF);
+         Draw.roundOutline(g, 0, 0, sz[0], sz[1], c.radius, com.fluffyaddons.core.hud.HudStyle.border(a / 255.0F));
       }
       }
       int inner = sz[0] - PAD_X * 2;

@@ -168,8 +168,8 @@ public final class StorageOverlay extends Feature {
       int x = ContainerHooks.left(s) + s.imageWidth - w;
       int y = ContainerHooks.top(s) - 17;
       boolean hover = mx >= x && mx < x + w && my >= y && my < y + 14;
-      Draw.roundFill(g, x, y, w, 14, 4, hover ? Theme.accent(0.6F) : 0xD0141418);
-      Draw.roundOutline(g, x, y, w, 14, 4, hover ? Theme.accent() : 0x40FFFFFF);
+      Draw.roundFill(g, x, y, w, 14, 4, hover ? Theme.cardHover() : Theme.bg());
+      Draw.roundOutline(g, x, y, w, 14, 4, hover ? Theme.accent() : Theme.line());
       Fonts.text(g, font, label, x + 6, y + 3, hover ? 0xFFFFFFFF : 0xFFD0D0D8, false);
       this.customBtn[0] = x;
       this.customBtn[1] = y;
@@ -523,6 +523,7 @@ public final class StorageOverlay extends Feature {
       this.load();
       Minecraft mc = Minecraft.getInstance();
       Font font = mc.font;
+      int slotBg = Theme.sunken();
       this.liveKey = pageKey(title(s));
       boolean live = this.liveKey != null;
       this.liveSlots.clear();
@@ -538,18 +539,18 @@ public final class StorageOverlay extends Feature {
       int px = (sw - panelW) / 2;
       int py = 8;
       int ph = sh - 16;
-      Draw.roundFill(g, px, py, panelW, ph, 8, 0xF00E0E12);
-      Draw.roundOutline(g, px, py, panelW, ph, 8, 0x30FFFFFF);
+      Draw.roundFill(g, px, py, panelW, ph, 8, Theme.fade(Theme.bg(), 0.96F));
+      Draw.roundOutline(g, px, py, panelW, ph, 8, Theme.line());
       String title = "Storage";
       Fonts.text(g, font, title, px + (panelW - Fonts.width(font, title)) / 2, py + 7, Theme.accent(), true);
       String hint = live ? "Click another page to switch  •  ✎ to rename" : "Click a page to open it  •  ✎ to rename";
-      Fonts.text(g, font, hint, px + (panelW - Fonts.width(font, hint)) / 2, py + 19, 0xFF8A8A96, false);
+      Fonts.text(g, font, hint, px + (panelW - Fonts.width(font, hint)) / 2, py + 19, 0xFF857D99, false);
       String nv = "Normal view";
       int nbw = Fonts.width(font, nv) + 12;
       int nbx = px + panelW - nbw - 6;
       int nby = py + 5;
       boolean bh = mx >= nbx && mx < nbx + nbw && my >= nby && my < nby + 14;
-      Draw.roundFill(g, nbx, nby, nbw, 14, 4, bh ? Theme.accent(0.45F) : 0x22FFFFFF);
+      Draw.roundFill(g, nbx, nby, nbw, 14, 4, bh ? Theme.accent(0.45F) : 0x18E4DCFF);
       Fonts.text(g, font, nv, nbx + 6, nby + 3, bh ? 0xFFFFFFFF : 0xFFC8C8D0, false);
       this.vanillaBtn[0] = nbx;
       this.vanillaBtn[1] = nby;
@@ -567,8 +568,8 @@ public final class StorageOverlay extends Feature {
          List<Integer> inv = inventorySlots(s);
          int ix = px + (panelW - 9 * SLOT) / 2;
          int iy = this.viewBottom + 6;
-         Draw.roundFill(g, px + 4, iy - 2, panelW - 8, invH - 4, 5, 0xFF15151C);
-         Fonts.text(g, font, "Inventory", ix + 1, iy + 1, 0xFFB0B0BA, false);
+         Draw.roundFill(g, px + 4, iy - 2, panelW - 8, invH - 4, 5, Theme.card());
+         Fonts.text(g, font, "Inventory", ix + 1, iy + 1, 0xFFA9A1BA, false);
          iy += 12;
          for (int i = 0; i < inv.size() && i < 36; i++) {
             int sx = ix + i % 9 * SLOT;
@@ -587,8 +588,8 @@ public final class StorageOverlay extends Feature {
       if (keys.isEmpty()) {
          String a = "Open each Ender Chest page and backpack once";
          String b2 = "(from this menu) and they will show up here.";
-         Fonts.text(g, font, a, px + (panelW - Fonts.width(font, a)) / 2, this.viewTop + 20, 0xFFB0B0BA, false);
-         Fonts.text(g, font, b2, px + (panelW - Fonts.width(font, b2)) / 2, this.viewTop + 32, 0xFFB0B0BA, false);
+         Fonts.text(g, font, a, px + (panelW - Fonts.width(font, a)) / 2, this.viewTop + 20, 0xFFA9A1BA, false);
+         Fonts.text(g, font, b2, px + (panelW - Fonts.width(font, b2)) / 2, this.viewTop + 32, 0xFFA9A1BA, false);
          return;
       }
       // Lay out rows of `cols` pages; a row is as tall as its tallest page.
@@ -629,7 +630,7 @@ public final class StorageOverlay extends Feature {
             continue;
          }
          boolean over = inView && t.in(mx, my);
-         Draw.roundFill(g, t.x - 3, t.y - 2, t.w + 6, t.h + 4, 5, isLive ? 0xFF1E1A2A : over ? 0xFF1C1C26 : 0xFF15151C);
+         Draw.roundFill(g, t.x - 3, t.y - 2, t.w + 6, t.h + 4, 5, isLive || over ? Theme.cardHover() : Theme.card());
          if (over || isLive) {
             Draw.roundOutline(g, t.x - 3, t.y - 2, t.w + 6, t.h + 4, 5, Theme.accent());
          }
@@ -639,14 +640,14 @@ public final class StorageOverlay extends Feature {
          }
          // Header: name (or the rename field) and the pencil.
          if (t.key.equals(this.editing)) {
-            Draw.roundFill(g, t.x - 1, t.y, t.w - 12, HEADER - 2, 3, 0xFF2C2C38);
+            Draw.roundFill(g, t.x - 1, t.y, t.w - 12, HEADER - 2, 3, Theme.sunken());
             boolean blink = System.currentTimeMillis() / 500 % 2 == 0;
             Fonts.text(g, font, fit(font, this.editBuf.toString(), t.w - 20) + (blink ? "_" : ""), t.x + 1, t.y + 2, 0xFFFFFFFF, false);
          } else {
             String name = fit(font, label(t.key) + (isLive ? " (open)" : ""), t.w - 14);
             Fonts.text(g, font, name, t.x + 1, t.y + 2, 0xFFFFFFFF, true);
          }
-         Fonts.text(g, font, "✎", t.x + t.w - 9, t.y + 2, pencilOver ? Theme.accent() : 0xFF6A6A78, false);
+         Fonts.text(g, font, "✎", t.x + t.w - 9, t.y + 2, pencilOver ? Theme.accent() : 0xFF857D99, false);
          if (isLive) {
             continue; // slots drawn with the live ones below
          }
@@ -655,7 +656,7 @@ public final class StorageOverlay extends Feature {
             int sx = t.x + i % 9 * SLOT;
             int sy = t.y + HEADER + i / 9 * SLOT;
             ItemStack st = items.get(i);
-            slotBox(g, font, st, sx, sy, 0xFF23232B);
+            slotBox(g, font, st, sx, sy, slotBg);
             if (!st.isEmpty() && over && mx >= sx && mx < sx + SLOT && my >= sy && my < sy + SLOT) {
                g.fill(sx + 1, sy + 1, sx + SLOT - 1, sy + SLOT - 1, 0x60FFFFFF);
                hovered = st;
@@ -668,7 +669,7 @@ public final class StorageOverlay extends Feature {
          if (ls.y + SLOT < this.viewTop || ls.y > this.viewBottom) {
             continue;
          }
-         slotBox(g, font, ls.slot.getItem(), ls.x, ls.y, 0xFF2A2636);
+         slotBox(g, font, ls.slot.getItem(), ls.x, ls.y, slotBg);
          if (inView && ls.in(mx, my)) {
             g.fill(ls.x + 1, ls.y + 1, ls.x + SLOT - 1, ls.y + SLOT - 1, 0x60FFFFFF);
             hoveredLive = ls;
@@ -679,12 +680,12 @@ public final class StorageOverlay extends Feature {
       if (this.contentH > track) {
          int bar = Math.max(20, track * track / this.contentH);
          int by = this.viewTop + (int)((track - bar) * (this.scroll / Math.max(1, this.contentH - track)));
-         Draw.roundFill(g, px + panelW - 5, by, 3, bar, 1, 0x80FFFFFF);
+         Draw.roundFill(g, px + panelW - 5, by, 3, bar, 1, Theme.accent(0.6F));
       }
       // Inventory slots.
       for (int i = 0; i < invCount; i++) {
          LiveSlot ls = this.liveSlots.get(i);
-         slotBox(g, font, ls.slot.getItem(), ls.x, ls.y, 0xFF23232B);
+         slotBox(g, font, ls.slot.getItem(), ls.x, ls.y, slotBg);
          if (ls.in(mx, my)) {
             g.fill(ls.x + 1, ls.y + 1, ls.x + SLOT - 1, ls.y + SLOT - 1, 0x60FFFFFF);
             hoveredLive = ls;

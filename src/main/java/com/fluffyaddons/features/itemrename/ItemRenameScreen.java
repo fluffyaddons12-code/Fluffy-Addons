@@ -80,14 +80,15 @@ public final class ItemRenameScreen extends Screen {
       this.addRenderableWidget(Button.builder(Component.literal("§c&"), b -> {
          this.pop = !this.pop;
          if (this.popX < 0) {
-            this.popX = this.fx + 196;
+            this.popX = Math.min(this.fx + 206, this.width - POP_W);
             this.popY = this.gy;
          }
       }).bounds(this.fx + 176, y, 16, 16).build());
       this.dye = box(y + 36, "#ff66cc", 15);
       this.model = box(y + 72, "minecraft_stick", 64);
       this.skin = box(y + 108, "player name or texture", 32767);
-      this.addRenderableWidget(Button.builder(Component.literal("Copy Head"), b -> copyHead()).bounds(this.fx + 196, y + 108, 64, 16).build());
+      this.skin.setWidth(124);
+      this.addRenderableWidget(Button.builder(Component.literal("Copy Head"), b -> copyHead()).bounds(this.fx + 128, y + 108, 64, 16).build());
       this.addRenderableWidget(Button.builder(Component.literal("Save"), b -> save()).bounds(this.fx, y + 136, 60, 20).build());
       this.addRenderableWidget(Button.builder(Component.literal("Reset"), b -> reset()).bounds(this.fx + 66, y + 136, 60, 20).build());
       this.addRenderableWidget(Button.builder(Component.literal("Done"), b -> this.onClose()).bounds(this.fx + 132, y + 136, 60, 20).build());
@@ -243,10 +244,10 @@ public final class ItemRenameScreen extends Screen {
    @Override
    public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float dt) {
       Theme.panel(g, this.gx - 10, this.gy - 10, 9 * CELL + 200 + 30, 218);
-      g.text(this.font, "§dItem Rename & Dyes §7- pick an item", this.gx, this.gy - 2, 0xFFFFFFFF, true);
+      g.text(this.font, "Item Rename & Dyes §7- pick an item", this.gx, this.gy - 2, 0xFFFFFFFF, true);
       for (int i = 0; i < this.items.size(); i++) {
          int x = cx(i), y = cy(i);
-         g.fill(x, y, x + CELL - 1, y + CELL - 1, i == this.selected ? 0xAAFF77FF : 0x55000000);
+         g.fill(x, y, x + CELL - 1, y + CELL - 1, i == this.selected ? Theme.accent(0.65F) : 0x18E4DCFF);
          ItemStack st = this.items.get(i);
          if (!st.isEmpty()) {
             g.item(st, x + 1, y + 1);
@@ -267,7 +268,7 @@ public final class ItemRenameScreen extends Screen {
       if (this.pop) {
          g.nextStratum();
          Theme.panel(g, this.popX, this.popY, POP_W, POP_H);
-         g.fill(this.popX, this.popY, this.popX + POP_W, this.popY + 12, 0x44000000);
+         g.fill(this.popX, this.popY, this.popX + POP_W, this.popY + 12, 0x18E4DCFF);
          g.text(this.font, "§fColour codes §8(drag)", this.popX + 4, this.popY + 2, 0xFFFFFFFF, false);
          g.text(this.font, "§c✕", this.popX + POP_W - 10, this.popY + 2, 0xFFFFFFFF, false);
          String tip = null;
@@ -281,7 +282,7 @@ public final class ItemRenameScreen extends Screen {
                g.fill(x + 1, cy + 1, x + 15, cy + 15, 0xFF000000 | col);
                if (hov) tip = "§" + c + "&" + c + " §7" + COLOR_NAMES[i];
             } else {
-               g.fill(x, cy, x + 16, cy + 16, hov ? 0x88FFFFFF : 0x55000000);
+               g.fill(x, cy, x + 16, cy + 16, hov ? 0x50E4DCFF : 0x18E4DCFF);
                String label = "§" + c + (c == 'r' ? "R" : "A");
                g.text(this.font, label, x + 8 - this.font.width(label) / 2, cy + 4, 0xFFFFFFFF, true);
                if (hov) tip = "§f&" + c + " §7" + FORMAT_NAMES[i - 16];

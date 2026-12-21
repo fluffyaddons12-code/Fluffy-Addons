@@ -51,11 +51,11 @@ import static com.fluffyaddons.features.waypointer.screen.ui.Theme.TEXT_MUTED;
 final class GroupEditRowRenderer {
 
     static final int SUBWAYPOINT_ACCENT = 0xFF58C878;
-    private static final int LIST_BG = 0xB0101216;
-    private static final int CONTROL_IDLE = 0xFF20242A;
-    private static final int CONTROL_HOVER = 0xFF303844;
+    private static final int LIST_BG = 0xCC161222;
+    private static final int CONTROL_IDLE = 0xFF221D30;
+    private static final int CONTROL_HOVER = 0xFF2C2540;
     /** A waypoint control that is switched on (skip triggers, depth check, an open type picker). */
-    private static final int CONTROL_ON = 0xFF315F8F;
+    private static final int CONTROL_ON = 0xFF4A3795;
     /** A subwaypoint look or dungeon type that is switched on. */
     private static final int STYLE_ON = 0xFF2D6B3E;
     private static final int LOCKED_SWATCH_BORDER = 0xFFFFFFFF;

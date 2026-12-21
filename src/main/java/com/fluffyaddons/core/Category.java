@@ -10,7 +10,7 @@ public enum Category {
    FARMING("Farming", 0xFFFFFF55, "✿"),
    COMBAT("Combat", 0xFFFFAA00, "⚔"),
    SLAYERS("Slayers", 0xFFAA55FF, "☣"),
-   RIFT("Rift", 0xFFAA00AA, "♒"),
+   RIFT("Rift", 0xFFD66BD6, "☯"),
    EVENTS("Events", 0xFFFF9D3C, "★"),
    GAMBLING("Gambling", 0xFFFFC94D, "♦"),
    LORE("Lore", 0xFF7FD4FF, "✎"),

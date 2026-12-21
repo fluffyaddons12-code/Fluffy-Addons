@@ -269,16 +269,15 @@ final class ItemListOverlay {
       hoveredFavorite = null;
       Box sb = searchBox(s);
       // search bar
-      int border = invHighlight ? 0xFFFFD040 : focused ? Theme.accentLight() | 0xFF000000 : 0x40FFFFFF;
-      Draw.roundFill(g, sb.x(), sb.y(), sb.w(), sb.h(), 5, 0xE0101016);
-      Draw.roundOutline(g, sb.x(), sb.y(), sb.w(), sb.h(), 5, border);
+      int border = invHighlight ? 0xFFFFD040 : focused ? Theme.accent() : Theme.line();
+      Theme.popup(g, sb.x(), sb.y(), sb.w(), sb.h(), border);
       Double calc = calc();
       clampCursor();
       int avail = sb.w() - 10;
       String text;
       int cx;
       if (search.isEmpty()) {
-         text = focused ? "" : "§8Search...";
+         text = focused ? "" : "§7Search...";
          cx = sb.x() + 5;
       } else {
          scrollFrom = Math.min(scrollFrom, cursor);
@@ -292,14 +291,15 @@ final class ItemListOverlay {
       }
       if (calc != null) {
          String r = "§a= " + ItemListCalc.format(calc);
-         Draw.roundFill(g, sb.x(), sb.y() - 14, font.width(r) + 10, 12, 4, 0xE0101016);
+         Theme.popup(g, sb.x(), sb.y() - 15, font.width(r) + 10, 13);
          g.text(font, r, sb.x() + 5, sb.y() - 12, 0xFFFFFFFF, false);
       } else if (c.calculator && RX_CALC.matcher(search.trim()).matches()) {
          ItemListCalc.refresh();
       }
       Box gear = gearBox(s);
-      Draw.roundFill(g, gear.x(), gear.y(), gear.w(), gear.h(), 5, gear.in(mx, my) ? Theme.accent(0.45F) : 0xE0101016);
-      g.text(font, "⚙", gear.x() + 4, gear.y() + 4, 0xFFFFFFFF, false);
+      boolean gh = gear.in(mx, my);
+      Theme.popup(g, gear.x(), gear.y(), gear.w(), gear.h(), gh ? Theme.accent() : Theme.line());
+      com.fluffyaddons.core.ui.PixelIcons.GEAR.centered(g, gear.x(), gear.y(), gear.w(), gear.h(), gh ? 0xFFFFFFFF : 0xFFA9A1BA);
 
       if (!ItemRepo.ready()) {
          Box m = mainBox(s);
@@ -388,7 +388,7 @@ final class ItemListOverlay {
       if (!fav) {
          String f = ItemListConfig.FILTERS[ItemListConfig.get().filter];
          int fx = b.x() + 18;
-         g.text(font, "§8" + f, fx, b.y() + 3, 0xFFFFFFFF, false);
+         g.text(font, "§7" + f, fx, b.y() + 3, 0xFFFFFFFF, false);
       } else {
          g.text(font, "§d★", b.x() + 18, b.y() + 3, 0xFFFFFFFF, false);
       }

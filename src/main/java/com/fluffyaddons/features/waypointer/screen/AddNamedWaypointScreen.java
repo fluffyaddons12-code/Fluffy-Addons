@@ -59,8 +59,8 @@ public final class AddNamedWaypointScreen extends Screen {
     private static final int DUNGEON_TYPE_BUTTON_SIZE = 20;
     private static final int DUNGEON_TYPE_ROW_WIDTH = PANEL_W - PAD_OUTER * 2;
     private static final int DUNGEON_TYPE_SELECTED_FILL = 0xFF2D6B3E;
-    private static final int DUNGEON_TYPE_HOVER_FILL = 0xFF303844;
-    private static final int DUNGEON_TYPE_IDLE_FILL = 0xFF20242A;
+    private static final int DUNGEON_TYPE_HOVER_FILL = 0xFF2C2540;
+    private static final int DUNGEON_TYPE_IDLE_FILL = 0xFF221D30;
 
     private static String rememberedDungeonRoomKey;
     private static DungeonWaypointType rememberedDungeonType;

@@ -299,10 +299,24 @@ final class PvScreen extends FluffyBaseScreen {
       g.item(new ItemStack(it), x, y);
    }
 
-   /** A titled box like the reference's panels: an accent header strip over a dark body. */
+   /** A raised card for one group of things. */
+   private static void section(GuiGraphicsExtractor g, int x, int y, int w, int h) {
+      int r = Math.min(Theme.radius(), 6);
+      Draw.roundFill(g, x, y, w, h, r, 0x12E4DCFF);
+      Draw.roundOutline(g, x, y, w, h, r, 0x14E4DCFF);
+   }
+
+   /** A page tab on the window's edge. */
+   private static void pageTab(GuiGraphicsExtractor g, int x, int y, int w, int h, boolean sel, boolean hov) {
+      int r = Math.min(Theme.radius(), 5);
+      Draw.roundFill(g, x, y, w, h, r, sel ? Theme.mix(Theme.bg(), Theme.accent(), 0.45F) : hov ? Theme.cardHover() : Theme.sunken());
+      Draw.roundOutline(g, x, y, w, h, r, sel ? Theme.accent() : Theme.line());
+   }
+
+   /** A titled box like the reference's panels: a title over a hairline. */
    private void box(GuiGraphicsExtractor g, String title, int x, int y, int w, int h) {
-      Draw.roundFill(g, x, y, w, h, 4, 0x50000000);
-      Draw.roundFill(g, x, y, w, 14, 4, Theme.accent(0.45F));
+      section(g, x, y, w, h);
+      g.fill(x + 6, y + 14, x + w - 6, y + 15, Theme.line());
       int tw = Math.min(w - 8, this.font.width(title));
       this.fit(g, title, x + (w - tw) / 2, y + 3, w - 8, true);
    }
@@ -337,7 +351,7 @@ final class PvScreen extends FluffyBaseScreen {
             int k = r * per + i;
             int cx = sx + i * (chipW + 3), cy = y + r * 20;
             boolean hov = this.in(mx, my, cx, cy, chipW, 18);
-            Draw.roundFill(g, cx, cy, chipW, 18, 3, hov ? 0x40FFFFFF : 0x30000000);
+            Draw.roundFill(g, cx, cy, chipW, 18, 3, hov ? 0x2CE4DCFF : 0x14E4DCFF);
             this.icon(g, icons[k], cx + 1, cy + 1);
             this.fit(g, vals[k], cx + 18, cy + 5, chipW - 19, true);
             if (hov && tips != null) {
@@ -367,7 +381,7 @@ final class PvScreen extends FluffyBaseScreen {
       for (int i = 0; i < TABS.length; i++) {
          int tx = x + 4 + i * (TAB + 2);
          boolean sel = i == this.tab, hov = this.in(mx, my, tx, y - TAB, TAB, TAB);
-         Draw.roundFill(g, tx, y - TAB + (sel ? 0 : 2), TAB, TAB + (sel ? 3 : 0), 3, sel ? Theme.accent(0.55F) : hov ? 0x60303040 : 0x90202028);
+         pageTab(g, tx, y - TAB + (sel ? 0 : 2), TAB, TAB + (sel ? 3 : 0), sel, hov);
          this.icon(g, TABS[i].icon(), tx + 2, y - TAB + 3);
          if (hov) {
             g.setTooltipForNextFrame(this.font, Component.literal(TABS[i].name()), mx, my);
@@ -380,7 +394,7 @@ final class PvScreen extends FluffyBaseScreen {
          for (int i = 0; i < t.subs().length; i++) {
             int sy = y + 8 + i * (TAB + 2);
             boolean sel = i == this.sub, hov = this.in(mx, my, x - TAB, sy, TAB, TAB);
-            Draw.roundFill(g, x - TAB + (sel ? 0 : 2), sy, TAB + (sel ? 3 : 0), TAB, 3, sel ? Theme.accent(0.55F) : hov ? 0x60303040 : 0x90202028);
+            pageTab(g, x - TAB + (sel ? 0 : 2), sy, TAB + (sel ? 3 : 0), TAB, sel, hov);
             this.icon(g, t.subIcons()[i], x - TAB + 2, sy + 2);
             if (hov) {
                g.setTooltipForNextFrame(this.font, Component.literal(t.subs()[i]), mx, my);
@@ -453,7 +467,7 @@ final class PvScreen extends FluffyBaseScreen {
       int by = this.barY();
       JsonObject p = this.prof();
       String label = "§n" + this.profileLabel(this.profile);
-      Draw.roundFill(g, x, by, 100, 18, 4, this.in(mx, my, x, by, 100, 18) ? Theme.accent(0.45F) : 0xC0202028);
+      Draw.roundFill(g, x, by, 100, 18, 4, this.in(mx, my, x, by, 100, 18) ? Theme.accent(0.45F) : Theme.card());
       this.fit(g, label, x + 5, by + 5, 82, true);
       g.text(this.font, this.pickerOpen ? "▼" : "▲", x + 90, by + 5, 0xFFAAAAAA, false);
       String pn = t.subs()[this.sub];
@@ -464,7 +478,7 @@ final class PvScreen extends FluffyBaseScreen {
       if (this.pickerOpen) {
          int n = this.profiles.size();
          int ly = by - 2 - n * 16;
-         Draw.roundFill(g, x, ly - 2, 100, n * 16 + 2, 4, 0xF0181820);
+         Draw.roundFill(g, x, ly - 2, 100, n * 16 + 2, 4, Theme.bg());
          for (int i = 0; i < n; i++) {
             boolean hov = this.in(mx, my, x, ly + i * 16, 100, 16);
             if (hov || i == this.profile) {
@@ -688,7 +702,7 @@ final class PvScreen extends FluffyBaseScreen {
       }
       // ---- middle: player card, full height ----
       int mxx = x + side + 8;
-      Draw.roundFill(g, mxx, y, mid, h, 4, 0x50000000);
+      section(g, mxx, y, mid, h);
       String name = Draw.title(this.data.get("name").getAsString());
       g.pose().pushMatrix();
       float sc = Math.min(1.5F, (mid - 8) / (float) Math.max(1, this.font.width(name)));
@@ -804,10 +818,10 @@ final class PvScreen extends FluffyBaseScreen {
       int step = cell + 2;
       int sideW = 2 * step + 8, gridW = cols * step + 8;
       int ox = x + Math.max(0, (w - sideW - 12 - gridW) / 2);
-      Draw.roundFill(g, ox, y + 2, sideW, 4 * step + 8, 4, 0x50000000);
+      section(g, ox, y + 2, sideW, 4 * step + 8);
       ItemStack hov = this.grid(g, ox, y + 2, mx, my, side, 2, cell);
       int gx = ox + sideW + 12;
-      Draw.roundFill(g, gx, y + 2, gridW, rows * step + 8 + (list.size() == 36 ? 5 : 0), 4, 0x50000000);
+      section(g, gx, y + 2, gridW, rows * step + 8 + (list.size() == 36 ? 5 : 0));
       return this.or(hov, this.grid(g, gx, y + 2, mx, my, list, cols, cell));
    }
 
@@ -993,7 +1007,7 @@ final class PvScreen extends FluffyBaseScreen {
       for (int i = 0; i < list.size(); i++) {
          int sx = x + 4 + (i % cols) * step;
          int sy = y + 4 + (i / cols) * step + (cols == 9 && list.size() == 36 && i >= 27 ? 5 : 0);
-         Draw.roundFill(g, sx, sy, s, s, 3, 0x40000000);
+         Draw.roundFill(g, sx, sy, s, s, 3, 0x18E4DCFF);
          ItemStack st = list.get(i);
          if (!st.isEmpty()) {
             float k = (s - 2) / 16F;
@@ -1034,7 +1048,7 @@ final class PvScreen extends FluffyBaseScreen {
          int n = Math.min(per, pages.size() - (i / per) * per);
          int bx = x + (w - n * (bw + 2)) / 2 + (i % per) * (bw + 2), by = y + (i / per) * (bw + 2);
          boolean sel = i == this.pageIdx, h = this.in(mx, my, bx, by, bw, bw);
-         Draw.roundFill(g, bx, by, bw, bw, 3, sel ? Theme.accent(0.55F) : h ? 0x50FFFFFF : 0x40000000);
+         Draw.roundFill(g, bx, by, bw, bw, 3, sel ? Theme.accent(0.55F) : h ? 0x30E4DCFF : 0x14E4DCFF);
          ItemStack ic = icons != null && i < icons.size() && !icons.get(i).isEmpty() ? icons.get(i) : new ItemStack(fallback);
          g.item(ic, bx + 3, by + 3);
          String num = String.valueOf(i + 1);
@@ -1158,7 +1172,7 @@ final class PvScreen extends FluffyBaseScreen {
                tot += PvBestiary.maxTier(m);
             }
             boolean h = this.in(mx, my, bx, by, cw, 36);
-            Draw.roundFill(g, bx, by, cw, 36, 4, h ? 0x50FFFFFF : 0x40000000);
+            Draw.roundFill(g, bx, by, cw, 36, 4, h ? 0x30E4DCFF : 0x14E4DCFF);
             g.item(is.icon(), bx + 4, by + 4);
             this.fit(g, "§f" + is.name(), bx + 24, by + 5, cw - 28, true);
             this.fit(g, "§7" + maxed + "/" + is.mobs().size() + " maxed", bx + 24, by + 16, cw - 28, true);
@@ -1187,7 +1201,7 @@ final class PvScreen extends FluffyBaseScreen {
       }
       // back button
       boolean bh = this.in(mx, my, x, y + 2, 50, 14);
-      Draw.roundFill(g, x, y + 2, 50, 14, 3, bh ? Theme.accent(0.55F) : 0x50000000);
+      Draw.roundFill(g, x, y + 2, 50, 14, 3, bh ? Theme.accent(0.55F) : 0x14E4DCFF);
       g.text(this.font, "◀ Back", x + 6, y + 5, 0xFFFFFFFF, true);
       this.zones.add(new Zone(x, y + 2, 50, 14, () -> {
          this.island = null;
@@ -1202,7 +1216,7 @@ final class PvScreen extends FluffyBaseScreen {
          long k = PvBestiary.kills(m, kills);
          int t = PvBestiary.tier(m, k), max = PvBestiary.maxTier(m);
          long next = PvBestiary.next(m, t);
-         Draw.roundFill(g, bx, by, cw, 36, 4, t >= max ? 0x40FFC94D : 0x40000000);
+         Draw.roundFill(g, bx, by, cw, 36, 4, t >= max ? 0x40FFC94D : 0x14E4DCFF);
          g.item(m.icon(), bx + 4, by + 4);
          this.fit(g, m.name() + " §7" + t + "/" + max, bx + 24, by + 5, cw - 28, true);
          this.fit(g, "§7Kills: §f" + PvLevels.fmt(k) + (t >= max ? " §6Maxed" : " §8/ " + PvLevels.fmt(next)), bx + 24, by + 16, cw - 28, true);
@@ -1219,7 +1233,7 @@ final class PvScreen extends FluffyBaseScreen {
 
    /** A thin progress bar; full bars turn gold. */
    private void bar(GuiGraphicsExtractor g, int x, int y, int w, double frac) {
-      Draw.roundFill(g, x, y, w, 3, 1, 0x40FFFFFF);
+      Draw.roundFill(g, x, y, w, 3, 1, 0x24E4DCFF);
       int fw = (int) (w * Math.max(0, Math.min(1, frac)));
       if (fw > 0) {
          Draw.roundFill(g, x, y, Math.max(2, fw), 3, 1, frac >= 1 ? GOLD : GREEN);
@@ -1357,7 +1371,7 @@ final class PvScreen extends FluffyBaseScreen {
          int lvl = PvLevels.petLevel(p.get("exp").getAsDouble(), tier, max);
          boolean active = p.has("active") && p.get("active").getAsBoolean();
          boolean hov = this.in(mx, my, px, py, cw - 4, chh);
-         Draw.roundFill(g, px, py, cw - 4, chh, 3, active ? Theme.accent(0.40F) : hov ? 0x40FFFFFF : 0x30000000);
+         Draw.roundFill(g, px, py, cw - 4, chh, 3, active ? Theme.accent(0.40F) : hov ? 0x2CE4DCFF : 0x14E4DCFF);
          String skin = p.has("skin") && !p.get("skin").isJsonNull() ? p.get("skin").getAsString() : null;
          int candy = p.has("candyUsed") ? p.get("candyUsed").getAsInt() : 0;
          g.item(petIcon(type, tier, skin), px + 4, py + 4);
