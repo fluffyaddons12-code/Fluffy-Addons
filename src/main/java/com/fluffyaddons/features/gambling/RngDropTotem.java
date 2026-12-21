@@ -9,6 +9,7 @@ import com.fluffyaddons.core.util.ChatBus;
 import com.fluffyaddons.features.itemlist.ItemRepo;
 import com.fluffyaddons.core.util.ItemData;
 import com.fluffyaddons.core.util.Skyblock;
+import com.fluffyaddons.features.itemvalue.ItemValue;
 import com.fluffyaddons.features.profileviewer.PvModels;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -184,6 +185,7 @@ public final class RngDropTotem extends Feature {
       String enchant;
       boolean real;
       boolean fromRepo;
+      boolean priced;
       int ticks;
 
       Pending(TotemSnap snap, String coloured, String enchant, boolean real, boolean watchInventory) {
@@ -372,6 +374,7 @@ public final class RngDropTotem extends Feature {
                String k = key(st);
                if (!k.startsWith(want + "|") || now.getOrDefault(k, 0) <= p.before.getOrDefault(k, 0)) continue;
                p.real = true;
+               p.priced = false;
                p.snap.setDrop(st.copyWithCount(1));
                if (p.book && p.enchant == null) {
                   p.enchant = firstLore(st);
@@ -380,6 +383,7 @@ public final class RngDropTotem extends Feature {
                break;
             }
          }
+         if (!p.priced && p.ticks % 10 == 1) p.priced = price(p);
          if (!p.real && !p.fromRepo && ItemRepo.ready()) {
             boolean[] repo = {false};
             ItemStack st = resolve(p.coloured, p.enchant, repo);
@@ -389,6 +393,21 @@ public final class RngDropTotem extends Feature {
             }
          }
       }
+   }
+
+   /** Shows what the drop is worth (Bazaar sell price or lowest BIN) when it has a price. */
+   private static boolean price(Pending p) {
+      ItemStack st = p.snap.drop();
+      String key = ItemValue.priceKey(st);
+      double v = key == null ? 0 : ItemValue.unitPrice(key, false);
+      if (v <= 0 && p.enchant != null) {
+         ItemRepo.Entry e = enchantEntry(p.enchant.replaceAll("§.", "").trim());
+         if (e != null) v = ItemValue.unitPrice(e.id, false);
+      }
+      if (v <= 0) v = ItemValue.unitPrice(idGuess(p.coloured.replaceAll("§.", "").trim()), false);
+      if (v <= 0) return false;
+      p.snap.setPrice(ItemValue.shortNum(v));
+      return true;
    }
 
    private void begin(TotemSnap snap) {

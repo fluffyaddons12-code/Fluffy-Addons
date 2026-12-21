@@ -382,7 +382,7 @@ public final class ItemValue extends Feature {
    }
 
    /** 7.5M, 32.5K, 28.13K, 984.9. */
-   static String shortNum(double v) {
+   public static String shortNum(double v) {
       double a = Math.abs(v);
       if (a >= 1e12) return trim(String.format(Locale.ROOT, "%.2f", v / 1e12)) + "T";
       if (a >= 1e9) return trim(String.format(Locale.ROOT, "%.2f", v / 1e9)) + "B";

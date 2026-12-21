@@ -118,6 +118,30 @@ final class TotemSnap {
       }
    }
 
+   private String price;
+   private String underCache;
+   private String underFor;
+
+   /** What the drop is worth, as short text (12.5M), or null when it has no price. */
+   void setPrice(String price) {
+      this.price = price;
+   }
+
+   ItemStack drop() {
+      return this.drop;
+   }
+
+   private String underLine() {
+      String key = this.subtitle + "|" + this.price;
+      if (!key.equals(this.underFor)) {
+         this.underFor = key;
+         boolean sub = this.subtitle != null && !this.subtitle.isEmpty();
+         String pr = this.price == null ? null : "§6⛃ " + this.price + " coins";
+         this.underCache = sub && pr != null ? this.subtitle + "  §8•  " + pr : sub ? this.subtitle : pr;
+      }
+      return this.underCache;
+   }
+
    void setDrop(ItemStack drop) {
       this.drop = drop;
    }
@@ -296,7 +320,7 @@ final class TotemSnap {
 
    void draw(GuiGraphicsExtractor g, Font font, int w, int h, long t) {
       this.events(t);
-      float cx = w / 2F, cy = h * 0.40F;
+      float cx = w / 2F, cy = h * 0.36F;
       float texel = h * 0.36F / this.th; // size of one totem pixel when it is closest to you
       long s = t - SNAP;
       float in = easeOutCubic(t / 300F);
@@ -704,15 +728,16 @@ final class TotemSnap {
          g.fill((int) (cx - kw / 2 - 8 - line), ly, (int) (cx - kw / 2 - 8), ly + 1, lc);
          g.fill((int) (cx + kw / 2 + 8), ly, (int) (cx + kw / 2 + 8 + line), ly + 1, lc);
       }
-      // A second line under the name (the book, for an enchant).
-      if (this.subtitle != null && !this.subtitle.isEmpty()) {
+      // A line under the name: the book (for an enchant) and what the drop is worth.
+      String under = this.underLine();
+      if (under != null) {
          float k3 = Mth.clamp((s - 600) / 300F, 0F, 1F);
          if (k3 > 0) {
-            float sc = Math.max(1F, target * 0.3F);
+            float sc = Math.max(1.2F, target * 0.34F);
             g.pose().pushMatrix();
-            g.pose().translate(cx, y + 11 * target + 4);
+            g.pose().translate(cx, y + 11 * target + 4 - (1 - easeOutCubic(k3)) * 4);
             g.pose().scale(sc, sc);
-            g.text(font, this.subtitle, -font.width(this.subtitle) / 2, 0, withAlpha(0xFFFFFFFF, k3 * out), true);
+            g.text(font, under, -font.width(under) / 2, 0, withAlpha(0xFFFFFFFF, k3 * out), true);
             g.pose().popMatrix();
          }
       }
