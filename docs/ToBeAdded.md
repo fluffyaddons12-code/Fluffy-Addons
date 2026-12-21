@@ -4,7 +4,7 @@ Every SkyBlock feature from the mods we track, by category, and whether Fluffy-A
 
 **Fluffy column:** ✅ = added, ◐ = partly added, ✖ = Akame passed on it or had it removed, empty = not added yet. ● = that mod has it, # = how many mods have it. "Other mods" names mods outside the 12 columns (licenses in the mod tables at the bottom; *idea only* = never copy the code).
 
-**Totals:** 328 features. Added 155, partly 5, passed / removed 10, not added yet 158.
+**Totals:** 328 features. Added 156, partly 5, passed / removed 10, not added yet 157.
 
 ## Mining
 
@@ -114,7 +114,7 @@ Every SkyBlock feature from the mods we track, by category, and whether Fluffy-A
 | Ragnarock / Tac timers |  | ● |  |  |  |  |  |  |  |  |  |  |  | 1 | ◐ |
 | Arrow trajectories |  |  | ● |  |  |  |  |  |  |  |  |  |  | 1 |  |
 | End HUD (Zealots, eyes), ender nodes |  |  |  |  |  |  | ● |  |  |  |  |  | Devonian | 2 |  |
-| End Stone Protector (Golem) waypoint, DPS, loot quality, spawn timer |  |  |  |  |  |  |  |  |  |  |  |  | Devonian | 1 |  |
+| End Stone Protector (Golem) waypoint, DPS, loot quality, spawn timer |  |  |  |  |  |  |  |  |  |  |  |  | Devonian | 1 | ✅ |
 | Effective area overlay |  |  |  |  |  |  |  |  |  |  |  |  | Zen | 1 |  |
 | Bestiary mob highlight, Zealot spawn locations |  |  |  |  |  |  |  |  |  |  |  |  | Zen | 1 |  |
 | Arachne highlight, spawn countdown and kill timer; area boss timers |  |  |  | ● |  |  |  |  |  |  |  |  |  | 1 |  |
