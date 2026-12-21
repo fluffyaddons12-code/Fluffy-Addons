@@ -180,6 +180,7 @@ public final class FluffyAddons implements ClientModInitializer {
       FeatureManager.register(com.fluffyaddons.features.dungeons.MoreHelpers.SeaCreatures.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.dungeons.PickedHelpers.Teammates.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.dungeons.PickedHelpers.TrophyFish.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.fishingdrops.RareFishingDrops.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.dungeons.PickedHelpers.SackValue.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.equipment.EquipmentDisplay.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.storagevalue.StorageValue.INSTANCE);

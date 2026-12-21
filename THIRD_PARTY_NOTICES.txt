@@ -25,6 +25,8 @@ Apache-2.0 (full text: features/diana/LICENSE-SkyblockOverhaul-Apache-2.0.txt)
   SkyBlock Overhaul (https://github.com/SkyblockOverhaul/SBO-Kotlin).
   Used in: the Diana modules (features/diana). Burrow arrow and spade trail measurements, warp costs, chat formats,
   loot share and tracker rules; rewritten in Java and changed for this mod.
+  Feesh by Sleepy-Panda (https://github.com/Sleepy-Panda/Feesh).
+  Used in: Rare Fishing Drops (features/fishingdrops). Drop list and chat message formats; written anew in Java.
 
 BSD-3-Clause (full text: licenses/LICENSE-wabisabi.txt)
   wabisabi: the "Wabi" HUD style.

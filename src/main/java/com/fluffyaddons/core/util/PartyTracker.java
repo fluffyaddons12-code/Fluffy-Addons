@@ -45,6 +45,8 @@ public final class PartyTracker {
 
    /** Set by features that need the party list (Party Slayer, Party ESP): enables the quiet /p list on world join. */
    public static volatile boolean wanted;
+   /** Same, for Rare Fishing Drops: Party Slayer rewrites {@link #wanted} every tick. */
+   public static volatile java.util.function.BooleanSupplier alsoWanted = () -> false;
    private static boolean registered;
    private static ClientLevel lastLevel;
    private static int refreshIn = -1;
@@ -79,7 +81,7 @@ public final class PartyTracker {
             lastLevel = mc.level;
             refreshIn = mc.level == null ? -1 : 60;
          }
-         if (refreshIn > 0 && --refreshIn == 0 && wanted && mc.getConnection() != null && Skyblock.inSkyblock()) {
+         if (refreshIn > 0 && --refreshIn == 0 && (wanted || alsoWanted.getAsBoolean()) && mc.getConnection() != null && Skyblock.inSkyblock()) {
             long now = System.currentTimeMillis();
             if (now - lastRefresh > 30000L) {
                lastRefresh = now;

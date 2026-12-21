@@ -270,6 +270,11 @@ public final class RngDropTotem extends Feature {
       this.play(kind, kindColor, "§" + nameColor + name, hover(message), null);
    }
 
+   /** Whether a plain "RARE DROP!" gets the animation, so Rare Fishing Drops can leave its own title out. */
+   public static boolean playsRareDrop() {
+      return INSTANCE.isEnabled() && Opts.i(ID, "types", 0) == 0 && Opts.i(ID, "rarity", 0) == 0;
+   }
+
    /** Whether a Diana drop gets the animation, so the Diana Profit Tracker can leave its own title out. */
    public static boolean playsFor(String dianaId) {
       int mode = Opts.i(ID, "diana", 1);

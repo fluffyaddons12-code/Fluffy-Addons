@@ -4,7 +4,7 @@ Every SkyBlock feature from the mods we track, by category, and whether Fluffy-A
 
 **Fluffy column:** ✅ = added, ◐ = partly added, ✖ = Akame passed on it or had it removed, empty = not added yet. ● = that mod has it, # = how many mods have it. "Other mods" names mods outside the 12 columns (licenses in the mod tables at the bottom; *idea only* = never copy the code).
 
-**Totals:** 328 features. Added 150, partly 5, passed / removed 10, not added yet 163.
+**Totals:** 328 features. Added 151, partly 5, passed / removed 10, not added yet 162.
 
 ## Mining
 
@@ -78,7 +78,7 @@ Every SkyBlock feature from the mods we track, by category, and whether Fluffy-A
 | Hotspot alert, waypoint and radar guesser; wormhole locator |  |  |  | ● |  |  |  |  |  |  |  |  | Feesh | 2 |  |
 | Golden Fish timer |  |  |  | ● |  |  |  |  |  |  |  |  | Feesh | 2 |  |
 | Weather timer and schedule (Galatea / Backwater areas) |  |  |  |  |  |  |  |  |  |  |  |  | Feesh | 1 |  |
-| Rare fishing drop title / sound with price, share in party |  |  |  |  |  |  |  |  |  |  |  |  | Feesh | 1 |  |
+| Rare fishing drop title / sound with price, share in party |  |  |  |  |  |  |  |  |  |  |  |  | Feesh | 1 | ✅ |
 | Bait display and warnings, Fishing Bag / Bait Sack off warning |  |  |  | ● |  |  |  |  |  |  |  |  | Feesh | 2 |  |
 | Thunder Bottle charge %, Moby-Duck progress, rod parts shown on the slot |  |  |  | ● |  |  |  |  |  |  |  |  | Feesh | 2 | ✅ |
 | Totem of Corruption overlay, lootshare range sphere |  |  |  | ● |  |  |  |  |  |  |  |  |  | 1 |  |
