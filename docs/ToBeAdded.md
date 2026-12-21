@@ -33,7 +33,7 @@ Every SkyBlock feature from the mods we track, by category, and whether Fluffy-A
 | Lobby finder |  |  |  |  |  | ● |  |  |  |  |  |  |  | 1 |  |
 | Wishing compass / Nucleus helpers, Glacite cold overlay |  |  |  |  |  |  | ● |  |  |  |  |  |  | 1 |  |
 | Ordered mining waypoints |  |  |  |  |  |  | ● |  |  |  |  |  |  | 1 |  |
-| Scatha / worm farming HUD: worm and Scatha kills, spawn cooldown bar, pet drop alert, bedrock wall and high heat alerts |  |  |  |  |  |  |  |  |  |  |  |  | Scatha-Pro (*idea only*) | 1 |  |
+| Scatha / worm farming HUD: worm and Scatha kills, spawn cooldown bar, pet drop alert, bedrock wall and high heat alerts |  |  |  |  |  |  |  |  |  |  |  |  | Scatha-Pro (*idea only*) | 1 | ✅ |
 | Golden / Diamond Goblin spawn alert |  |  |  | ● |  |  |  |  |  |  |  |  | SBT, Scatha-Pro | 3 |  |
 | Highlight commission mobs, commission block colours |  |  |  | ● |  |  |  |  |  |  |  |  |  | 1 |  |
 | Mineshaft pity display, cave-in timer, profit per corpse / excavation |  |  |  | ● |  |  |  |  |  |  |  |  |  | 1 |  |

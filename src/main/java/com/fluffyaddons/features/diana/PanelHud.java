@@ -32,48 +32,48 @@ import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * The clean box all Diana HUDs share: a title with an optional icon and view badge, an optional progress bar, then rows
+ * The clean box the Diana HUDs (and Worm Farming) share: a title with an optional icon and view badge, an optional progress bar, then rows
  * with the label on the left and the value on the right. Contents are rebuilt a few times a second, not every frame.
  * With your inventory or chat open, the badge and the Reset button can be clicked.
  */
-final class PanelHud {
-   static final int LABEL = 0xFFA9A1BA;
-   static final int VALUE = 0xFFF2EEF9;
-   static final int DIM = 0xFF857D99;
-   static final int GOOD = 0xFF5BE584;
-   static final int WARN = 0xFFFFD166;
+public final class PanelHud {
+   public static final int LABEL = 0xFFA9A1BA;
+   public static final int VALUE = 0xFFF2EEF9;
+   public static final int DIM = 0xFF857D99;
+   public static final int GOOD = 0xFF5BE584;
+   public static final int WARN = 0xFFFFD166;
    private static final int ROW = 10;
    private static final int GAP = 10;
    private static final long REBUILD_MS = 200L;
 
-   static final class Panel {
+   public static final class Panel {
       final String title;
-      String badge;
+      public String badge;
       ItemStack icon;
       /** 0-1, or negative for no bar. */
-      double bar = -1.0;
-      String barText = "";
+      public double bar = -1.0;
+      public String barText = "";
       final List<Object[]> rows = new ArrayList<>();
 
-      Panel(String title) {
+      public Panel(String title) {
          this.title = title;
       }
 
-      Panel row(String label, String value) {
+      public Panel row(String label, String value) {
          return this.row(label, value, null, VALUE);
       }
 
-      Panel row(String label, String value, String extra) {
+      public Panel row(String label, String value, String extra) {
          return this.row(label, value, extra, VALUE);
       }
 
       /** One line: grey label, coloured value and a dim extra after it. */
-      Panel row(String label, String value, String extra, int color) {
+      public Panel row(String label, String value, String extra, int color) {
          this.rows.add(new Object[]{label, value, extra, color});
          return this;
       }
 
-      Panel note(String text, int color) {
+      public Panel note(String text, int color) {
          this.rows.add(new Object[]{text, null, null, color});
          return this;
       }
@@ -124,7 +124,7 @@ final class PanelHud {
     * @param y pixels from the top edge
     * @param build gets true for the Edit GUI preview; null hides the HUD.
     */
-   static PanelHud register(Feature feature, String name, String id, int x, int y, int accent, BooleanSupplier shown, Function<Boolean, Panel> build) {
+   public static PanelHud register(Feature feature, String name, String id, int x, int y, int accent, BooleanSupplier shown, Function<Boolean, Panel> build) {
       HudPos def = new HudPos(x < 0 ? 0.8F : 0.01F, 0.01F);
       def.ax = x < 0 ? 2 : 0;
       def.ay = 0;
@@ -159,18 +159,18 @@ final class PanelHud {
       return h;
    }
 
-   PanelHud onBadge(Runnable r) {
+   public PanelHud onBadge(Runnable r) {
       this.badgeClick = r;
       return this;
    }
 
-   PanelHud onReset(Runnable r) {
+   public PanelHud onReset(Runnable r) {
       this.resetClick = r;
       return this;
    }
 
    /** Shows changed numbers right away. */
-   void refresh() {
+   public void refresh() {
       this.cachedAt = 0L;
    }
 
@@ -197,7 +197,7 @@ final class PanelHud {
    }
 
    /** Settings rows every Diana HUD has. */
-   static void options(OptsScreen s, String id, int accent) {
+   public static void options(OptsScreen s, String id, int accent) {
       s.toggle(id + "Hud", "Show the HUD", true)
          .color(id + "Accent", "Title colour", accent)
          .toggle(id + "Box", "Background", true)
@@ -205,7 +205,7 @@ final class PanelHud {
    }
 
    /** A settings row that opens the inventory, where the HUD can be clicked. */
-   static void clickRow(OptsScreen s, String label) {
+   public static void clickRow(OptsScreen s, String label) {
       s.button(label, "Open inventory", () -> {
          Minecraft mc = Minecraft.getInstance();
          if (mc.player != null) mc.gui.setScreen(new InventoryScreen(mc.player));

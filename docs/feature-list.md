@@ -4,7 +4,7 @@
 
 Every notable feature from open-source Hypixel Skyblock mods, grouped by category, with which mods have it and whether Fluffy-Addons already does. Built Dec 12 2026 (updated Dec 13 for Fluffy 1.33.9) from each mod's README / Modrinth page. ● = mod has it, # = how many of the listed mods have it, ✅ = in Fluffy-Addons, ◐ = partly (see the module list below), ✖ = Akame passed on it or had it removed. Coverage is best-effort; small sub-features are folded into the closest row.
 
-**Totals:** 175 features listed from 12 mods. Fluffy fully covers 140 and partly covers 5 (checked against the code on Dec 21 2026, v1.21.30). Fluffy has 195 modules in all, listed under "What Fluffy-Addons has". Another 147 features from 23 more mods are under "Not in Fluffy yet" at the bottom.
+**Totals:** 175 features listed from 12 mods. Fluffy fully covers 140 and partly covers 5 (checked against the code on Dec 21 2026, v1.21.30). Fluffy has 196 modules in all, listed under "What Fluffy-Addons has". Another 146 features from 23 more mods are under "Not in Fluffy yet" at the bottom.
 
 ## What Fluffy-Addons has
 
@@ -103,6 +103,7 @@ Every module in the mod, read from the code on Dec 21 2026 (main after v1.21.30,
 | Metal Detector Solver | Finds the Mines of Divan treasure chest from the Metal Detector's distance |
 | Mining Ability Alert | Bubble popup or title, sound and an optional cooldown HUD when your mining ability is ready |
 | Mining Event Display | Mining calendar: the running mining event and the next one (2x Powder, Gourmand, Raffle...) with how long until it starts, from the shared mining event schedule. Shows anywhere in SkyBlock |
+| Worm Farming | Crystal Hollows: Stoneworm and Scatha kills, spawn cooldown bar, and alerts for spawns, Scatha pets, the bedrock wall and high heat |
 | Organ Donor Mute | Mute the Organ Donor accessory's corpse ding in Mineshafts |
 | Pickobulus Outline | Outlines the ores your Pickobulus would mine, sized by your Core of the Mountain level |
 | Powder Display | Shows your Mithril, Gemstone and Glacite powder on screen |
@@ -773,7 +774,6 @@ SkyHanni (LGPL-2.1) was gone through again using its full list ([docs/FEATURES.m
 
 | Feature | Area | Found in |
 |---|---|---|
-| Scatha / worm farming HUD: worm and Scatha kills, spawn cooldown bar, pet drop alert, bedrock wall and high heat alerts | Mining | Scatha-Pro (*idea only*) |
 | Golden / Diamond Goblin spawn alert | Mining | SkyHanni, SBT, Scatha-Pro |
 | Highlight commission mobs, commission block colours | Mining | SkyHanni |
 | Mineshaft pity display, cave-in timer, profit per corpse / excavation | Mining | SkyHanni |
