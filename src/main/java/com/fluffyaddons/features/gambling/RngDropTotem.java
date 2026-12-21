@@ -263,9 +263,10 @@ public final class RngDropTotem extends Feature {
       }
       String plain = name.replaceAll("§.", "").trim();
       String lower = plain.toLowerCase(Locale.ROOT);
-      ItemRepo.Entry hit = ItemRepo.get(plain.toUpperCase(Locale.ROOT).replace("'", "").replaceAll("[^A-Z0-9]+", "_").replaceAll("^_|_$", ""));
-      if (hit == null || !hit.plainName.equals(lower)) {
-         hit = null;
+      // By SkyBlock id first: the repo's display name can differ from the chat name (Shard of the Shredded is "Shredded Sinew").
+      ItemRepo.Entry hit = ItemRepo.get(idGuess(plain));
+      if (hit == null) hit = enchantEntry(plain);
+      if (hit == null) {
          ItemRepo.Entry pet = null;
          for (ItemRepo.Entry e : ItemRepo.all()) {
             if (e.plainName.equals(lower) && e.kind != ItemRepo.Kind.MOB && e.kind != ItemRepo.Kind.NPC) {
@@ -284,6 +285,26 @@ public final class RngDropTotem extends Feature {
       Identifier model = PvModels.find(hit.id.replace(':', '-'));
       if (model != null) st.set(DataComponents.ITEM_MODEL, model);
       return st;
+   }
+
+   private static String idGuess(String name) {
+      return name.toUpperCase(Locale.ROOT).replace("'", "").replaceAll("[^A-Z0-9]+", "_").replaceAll("^_|_$", "");
+   }
+
+   private static final String[] ROMAN = {"I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"};
+
+   /** An enchant name like "Soul Eater I" as its book in the repo (SOUL_EATER;1 or ULTIMATE_SOUL_EATER;1). */
+   private static ItemRepo.Entry enchantEntry(String name) {
+      int sp = name.lastIndexOf(' ');
+      if (sp < 0) return null;
+      String num = name.substring(sp + 1);
+      int level = -1;
+      for (int i = 0; i < ROMAN.length; i++) if (ROMAN[i].equals(num)) level = i + 1;
+      if (level < 0 && num.matches("\\d+")) level = Integer.parseInt(num);
+      if (level < 0) return null;
+      String base = idGuess(name.substring(0, sp));
+      ItemRepo.Entry e = ItemRepo.get(base + ";" + level);
+      return e != null ? e : ItemRepo.get("ULTIMATE_" + base + ";" + level);
    }
 
    /** Best item for a drop right now: an enchant's book, the repo's item, or a stand-in until one is known. */
