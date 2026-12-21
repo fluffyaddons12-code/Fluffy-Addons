@@ -52,7 +52,7 @@ Every module in the mod, read from the code on Dec 21 2026 (main after v1.21.30,
 | Watcher Head Prediction | Predicts where the Watcher's skulls land in the Blood Room and when the mob spawns |
 | Wither Dragons | M7 P5: spawn timers for each dragon, alerts which dragon to go for by your priority (R O G B P) |
 
-### Slayers (13)
+### Slayers (15)
 
 | Module | What it does |
 |---|---|
@@ -60,6 +60,7 @@ Every module in the mod, read from the code on Dec 21 2026 (main after v1.21.30,
 | Boss Health HUD | Shows your slayer boss's name tag (name, health, timer) as a movable HUD element |
 | Ferocity Tracker | Counts Ferocity procs on every mob (per boss on Voidgloom) and shows your Fatal Tempo bonus |
 | Gummy Bear Timer | Reheated Gummy Polar Bear time left, with expiring, expired and renew reminders |
+| Carry Counter | Counts slayer carries per player with a HUD, kill times, history and trade offers (/carry) |
 | Party Slayer Alert | Alert, ESP and tracer for your party's slayer bosses |
 | Revenant Slayer | Revenant Horror: highlight and line to your boss, BOOM warning before the T5 explosion |
 | Slayer Profit Tracker | Tracks drops, bosses done and spawn costs for each slayer boss on its own |
@@ -68,6 +69,7 @@ Every module in the mod, read from the code on Dec 21 2026 (main after v1.21.30,
 | Tarantula Slayer | Tarantula Broodfather: highlight (changes when invincible), line, egg sac highlight and T5 phase |
 | Twilight Arrow Poison | Counts your Twilight Arrow Poison and reminds you when you're low before slayer bosses |
 | Vampire Slayer | Riftstalker Bloodfiend: highlight (turns color when steakable), line, steak alert, Twinclaws title, Ichor and Spring highlight |
+| Vengeance Timer | Blaze slayer: countdown to the dagger's Vengeance proc and the damage each proc did |
 | Voidgloom Slayer | Voidgloom Seraph: highlight, line, beacon highlight/warning/line, Nukekubi skulls and phase (hits / laser / damage) |
 
 ### Combat (11)

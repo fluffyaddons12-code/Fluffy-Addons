@@ -60,6 +60,15 @@ public final class SlayerBosses {
       return null;
    }
 
+   private static final Pattern OWNER = Pattern.compile("^(?:.*[^A-Za-z0-9_])?([A-Za-z0-9_]{1,16})['’]s\\s+slayer boss|^spawned by:?\\s+(?:.*[^A-Za-z0-9_])?([A-Za-z0-9_]{1,16})\\s*$", Pattern.CASE_INSENSITIVE);
+
+   /** Whose boss an owner tag names ("Steve's SLAYER BOSS", or the older "Spawned by: Steve"), or null for any other tag. */
+   public static String owner(String tag) {
+      if (tag == null || tag.length() < 12) return null;
+      Matcher m = OWNER.matcher(tag);
+      return !m.find() ? null : m.group(1) != null ? m.group(1) : m.group(2);
+   }
+
    static void ping() {
       Minecraft mc = Minecraft.getInstance();
       mc.execute(() -> mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_PLING.value(), 1.0F, 1.0F)));
@@ -176,13 +185,12 @@ public final class SlayerBosses {
       }
 
       private void scan(Minecraft mc) {
-         String me = "spawned by: " + mc.player.getGameProfile().name().toLowerCase(Locale.ROOT);
+         String me = mc.player.getGameProfile().name();
          this.nearbyTags.clear();
          LivingEntity found = null;
          Entity foundName = null;
          for (Entity e : mc.level.getEntities(mc.player, mc.player.getBoundingBox().inflate(40), x -> x instanceof ArmorStand || x instanceof Display.TextDisplay)) {
-            String t = tag(e);
-            if (t == null || !t.toLowerCase(Locale.ROOT).equals(me)) continue;
+            if (!me.equalsIgnoreCase(owner(tag(e)))) continue;
             for (Entity n : bossTags(mc, e)) {
                String nt = tag(n);
                for (String b : this.names) {
@@ -740,15 +748,13 @@ public final class SlayerBosses {
       }
 
       private void scan(Minecraft mc) {
-         String me = "spawned by: " + mc.player.getGameProfile().name().toLowerCase(Locale.ROOT);
+         String me = mc.player.getGameProfile().name();
          for (Entity e : mc.level.getEntities(mc.player, mc.player.getBoundingBox().inflate(48), x -> x instanceof ArmorStand || x instanceof Display.TextDisplay)) {
-            String t = tag(e);
-            if (t == null) continue;
-            String low = t.toLowerCase(Locale.ROOT);
-            if (!low.startsWith("spawned by")) continue;
-            boolean ours = low.contains(me.substring(12));
+            String who = owner(tag(e));
+            if (who == null) continue;
+            boolean ours = who.equalsIgnoreCase(me);
             for (String m : new ArrayList<>(com.fluffyaddons.core.util.PartyTracker.MEMBERS)) {
-               if (m != null && !m.isBlank() && low.contains(m.toLowerCase(Locale.ROOT))) ours = true;
+               if (who.equalsIgnoreCase(m)) ours = true;
             }
             if (!ours) continue;
             List<Entity> tags = new ArrayList<>(bossTags(mc, e));

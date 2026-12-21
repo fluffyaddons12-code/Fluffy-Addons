@@ -4,7 +4,7 @@ Every SkyBlock feature from the mods we track, by category, and whether Fluffy-A
 
 **Fluffy column:** ✅ = added, ◐ = partly added, ✖ = Akame passed on it or had it removed, empty = not added yet. ● = that mod has it, # = how many mods have it. "Other mods" names mods outside the 12 columns (licenses in the mod tables at the bottom; *idea only* = never copy the code).
 
-**Totals:** 328 features. Added 152, partly 5, passed / removed 10, not added yet 161.
+**Totals:** 328 features. Added 153, partly 5, passed / removed 10, not added yet 160.
 
 ## Mining
 
@@ -136,7 +136,7 @@ Every SkyBlock feature from the mods we track, by category, and whether Fluffy-A
 | Vampire helpers |  |  |  | ● |  |  | ● |  |  |  |  |  |  | 2 | ✅ |
 | Slayer profit tracker |  |  |  | ● |  |  |  |  |  |  |  |  |  | 1 | ✅ |
 | Chalice highlight, egg hits display, beacon tracer |  |  |  |  |  |  |  |  |  |  |  |  | NoFrills | 1 |  |
-| Vengeance proc timer and damage tracker, carry counter |  |  |  |  |  |  |  |  |  |  |  |  | Zen | 1 |  |
+| Vengeance proc timer and damage tracker, carry counter |  |  |  |  |  |  |  |  |  |  |  |  | Zen, Athen | 2 | ✅ |
 | Boss HP indicator for any boss with time to kill (slayer phases are already in the slayer modules) |  |  |  | ● |  |  |  |  |  |  |  |  |  | 1 |  |
 | Slayer RNG meter display |  |  |  | ● |  |  |  |  |  |  |  |  |  | 1 |  |
 | Slayer cocoon alert, remaining kills to spawn, wrong slayer warning |  |  |  | ● |  |  |  |  |  |  |  |  |  | 1 |  |
