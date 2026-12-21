@@ -8,6 +8,7 @@ import com.fluffyaddons.core.JsonConfig;
 import com.fluffyaddons.core.hud.HudPos;
 import com.fluffyaddons.core.hud.TextHud;
 import com.fluffyaddons.core.render.WorldBoxes;
+import com.fluffyaddons.core.ui.Palette;
 import com.fluffyaddons.core.util.Skyblock;
 import com.fluffyaddons.core.util.TabLines;
 import java.util.ArrayList;
@@ -136,7 +137,7 @@ public final class MiningHelpers {
                for (Creeper c : mc.level.getEntitiesOfClass(Creeper.class, mc.player.getBoundingBox().inflate(48.0), Creeper::isAlive)) {
                   boolean ghost = c.isInvisible() || c.isPowered();
                   if (!Opts.b("ghosthighlight", ghost ? "ghosts" : "creepers", true)) continue;
-                  int col = ghost ? Opts.color("ghosthighlight", "ghostColor", 0xFF55AAFF) : Opts.color("ghosthighlight", "creeperColor", 0xFF55FF55);
+                  int col = ghost ? Palette.argb(Opts.color("ghosthighlight", "ghostColor", 0xFF55AAFF)) : Palette.argb(Opts.color("ghosthighlight", "creeperColor", 0xFF55FF55));
                   AABB box = c.getBoundingBox().move(c.getPosition(pt).subtract(c.position()));
                   WorldBoxes.outline(ctx, box, col, 2.0F, true);
                   if (ghost) WorldBoxes.text(ctx, c.getPosition(pt).add(0, c.getBbHeight() + 0.5, 0), "Ghost", col & 0xFFFFFF, 1.0F, true);

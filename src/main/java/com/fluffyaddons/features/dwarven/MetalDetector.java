@@ -7,6 +7,7 @@ import net.minecraft.client.gui.screens.Screen;
 import com.fluffyaddons.core.Category;
 import com.fluffyaddons.core.Feature;
 import com.fluffyaddons.core.render.WorldBoxes;
+import com.fluffyaddons.core.ui.Palette;
 import com.fluffyaddons.core.util.Skyblock;
 import java.util.ArrayList;
 import java.util.List;
@@ -55,8 +56,8 @@ public final class MetalDetector extends Feature {
          if (g == null || !this.isEnabled()) return;
          try {
             AABB box = new AABB(g);
-            if (Opts.b("metaldetector", "fill", true)) WorldBoxes.filled(ctx, box, (Opts.color("metaldetector", "color", 0xFFFFD700) & 0xFFFFFF) | 0x60000000, true);
-            WorldBoxes.outline(ctx, box, Opts.color("metaldetector", "color", 0xFFFFD700), 2.0F, true);
+            if (Opts.b("metaldetector", "fill", true)) WorldBoxes.filled(ctx, box, (Palette.argb(Opts.color("metaldetector", "color", 0xFFFFD700)) & 0xFFFFFF) | 0x60000000, true);
+            WorldBoxes.outline(ctx, box, Palette.argb(Opts.color("metaldetector", "color", 0xFFFFD700)), 2.0F, true);
             WorldBoxes.text(ctx, Vec3.atCenterOf(g).add(0, 1.2, 0), "§6Treasure", 1.0F, true);
          } catch (Throwable ignored) {
          }

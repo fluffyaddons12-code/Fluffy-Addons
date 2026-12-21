@@ -85,6 +85,12 @@ public class OptsScreen extends FluffyScreen {
    }
 
    /** A row that runs something when clicked, showing value on its right (for example a Test button). */
+   /** Sets one of the module's keys right here; the same key as in Options > Controls. */
+   public OptsScreen key(String label, net.minecraft.client.KeyMapping mapping) {
+      this.rows.add(new Keybind(label, mapping));
+      return this;
+   }
+
    public OptsScreen button(String label, String value, Runnable run) {
       this.rows.add(new Action(label, run) {
          @Override

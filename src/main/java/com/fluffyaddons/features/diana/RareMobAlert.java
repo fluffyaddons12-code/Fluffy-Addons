@@ -76,6 +76,9 @@ public final class RareMobAlert extends Feature {
    private Diana.Mob seenMob;
    private String health = "";
    private int tick;
+   /** The same coordinates written the way SkyHanni and SBO read them, waiting to be sent. */
+   private String plain;
+   private long plainAt;
 
    private RareMobAlert() {
       super(ID, "Diana Rare Mob Alert", "Alerts you to rare Diana mobs, sends the coordinates of the mobs you pick and shows other people's as waypoints", Category.EVENTS, false);
@@ -116,6 +119,7 @@ public final class RareMobAlert extends Feature {
 
    private void clear() {
       this.marks.clear();
+      this.plain = null;
       glowing = Map.of();
       this.seen = null;
       this.seenMob = null;
@@ -168,7 +172,16 @@ public final class RareMobAlert extends Feature {
    private void share() {
       if (this.lastPos == null || this.lastMob == null) return;
       int ch = Math.max(0, Math.min(COMMANDS.length - 1, Opts.i(ID, "channel", 0)));
-      Chat.command(COMMANDS[ch] + " Fluffy Addons - x: " + this.lastPos.getX() + " y: " + (this.lastPos.getY() + 1) + " z: " + this.lastPos.getZ() + " || " + this.lastMob.label);
+      int x = this.lastPos.getX();
+      int y = this.lastPos.getY() + 1;
+      int z = this.lastPos.getZ();
+      Chat.command(COMMANDS[ch] + " Fluffy Addons - x: " + x + " y: " + y + " z: " + z + " || " + this.lastMob.label);
+      // SkyHanni and SBO only read a party message that starts with the coordinates, and only rare mobs. A moment
+      // later, because Hypixel drops messages sent too fast.
+      if (ch == 0 && this.lastMob.rare && b("plain", true)) {
+         this.plain = "pc x: " + x + ", y: " + y + ", z: " + z + " | " + this.lastMob.label;
+         this.plainAt = Diana.now() + 1200L;
+      }
    }
 
    // ---------------------------------------------------------------- receiving
@@ -230,6 +243,10 @@ public final class RareMobAlert extends Feature {
       while (this.shareKey.consumeClick()) {
          if (this.lastMob == null || Diana.now() - this.lastAt > 300_000L) HudMessage.show("§cNo mob dug out in the last 5 minutes");
          else this.share();
+      }
+      if (this.plain != null && Diana.now() >= this.plainAt) {
+         Chat.command(this.plain);
+         this.plain = null;
       }
       if (++this.tick % 10 != 0) return;
       long life = (long)(Opts.n(ID, "life", 75) * 1000.0);
@@ -344,7 +361,9 @@ public final class RareMobAlert extends Feature {
             .toggle("sound", "Sound", true)
             .toggle("glow", "Glow on rare mobs", true)
             .header("Send coordinates for")
-            .dropdown("channel", "Send to", CHANNELS, 0);
+            .dropdown("channel", "Send to", CHANNELS, 0)
+            .toggle("plain", "Party: 2nd line for SkyHanni and SBO users", true)
+            .key("Share last mob key", this.shareKey);
          for (Diana.Mob m : Diana.Mob.values()) s.toggle("send_" + m.key(), m.label, m.rare);
          s.header("Receive coordinates")
             .toggle("receive", "Show other people's coordinates", true)

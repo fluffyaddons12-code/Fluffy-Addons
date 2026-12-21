@@ -7,6 +7,7 @@ import net.minecraft.client.gui.screens.Screen;
 import com.fluffyaddons.core.Category;
 import com.fluffyaddons.core.Feature;
 import com.fluffyaddons.core.render.WorldBoxes;
+import com.fluffyaddons.core.ui.Palette;
 import com.fluffyaddons.core.util.Skyblock;
 import java.util.ArrayList;
 import java.util.List;
@@ -62,8 +63,8 @@ public final class PestTracker extends Feature {
                if (e == null) continue;
                Vec3 p = e.getPosition(pt);
                AABB box = new AABB(p.x - 0.5, p.y - 1.5, p.z - 0.5, p.x + 0.5, p.y - 0.5, p.z + 0.5);
-               WorldBoxes.outline(ctx, box, Opts.color("pesttracker", "color", 0xFF55FF55), 2.0F, true);
-               if (Opts.b("pesttracker", "lines", true)) WorldBoxes.line(ctx, eye, p.add(0, -1, 0), Opts.color("pesttracker", "color", 0xFF55FF55), 1.5F, true);
+               WorldBoxes.outline(ctx, box, Palette.argb(Opts.color("pesttracker", "color", 0xFF55FF55)), 2.0F, true);
+               if (Opts.b("pesttracker", "lines", true)) WorldBoxes.line(ctx, eye, p.add(0, -1, 0), Palette.argb(Opts.color("pesttracker", "color", 0xFF55FF55)), 1.5F, true);
             }
          } catch (Throwable ignored) {
          }

@@ -299,9 +299,8 @@ public final class BurrowWarp extends Feature {
    @Override
    public Screen createSettingsScreen(Screen parent) {
       return new OptsScreen(parent, this, s -> {
-         String key = this.keyText();
-         s.button("Warp key", key.isEmpty() ? "Not set (Options > Controls)" : key, () -> {
-            })
+         s.key("Warp to burrow key", this.burrowKey)
+            .key("Warp to rare mob key", this.mobKey)
             .toggle("text", "Show the nearest warp on screen", true)
             .toggle("world", "Show its name at the warp itself", true)
             .color("color", "Warp name colour", 19)

@@ -6,6 +6,7 @@ import com.fluffyaddons.core.JsonConfig;
 import com.fluffyaddons.core.opts.Opts;
 import com.fluffyaddons.core.opts.OptsScreen;
 import com.fluffyaddons.core.render.WorldBoxes;
+import com.fluffyaddons.core.ui.Palette;
 import com.fluffyaddons.core.util.ChatBus;
 import com.fluffyaddons.core.util.Skyblock;
 import com.google.gson.JsonElement;
@@ -123,7 +124,7 @@ public final class FairySouls extends Feature {
             if (list.isEmpty()) return;
             Set<String> got = this.mine();
             Vec3 me = mc.player.position();
-            int color = Opts.color(ID, "color", 0xFFFF55FF);
+            int color = Palette.argb(Opts.color(ID, "color", 0xFFFF55FF));
             boolean names = Opts.b(ID, "names", true);
             Vec3 nearest = null;
             for (Vec3 v : list) {

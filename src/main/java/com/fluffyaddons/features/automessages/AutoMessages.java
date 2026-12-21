@@ -5,6 +5,7 @@ import com.fluffyaddons.core.Feature;
 import com.fluffyaddons.core.JsonConfig;
 import com.fluffyaddons.core.opts.Opts;
 import com.fluffyaddons.core.opts.OptsScreen;
+import com.fluffyaddons.core.ui.Palette;
 import com.fluffyaddons.core.util.Chat;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
@@ -77,7 +78,7 @@ public final class AutoMessages extends Feature {
       LevelRenderEvents.COLLECT_SUBMITS.register(ctx -> {
          if (!this.isEnabled() || !Opts.b(ID, "highlight", true) || Cfg.get().spots.isEmpty()) return;
          try {
-            int col = Opts.color(ID, "color", 0xFF55FF55);
+            int col = Palette.argb(Opts.color(ID, "color", 0xFF55FF55));
             for (Spot s : Cfg.get().spots) {
                if (!s.here()) continue;
                double r = rad(s), cx = s.x + 0.5, cz = s.z + 0.5, y = s.y + 0.02;

@@ -147,12 +147,13 @@ public final class CorpseEsp extends Feature {
             }
             this.found.put(e, t);
             if (c.showLabel) {
-               String code = "§" + Integer.toHexString(kind.color);
-               String label = code + "§l" + t.name();
+               net.minecraft.network.chat.MutableComponent label = Component.literal(t.name())
+                  .withStyle(st -> st.withColor(com.fluffyaddons.core.ui.Palette.rgb(kind.color)).withBold(true));
                if (c.showDistance) {
-                  label += " §b[" + Math.round(mc.player.position().distanceTo(e.position())) + "m]";
+                  // Beside the name, not under it, so it doesn't take the name's bold and colour.
+                  label = Component.empty().append(label).append(Component.literal(" §b[" + Math.round(mc.player.position().distanceTo(e.position())) + "m]"));
                }
-               e.setCustomName(Component.literal(label));
+               e.setCustomName(label);
                e.setCustomNameVisible(true);
             } else {
                e.setCustomNameVisible(false);

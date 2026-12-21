@@ -5,6 +5,7 @@ import com.fluffyaddons.core.Feature;
 import com.fluffyaddons.core.opts.Opts;
 import com.fluffyaddons.core.opts.OptsScreen;
 import com.fluffyaddons.core.render.WorldBoxes;
+import com.fluffyaddons.core.ui.Palette;
 import com.fluffyaddons.core.util.Dungeon;
 import java.util.HashMap;
 import java.util.Map;
@@ -98,7 +99,7 @@ public final class WatcherHeads extends Feature {
             Minecraft mc = Minecraft.getInstance();
             if (mc.level == null) return;
             float pt = mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
-            int color = Opts.color("watcherheads", "color", 0xFFFF55FF);
+            int color = Palette.argb(Opts.color("watcherheads", "color", 0xFFFF55FF));
             synchronized (this.heads) {
                for (Map.Entry<Integer, Head> en : this.heads.entrySet()) {
                   Head h = en.getValue();

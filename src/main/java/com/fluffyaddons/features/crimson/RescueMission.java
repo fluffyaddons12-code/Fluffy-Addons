@@ -5,6 +5,7 @@ import com.fluffyaddons.core.Feature;
 import com.fluffyaddons.core.opts.Opts;
 import com.fluffyaddons.core.opts.OptsScreen;
 import com.fluffyaddons.core.render.WorldBoxes;
+import com.fluffyaddons.core.ui.Palette;
 import com.fluffyaddons.core.util.ChatBus;
 import com.fluffyaddons.core.util.Skyblock;
 import com.google.gson.JsonElement;
@@ -182,7 +183,7 @@ public final class RescueMission extends Feature {
          List<Vec3> r = this.route;
          if (!this.isEnabled() || mc.player == null || r == null) return;
          try {
-            int col = Opts.color(this.id, "color", 0xFF5555FF);
+            int col = Palette.argb(Opts.color(this.id, "color", 0xFF5555FF));
             int ahead = (int) Opts.n(this.id, "ahead", 2) + 1;
             if (this.progress < 0) {
                Vec3 s = r.get(0);

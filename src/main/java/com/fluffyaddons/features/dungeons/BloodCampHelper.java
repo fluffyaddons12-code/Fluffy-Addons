@@ -7,6 +7,7 @@ import net.minecraft.client.gui.screens.Screen;
 import com.fluffyaddons.core.Category;
 import com.fluffyaddons.core.Feature;
 import com.fluffyaddons.core.render.WorldBoxes;
+import com.fluffyaddons.core.ui.Palette;
 import com.fluffyaddons.core.util.Dungeon;
 import java.util.ArrayList;
 import java.util.List;
@@ -69,7 +70,7 @@ public final class BloodCampHelper extends Feature {
                if (e == null) continue;
                Vec3 p = e.getPosition(pt);
                AABB box = e.getBoundingBox().move(p.subtract(e.position()));
-               WorldBoxes.outline(ctx, box, Opts.color("bloodcamp", "color", 0xFFFF5555), 2.0F, true);
+               WorldBoxes.outline(ctx, box, Palette.argb(Opts.color("bloodcamp", "color", 0xFFFF5555)), 2.0F, true);
                double d = e.distanceToSqr(mc.player);
                if (d < best) {
                   best = d;
@@ -77,7 +78,7 @@ public final class BloodCampHelper extends Feature {
                }
             }
             if (nearest != null) {
-               if (Opts.b("bloodcamp", "tracer", true)) WorldBoxes.line(ctx, eye, nearest.getPosition(pt).add(0, nearest.getBbHeight() / 2, 0), Opts.color("bloodcamp", "color", 0xFFFF5555), 1.5F, true);
+               if (Opts.b("bloodcamp", "tracer", true)) WorldBoxes.line(ctx, eye, nearest.getPosition(pt).add(0, nearest.getBbHeight() / 2, 0), Palette.argb(Opts.color("bloodcamp", "color", 0xFFFF5555)), 1.5F, true);
             }
          } catch (Throwable ignored) {
          }

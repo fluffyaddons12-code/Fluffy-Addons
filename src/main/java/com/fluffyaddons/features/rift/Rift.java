@@ -9,6 +9,7 @@ import com.fluffyaddons.core.hud.HudPos;
 import com.fluffyaddons.core.render.WorldBoxes;
 import com.fluffyaddons.core.hud.TextHud;
 import com.fluffyaddons.core.ui.HudMessage;
+import com.fluffyaddons.core.ui.Palette;
 import com.fluffyaddons.core.util.ChatBus;
 import com.fluffyaddons.core.util.PacketHooks;
 import com.fluffyaddons.core.util.Skyblock;
@@ -293,7 +294,7 @@ public final class Rift {
                   String n = Skyblock.strip(e.getCustomName().getString());
                   for (String k : NAMES) {
                      if (n.contains(k)) {
-                        WorldBoxes.outline(ctx, e.getBoundingBox().inflate(0.3, 0, 0.3).expandTowards(0, -2, 0), Opts.color("riftmobhighlight", "color", 0xFFFF55FF), 2.0F, true);
+                        WorldBoxes.outline(ctx, e.getBoundingBox().inflate(0.3, 0, 0.3).expandTowards(0, -2, 0), Palette.argb(Opts.color("riftmobhighlight", "color", 0xFFFF55FF)), 2.0F, true);
                         break;
                      }
                   }
