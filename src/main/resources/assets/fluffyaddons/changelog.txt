@@ -2,6 +2,29 @@
 # Each release starts with a line "##" + space + version. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top, BELOW these comment lines.
 
+## 1.21.38
+* Rare Fishing Drops (Fishing)
+- Rare Fishing Drops: a title with the price and a sound when you get a rare fishing drop, a party message about it, and alerts for drops your party shares
+* Nearby Counter (Fishing)
+- Nearby Counter: counts the players (Legion) and fishing hooks (Bobbin' Time) within 30 blocks and shows the bonus you get
+* Fishing Slot Info (Fishing)
+- Fishing Slot Info: shows Thunder, Storm and Hurricane Bottle charge, Moby-Duck progress and rod parts on the item's slot
+* Shark Counter and Fishing Bests (Fishing)
+- Shark Counter: counts the sharks you catch during a Fishing Festival
+- Fishing Bests: keeps your fishing personal bests
+* Worm Farming (Mining)
+- Worm Farming: counts Stoneworm and Scatha kills, shows the spawn cooldown, and warns about spawns, Scatha pets, the bedrock wall and high heat
+* Hotspot Finder and Wormhole Locator (Fishing)
+- Hotspot Finder and Wormhole Locator: hotspot alerts, waypoints and a radar guess, and a waypoint to the wormhole
+* Vengeance Timer and Carry Counter (Slayers)
+- Vengeance Timer: shows when Vengeance hits and how much damage it did
+- Carry Counter: counts the slayer carries you do
+* End Stone Protector (Combat)
+- End Stone Protector: spawn waypoint, stage, spawn timer, DPS and loot quality
+* Secret Chime and Spirit Bow Highlight (Dungeons)
+- Secret Chime: plays a sound when you collect a dungeon secret
+- Spirit Bow Highlight: highlights the Spirit Bow when it drops in the Thorn fight (F4 / M4)
+
 ## 1.21.37
 * A new look for the whole mod
 - All menus: one dark purple style with your accent colour, clearer cards, switches, sliders, buttons and text boxes
