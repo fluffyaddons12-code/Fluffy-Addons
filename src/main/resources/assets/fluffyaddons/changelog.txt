@@ -2,6 +2,21 @@
 # Each release starts with a line "##" + space + version. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top, BELOW these comment lines.
 
+## 1.21.37
+* A new look for the whole mod
+- All menus: one dark purple style with your accent colour, clearer cards, switches, sliders, buttons and text boxes
+* New main menu
+- Main Menu: a sidebar with the categories, how many modules are on in each, and the Edit GUI, Settings and Changelog buttons
+- Main Menu: search results show which setting matched
+* Settings are easier to read
+- Module Settings: settings are grouped into cards, and boxes show what you can type in or pick
+* Cleaner Edit GUI
+- Edit GUI: new toolbar and panels, and name tags only show on the HUD you point at or search for
+* HUDs and side panels match the menus
+- HUDs: new boxes, with a line under the title on longer lists
+- Profile Viewer, Waypoints, Item List, Storage Overlay, Leap Menu, Chest Profit and Item Rename: same colours and shapes as the menus
+- Item Rename: the Copy Head button no longer sticks out of the window
+
 ## 1.21.36
 * Diana Rare Mob Alert and Helper find every rare mob
 - Diana Rare Mob Alert and Helper: rare mobs are found in every form the server sends them, and bodies left behind after a kill disappear
