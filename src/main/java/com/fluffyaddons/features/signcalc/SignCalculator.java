@@ -26,7 +26,8 @@ public final class SignCalculator extends Feature {
       return "∑";
    }
 
-   static String[] lines(AbstractSignEditScreen s) {
+   /** The sign's four lines (the live array), or null. */
+   public static String[] lines(AbstractSignEditScreen s) {
       try {
          if (lines == null) {
             for (Field f : AbstractSignEditScreen.class.getDeclaredFields()) {

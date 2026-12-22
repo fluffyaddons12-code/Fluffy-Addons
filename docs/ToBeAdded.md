@@ -4,7 +4,7 @@ Every SkyBlock feature from the mods we track, by category, and whether Fluffy-A
 
 **Fluffy column:** ✅ = added, ◐ = partly added, ✖ = Akame passed on it or had it removed, empty = not added yet. ● = that mod has it, # = how many mods have it. "Other mods" names mods outside the 12 columns (licenses in the mod tables at the bottom; *idea only* = never copy the code).
 
-**Totals:** 341 features. Added 189, partly 5, passed / removed 10, not added yet 137.
+**Totals:** 341 features. Added 201, partly 4, passed / removed 10, not added yet 126.
 
 ## Mining
 
@@ -46,21 +46,21 @@ Every SkyBlock feature from the mods we track, by category, and whether Fluffy-A
 | Feature | OD | NA | QU | SH | ST | MQ | SB | FM | NEU | SBA | SO | SS | Other mods | # | Fluffy |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | Visitor helper |  |  |  | ● |  |  | ● |  |  |  |  |  |  | 2 | ✅ |
-| Farming HUD (BPS, speed, milestones) |  |  |  | ● |  |  | ● |  |  |  |  |  |  | 2 | ◐ |
+| Farming HUD (BPS, speed, milestones) |  |  |  | ● |  |  | ● |  |  |  |  |  |  | 2 | ✅ |
 | Pest tracker / waypoints |  |  |  | ● |  |  | ● |  |  |  | ● |  |  | 3 | ✅ |
 | Jacob's contest display |  |  |  | ● |  |  |  |  | ● |  |  |  |  | 2 | ✅ |
-| Rancher's boots / mouse lock |  |  |  | ● |  |  | ● |  |  |  |  |  |  | 2 |  |
+| Rancher's boots / mouse lock |  |  |  | ● |  |  | ● |  |  |  |  |  |  | 2 | ✅ |
 | Composter display |  |  |  | ● |  |  |  |  |  |  |  |  |  | 1 | ✅ |
-| Farming weight |  |  |  | ● |  |  |  |  |  |  |  |  |  | 1 |  |
-| Glowing mushrooms, vacuum solver, watering helper, Phantomleaf solver |  |  |  |  |  |  |  |  |  |  |  |  | NoFrills | 1 |  |
-| Crop milestone display, best crop / ETA, garden level display |  |  |  | ● |  |  |  |  |  |  |  |  |  | 1 |  |
-| Crop money per hour, true farming fortune and FF breakdown |  |  |  | ● |  |  |  |  |  |  |  |  |  | 1 |  |
-| Optimal angles, crop start location (yaw / pitch is already in Farming HUD) |  |  |  | ● |  |  |  |  |  |  |  |  | CookiesMod | 2 |  |
-| Plot borders, warp to pest plot key, spray display, pest trap warnings |  |  |  | ● |  |  |  |  |  |  |  |  |  | 1 |  |
-| Pest profit tracker, Dicer and armor drop counters |  |  |  | ● |  |  |  |  |  |  |  |  |  | 1 |  |
-| Greenhouse growth cycle, DNA analyser solver |  |  |  | ● |  |  |  |  |  |  |  |  |  | 1 |  |
-| Composter upgrade cost breakdown, plot price |  |  |  | ● |  |  |  |  |  |  |  |  | CookiesMod | 2 |  |
-| Jacob's contest: FF needed per medal, warning before a contest |  |  |  | ● |  |  |  |  |  |  |  |  |  | 1 |  |
+| Farming weight |  |  |  | ● |  |  |  |  |  |  |  |  |  | 1 | ✅ |
+| Glowing mushrooms, vacuum solver, watering helper, Phantomleaf solver |  |  |  |  |  |  |  |  |  |  |  |  | NoFrills | 1 | ✅ |
+| Crop milestone display, best crop / ETA, garden level display |  |  |  | ● |  |  |  |  |  |  |  |  |  | 1 | ✅ |
+| Crop money per hour, true farming fortune and FF breakdown |  |  |  | ● |  |  |  |  |  |  |  |  |  | 1 | ✅ |
+| Optimal angles, crop start location (yaw / pitch is already in Farming HUD) |  |  |  | ● |  |  |  |  |  |  |  |  | CookiesMod | 2 | ✅ |
+| Plot borders, warp to pest plot key, spray display, pest trap warnings |  |  |  | ● |  |  |  |  |  |  |  |  |  | 1 | ✅ |
+| Pest profit tracker, Dicer and armor drop counters |  |  |  | ● |  |  |  |  |  |  |  |  |  | 1 | ✅ |
+| Greenhouse growth cycle, DNA analyser solver |  |  |  | ● |  |  |  |  |  |  |  |  |  | 1 | ✅ |
+| Composter upgrade cost breakdown, plot price |  |  |  | ● |  |  |  |  |  |  |  |  | CookiesMod | 2 | ✅ |
+| Jacob's contest: FF needed per medal, warning before a contest |  |  |  | ● |  |  |  |  |  |  |  |  |  | 1 | ✅ |
 
 ## Fishing
 

@@ -116,15 +116,36 @@ Every module in the mod, read from the code on Dec 21 2026 (main after v1.21.30,
 | Puzzler & Fetchur | Shows the Puzzler's answer block and tells you which item Fetchur wants |
 | Tunnel Maps | Glacite Tunnels paths: pick a destination in your inventory |
 
-### Farming (5)
+### Farming (26)
 
 | Module | What it does |
 |---|---|
 | Composter Display | Shows the Garden composter's time left, organic matter, fuel and stored compost on screen (needs the Composter tab widget on) |
-| Farming HUD | Crops per second, speed, yaw/pitch and tool counter while farming |
+| Contest Helper | Warns you before a Jacob's Farming Contest starts and with which crops, and shows the farming fortune each medal needs in the Your Contests menu |
+| Crop Milestones | Garden: progress and time to your crop's next milestone, the best crops to level next, and your Garden level (open the Crop Milestones menu once) |
+| Crop Money per Hour | Garden: how many coins per hour your crop makes with Bazaar prices, compared with your other crops |
+| Crop Start | Garden: marks where each farm begins. Stand there with the tool in hand and use /fluffy cropstart |
+| DNA Solver | Shows which two colours to swap in the Greenhouse's DNA Analyzer, with the fewest swaps |
+| Farming Fortune | Garden: your true fortune for the crop you hold, the pest bonus and penalty, and where the fortune comes from (needs the Stats tab widget) |
+| Farming HUD | Blocks and crops per second, speed, yaw/pitch, tool counter and crop milestone while farming |
+| Farming Speed | Garden: the best speed for each crop, a list to click on the Rancher's Boots sign, and a warning when your speed is wrong for the crop you hold |
+| Farming Weight | Garden: your farming weight, live while you farm. Asks eliteskyblock.com for it, which sends that site your player id |
+| Garden Costs | Shows what composter upgrades, crop upgrades and new plots cost in coins, item by item |
+| Glowing Mushrooms | Marks the glowing mushrooms in the Glowing Mushroom Cave through walls |
+| Greenhouse Timer | Garden: counts down to your Greenhouse's next growth stage, and colours what to harvest or water in Crop Diagnostics (open that menu once) |
 | Jacob's Contest Display | Shows your current Jacob's contest crop, score and medal bracket on screen |
-| Pest Tracker | Marks Garden pests through walls with a line to each one |
+| Mouse Lock | Locks or slows your camera with a key, or by itself while you hold a farming tool in the Garden |
+| Optimal Angles | Garden: the best yaw and pitch for each crop on screen, and a list to click on the Squeaky Mousemat's sign |
+| Pest Plots | Garden: lists the plots with pests, alerts you when pests spawn, and a key that teleports you to them |
+| Pest Profit Tracker | Garden: counts pest kills and drops, and shows what they are worth in all and per hour |
+| Pest Tracker | Marks Garden pests through walls with a line to each one, and shows where your vacuum's particles lead |
+| Pest Trap Warnings | Garden: warns you when a pest trap is full or out of bait (needs the Pest Traps tab widget) |
+| Phantomleaf Solver | Greenhouse: finds the hiding Phantomleaf from how loud its sound is. Move around a little while it plays |
+| Plot Borders | Garden: draws the borders of the plot you're in, with a key to show and hide them |
+| Rare Crops | Counts Cropie, Squash, Fermento, Helianthus and other rare crop drops, and your Melon and Pumpkin Dicer drops |
+| Spray Display | Garden: shows the Sprayonator effect of the plot you're in, the other sprayed plots, and tells you when one runs out |
 | Visitor Helper | Shows whether you can accept a Garden visitor's offer, and which items you still need |
+| Watering Helper | Greenhouse: shows the water level of crops bigger and through other crops while you hold a watering can |
 
 ### Fishing (30)
 

@@ -244,7 +244,7 @@ public final class MoreHelpers {
       private long total = -1;
 
       private FarmingHud() {
-         super("farminghud", "Farming HUD", "Crops per second, speed, yaw/pitch and tool counter while farming", Category.FARMING, false);
+         super("farminghud", "Farming HUD", "Blocks and crops per second, speed, yaw/pitch, tool counter and crop milestone while farming", Category.FARMING, false);
       }
 
       @Override
@@ -262,6 +262,7 @@ public final class MoreHelpers {
 
       @Override
       public void init() {
+         com.fluffyaddons.features.garden.CropMilestones.share(this);
          ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             if (!this.isEnabled() || mc.player == null || mc.player.tickCount % 20 != 0) return;
             long c = counter(mc.player.getMainHandItem());
@@ -271,7 +272,7 @@ public final class MoreHelpers {
          });
          TextHud.register("Farming HUD", "farminghud", () -> Cfg.get().farming, new HudPos(0.01F, 0.35F), () -> this.isEnabled() && (com.fluffyaddons.core.util.Skyblock.area().contains("Garden") || com.fluffyaddons.core.util.Skyblock.area().contains("Farming") || com.fluffyaddons.core.util.Skyblock.area().contains("Barn") || com.fluffyaddons.core.util.Skyblock.area().contains("Mushroom Desert")), () -> Cfg.get().save(), () -> true, () -> 110, preview -> {
             Minecraft mc = Minecraft.getInstance();
-            if (preview) return List.of("§eFarming", "§fCrops/s: §a42.0", "§fSpeed: §b327", "§fYaw/Pitch: §7-90.0 / 3.0", "§fCounter: §e1,234,567");
+            if (preview) return List.of("§eFarming", "§fCrops/s: §a42.0", "§fBlocks/s: §a19.8", "§fWheat 32: §e41.5%", "§fSpeed: §b327", "§fYaw/Pitch: §7-90.0 / 3.0", "§fCounter: §e1,234,567");
             if (mc.player == null || this.total < 0) return List.of();
             long sum = 0;
             for (long g : this.gains) sum += g;
@@ -282,6 +283,7 @@ public final class MoreHelpers {
             out.add("§fSpeed: §b" + Math.round(speed));
             out.add("§fYaw/Pitch: §7" + f1(net.minecraft.util.Mth.wrapDegrees(mc.player.getYRot())) + " / " + f1(mc.player.getXRot()));
             out.add("§fCounter: §e" + String.format(Locale.ROOT, "%,d", this.total));
+            com.fluffyaddons.features.garden.CropMilestones.addLines(out);
             return out;
          });
       }

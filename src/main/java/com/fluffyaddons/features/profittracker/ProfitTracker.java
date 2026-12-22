@@ -308,6 +308,12 @@ public final class ProfitTracker extends Feature {
          || key.startsWith("FLAWLESS_") || key.startsWith("PERFECT_"));
    }
 
+   /** What an NPC pays for one, or 0. */
+   public static double npc(String key) {
+      names(); // also loads NPC prices
+      return npcPrices.getOrDefault(key, 0.0);
+   }
+
    /** Value of one item with the chosen price source. */
    static double price(String key) {
       names(); // also loads NPC prices

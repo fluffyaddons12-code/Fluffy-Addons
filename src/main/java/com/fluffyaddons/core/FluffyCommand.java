@@ -46,6 +46,16 @@ public final class FluffyCommand {
                      ctx.getSource().sendFeedback(Component.literal("§7Name key saved for this account. Set your name and prefix in §f/fluffy §7> Custom Names or on the website."));
                      return 1;
                   })))
+            .then(ClientCommands.literal("cropstart")
+               .executes(ctx -> {
+                  com.fluffyaddons.features.garden.CropStart.set(false);
+                  return 1;
+               })
+               .then(ClientCommands.literal("clear")
+                  .executes(ctx -> {
+                     com.fluffyaddons.features.garden.CropStart.set(true);
+                     return 1;
+                  })))
             .then(ClientCommands.literal("cape")
                .executes(ctx -> {
                   ctx.getSource().sendFeedback(Component.literal("§dCape: §f/fluffy cape <link> §7(image or GIF from Discord, Giphy, Tenor, Imgur...) or §f/fluffy cape off"));

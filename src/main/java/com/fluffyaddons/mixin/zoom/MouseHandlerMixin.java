@@ -1,6 +1,7 @@
 package com.fluffyaddons.mixin.zoom;
 
 import com.fluffyaddons.features.chatpeek.ChatPeek;
+import com.fluffyaddons.features.garden.MouseLock;
 import com.fluffyaddons.features.zoom.Zoom;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.MouseHandler;
@@ -29,11 +30,11 @@ public class MouseHandlerMixin {
 
    @ModifyArg(method = "turnPlayer", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/player/LocalPlayer;turn(DD)V"), index = 0)
    private double fluffy$turnX(double x) {
-      return x * Zoom.sensitivity();
+      return x * Zoom.sensitivity() * MouseLock.factor();
    }
 
    @ModifyArg(method = "turnPlayer", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/player/LocalPlayer;turn(DD)V"), index = 1)
    private double fluffy$turnY(double y) {
-      return y * Zoom.sensitivity();
+      return y * Zoom.sensitivity() * MouseLock.factor();
    }
 }

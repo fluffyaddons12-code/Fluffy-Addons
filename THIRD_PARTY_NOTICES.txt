@@ -15,6 +15,7 @@ GPL-3.0 (full text: features/quoi/LICENSE-GPL-3.0.txt and the other LICENSE-GPL-
   NoFrills by WhatYouThing (https://github.com/WhatYouThing/NoFrills), GPL-3.0.
   Used in: Hunting Highlight, Lasso Alert, Huntaxe Lock, Shard Tracker, Fusion Helper (features/foraging). Rewritten in Java for this mod.
   NoFrills by WhatYouThing (https://github.com/WhatYouThing/NoFrills), GPL-3.0.
+  Used in: Glowing Mushrooms, Watering Helper, Phantomleaf Solver, the vacuum trail in Pest Tracker (features/garden). Rewritten in Java for this mod.
   Used in: No Loading Screen, No Confirm Screen, Instant Sneak, Legacy Textures (features/tweaks, mixin/tweaks).
 
 LGPL-2.1 (full text: features/tunnelmaps/LICENSE-LGPL-2.1.txt)
@@ -23,6 +24,7 @@ LGPL-2.1 (full text: features/tunnelmaps/LICENSE-LGPL-2.1.txt)
   Used in: the Diana modules (features/diana), based on SkyHanni's Diana features (https://github.com/hannibal002/SkyHanni).
   Used in: Hotspot Finder and Wormhole Locator (features/fishing), based on SkyHanni's fishing features.
   Used in: Tree Progress, Foraging Tracker, Moonglade Beacon Solver, Safari Checklist, shard chat formats (features/foraging), based on SkyHanni's foraging and hunting features.
+  Used in: the farming and Garden modules (features/garden), based on SkyHanni's garden features: chat, tab and menu formats, fortune and money rules, DNA solver, Phantomleaf solver.
 
 LGPL-3.0 (full text: features/foraging/LICENSE-LGPL-3.0.txt, which adds to the GPL-3.0 text listed above)
   Skyblocker (https://github.com/SkyblockerMod/Skyblocker).
@@ -61,7 +63,7 @@ Fonts: SIL Open Font License, texts in src/main/resources/licenses/fonts/.
   Some fonts without a Reserved Font Name are cut down to the characters the mod uses (and variable
   fonts fixed to one weight); fonts with a Reserved Font Name ship unmodified.
 
-Wormhole positions (Lotus Atoll, Crimson Isle), Hideonleaf spots (Galatea) and Rift waypoint positions (Enigma Souls, Blood Effigies, Mirrorverse lava maze and upside-down parkour) come from
+Crop, milestone and armor drop numbers (features/garden/Crop.java), wormhole positions (Lotus Atoll, Crimson Isle), Hideonleaf spots (Galatea) and Rift waypoint positions (Enigma Souls, Blood Effigies, Mirrorverse lava maze and upside-down parkour) come from
   SkyHanni-REPO (https://github.com/hannibal002/SkyHanni-REPO), MIT License, see licenses/LICENSE-SkyHanni-REPO-MIT.txt.
 
 ------------------------------------------------------------------------

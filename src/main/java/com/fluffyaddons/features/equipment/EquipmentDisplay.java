@@ -36,6 +36,12 @@ public final class EquipmentDisplay extends Feature {
       return "⛨";
    }
 
+   /** The equipment seen last (four stacks, empty when unknown). */
+   public ItemStack[] worn() {
+      this.load();
+      return items;
+   }
+
    private void load() {
       if (loaded) return;
       Minecraft mc = Minecraft.getInstance();
