@@ -2,6 +2,12 @@
 # Each release starts with a line "##" + space + version. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top, BELOW these comment lines.
 
+## 1.21.57
+* Auto sync no longer stays behind when your music player reports its position late
+- Music Display: Auto sync learns how late your music player usually is and starts new songs from there
+- Music Display: Auto sync finds the right spot for lyrics that are up to 5 seconds off (was 2.5)
+- Music Display: Auto sync asks for a clearer match before moving the lyrics far, and only remembers strong matches
+
 ## 1.21.56
 * New Party Finder overlay with party cards and player stats, and a rebuilt mog mode in Mogblock
 - Party Finder Helper: new custom overlay, with every party as a card showing its floor, note, level and open classes (Custom overlay in its settings, on by default)
