@@ -44,6 +44,8 @@ Apache-2.0 (full text: features/diana/LICENSE-SkyblockOverhaul-Apache-2.0.txt)
   Feesh by Sleepy-Panda (https://github.com/Sleepy-Panda/Feesh).
   Used in: Hotspot Finder and Wormhole Locator (features/fishing). Hotspot name tag rules and chat lines; written anew in Java.
   Used in: Rare Fishing Drops (features/fishingdrops). Drop list and chat message formats; written anew in Java.
+  Used in: the other fishing modules (features/fishing, mixin/fishing, assets/fluffyaddons/fishing). Sea creature and drop
+  lists, chat lines, name tag and tracker rules, shop and craft costs, lava drawn as water; rewritten in Java and changed for this mod.
 
 BSD-3-Clause (full text: licenses/LICENSE-wabisabi.txt)
   wabisabi: the "Wabi" HUD style.

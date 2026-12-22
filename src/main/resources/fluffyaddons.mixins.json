@@ -81,6 +81,8 @@
 		"custominventory.ContainerLabelsMixin",
 		"keepcursor.MouseReleaseMixin",
 		"dungeons.DungeonGlowMixin",
+		"fishing.LavaModelMixin",
+		"fishing.LavaCameraMixin",
 		"diana.FadedPlayerMixin",
 		"diana.FadedTintMixin",
 		"dungeons.DungeonEntityRenderMixin",

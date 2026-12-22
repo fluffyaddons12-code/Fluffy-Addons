@@ -20,7 +20,8 @@ public class DungeonEntityRenderMixin<T extends Entity> {
    //#else
    private void fluffy$dungeonHide(T entity, Frustum frustum, double x, double y, double z, CallbackInfoReturnable<Boolean> cir) {
    //#endif
-      if (MageBeam.hideEntity(entity) || LeapMenu.hidePlayer(entity) || RareMobHelper.hides(entity)) {
+      if (MageBeam.hideEntity(entity) || LeapMenu.hidePlayer(entity) || RareMobHelper.hides(entity)
+         || com.fluffyaddons.features.fishing.FishingView.Declutter.hides(entity)) {
          cir.setReturnValue(false);
       }
    }

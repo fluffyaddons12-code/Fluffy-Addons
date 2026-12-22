@@ -325,6 +325,7 @@ public final class FishingRecords {
          Chat.mod("§7Double Hooks in a row: §e" + c.bestDoubleHooks);
          Chat.mod("§7Treasures in a row: §e" + c.bestTreasures);
          Chat.mod("§7Great or Outstanding treasures in a row: §e" + c.bestGreatTreasures);
+         Chat.mod("§7Moby-Ducks eaten: §e" + Fishing.num(Fishing.data().mobyDucks));
       }
 
       private static void clear() {
@@ -333,6 +334,8 @@ public final class FishingRecords {
          c.bestDoubleHooks = c.bestTreasures = c.bestGreatTreasures = 0;
          doubleStreak = treasureStreak = greatStreak = 0;
          c.save();
+         Fishing.data().mobyDucks = 0;
+         Fishing.changed();
          Chat.mod("§7Fishing bests cleared.");
       }
    }

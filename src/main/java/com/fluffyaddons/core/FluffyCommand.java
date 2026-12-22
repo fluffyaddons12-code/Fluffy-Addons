@@ -77,6 +77,7 @@ public final class FluffyCommand {
                com.fluffyaddons.features.partyslayer.PartySlayer.dump();
                return 1;
             }))
+            .then(com.fluffyaddons.features.fishing.FishingCommands.build())
             .then(ClientCommands.literal("fishingbests").executes(ctx -> {
                com.fluffyaddons.features.fishing.FishingRecords.Bests.print();
                return 1;

@@ -15,7 +15,8 @@ public class DungeonGlowMixin {
       if (StarMobHighlight.glowColor((Entity)(Object)this) != -1
          || com.fluffyaddons.features.mobhighlight.MobHighlight.glowColor((Entity)(Object)this) != -1
          || com.fluffyaddons.features.diana.RareMobAlert.glowColor((Entity)(Object)this) != -1
-         || com.fluffyaddons.features.foraging.ForestGlow.glowColor((Entity)(Object)this) != -1) {
+         || com.fluffyaddons.features.foraging.ForestGlow.glowColor((Entity)(Object)this) != -1
+         || com.fluffyaddons.features.fishing.SeaCreatureView.Glow.glowColor((Entity)(Object)this) != -1) {
          cir.setReturnValue(true);
       }
    }
@@ -31,6 +32,9 @@ public class DungeonGlowMixin {
       }
       if (c == -1) {
          c = com.fluffyaddons.features.foraging.ForestGlow.glowColor((Entity)(Object)this);
+      }
+      if (c == -1) {
+         c = com.fluffyaddons.features.fishing.SeaCreatureView.Glow.glowColor((Entity)(Object)this);
       }
       if (c != -1) {
          cir.setReturnValue(c);

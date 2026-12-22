@@ -2,7 +2,6 @@ package com.fluffyaddons.features.dungeons;
 
 import com.fluffyaddons.core.Category;
 import com.fluffyaddons.core.Feature;
-import com.fluffyaddons.core.opts.Opts;
 import com.fluffyaddons.core.opts.OptsScreen;
 import com.fluffyaddons.core.JsonConfig;
 import com.fluffyaddons.core.hud.HudPos;
@@ -326,60 +325,8 @@ public final class MoreHelpers {
       }
    }
 
-   // ---------------------------------------------------------------- sea creatures
-   /** Sea Creature Alerts: big alert (and optional party message) for rare sea creatures. */
-   public static final class SeaCreatures extends Feature {
-      public static final SeaCreatures INSTANCE = new SeaCreatures();
-      private static final String[][] RARE = {
-         {"The Water Hydra has come to test your strength.", "Water Hydra"},
-         {"The Sea Emperor arises from the depths.", "Sea Emperor"},
-         {"The Loch Emperor arises from the depths.", "Loch Emperor"},
-         {"Hide no longer, a Great White Shark has tracked your scent", "Great White Shark"},
-         {"You hear a massive rumble beneath your feet", "Thunder"},
-         {"You have angered a legendary creature... Lord Jawbus has arrived.", "Lord Jawbus"},
-         {"WOAH! A Plhlegblast appeared.", "Plhlegblast"},
-         {"The Phantom Fisher has come to test your strength.", "Phantom Fisher"},
-         {"Grim Reaper", "Grim Reaper"},
-         {"What is this creature!?", "Yeti"},
-         {"A Reindrake forms from the depths.", "Reindrake"},
-         {"The Ragnarok has arrived", "Ragnarok"},
-         {"A Fiery Scuttler", "Fiery Scuttler"},
-         {"An Abyssal Miner breaks out of the water!", "Abyssal Miner"},
-      };
-
-      private SeaCreatures() {
-         super("seacreaturealerts", "Sea Creature Alerts", "Big alert and sound for rare sea creatures and double hooks, optional party message", Category.FISHING, false);
-      }
-
-      @Override
-      public net.minecraft.client.gui.screens.Screen createSettingsScreen(net.minecraft.client.gui.screens.Screen parent) {
-         return new OptsScreen(parent, this, s -> s.toggle("Tell your party", () -> Cfg.get().seaCreatureParty, v -> Cfg.get().seaCreatureParty = v).onSave(() -> Cfg.get().save()).onReset(() -> {Cfg.get().seaCreatureParty = new Cfg().seaCreatureParty;}));
-      }
-
-      @Override
-      public String icon() {
-         return "🐙";
-      }
-
-      @Override
-      public void init() {
-         ChatBus.listen((msg, overlay) -> {
-            if (overlay || !this.isEnabled()) return;
-            String s = Skyblock.strip(msg.getString());
-            if (s.contains(":")) return; // player chat
-            if (s.startsWith("It's a Double Hook!")) {
-               HudMessage.show("§b§lDOUBLE HOOK!", 1500L);
-               return;
-            }
-            for (String[] r : RARE) {
-               if (s.contains(r[0])) {
-                  HudMessage.show("§6§l" + r[1].toUpperCase(Locale.ROOT) + "!", 3000L);
-                  F7Helpers.ping();
-                  if (Cfg.get().seaCreatureParty) Chat.command("pc " + r[1] + " spawned!");
-                  return;
-               }
-            }
-         });
-      }
+   /** Whether "Tell your party" was on in the old Sea Creature Alerts, which now live in features/fishing. */
+   public static boolean oldSeaCreatureParty() {
+      return Cfg.get().seaCreatureParty;
    }
 }
