@@ -133,7 +133,7 @@ public final class FishingCommands {
       Chat.mod("§b/fluffy fishing");
       for (String s : new String[]{"weather §7when the next Rain and other events are", "pets §7which fishing pet is best to level", "gear §7craft profit of fishing armor and accessories",
          "fearmongerer§7, §fjunkerjoel§7, §fterry §7shop profits", "bests §7your fishing records", "pause §7stops the timers until your next cast", "reset §7starts every session again",
-         "since \"Thunder\" 120 §7sets a Rare Catch Tracker counter", "profit \"Magma Fish\" 64 §7corrects an amount in Fishing Profit"}) {
+         "since \"Thunder\" 120 §7sets a Rare Catch Tracker counter", "profit \"Magmafish\" 64 §7corrects an amount in Fishing Profit"}) {
          Chat.mod("§f" + s);
       }
       return 1;

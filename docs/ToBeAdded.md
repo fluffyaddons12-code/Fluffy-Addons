@@ -4,7 +4,7 @@ Every SkyBlock feature from the mods we track, by category, and whether Fluffy-A
 
 **Fluffy column:** ✅ = added, ◐ = partly added, ✖ = Akame passed on it or had it removed, empty = not added yet. ● = that mod has it, # = how many mods have it. "Other mods" names mods outside the 12 columns (licenses in the mod tables at the bottom; *idea only* = never copy the code).
 
-**Totals:** 329 features. Added 168, partly 5, passed / removed 10, not added yet 146.
+**Totals:** 341 features. Added 189, partly 5, passed / removed 10, not added yet 137.
 
 ## Mining
 
@@ -67,24 +67,36 @@ Every SkyBlock feature from the mods we track, by category, and whether Fluffy-A
 | Feature | OD | NA | QU | SH | ST | MQ | SB | FM | NEU | SBA | SO | SS | Other mods | # | Fluffy |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | Bobber timer / hook display |  |  |  | ● |  |  | ● |  |  |  | ● |  |  | 3 | ✅ |
-| Sea creature alerts & HP |  |  |  | ● |  |  |  |  |  |  |  |  |  | 1 | ◐ |
+| Sea creature alerts & HP |  |  |  | ● |  |  |  |  |  |  |  |  |  | 1 | ✅ |
 | Trophy fish tracker |  |  |  | ● |  |  |  |  |  |  | ● |  |  | 2 | ✅ |
 | Fishing particle helper |  |  |  | ● |  |  | ● | ● |  |  |  |  |  | 3 | ✖ |
-| Lava → water (Crimson) |  | ● |  |  |  |  |  |  |  |  | ● |  |  | 2 |  |
+| Lava → water (Crimson) |  | ● |  |  |  |  |  |  |  |  | ● |  |  | 2 | ✅ |
 | Hide other bobbers |  |  |  | ● |  |  |  |  |  |  | ● |  |  | 2 | ✅ |
-| Fishing radar solver, rare sea creature highlight |  |  |  |  |  |  |  |  |  |  |  |  | NoFrills | 1 |  |
-| Fishing profit tracker and sea creature tracker (session / total, per hour, double hooks) |  |  |  | ● |  |  |  |  |  |  |  |  | Feesh | 2 |  |
-| Barn fishing timer (sea creatures alive, how long) |  |  |  | ● |  |  |  |  |  |  |  |  | Feesh | 2 |  |
+| Fishing radar solver, rare sea creature highlight |  |  |  |  |  |  |  |  |  |  |  |  | NoFrills | 1 | ✅ |
+| Fishing profit tracker and sea creature tracker (session / total, per hour, double hooks) |  |  |  | ● |  |  |  |  |  |  |  |  | Feesh | 2 | ✅ |
+| Barn fishing timer (sea creatures alive, how long) |  |  |  | ● |  |  |  |  |  |  |  |  | Feesh | 2 | ✅ |
 | Hotspot alert, waypoint and radar guesser; wormhole locator |  |  |  | ● |  |  |  |  |  |  |  |  | Feesh | 2 | ✅ |
-| Golden Fish timer |  |  |  | ● |  |  |  |  |  |  |  |  | Feesh | 2 |  |
-| Weather timer and schedule (Galatea / Backwater areas) |  |  |  |  |  |  |  |  |  |  |  |  | Feesh | 1 |  |
+| Golden Fish timer |  |  |  | ● |  |  |  |  |  |  |  |  | Feesh | 2 | ◐ |
+| Weather timer and schedule (Galatea / Backwater areas) |  |  |  |  |  |  |  |  |  |  |  |  | Feesh | 1 | ✅ |
 | Rare fishing drop title / sound with price, share in party |  |  |  |  |  |  |  |  |  |  |  |  | Feesh | 1 | ✅ |
-| Bait display and warnings, Fishing Bag / Bait Sack off warning |  |  |  | ● |  |  |  |  |  |  |  |  | Feesh | 2 |  |
+| Bait display and warnings, Fishing Bag / Bait Sack off warning |  |  |  | ● |  |  |  |  |  |  |  |  | Feesh | 2 | ✅ |
 | Thunder Bottle charge %, Moby-Duck progress, rod parts shown on the slot |  |  |  | ● |  |  |  |  |  |  |  |  | Feesh | 2 | ✅ |
 | Totem of Corruption overlay, lootshare range sphere |  |  |  | ● |  |  |  |  |  |  |  |  |  | 1 |  |
 | Fishing Festival shark counter, fishing personal bests |  |  |  | ● |  |  |  |  |  |  |  |  | Feesh | 2 | ✅ |
 | Nearby players / hooks counter (Legion, Bobbin' Time) |  |  |  | ● |  |  |  |  |  |  |  |  | Feesh, SBO | 3 | ✅ |
-| Trash enchanted book highlight while fishing |  |  |  |  |  |  |  |  |  |  |  |  | Feesh | 1 |  |
+| Trash enchanted book highlight while fishing |  |  |  |  |  |  |  |  |  |  |  |  | Feesh | 1 | ✅ |
+| Rare catch and drop tracker (catches since the last, average, dry streak alert) |  |  |  |  |  |  |  |  |  |  |  |  | Feesh | 1 | ✅ |
+| Fishing speed (catches and sea creatures per hour) |  |  |  |  |  |  |  |  |  |  |  |  | Feesh | 1 | ✅ |
+| Treasure catch tracker with Treasure Dye meter |  |  |  |  |  |  |  |  |  |  |  |  | Feesh | 1 | ✅ |
+| Magma Core tracker |  |  |  |  |  |  |  |  |  |  |  |  | Feesh | 1 | ✅ |
+| Archfiend Dice roll and profit tracker |  |  |  |  |  |  |  |  |  |  |  |  | Feesh | 1 | ✅ |
+| Fishing gear check (no fishing armor, hook or whip instead of a rod) |  |  |  |  |  |  |  |  |  |  |  |  | Feesh | 1 | ✅ |
+| Small fishing alerts (Lootshare key, bottle charged, Moby-Duck and Salt timers, deaths, discoveries) |  |  |  |  |  |  |  |  |  |  |  |  | Feesh | 1 | ✅ |
+| Short sea creature chat messages, hide trophy fish / frog catches |  |  |  |  |  |  |  |  |  |  |  |  | Feesh | 1 | ✅ |
+| Fishing party commands (!fish profit, catches per hour, Double Hook chance) |  |  |  |  |  |  |  |  |  |  |  |  | Feesh | 1 | ✅ |
+| Fishing declutter (hide players at your bobber, mute fishing sounds) |  |  |  |  |  |  |  |  |  |  |  |  | Feesh | 1 | ✅ |
+| Rod tooltip: rod part names only, Expertise kills; mark recombobulated fishing drops |  |  |  |  |  |  |  |  |  |  |  |  | Feesh | 1 | ✅ |
+| Fishing price lists: pet leveling, gear crafts, Fear Mongerer, Junker Joel, Terry |  |  |  |  |  |  |  |  |  |  |  |  | Feesh | 1 | ✅ |
 
 ## Foraging
 
@@ -426,7 +438,7 @@ Every SkyBlock feature from the mods we track, by category, and whether Fluffy-A
 | /wiki command, /shcalc chat calculator, /shtodos todo list |  |  |  | ● |  |  |  |  |  |  |  |  | SBT | 2 |  |
 | Hub selector lobby fullness colours, coloured HOTM / unclaimed menus |  |  |  | ● |  |  |  |  |  |  |  |  | SBT | 2 |  |
 | /coopadd and IP message confirmation |  |  |  |  |  |  |  |  |  |  |  |  | SBT | 1 |  |
-| Pet level up alert with leveling price |  |  |  |  |  |  |  |  |  |  |  |  | Feesh | 1 |  |
+| Pet level up alert with leveling price |  |  |  |  |  |  |  |  |  |  |  |  | Feesh | 1 | ✅ |
 | City Project helper, Trevor the Trapper helper |  |  |  | ● |  |  |  |  |  |  |  |  |  | 1 |  |
 | Profile viewer: PronounDB, button in Hypixel's viewer, open on party finder join |  |  |  |  |  |  |  |  |  |  |  |  | SkyBlock Profile Viewer (*idea only*) | 1 |  |
 

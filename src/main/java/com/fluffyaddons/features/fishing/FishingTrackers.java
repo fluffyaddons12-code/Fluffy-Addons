@@ -158,7 +158,7 @@ public final class FishingTrackers {
          int[] all = sum(map);
          PanelHud.Panel p = new PanelHud.Panel("Sea Creatures");
          p.badge = badge(ID, preview);
-         int max = Opts.i(ID, "lines", 12);
+         int max = Opts.i(ID, "lines", 8);
          int left = 0;
          for (int i = 0; i < list.size(); i++) {
             int[] n = list.get(i).getValue();
@@ -182,7 +182,7 @@ public final class FishingTrackers {
             PanelHud.options(s, ID, 0xFF55AAFF);
             s.dropdown("sort", "Order", SORT, 0)
                .toggle("rare", "Only rare ones", false)
-               .slider("lines", "Lines", 3, 30, 1, 12, v -> String.valueOf(Math.round(v)))
+               .slider("lines", "Lines", 3, 30, 1, 8, v -> String.valueOf(Math.round(v)))
                .toggle("dh", "Show Double Hooks", true)
                .toggle("cocoon", "Show cocoons", true);
             PanelHud.clickRow(s, "Reset or change the view");

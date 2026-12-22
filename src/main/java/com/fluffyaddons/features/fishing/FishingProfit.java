@@ -82,7 +82,7 @@ public final class FishingProfit extends Feature {
    private static final Pattern SHARD = Pattern.compile("^\\W*[A-Z]+ CATCH! You caught (?:an? )?(.+ Shard)(?: x(\\d+))?!");
    private static final Pattern HOLE = Pattern.compile("^You caught (an?|x\\d+) (.+ Shard)s?!");
    private static final Pattern CHARM = Pattern.compile("^CHARM! You charmed (?:an?|the) .+ and received (\\d+) (.+ Shard)s?!");
-   private static final Pattern SHARE = Pattern.compile("^LOOT SHARE!? You received (an?|\\d+) (.+ Shard)\\b.*");
+   private static final Pattern SHARE = Pattern.compile("^LOOT SHARE!? You received (an?|\\d+) (.+? Shard)s?\\b.*");
    private static final Pattern BRACKET = Pattern.compile("^\\[NPC] (Agatha|Miria): You reached the ([A-Z]+) Bracket in my contest!$");
    private static final Pattern PET = Pattern.compile("Your .*?(§.)([^§]+?)(?:§.)* (?:§.)*leveled up to level (?:§.)*(100|200)(?:§.)*!");
    /** Things put in the inventory that were not fished. */
@@ -177,9 +177,9 @@ public final class FishingProfit extends Feature {
                Matcher m = ICE_BAR.matcher(Skyblock.strip(s));
                if (m.find()) add("ESSENCE_ICE", Fishing.amount(m.group(1)));
             }
-         } else if (s.startsWith("[Sacks]")) {
+         } else if (s.contains("[Sacks]") && Skyblock.strip(s).startsWith("[Sacks]")) {
             if (active() && Fishing.now() > this.sacksUntil) this.sacks(message);
-         } else if (s.contains(" leveled up to level ")) {
+         } else if (s.contains("leveled up to level ")) {
             this.petDone(ItemData.formatted(message));
          }
       });
@@ -546,14 +546,14 @@ public final class FishingProfit extends Feature {
       PanelHud.Panel p = new PanelHud.Panel("Fishing Profit");
       if (preview) {
          p.badge = "Session";
-         return p.row("§9Emperor's Skull", "1.2M", "x3").row("§aMagma Fish", "840k", "x210").row("Net profit", "2.0M", null, PanelHud.GOOD).row("Per hour", "4.1M").row("Time", "29m 10s");
+         return p.row("§9Emperor's Skull", "1.2M", "x3").row("§aMagmafish", "840k", "x210").row("Net profit", "2.0M", null, PanelHud.GOOD).row("Per hour", "4.1M").row("Time", "29m 10s");
       }
       boolean total = Fishing.data().total(ID);
       FishingData.Profit d = total ? data() : session;
       if (d.empty()) return null;
       p.badge = total ? "Total" : "Session";
       Sum s = sum(total);
-      int max = Opts.i(ID, "lines", 10);
+      int max = Opts.i(ID, "lines", 6);
       double min = Opts.n(ID, total ? "hideTotal" : "hide", total ? 100 : 0) * 1000.0;
       boolean each = Opts.b(ID, "each", false);
       int mode = Opts.i(ID, "price", 0);
@@ -641,7 +641,7 @@ public final class FishingProfit extends Feature {
             .dropdown("price", "Bazaar price", MODES, 0)
             .dropdown("gear", "Crimson Isle trash gear", new String[]{"Lowest BIN", "Salvaged to essence", "NPC"}, 0)
             .header("Lines")
-            .slider("lines", "Items shown", 1, 30, 1, 10, v -> String.valueOf(Math.round(v)))
+            .slider("lines", "Items shown", 1, 30, 1, 6, v -> String.valueOf(Math.round(v)))
             .slider("hide", "Session: hide below", 0, 1000, 10, 0, v -> coins(v * 1000))
             .slider("hideTotal", "Total: hide below", 0, 5000, 50, 100, v -> coins(v * 1000))
             .toggle("each", "Price of one", false)

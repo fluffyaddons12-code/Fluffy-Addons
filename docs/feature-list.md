@@ -126,20 +126,39 @@ Every module in the mod, read from the code on Dec 21 2026 (main after v1.21.30,
 | Pest Tracker | Marks Garden pests through walls with a line to each one |
 | Visitor Helper | Shows whether you can accept a Garden visitor's offer, and which items you still need |
 
-### Fishing (11)
+### Fishing (30)
 
 | Module | What it does |
 |---|---|
+| Archfiend Dice Tracker | Counts your Archfiend and High Class Archfiend Dice rolls, sixes and sevens, and your profit or loss |
 | Auto Fish | Reels in on a bite after a random delay and casts again |
+| Bait Counter | Shows how much bait you have left, and warns you when the bait changes, runs low, or Use Baits From Sacks is off |
 | Bobber Timer | Shows how long your fishing bobber has been out, and when a fish bites |
-| Fishing Slot Info | Shows Thunder, Storm and Hurricane Bottle charge, Moby-Duck progress and rod parts on the item's slot |
+| Fishing Alerts | Titles for smaller fishing moments: Lootshare calls, charged bottles, Moby-Duck and Salt running out, max level pets, deaths, discoveries, Nessie's way and more |
 | Fishing Bests | Keeps your fishing records: sharks per festival, Double Hook streak and treasure streaks, with an alert when you beat one |
+| Fishing Chat | Shortens sea creature catch messages and can hide common trophy fish and trophy frog catches |
+| Fishing Declutter | Hides players standing around your bobber and Tadgang name tags, and mutes Jade Dragon, Reindrake gift and dolphin sounds |
+| Fishing Gear Check | Warns you when you fish without fishing armor, or with a grappling hook or whip instead of a rod |
+| Fishing Items | Marks junk enchanted books and recombobulated drops, shortens rod part tooltips and shows Expertise kills |
+| Fishing Party Commands | Answers !fish in party chat with your profit, catches per hour or Double Hook chance |
+| Fishing Profit | Counts what you fish up and what it is worth, minus bait, for this session and in total |
+| Fishing Slot Info | Shows Thunder, Storm and Hurricane Bottle charge, Moby-Duck progress and rod parts on the item's slot |
+| Fishing Speed | Shows your catches and sea creatures per hour, with a timer that pauses when you stop fishing |
 | Hide Other Bobbers | Hides other players' fishing bobbers and lines, so you only see your own |
 | Hotspot Finder | Alerts you to fishing hotspots, marks them with a waypoint, shows where your Hotspot Radar points and shares the coordinates |
+| Lava to Water | Makes lava look like see-through water in the Crimson Isle and Crystal Hollows, with a colour of your choice |
+| Magma Core Tracker | Crystal Hollows lava fishing: counts sea creatures and Magma Cores, with cores and coins per hour |
 | Nearby Counter | Counts the players (Legion) and fishing hooks (Bobbin' Time) within 30 blocks, and shows the bonus you get |
-| Sea Creature Alerts | Big alert and sound for rare sea creatures and double hooks, optional party message |
+| Rare Catch Tracker | Shows how many catches ago your last Thunder, Lord Jawbus, Yeti, Titanoboa, Nessie and other rare sea creatures and their drops were, with your average |
+| Sea Creature Alerts | Title and sound for rare sea creatures from you and your party, cocoons and double hooks, and tells your party about yours |
+| Sea Creature Cap | Counts the sea creatures around you and how long they have been alive, with alerts before they despawn or you hit the cap |
+| Sea Creature Glow | Gives rare sea creatures an outline in their rarity colour so you find them in a crowd |
+| Sea Creature Health | Shows the health of rare sea creatures within loot share range, and how long a new one can't be damaged |
+| Sea Creature Tracker | Counts every sea creature you catch, with its share, Double Hooks and cocoons, for this session and in total |
 | Shark Counter | Counts the sharks you catch in a Fishing Festival by type, with the time left, your best and a summary at the end |
+| Treasure Tracker | Counts good, great and outstanding treasure catches and junk, Treasure Dyes, and shows how full the Treasure Dye meter is |
 | Trophy Fish Tracker | Counts the trophy fish you catch by tier (bronze, silver, gold, diamond) |
+| Weather Timer | Shows the weather event of your island and when it starts or ends, with alerts and the next times |
 | Wormhole Locator | Marks the wormhole your Diamond or Gold Froggles point at, and tells you when it closes |
 
 ### Foraging (16)
