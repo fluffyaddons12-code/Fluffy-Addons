@@ -1,38 +1,29 @@
 package com.fluffyaddons.mixin.galaxyhand;
 
-import com.fluffyaddons.features.galaxyhand.GalaxyHandFeature;
-import com.fluffyaddons.features.galaxyhand.GalaxySettings;
-import com.fluffyaddons.features.galaxyhand.GalaxySync;
+import com.fluffyaddons.features.galaxyhand.GalaxyTag;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.llamalad7.mixinextras.sugar.Local;
+import net.minecraft.client.renderer.entity.layers.EquipmentLayerRenderer;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.resources.Identifier;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
- * Armor render types use the NO_OVERLAY shader variant, which can't read the galaxy settings texture,
- * so galaxy armor fell back to the default style. While a galaxy body can be on screen, draw armor
- * with the equivalent entity render types (entityCutout is no-cull in 26.2), which do read it.
+ * Armor render types use the NO_OVERLAY shader variant, which can't read the galaxy settings texture, so galaxy armor
+ * fell back to the default style. Armor on a galaxy body is drawn with the entity render type instead, which does read
+ * it. Everyone else's armor, and its enchantment glint, stays vanilla.
  */
-@Mixin(RenderTypes.class)
+@Mixin(EquipmentLayerRenderer.class)
 public class ArmorRenderTypeMixin {
-   private static boolean fluffy$galaxyBodies() {
-      return GalaxyHandFeature.INSTANCE.isEnabled() && GalaxySettings.get().wholeBody || GalaxySync.anyOthers();
-   }
-
-   @Inject(method = "armorCutoutNoCull", at = @At("HEAD"), cancellable = true, require = 0)
-   private static void fluffy$galaxyArmor(Identifier tex, CallbackInfoReturnable<RenderType> cir) {
-      if (fluffy$galaxyBodies()) {
-         cir.setReturnValue(RenderTypes.entityCutout(tex));
-      }
-   }
-
-   @Inject(method = "armorTranslucent", at = @At("HEAD"), cancellable = true, require = 0)
-   private static void fluffy$galaxyArmorTranslucent(Identifier tex, CallbackInfoReturnable<RenderType> cir) {
-      if (fluffy$galaxyBodies()) {
-         cir.setReturnValue(RenderTypes.entityTranslucent(tex));
-      }
+   @WrapOperation(method = "renderLayers(Lnet/minecraft/client/resources/model/EquipmentClientInfo$LayerType;Lnet/minecraft/resources/ResourceKey;Lnet/minecraft/client/model/Model;Ljava/lang/Object;Lnet/minecraft/world/item/ItemStack;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;ILnet/minecraft/resources/Identifier;II)V",
+      at = {
+         @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/rendertype/RenderTypes;armorCutoutNoCull(Lnet/minecraft/resources/Identifier;)Lnet/minecraft/client/renderer/rendertype/RenderType;"),
+         @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/rendertype/RenderTypes;armorCutoutNoCullGlint(Lnet/minecraft/resources/Identifier;)Lnet/minecraft/client/renderer/rendertype/RenderType;")
+      })
+   private RenderType fluffy$galaxyArmor(Identifier tex, Operation<RenderType> original, @Local(argsOnly = true, ordinal = 0) int light) {
+      return GalaxyTag.tagged(light) ? RenderTypes.entityCutout(tex) : original.call(tex);
    }
 }

@@ -13,6 +13,10 @@ public final class GalaxyTag {
       return packedLight & -16 | 2;
    }
 
+   public static boolean tagged(int packedLight) {
+      return (packedLight & 2) != 0;
+   }
+
    public static int untag(int packedLight) {
       return packedLight & -16;
    }

@@ -112,9 +112,6 @@ public final class Area {
          } else {
             out.add(PlayerTeam.formatNameForTeam(team, e.ownerName()).getString());
          }
-         if (e.display() != null) {
-            out.add(e.display().getString());
-         }
       }
       return out;
    }

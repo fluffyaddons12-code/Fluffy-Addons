@@ -97,7 +97,9 @@ public final class WaveyCapesCompat {
       Identifier id = FluffyAddons.id("wavey_cape_" + next++);
       mc.getTextureManager().register(id, out);
       if (CONVERTED.size() > 256) {
-         CONVERTED.clear(); // old frames get re-made if needed; textures are small
+         // Old frames get made again if needed.
+         CONVERTED.values().forEach(mc.getTextureManager()::release);
+         CONVERTED.clear();
       }
       CONVERTED.put(key, id);
       return id;

@@ -5,6 +5,7 @@ import com.fluffyaddons.core.Feature;
 import com.fluffyaddons.core.util.ContainerHooks;
 import com.fluffyaddons.core.util.ItemData;
 import com.fluffyaddons.core.util.Skyblock;
+import com.fluffyaddons.core.util.Ticks;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -23,8 +24,12 @@ public final class VisitorHelper extends Feature {
    public static final VisitorHelper INSTANCE = new VisitorHelper();
    private static final Pattern REQ = Pattern.compile("^ (.+?)(?: x?([0-9,]+))?$");
 
+   private Object screen;
+   private long checkedAt;
+   private boolean can;
+
    private VisitorHelper() {
-      super("visitorhelper", "Visitor Helper", "Shows whether you can accept a Garden visitor's offer, and which items you still need", Category.FARMING, false);
+      super("visitorhelper", "Visitor Helper", "Shows whether you can accept a Garden visitor's offer: green when you have everything, red when you don't", Category.FARMING, false);
    }
 
    @Override
@@ -50,8 +55,14 @@ public final class VisitorHelper extends Feature {
          if (st.isEmpty()) return;
          String name = Skyblock.strip(st.getHoverName().getString());
          if (name.equals("Accept Offer")) {
-            boolean can = canAccept(screen);
-            g.fill(slot.x, slot.y, slot.x + 16, slot.y + 16, can ? 0x6055FF55 : 0x60FF5555);
+            long now = Ticks.now();
+            if (screen != this.screen || now - this.checkedAt >= 5 || now < this.checkedAt) {
+               this.screen = screen;
+               this.checkedAt = now;
+               // Hypixel counts your sacks too and says so in the lore; the inventory is the fallback.
+               this.can = ItemData.lore(st).stream().anyMatch(l -> Skyblock.strip(l).equals("Click to give!")) || canAccept(screen);
+            }
+            g.fill(slot.x, slot.y, slot.x + 16, slot.y + 16, this.can ? 0x6055FF55 : 0x60FF5555);
          }
       });
    }

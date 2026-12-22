@@ -15,6 +15,7 @@ import com.fluffyaddons.core.util.Guard;
 import com.fluffyaddons.core.util.ItemData;
 import com.fluffyaddons.core.util.PlainText;
 import com.fluffyaddons.core.util.Skyblock;
+import com.fluffyaddons.core.util.Ticks;
 import com.fluffyaddons.features.itemvalue.ItemValue;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -143,6 +144,11 @@ public final class PickedHelpers {
       public static final SackValue INSTANCE = new SackValue();
       private static final Pattern STORED = Pattern.compile("Stored:\\s*([0-9,]+)");
 
+      /** Counted twice a second, not every frame. */
+      private Object screen;
+      private long countedAt;
+      private String text;
+
       private SackValue() {
          super("sackvalue", "Sack Value", "Shows the total coin value of the items in an open sack (bazaar sell price)", Category.MISC, false);
       }
@@ -164,27 +170,38 @@ public final class PickedHelpers {
          com.fluffyaddons.core.util.ScreenLayer.LAYERS.add((screen, g, mx, my) -> {
             if (!(screen instanceof AbstractContainerScreen<?> cs)) return;
             if (!this.isEnabled() || !cs.getTitle().getString().contains("Sack")) return;
-            double total = 0;
-            for (Slot slot : cs.getMenu().slots) {
-               if (slot.container instanceof net.minecraft.world.entity.player.Inventory) continue;
-               ItemStack st = slot.getItem();
-               if (st.isEmpty()) continue;
-               for (String l : ItemData.lore(st)) {
-                  Matcher m = STORED.matcher(Skyblock.strip(l));
-                  if (m.find()) {
-                     long n = Long.parseLong(m.group(1).replace(",", ""));
-                     total += n * ItemValue.unitPrice(ItemValue.priceKey(st), false);
-                     break;
-                  }
-               }
+            long now = Ticks.now();
+            if (screen != this.screen || now - this.countedAt >= 10 || now < this.countedAt) {
+               this.screen = screen;
+               this.countedAt = now;
+               double total = total(cs);
+               this.text = total <= 0 ? null : "§6Sack value: §e" + coins(total) + " coins";
             }
-            if (total <= 0) return;
-            String t = "§6Sack value: §e" + coins(total) + " coins";
+            String t = this.text;
+            if (t == null) return;
             int tw = Minecraft.getInstance().font.width(t) + 12;
             int x = (screen.width - tw) / 2;
             Theme.panel(g, x, 4, tw, 16);
             g.text(Minecraft.getInstance().font, t, x + 6, 8, 0xFFFFFFFF, true);
          });
+      }
+
+      private static double total(AbstractContainerScreen<?> cs) {
+         double total = 0;
+         for (Slot slot : cs.getMenu().slots) {
+            if (slot.container instanceof net.minecraft.world.entity.player.Inventory) continue;
+            ItemStack st = slot.getItem();
+            if (st.isEmpty()) continue;
+            for (String l : ItemData.lore(st)) {
+               Matcher m = STORED.matcher(Skyblock.strip(l));
+               if (m.find()) {
+                  long n = Long.parseLong(m.group(1).replace(",", ""));
+                  total += n * ItemValue.unitPrice(ItemValue.priceKey(st), false);
+                  break;
+               }
+            }
+         }
+         return total;
       }
    }
 }
