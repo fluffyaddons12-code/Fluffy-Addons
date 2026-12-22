@@ -2,6 +2,17 @@
 # Each release starts with a line "##" + space + version. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top, BELOW these comment lines.
 
+## 1.21.40
+* Mogslayers, in the new Fun category
+- Mogslayers: slayer kills fill a mog meter you can move in Edit GUI. It drains when you stop killing
+- Mog mode: a full meter gives 10 seconds of hitmarkers, soda cans, airhorns and rainbow edges. Every slayer boss or miniboss kill restarts the 10 seconds
+- A slayer boss that spawns in mog mode starts a nightcore song, or your own .ogg file
+- Mogslayers settings: kills to fill the meter, drain, screen shake, flashing lights, volume, light effects for weak PCs, and a Test button
+* New look for every cosmetic
+- All hats and pets, the cat ears, the cat tail and the cape have new shapes and textures
+* New cape and hat menus
+- Capes and Hats open a full-screen menu that shows your own character wearing each one
+
 ## 1.21.39
 * 14 new modules (Foraging)
 - Tree Progress: how much of the tree you're cutting on Galatea or in Torrhus Canyon is done
