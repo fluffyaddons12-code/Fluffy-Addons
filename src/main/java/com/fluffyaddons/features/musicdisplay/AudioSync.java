@@ -26,8 +26,8 @@ import org.slf4j.LoggerFactory;
  */
 final class AudioSync {
    private static final Logger LOG = LoggerFactory.getLogger("FluffyAddons/AudioSync");
-   /** Before anything was ever measured: a little ahead, for the delay between the player's report and the speakers. */
-   private static final long DEFAULT_LEAD = 300L;
+   /** Before anything was ever measured: only a touch ahead, since words that light up early look worse than late ones. */
+   private static final long DEFAULT_LEAD = 100L;
    private static final int MAX_SAVED = 300;
 
    private static Process process;
