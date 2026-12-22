@@ -129,7 +129,7 @@ public final class TradingHelpers {
             Slot sl = s.getMenu().getSlot(slot);
             Minecraft mc = Minecraft.getInstance();
             if (sl.container != mc.player.getInventory() || !shop(s)) return false;
-            if (com.mojang.blaze3d.platform.InputConstants.isKeyDown(341) || com.mojang.blaze3d.platform.InputConstants.isKeyDown(345)) return false;
+            if (com.mojang.blaze3d.platform.InputConstants.isKeyDown(com.mojang.blaze3d.platform.InputConstants.KEY_LCONTROL) || com.mojang.blaze3d.platform.InputConstants.isKeyDown(com.mojang.blaze3d.platform.InputConstants.KEY_RCONTROL)) return false;
             double v = value(sl.getItem());
             if (v < Opts.n("sellprotect", "min", 1_000_000)) return false;
             if (System.currentTimeMillis() - this.warnedAt > 1500) {

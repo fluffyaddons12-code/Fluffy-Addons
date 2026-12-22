@@ -521,9 +521,9 @@ final class ItemListOverlay {
          Box b = fav ? favBox(s) : mainBox(s);
          if (!b.in(mx, my)) continue;
 
-         boolean ctrl = com.mojang.blaze3d.platform.InputConstants.isKeyDown(341)
-            || com.mojang.blaze3d.platform.InputConstants.isKeyDown(345)
-            || com.mojang.blaze3d.platform.InputConstants.isKeyDown(343);
+         boolean ctrl = InputConstants.isKeyDown(InputConstants.KEY_LCONTROL)
+            || InputConstants.isKeyDown(InputConstants.KEY_RCONTROL)
+            || InputConstants.isKeyDown(InputConstants.KEY_LGUI);
          if (ctrl) {
             if (fav) c.favoritesItemSize = Math.max(8, Math.min(48, c.favoritesItemSize + (amount > 0 ? 2 : -2)));
             else c.itemSize = Math.max(8, Math.min(48, c.itemSize + (amount > 0 ? 2 : -2)));
