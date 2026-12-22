@@ -2,6 +2,12 @@
 # Each release starts with a line "##" + space + version. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top, BELOW these comment lines.
 
+## 1.21.55
+* New Bazaar Sell Orders module: see which of your sell orders are the best and what they are all worth
+- Bazaar Sell Orders (Misc): green on your best sell orders, red on the others with how many items are sold cheaper
+- Bazaar Sell Orders: the tooltip shows the best price, the exact number of cheaper items and how old the prices are
+- Bazaar Sell Orders: a box beside the menu shows the total coins you get once every sell order completes, after Bazaar tax
+
 ## 1.21.54
 * Networth in /pv now counts purse and bank, and karaoke has real word timing for many more songs
 - Profile Viewer: networth includes your purse, bank and personal bank, each on its own line
