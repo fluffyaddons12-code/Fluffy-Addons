@@ -2,6 +2,12 @@
 # Each release starts with a line "##" + space + version. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top, BELOW these comment lines.
 
+## 1.21.43
+- Smoother with many modules on: name tags, the scoreboard, the tab list and item text are now read once for all modules
+- Text HUDs, the Profit Tracker and Plot Borders cost less to draw
+- Slayer modules share one search for your boss, and Voidgloom beacons are found with far less work
+- Kuudra Waypoints no longer mark giants outside Kuudra
+
 ## 1.21.42
 * 8 new modules (Fun)
 - Player Animals: turns you, other players or everyone into one of 19 animals, with looks, babies, collars and size
