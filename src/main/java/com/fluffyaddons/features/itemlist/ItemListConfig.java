@@ -28,6 +28,8 @@ public final class ItemListConfig {
    public int itemSize = 16;
    public boolean centeredSearchBar = false;
    public int hideListWhen = 1;
+   /** Keep the list out of sight until the mouse goes to its side of the screen. */
+   public boolean autoHide = false;
    public boolean prioritizePrefixMatches = true;
    public boolean fuzzySearch = false;
    public boolean clearSearchOnRestart = false;

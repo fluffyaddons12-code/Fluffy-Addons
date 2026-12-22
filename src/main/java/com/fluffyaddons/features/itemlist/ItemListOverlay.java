@@ -138,6 +138,60 @@ final class ItemListOverlay {
       return Math.max(8, Math.min(48, fav ? c.favoritesItemSize : c.itemSize)) + 2;
    }
 
+   // ----- auto-hide -----
+   private static final long IDLE_MS = 10_000L;
+   private static final int ARROW_W = 34, ARROW_H = 22;
+   private static boolean revealed;
+   private static long lastUse;
+   private static int lastMx, lastMy;
+
+   /** Shows an auto-hidden list, or restarts its idle time. */
+   private static void touch() {
+      revealed = true;
+      lastUse = Util.getMillis();
+   }
+
+   private static boolean autoHidden() {
+      return ItemListConfig.get().autoHide && !revealed;
+   }
+
+   /** The list's side of the screen, from the menu to the screen edge. */
+   private static boolean inListArea(AbstractContainerScreen<?> s, double mx, double my) {
+      Box m = mainBox(s);
+      int w = Math.max(m.w() + 4, 12);
+      return right() ? mx >= s.width - w : mx < w;
+   }
+
+   /** Mouse movement over the list's side shows it; {@link #IDLE_MS} without any use hides it again. */
+   private static void updateAutoHide(AbstractContainerScreen<?> s, int mx, int my) {
+      boolean moved = mx != lastMx || my != lastMy;
+      lastMx = mx;
+      lastMy = my;
+      if (!ItemListConfig.get().autoHide) return;
+      if (moved && (inListArea(s, mx, my) || revealed && (searchBox(s).in(mx, my) || gearBox(s).in(mx, my)))) {
+         touch();
+      } else if (revealed && Util.getMillis() - lastUse >= IDLE_MS) {
+         revealed = false;
+         setFocused(false);
+      }
+   }
+
+   /** Wide arrow on the screen edge, pointing to where the hidden list comes out. */
+   private static void drawArrow(AbstractContainerScreen<?> s, GuiGraphicsExtractor g) {
+      boolean r = right();
+      int x = r ? s.width - ARROW_W - 2 : 2;
+      int y = (s.height - ARROW_H) / 2;
+      Theme.popup(g, x, y, ARROW_W, ARROW_H);
+      int color = Theme.accentLight() | 0xFF000000;
+      int cy = y + ARROW_H / 2;
+      int tip = r ? x + 5 : x + ARROW_W - 5;
+      for (int i = 0; i < 7; i++) {
+         int cx = r ? tip + i : tip - i - 1;
+         g.fill(cx, cy - i - 1, cx + 1, cy + i + 1, color);
+      }
+      g.fill(r ? tip + 7 : x + 5, cy - 2, r ? x + ARROW_W - 5 : tip - 7, cy + 2, color);
+   }
+
    // ----- data -----
    private static List<ItemRepo.Entry> filtered() {
       ItemListConfig c = ItemListConfig.get();
@@ -268,6 +322,39 @@ final class ItemListOverlay {
       ItemListConfig c = ItemListConfig.get();
       hovered = null;
       hoveredFavorite = null;
+      updateAutoHide(s, mx, my);
+      boolean away = autoHidden();
+      if (away) drawArrow(s, g);
+      // a centred search bar is not on the list's side, so it stays
+      if (!away || c.centeredSearchBar) drawSearchBar(s, g, font, c, mx, my);
+
+      if (!ItemRepo.ready()) {
+         if (away) return;
+         Box m = mainBox(s);
+         g.text(font, "§7" + ItemRepo.status(), m.x() + 4, m.y() + 4, 0xFFFFFFFF, false);
+         return;
+      }
+      boolean hideList = away || c.hideListWhen == 0 && search.isBlank();
+      if (!hideList) {
+         ItemStack h = drawPanel(s, g, font, mainBox(s), filtered(), false, mx, my);
+         if (h != null) {
+            itemTooltip(g, font, h, mx, my);
+         }
+      }
+      if (c.enableFavorites && !c.favorites.isEmpty()) {
+         List<ItemRepo.Entry> favs = new ArrayList<>();
+         for (String id : c.favorites) {
+            ItemRepo.Entry e = ItemRepo.get(id);
+            if (e != null) favs.add(e);
+         }
+         ItemStack h = drawPanel(s, g, font, favBox(s), favs, true, mx, my);
+         if (h != null) {
+            itemTooltip(g, font, h, mx, my);
+         }
+      }
+   }
+
+   private static void drawSearchBar(AbstractContainerScreen<?> s, GuiGraphicsExtractor g, Font font, ItemListConfig c, int mx, int my) {
       Box sb = searchBox(s);
       // search bar
       int border = invHighlight ? 0xFFFFD040 : focused ? Theme.accent() : Theme.line();
@@ -301,30 +388,6 @@ final class ItemListOverlay {
       boolean gh = gear.in(mx, my);
       Theme.popup(g, gear.x(), gear.y(), gear.w(), gear.h(), gh ? Theme.accent() : Theme.line());
       com.fluffyaddons.core.ui.PixelIcons.GEAR.centered(g, gear.x(), gear.y(), gear.w(), gear.h(), gh ? 0xFFFFFFFF : 0xFFA9A1BA);
-
-      if (!ItemRepo.ready()) {
-         Box m = mainBox(s);
-         g.text(font, "§7" + ItemRepo.status(), m.x() + 4, m.y() + 4, 0xFFFFFFFF, false);
-         return;
-      }
-      boolean hideList = c.hideListWhen == 0 && search.isBlank();
-      if (!hideList) {
-         ItemStack h = drawPanel(s, g, font, mainBox(s), filtered(), false, mx, my);
-         if (h != null) {
-            itemTooltip(g, font, h, mx, my);
-         }
-      }
-      if (c.enableFavorites && !c.favorites.isEmpty()) {
-         List<ItemRepo.Entry> favs = new ArrayList<>();
-         for (String id : c.favorites) {
-            ItemRepo.Entry e = ItemRepo.get(id);
-            if (e != null) favs.add(e);
-         }
-         ItemStack h = drawPanel(s, g, font, favBox(s), favs, true, mx, my);
-         if (h != null) {
-            itemTooltip(g, font, h, mx, my);
-         }
-      }
    }
 
    private static int scrollFrom;
@@ -426,6 +489,18 @@ final class ItemListOverlay {
       double mx = e.x(), my = e.y();
       ItemListConfig c = ItemListConfig.get();
       Box sb = searchBox(s);
+      if (c.autoHide) {
+         boolean bar = sb.in(mx, my) || gearBox(s).in(mx, my);
+         boolean wasHidden = !revealed;
+         if (inListArea(s, mx, my) || bar && (!wasHidden || c.centeredSearchBar)) {
+            touch();
+            // the first click only brings the list out, it must not hit something unseen
+            if (wasHidden && !(bar && c.centeredSearchBar)) return true;
+         } else if (wasHidden && !favBox(s).in(mx, my)) {
+            setFocused(false);
+            return false;
+         }
+      }
       if (sb.in(mx, my)) {
          setFocused(true);
          if (e.button() == GLFW.GLFW_MOUSE_BUTTON_RIGHT) {
@@ -516,6 +591,11 @@ final class ItemListOverlay {
    private static int lastPer = 1;
 
    private static boolean scroll(AbstractContainerScreen<?> s, double mx, double my, double amount) {
+      if (ItemListConfig.get().autoHide && inListArea(s, mx, my)) {
+         boolean wasHidden = !revealed;
+         touch();
+         if (wasHidden) return true;
+      }
       ItemListConfig c = ItemListConfig.get();
       for (boolean fav : new boolean[]{false, true}) {
          Box b = fav ? favBox(s) : mainBox(s);
@@ -552,6 +632,7 @@ final class ItemListOverlay {
       }
       if (!active()) return false;
       if (focused) {
+         touch();
          switch (e.key()) {
             case GLFW.GLFW_KEY_ESCAPE -> {
                setFocused(false);
@@ -612,6 +693,7 @@ final class ItemListOverlay {
          }
       }
       if (ctrl && e.key() == GLFW.GLFW_KEY_F) {
+         touch();
          setFocused(true);
          return true;
       }
@@ -637,6 +719,7 @@ final class ItemListOverlay {
 
    private static boolean type(CharacterEvent e) {
       if (!focused) return false;
+      touch();
       if (e.isAllowedChatCharacter() && search.length() < 256) {
          insert(e.codepointAsString());
       }

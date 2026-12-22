@@ -26,6 +26,7 @@ public class ItemListScreen extends FluffyScreen {
       this.rows.add(new Slider("Item size (Ctrl+scroll)", 8, 48, 2, () -> c.itemSize, v -> c.itemSize = (int) Math.round(v), v -> Math.round(v) + "px"));
       this.rows.add(new Toggle("Center search bar", () -> c.centeredSearchBar, v -> c.centeredSearchBar = v));
       this.rows.add(new Dropdown("Hide list when", ItemListConfig.HIDE_WHEN, () -> c.hideListWhen, v -> c.hideListWhen = v));
+      this.rows.add(new Toggle("Auto-hide until mouse over", () -> c.autoHide, v -> c.autoHide = v));
       this.rows.add(new Dropdown("Filter", ItemListConfig.FILTERS, () -> c.filter, v -> c.filter = v));
       this.rows.add(new Toggle("Prioritize prefix matches", () -> c.prioritizePrefixMatches, v -> c.prioritizePrefixMatches = v));
       this.rows.add(new Toggle("Fuzzy search", () -> c.fuzzySearch, v -> c.fuzzySearch = v));
