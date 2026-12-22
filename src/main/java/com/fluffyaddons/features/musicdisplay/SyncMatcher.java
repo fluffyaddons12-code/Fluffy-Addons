@@ -10,6 +10,8 @@ import java.util.List;
  */
 final class SyncMatcher {
    static final int BIN = 20;
+   /** How far (ms) a player's report and a lyric copy together may be off; some players report over 2 s late. */
+   static final int RANGE = 5000;
    /** Sound bands per 20 ms step from the helper (each as centre and side level). */
    static final int BANDS = 4;
    /** Older evidence fades with about this half-life, so a player that shifts mid-song is followed. */
@@ -32,7 +34,7 @@ final class SyncMatcher {
    }
 
    /** The best shift in ms, how well it fits, and whether it stands out enough to be trusted. */
-   record Result(double lag, double score, boolean sure) {
+   record Result(double lag, double score, double need, boolean sure) {
    }
 
    final Option option;
@@ -127,6 +129,17 @@ final class SyncMatcher {
       }
    }
 
+   /** How far this player's reports usually are off, or NaN when that isn't known yet. Shifts far from it need more proof. */
+   double usual = Double.NaN;
+
+   private double odd(int k) {
+      if (Double.isNaN(this.usual) || this.option.center() != 0L) {
+         return 0.0;
+      }
+      double off = Math.abs((k - this.lags) * BIN + ATTACK - this.usual * this.option.rate());
+      return Math.max(0.0, Math.min(1.0, (off - 400.0) / 2000.0));
+   }
+
    /** Null until enough has been heard. */
    Result best() {
       if (this.heard < 400.0) {
@@ -140,7 +153,7 @@ final class SyncMatcher {
       for (int k = 0; k < n; k++) {
          double a = this.so[k] / Math.sqrt((this.ao + 1.0) * (this.no[k] + mo));
          double b = this.sv[k] / Math.sqrt((this.av + 1.0) * (this.nv[k] + mv));
-         s[k] = a + 0.5 * b;
+         s[k] = a + 0.5 * b - 0.03 * this.odd(k);
          if (s[k] > s[top]) {
             top = k;
          }
@@ -161,9 +174,12 @@ final class SyncMatcher {
       }
       double gap = (s[top] - second) / s[top];
       // A chance match gets weaker the more is heard, so little sound (or many shifts to pick from) needs a better fit.
-      double need = Math.max(0.13, 0.95 / Math.sqrt(this.heard * BIN / 1000.0)) * (1.0 + 0.1 * Math.log(this.option.range() / 2500.0));
-      boolean sure = top > 0 && top < n - 1 && s[top] > need && gap > 0.15;
-      return new Result((top - this.lags + frac) * BIN + ATTACK, s[top], sure);
+      double need = Math.max(0.13, 0.95 / Math.sqrt(this.heard * BIN / 1000.0)) * (1.0 + 0.1 * Math.log(this.option.range() / 2500.0))
+         * (Double.isNaN(this.usual) || this.option.center() != 0L ? 1.0 : 0.88 + 0.27 * this.odd(top));
+      // Far from the usual shift, the first seconds alone don't count: a chance match there would throw the lyrics off.
+      boolean enough = this.heard >= 1000.0 || !Double.isNaN(this.usual) && this.odd(top) < 0.3;
+      boolean sure = enough && top > 0 && top < n - 1 && s[top] > need && gap > 0.15;
+      return new Result((top - this.lags + frac) * BIN + ATTACK, s[top], need, sure);
    }
 
    /** Turns the helper's band levels into the two clues. Keeps a little history, so feed it steps in order. */

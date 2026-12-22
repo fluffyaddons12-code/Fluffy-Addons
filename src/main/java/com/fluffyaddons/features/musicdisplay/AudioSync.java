@@ -11,9 +11,9 @@ import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -34,8 +34,11 @@ final class AudioSync {
    private static long nextStart;
    private static int failures;
 
-   /** What was found for a song: which way of lining it up ({@link SyncMatcher.Option#sig}) and the shift in ms. */
-   private record Found(String sig, long lag) {
+   /** A fit from here on is as good as certain; weaker ones are not relied on the next time. */
+   private static final double STRONG = 0.2;
+
+   /** What was found for a song: which way of lining it up ({@link SyncMatcher.Option#sig}), the shift in ms, how well it fit, and in which player. */
+   private record Found(String sig, long lag, double fit, String app) {
    }
 
    private static final class Saved {
@@ -50,6 +53,10 @@ final class AudioSync {
    private static int agreeing;
    private static double lastLag;
    private static boolean locked;
+   private static double usual = Double.NaN;
+   private static int heardSteps;
+   /** Whether the log already says that nothing matched this song. */
+   private static boolean noted;
    /** Wall time the song would have started at, going by the player; a jump means a seek or a pause. */
    private static long origin;
    private static long steadySince;
@@ -173,6 +180,12 @@ final class AudioSync {
       if (opts != options) {
          options = opts;
          matchers = opts.stream().map(SyncMatcher::new).toArray(SyncMatcher[]::new);
+         usual = usual(t.app(), songKey(t));
+         for (SyncMatcher m : matchers) {
+            m.usual = usual;
+         }
+         heardSteps = 0;
+         noted = false;
          agreeing = 0;
          locked = false;
       }
@@ -193,6 +206,7 @@ final class AudioSync {
             for (SyncMatcher m : matchers) {
                m.add(at - from, ear.on, ear.level);
             }
+            heardSteps++;
          }
       }
       decide(t);
@@ -212,6 +226,11 @@ final class AudioSync {
       }
       if (best == null || !best.sure()) {
          agreeing = 0;
+         if (!locked && !noted && best != null && heardSteps >= 60000 / SyncMatcher.BIN) {
+            noted = true;
+            LOG.info("Auto sync: no clear match for \"{}\" after a minute, staying at {} ms (best guess {} ms, fit {} of {} needed, {}, {})", t.title(),
+               Math.round(target), Math.round(best.lag()), String.format("%.2f", best.score()), String.format("%.2f", best.need()), kind(options.get(cur)), NowPlaying.report());
+         }
          return;
       }
       agreeing = Math.abs(best.lag() - lastLag) <= 80.0 ? agreeing + 1 : 0;
@@ -226,10 +245,15 @@ final class AudioSync {
       }
       if (!locked || pick != cur) {
          locked = true;
-         LOG.info("Auto sync: matched \"{}\" at {} ms (speed {}, fit {})", t.title(), Math.round(best.lag()),
-            String.format("%.3f", options.get(pick).rate()), String.format("%.2f", best.score()));
+         LOG.info("Auto sync: matched \"{}\" at {} ms (speed {}, fit {}, after {} s, usually {} ms, {}, {})", t.title(), Math.round(best.lag()),
+            String.format("%.3f", options.get(pick).rate()), String.format("%.2f", best.score()), heardSteps * SyncMatcher.BIN / 1000,
+            Math.round(usual), kind(options.get(pick)), NowPlaying.report());
       }
-      remember(songKey(t), new Found(options.get(pick).sig(), Math.round(best.lag())));
+      remember(songKey(t), new Found(options.get(pick).sig(), Math.round(best.lag()), best.score(), t.app()));
+   }
+
+   private static String kind(SyncMatcher.Option o) {
+      return o.lines().stream().anyMatch(l -> l.wordEnd() != null) ? "word times" : "line times";
    }
 
    private static int opt(SyncMatcher.Option o) {
@@ -254,7 +278,7 @@ final class AudioSync {
    static synchronized SyncMatcher.Option begin(NowPlaying.Track t, List<SyncMatcher.Option> opts) {
       snap = true;
       Found f = saved().songs.get(songKey(t));
-      if (f != null) {
+      if (f != null && f.fit() >= STRONG && t.app().equals(f.app())) {
          for (SyncMatcher.Option o : opts) {
             if (o.sig().equals(f.sig())) {
                target = f.lag();
@@ -262,18 +286,43 @@ final class AudioSync {
             }
          }
       }
-      // A new song: most of the delay comes from the player and speakers, so the usual shift is the best guess.
-      long[] lags = saved().songs.values().stream().mapToLong(Found::lag).filter(l -> Math.abs(l) <= 1500L).toArray();
-      long[] recent = Arrays.copyOfRange(lags, Math.max(0, lags.length - 15), lags.length);
-      Arrays.sort(recent);
-      target = recent.length >= 4 ? recent[recent.length / 2] : DEFAULT_LEAD;
+      double u = usual(t.app(), songKey(t));
+      target = Double.isNaN(u) ? DEFAULT_LEAD : u;
       return opts.get(0);
+   }
+
+   /**
+    * How far this player's reports usually are off: where the most songs agree. Not the middle of all songs, because
+    * single lyric copies can be off by themselves. NaN until a few songs agree.
+    */
+   private static synchronized double usual(String app, String notThis) {
+      double bestVotes = 0.0;
+      double best = Double.NaN;
+      for (Map.Entry<String, Found> a : saved().songs.entrySet()) {
+         double votes = 0.0;
+         double sum = 0.0;
+         for (Map.Entry<String, Found> b : saved().songs.entrySet()) {
+            Found f = b.getValue();
+            // Songs from before the player was noted count for any player, but less.
+            if (b.getKey().equals(notThis) || f.app() != null && !f.app().equals(app) || Math.abs(f.lag() - a.getValue().lag()) > 350L) {
+               continue;
+            }
+            double w = f.app() == null ? 0.5 : f.fit() >= STRONG ? 2.0 : 1.0;
+            votes += w;
+            sum += w * f.lag();
+         }
+         if (votes > bestVotes) {
+            bestVotes = votes;
+            best = sum / votes;
+         }
+      }
+      return bestVotes >= 2.0 ? best : Double.NaN;
    }
 
    private static synchronized void remember(String key, Found f) {
       LinkedHashMap<String, Found> songs = saved().songs;
       Found old = songs.get(key);
-      if (old != null && old.sig().equals(f.sig()) && Math.abs(old.lag() - f.lag()) < 40L) {
+      if (old != null && old.sig().equals(f.sig()) && Math.abs(old.lag() - f.lag()) < 40L && f.app().equals(old.app()) && f.fit() < old.fit() + 0.03) {
          return;
       }
       songs.remove(key);

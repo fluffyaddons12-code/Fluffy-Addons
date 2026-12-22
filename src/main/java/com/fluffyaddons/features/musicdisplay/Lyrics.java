@@ -287,7 +287,7 @@ public final class Lyrics {
             addOptions(opts, pick, pickLength, t);
             // A copy with other timing was outvoted, but the vote can be wrong: let Auto sync hear for itself.
             for (List<Line> l : losers) {
-               opts.add(new SyncMatcher.Option(l, 1.0, 0L, 2500));
+               opts.add(new SyncMatcher.Option(l, 1.0, 0L, SyncMatcher.RANGE));
             }
             publish(t, key, opts);
             return;
@@ -339,7 +339,7 @@ public final class Lyrics {
             if (parsed.isEmpty()) {
                state = State.NOT_FOUND;
             } else {
-               publish(t, key, List.of(new SyncMatcher.Option(parsed, 1.0, 0L, 2500)));
+               publish(t, key, List.of(new SyncMatcher.Option(parsed, 1.0, 0L, SyncMatcher.RANGE)));
             }
          } else if (!plain.isEmpty()) {
             List<Line> out = new ArrayList<>();
@@ -374,11 +374,11 @@ public final class Lyrics {
       double dur = t.duration();
       double diff = length > 0.0 && dur > 0.0 ? length - dur : 0.0;
       if (Math.abs(diff) <= 3000.0) {
-         out.add(new SyncMatcher.Option(ls, 1.0, 0L, 2500));
+         out.add(new SyncMatcher.Option(ls, 1.0, 0L, SyncMatcher.RANGE));
          return;
       }
-      SyncMatcher.Option cut = new SyncMatcher.Option(ls, 1.0, Math.round(diff / 2.0), (int)Math.min(30000.0, Math.abs(diff) / 2.0 + 2500.0));
-      SyncMatcher.Option speed = new SyncMatcher.Option(ls, length / dur, 0L, 2500);
+      SyncMatcher.Option cut = new SyncMatcher.Option(ls, 1.0, Math.round(diff / 2.0), (int)Math.min(30000.0, Math.abs(diff) / 2.0 + SyncMatcher.RANGE));
+      SyncMatcher.Option speed = new SyncMatcher.Option(ls, length / dur, 0L, SyncMatcher.RANGE);
       boolean named = SPEED.matcher(t.title()).find();
       out.add(named ? speed : cut);
       out.add(named ? cut : speed);

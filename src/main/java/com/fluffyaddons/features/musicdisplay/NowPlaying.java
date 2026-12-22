@@ -227,19 +227,15 @@ public final class NowPlaying {
       }
       Track old = track;
       Track next = new Track(str(o, "app"), title, artist, album, playing, dur, pos, now);
-      if (old != null && old.key().equals(next.key()) && old.playing() == playing && old.duration() == dur) {
-         long target = dur > 0L ? Math.max(0L, Math.min(dur, pos)) : Math.max(0L, pos);
-         long err = target - old.position();
-         if (playing && Math.abs(err) < 1500L) {
-            // Small drift: keep the smooth clock and pull it halfway to the app each report (~0.5s apart),
-            // so it locks on within a second or two instead of staying up to 1.5s off forever.
-            if (stale || Math.abs(err) <= 25L) {
-               next = old;
-            } else {
-               next = new Track(next.app(), title, artist, album, true, dur, old.position() + err / 2L, now);
-            }
-         }
-      } else if (old == null || !old.key().equals(next.key())) {
+      lastReport = "position " + num(o, "pos") + " ms, stamped " + (upd > 0L ? now - upd + " ms ago" : "never");
+      boolean same = old != null && old.key().equals(next.key()) && old.playing() == playing && old.duration() == dur;
+      if (playing && !(same && stale)) {
+         long from = start(now - pos, !same);
+         next = new Track(next.app(), title, artist, album, true, dur, now - from, now);
+      } else if (same && playing) {
+         next = old;
+      }
+      if (old == null || !old.key().equals(next.key())) {
          hasCover = false;
          artHash = 0;
       }
@@ -271,6 +267,40 @@ public final class NowPlaying {
       if (old == null || !old.key().equals(key)) {
          firstSeen = now;
       }
+   }
+
+   /** When the song would have started going by each of the last reports of this song (wall time, ms). */
+   private static final long[] starts = new long[16];
+   private static int startCount;
+   private static String lastReport = "";
+
+   /**
+    * Players report late, by a different amount each time, but never early: the earliest start among the recent reports
+    * is closest to the truth. One stray report can't decide it alone.
+    */
+   private static long start(long at, boolean fresh) {
+      if (fresh || startCount > 0 && Math.abs(at - earliest()) > 1500L) {
+         startCount = 0; // a new song, a pause or a seek
+      }
+      starts[startCount++ % starts.length] = at;
+      return earliest();
+   }
+
+   private static long earliest() {
+      long[] s = java.util.Arrays.copyOf(starts, Math.min(startCount, starts.length));
+      java.util.Arrays.sort(s);
+      return s[s.length >= 6 ? 1 : 0];
+   }
+
+   /** What the player reports look like, for the log: which player, and how much its reports differ. */
+   static String report() {
+      Track t = track;
+      if (t == null || startCount == 0) {
+         return "no reports";
+      }
+      long[] s = java.util.Arrays.copyOf(starts, Math.min(startCount, starts.length));
+      java.util.Arrays.sort(s);
+      return "player " + t.app() + ", reports spread " + (s[s.length - 1] - s[0]) + " ms, " + lastReport;
    }
 
    private static long firstSeen;
