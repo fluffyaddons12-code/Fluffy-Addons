@@ -526,13 +526,6 @@ public final class StorageOverlay extends Feature {
       return cols * 9 * SLOT + (cols - 1) * gap + PAD * 2 + 4;
    }
 
-   /** Every remembered item; the open page is remembered again within a few ticks of a change. */
-   private List<ItemStack> stored() {
-      List<ItemStack> out = new ArrayList<>();
-      this.pages.values().forEach(out::addAll);
-      return out;
-   }
-
    /** Draws the whole storage GUI: every page, {@code cols} per row (3 when they fit). On an open page (keep open), that page is live and the inventory shows below. */
    public void renderFull(AbstractContainerScreen<?> s, GuiGraphicsExtractor g, int mx, int my) {
       this.load();
@@ -550,8 +543,8 @@ public final class StorageOverlay extends Feature {
       int tileW = 9 * SLOT;
       int gap = 10;
       int cols = Math.max(1, Math.min(c().columns, (sw - 24 + gap) / (tileW + gap)));
-      // Storage Value's list goes beside the panel; without enough room there, the panel gives up columns.
-      int side = this.pages.isEmpty() ? 0 : StorageValue.INSTANCE.sideWidth();
+      // With a page open, Storage Value's list for it goes beside the panel; without enough room there, the panel gives up columns.
+      int side = live ? StorageValue.INSTANCE.sideWidth() : 0;
       while (side > 0 && cols > 1 && panelWidth(cols, gap) + side + SIDE_GAP * 3 > sw) {
          cols--;
       }
@@ -726,7 +719,7 @@ public final class StorageOverlay extends Feature {
          }
       }
       if (side > 0) {
-         StorageValue.INSTANCE.drawSide(this::stored, g, valueX, py, ph, mx, my);
+         StorageValue.INSTANCE.drawSide(s, () -> pageIdx.stream().map(i -> s.getMenu().slots.get(i).getItem()).toList(), g, valueX, py, ph, mx, my);
       }
       ItemStack carried = live ? s.getMenu().getCarried() : ItemStack.EMPTY;
       if (!carried.isEmpty()) {

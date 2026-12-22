@@ -72,7 +72,7 @@ public final class StorageValue extends Feature {
          .toggle("worth", "Actual item value (off = lowest BIN of the plain item)", true)
          .slider("rows", "Max rows", 5, 30, 1, 15, v -> String.valueOf((int) v))
          .toggle("left", "Show on the left side", false)
-         .toggle("overlay", "Show beside the Storage Overlay, for everything in it", true));
+         .toggle("overlay", "Show beside the Storage Overlay, for the open page", true));
    }
 
    private static boolean storageTitle(String t) {
@@ -176,10 +176,9 @@ public final class StorageValue extends Feature {
       return Opts.b(this.id, "left", false);
    }
 
-   /** The list for everything the Storage Overlay remembers, in the room it left at (x, y), at most maxH tall. */
-   public void drawSide(Supplier<List<ItemStack>> storage, net.minecraft.client.gui.GuiGraphicsExtractor g, int x, int y, int maxH, int mx, int my) {
-      // Keyed by the module, not the screen: switching pages keeps the list instead of starting over.
-      update(this, storage, Opts.b(this.id, "worth", true));
+   /** The list for the page open in the Storage Overlay, in the room it left at (x, y), at most maxH tall. */
+   public void drawSide(AbstractContainerScreen<?> s, Supplier<List<ItemStack>> page, net.minecraft.client.gui.GuiGraphicsExtractor g, int x, int y, int maxH, int mx, int my) {
+      update(s, page, Opts.b(this.id, "worth", true));
       if (!entries.isEmpty()) draw(g, x, y, SIDE_W, Math.min(rows(), (maxH - 18) / ROW), mx, my);
    }
 
