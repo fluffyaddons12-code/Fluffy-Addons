@@ -142,6 +142,12 @@ public final class ItemValue extends Feature {
       return bz == null ? 0.0 : bz[1];
    }
 
+   /** What one costs on the Bazaar right now {instant buy, instant sell}, or null when it isn't sold there. */
+   public static double[] bazaarPrice(String id) {
+      refresh(false);
+      return id == null ? null : bazaar.get(id);
+   }
+
    /** SkyCofl's estimate for one of this exact item with its upgrades, or -1 when unknown, still loading or a plain Bazaar item. */
    public static long worth(ItemStack stack) {
       String tag = coflTag(stack);

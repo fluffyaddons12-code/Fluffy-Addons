@@ -28,8 +28,8 @@ import net.minecraft.world.item.component.ItemLore;
 /**
  * Networth calculation ported from skyhelper-networth (https://github.com/Altpapier/SkyHelper-Networth, MIT License,
  * Copyright (c) 2022 Altpapier), the calculator used by SkyHelper and other SkyBlock bots. Prices are SkyCofl's
- * (its estimate for the exact item, else its price list), with SkyHelper's list (SkyHelperBot/Prices pricesV2.json) for ids
- * SkyCofl has no price for or while it can't be reached. Item data (stars, gem slots, categories) from Hypixel's items
+ * (its price list, and its estimate for the exact item where that is higher), checked against SkyHelper's list
+ * (SkyHelperBot/Prices pricesV2.json), and the Bazaar's buy prices. Item data (stars, gem slots, categories) from Hypixel's items
  * resource. Same rules: base price, then each applied upgrade at its "application worth" share.
  */
 public final class SkyNetworth {
@@ -131,13 +131,25 @@ public final class SkyNetworth {
          || (sb.has("category") && sb.get("category").getAsString().equals("COSMETIC"));
    }
 
+   /**
+    * Price of one item by id. Bazaar items count what they cost to buy: the instant-sell price is far lower for enchantments,
+    * and close to nothing for ones that rarely sell. Auction items count SkyCofl's price, or SkyHelper's where that is higher,
+    * because a single cheap listing pulls a lowest BIN down.
+    */
    static double p(String id) {
-      double c = ItemValue.coflPrice(id);
-      if (c > 0) {
-         return c;
+      double sh = id == null ? 0 : prices.getOrDefault(id, 0.0);
+      double[] bz = ItemValue.bazaarPrice(id);
+      if (bz != null) {
+         // No sell offers, or only a joke offer: the averaged list knows better.
+         boolean sane = bz[0] > 0 && (sh > 0 ? bz[0] < 2 * sh : bz[0] < 20 * bz[1]);
+         return sane ? bz[0] : sh > 0 ? sh : bz[1];
       }
-      Double v = id == null ? null : prices.get(id);
-      return v == null ? 0 : v;
+      double c = ItemValue.coflPrice(id);
+      if (c <= 0 || sh <= 0) {
+         return Math.max(c, sh);
+      }
+      // Far apart means one list only has a joke listing: take the lower one.
+      return c > 20 * sh || sh > 20 * c ? Math.min(c, sh) : Math.max(c, sh);
    }
 
    // ---------------------------------------------------------------- application worth
@@ -249,6 +261,7 @@ public final class SkyNetworth {
 
    /** Value of a stack split into parts (Base, Enchants, Gemstones...), largest first, plus "Total". */
    public static java.util.LinkedHashMap<String, Double> breakdown(ItemStack stack) {
+      double worth = item(stack);
       bd = new java.util.LinkedHashMap<>();
       bdLast = 0;
       java.util.LinkedHashMap<String, Double> out = new java.util.LinkedHashMap<>();
@@ -258,6 +271,10 @@ public final class SkyNetworth {
          double sum = 0;
          for (double v : parts.values()) sum += v;
          if (total - sum > 0.5) parts.put("Base", total - sum);
+         if (worth - total > 0.5) {
+            parts.put("Rare variant", worth - total);
+            total = worth;
+         }
          parts.entrySet().stream().sorted((a, b) -> Double.compare(b.getValue(), a.getValue())).forEach(e -> out.put(e.getKey(), e.getValue()));
          out.put("Total", total);
       } finally {
@@ -278,7 +295,11 @@ public final class SkyNetworth {
    /** Data that says nothing about the price: an item with only these is priced from the list, without a lookup of its own. */
    private static final Set<String> NEUTRAL = Set.of("id", "uuid", "uid", "timestamp", "originTag", "bossId", "spawnedFor");
 
-   /** Full worth of a stack: SkyCofl's estimate for the exact item, else its base price plus every upgrade. Client thread. */
+   /**
+    * Full worth of a stack: its base price plus every upgrade, skin and dye. SkyCofl's estimate from similar sales only counts
+    * where it is higher (variants and counters the price lists don't know), as those sales often lack most of the upgrades.
+    * Client thread.
+    */
    public static double item(ItemStack stack) {
       if (stack == null || stack.isEmpty()) {
          return 0;
@@ -287,7 +308,7 @@ public final class SkyNetworth {
       Known k = KNOWN.get(stack);
       if (k == null || k.version != v || k.count != stack.getCount() || k.nonCosmetic != nonCosmetic) {
          long one = estimate(stack);
-         k = new Known(one > 0 ? (double) one * stack.getCount() : calculate(stack), v, stack.getCount(), nonCosmetic);
+         k = new Known(Math.max((double) one * stack.getCount(), calculate(stack)), v, stack.getCount(), nonCosmetic);
          KNOWN.put(stack, k);
       }
       return k.value;
@@ -550,7 +571,7 @@ public final class SkyNetworth {
          price += p("ETHERWARP_CONDUIT");
       }
       boolean soulbound = num(ea, "donated_museum") > 0 || lore.contains("* Co-op Soulbound *") || lore.contains("* Soulbound *");
-      if (!skin.isEmpty() && !itemId.contains(skin) && soulbound) {
+      if (!skin.isEmpty() && !itemId.contains(skin) && (soulbound || p(id + "_SKINNED_" + skin) == 0)) {
          price += p(skin) * aw("soulboundSkins");
       }
       for (String k : new String[]{"line", "hook", "sinker"}) {
@@ -721,7 +742,7 @@ public final class SkyNetworth {
       if (held != null) {
          price += p(held);
       }
-      if (skin != null && SOULBOUND_PETS.contains(type)) {
+      if (skin != null && (SOULBOUND_PETS.contains(type) || p("LVL_1_" + petId) == 0 && p("LVL_100_" + petId) == 0 && p("LVL_200_" + petId) == 0)) {
          price += p("PET_SKIN_" + skin) * aw("soulboundPetSkins");
       }
       int candy = pet.has("candyUsed") ? pet.get("candyUsed").getAsInt() : 0;
