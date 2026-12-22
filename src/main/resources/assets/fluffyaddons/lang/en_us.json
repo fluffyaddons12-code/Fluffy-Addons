@@ -1,6 +1,10 @@
 {
 	"key.category.fluffyaddons.main": "Fluffy-Addons",
 	"key.fluffyaddons.menu": "Open Fluffy-Addons Menu",
+	"key.fluffyaddons.fusion.repeat": "Fusion Helper: Repeat Last Fusion",
+	"key.fluffyaddons.fusion.confirm": "Fusion Helper: Confirm Fusion",
+	"key.fluffyaddons.fusion.cancel": "Fusion Helper: Cancel Fusion",
+	"key.fluffyaddons.hideonleaf.skip": "Hideonleaf Finder: Skip This Spot",
 	"key.fluffyaddons.zoom": "Zoom",
 	"key.fluffyaddons.chatpeek": "Chat Peek",
 	"key.fluffyaddons.galaxyhand.whitelist": "Galaxy Hand: Whitelist Held Item (No Galaxy)",

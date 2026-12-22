@@ -4,7 +4,7 @@
 
 Every notable feature from open-source Hypixel Skyblock mods, grouped by category, with which mods have it and whether Fluffy-Addons already does. Built Dec 12 2026 (updated Dec 13 for Fluffy 1.33.9) from each mod's README / Modrinth page. ● = mod has it, # = how many of the listed mods have it, ✅ = in Fluffy-Addons, ◐ = partly (see the module list below), ✖ = Akame passed on it or had it removed. Coverage is best-effort; small sub-features are folded into the closest row.
 
-**Totals:** 175 features listed from 12 mods. Fluffy fully covers 141 and partly covers 5 (checked against the code on Dec 21 2026, v1.21.30). Fluffy has 205 modules in all, listed under "What Fluffy-Addons has". Another 144 features from 23 more mods are under "Not in Fluffy yet" at the bottom.
+**Totals:** 175 features listed from 12 mods. Fluffy fully covers 141 and partly covers 5 (checked against the code on Dec 21 2026, v1.21.30). Fluffy has 219 modules in all, listed under "What Fluffy-Addons has". Another 144 features from 23 more mods are under "Not in Fluffy yet" at the bottom.
 
 ## What Fluffy-Addons has
 
@@ -142,12 +142,26 @@ Every module in the mod, read from the code on Dec 21 2026 (main after v1.21.30,
 | Trophy Fish Tracker | Counts the trophy fish you catch by tier (bronze, silver, gold, diamond) |
 | Wormhole Locator | Marks the wormhole your Diamond or Gold Froggles point at, and tells you when it closes |
 
-### Foraging (2)
+### Foraging (16)
 
 | Module | What it does |
 |---|---|
+| Axe Cooldown | Shows when you can throw your Treecapitator or other throwing axe again |
+| Foraging Tracker | Tracks your tree gifts: drops, experience, Forest Whispers and profit per hour |
+| Forest Highlight | Highlights Lushlilacs and Sea Lumies on Galatea, and forest nodes on the ground |
+| Forest Temple Solver | Shows how many clicks each tile needs in Galatea's Forest Temple |
+| Fusion Helper | Keys to repeat, confirm and cancel shard fusions, and your last fusion shown beside the menu |
 | Galatea Helper | Waypoints on Galatea: /galateawp add &lt;name&gt; saves where you stand, /galateawp remove &lt;name&gt;, /galateawp list, /galateawp clear |
 | Heart of the Forest Display | Shows your Forest Whispers and Heart of the Forest info from the tab list on screen |
+| Hideonleaf Finder | Marks the next Hideonleaf spot on Galatea, skips the empty ones and makes Hideonleafs glow |
+| Huntaxe Lock | Stops a stray right click from opening your Huntaxe's menu: double click or hold to open it |
+| Hunting Highlight | Highlights Invisibugs on Galatea and Cinderbats on the Crimson Isle |
+| Lasso Alert | Tells you when the creature on your lasso is ready to reel in |
+| Lotum Helper | Makes Lotums on Lotus Atoll glow and points a line at the nearest one |
+| Moonglade Beacon Solver | Shows the clicks each button needs in the Moonglade Beacon's Tune Frequency and Upgrade Signal Strength menus |
+| Safari Checklist | Lists the critter shards of the Critter Safari and ticks off the ones you caught this run |
+| Shard Tracker | Counts the shards you get and your shard goals: /shardtracker add &lt;amount&gt; &lt;shard&gt;, or import a list from SkyShards |
+| Tree Progress | Shows how much of the tree you're cutting on Galatea or in Torrhus Canyon is done |
 
 ### Rift (9)
 

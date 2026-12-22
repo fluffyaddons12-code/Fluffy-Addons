@@ -4,7 +4,7 @@ Every SkyBlock feature from the mods we track, by category, and whether Fluffy-A
 
 **Fluffy column:** ✅ = added, ◐ = partly added, ✖ = Akame passed on it or had it removed, empty = not added yet. ● = that mod has it, # = how many mods have it. "Other mods" names mods outside the 12 columns (licenses in the mod tables at the bottom; *idea only* = never copy the code).
 
-**Totals:** 328 features. Added 158, partly 5, passed / removed 10, not added yet 155.
+**Totals:** 328 features. Added 165, partly 5, passed / removed 10, not added yet 148.
 
 ## Mining
 
@@ -92,13 +92,13 @@ Every SkyBlock feature from the mods we track, by category, and whether Fluffy-A
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | Galatea / forest helpers & waypoints |  |  |  | ● |  |  | ● |  |  |  | ● |  |  | 3 | ✅ |
 | HOTF display |  |  |  | ● |  |  |  |  |  |  | ● |  |  | 2 | ✅ |
-| Treecapitator cooldown |  |  |  | ● |  |  |  |  |  | ● |  |  |  | 2 |  |
-| Lotum helper |  |  |  |  |  |  |  |  |  |  |  | ● |  | 1 |  |
-| Forest node waypoints, Lushlilac / Sea Lumies highlight, forest temple solver |  |  |  |  |  |  | ● |  |  |  |  |  |  | 1 |  |
-| Hunting: Invisibug / Cinderbat highlight, lasso alert, shard tracker, Huntaxe lock |  |  |  |  |  |  |  |  |  |  |  |  | NoFrills | 1 |  |
-| Fusion keybinds |  |  |  |  |  |  |  |  |  |  |  |  | NoFrills | 1 |  |
-| Tree progress HUD, foraging tracker, Moonglade beacon solver |  |  |  | ● |  |  |  |  |  |  |  |  |  | 1 |  |
-| Critter Safari shard checklist, shard fusion display, Hideonleaf finder |  |  |  | ● |  |  |  |  |  |  |  |  |  | 1 |  |
+| Treecapitator cooldown |  |  |  | ● |  |  |  |  |  | ● |  |  |  | 2 | ✅ |
+| Lotum helper |  |  |  |  |  |  |  |  |  |  |  | ● |  | 1 | ✅ |
+| Forest node waypoints, Lushlilac / Sea Lumies highlight, forest temple solver |  |  |  |  |  |  | ● |  |  |  |  |  |  | 1 | ✅ |
+| Hunting: Invisibug / Cinderbat highlight, lasso alert, shard tracker, Huntaxe lock |  |  |  |  |  |  |  |  |  |  |  |  | NoFrills | 1 | ✅ |
+| Fusion keybinds |  |  |  |  |  |  |  |  |  |  |  |  | NoFrills | 1 | ✅ |
+| Tree progress HUD, foraging tracker, Moonglade beacon solver |  |  |  | ● |  |  |  |  |  |  |  |  |  | 1 | ✅ |
+| Critter Safari shard checklist, shard fusion display, Hideonleaf finder |  |  |  | ● |  |  |  |  |  |  |  |  |  | 1 | ✅ |
 
 ## Combat
 
