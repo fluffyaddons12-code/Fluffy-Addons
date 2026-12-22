@@ -32,6 +32,8 @@
 		"renderoptimiser.ScreenEffectRendererMixin",
 		"renderoptimiser.EffectsInInventoryMixin",
 		"mogslayers.AuraTagMixin",
+		"fun.HubMapPictureMixin",
+		"fun.PlayerAnimalsMixin",
 		"mogslayers.CameraShakeMixin",
 		"zoom.CameraFovMixin",
 		"zoom.MouseHandlerMixin",

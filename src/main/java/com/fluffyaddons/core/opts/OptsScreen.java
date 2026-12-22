@@ -54,9 +54,22 @@ public class OptsScreen extends FluffyScreen {
       return this;
    }
 
+   /** A dropdown whose choices can change while the screen is open, saved under key. */
+   public OptsScreen dropdown(String key, String label, java.util.function.Supplier<String[]> options, int def) {
+      String id = this.feature.id;
+      this.rows.add(new Dropdown(label, options, () -> Math.min(Opts.i(id, key, def), options.get().length - 1), v -> Opts.get().nums.put(id + "." + key, (double)v)));
+      return this;
+   }
+
    /** A toggle bound to a module's own config field instead of {@link Opts}. */
    public OptsScreen toggle(String label, java.util.function.BooleanSupplier get, Consumer<Boolean> set) {
       this.rows.add(new Toggle(label, get, set));
+      return this;
+   }
+
+   /** A dropdown bound to a module's own config field. */
+   public OptsScreen dropdown(String label, java.util.function.Supplier<String[]> options, java.util.function.IntSupplier get, java.util.function.IntConsumer set) {
+      this.rows.add(new Dropdown(label, options, get, set));
       return this;
    }
 
@@ -96,6 +109,17 @@ public class OptsScreen extends FluffyScreen {
          @Override
          protected String value() {
             return value;
+         }
+      });
+      return this;
+   }
+
+   /** Like {@link #button(String, String, Runnable)}, with a value that updates while the screen is open. */
+   public OptsScreen button(String label, java.util.function.Supplier<String> value, Runnable run) {
+      this.rows.add(new Action(label, run) {
+         @Override
+         protected String value() {
+            return value.get();
          }
       });
       return this;

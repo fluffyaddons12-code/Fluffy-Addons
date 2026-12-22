@@ -24,6 +24,7 @@ LGPL-2.1 (full text: features/tunnelmaps/LICENSE-LGPL-2.1.txt)
   Used in: the Diana modules (features/diana), based on SkyHanni's Diana features (https://github.com/hannibal002/SkyHanni).
   Used in: Hotspot Finder and Wormhole Locator (features/fishing), based on SkyHanni's fishing features.
   Used in: Tree Progress, Foraging Tracker, Moonglade Beacon Solver, Safari Checklist, shard chat formats (features/foraging), based on SkyHanni's foraging and hunting features.
+  Used in: Limbo Timer, Crash on Tic Tac Toe Fail, Chocolate Factory Party Mode and Discord Rich Presence (features/fun), based on SkyHanni's features of the same kind.
   Used in: the farming and Garden modules (features/garden), based on SkyHanni's garden features: chat, tab and menu formats, fortune and money rules, DNA solver, Phantomleaf solver.
 
 LGPL-3.0 (full text: features/foraging/LICENSE-LGPL-3.0.txt, which adds to the GPL-3.0 text listed above)
@@ -98,5 +99,5 @@ see licenses/LICENSE-SkyOcean-MIT.txt.
 Used in: Gambling modules (features/gambling, ported to Java; loot pools from its src/repo dungeon_chests.json and
 vanguard.jsonc) and Lore modules (features/lore, ported to Java). No SkyOcean textures or other non-code assets are used.
 
-Auto Requeue and Auction Price Input are ported from NoammAddons (CC0-1.0, listed above).
+Auto Requeue, Auction Price Input and Hub Map Picture are ported from NoammAddons (CC0-1.0, listed above).
 Trade Value, Sell Protection and Cookie Warning were written from scratch (no SkyCofl code; SkyCofl is AGPL-3.0).

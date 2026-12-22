@@ -126,6 +126,11 @@ public final class CapeLoader {
       return normalize(found);
    }
 
+   /** Downloads the picture behind a link (page links are resolved first). Blocking. */
+   public static byte[] download(String link) throws Exception {
+      return fetch(resolve(link));
+   }
+
    /** Starts loading url into img (download or disk cache, decode, upload). */
    public static void load(String url, CapeImage img) {
       POOL.execute(() -> {

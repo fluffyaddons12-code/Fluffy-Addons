@@ -3,9 +3,9 @@ package com.fluffyaddons.features.scoreboard;
 import com.fluffyaddons.FluffyAddons;
 import com.fluffyaddons.core.FeatureConfig;
 import com.fluffyaddons.core.util.Chat;
+import com.fluffyaddons.core.util.FilePicker;
 import com.fluffyaddons.features.cape.CapeLoader;
 import com.mojang.blaze3d.platform.NativeImage;
-import java.nio.ByteBuffer;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Locale;
@@ -15,10 +15,6 @@ import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.client.renderer.texture.TextureManager;
 import net.minecraft.resources.Identifier;
-import org.lwjgl.sdl.SDLDialog;
-import org.lwjgl.sdl.SDL_DialogFileCallback;
-import org.lwjgl.sdl.SDL_DialogFileFilter;
-import org.lwjgl.system.MemoryUtil;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -44,10 +40,6 @@ public final class ScoreboardBackground {
    private static volatile boolean loading;
    private static long start = System.currentTimeMillis();
 
-   private static SDL_DialogFileCallback dialogCallback;
-   private static SDL_DialogFileFilter.Buffer dialogFilters;
-   private static ByteBuffer filterName;
-   private static ByteBuffer filterPattern;
 
    private ScoreboardBackground() {
    }
@@ -85,58 +77,8 @@ public final class ScoreboardBackground {
 
    /** Opens the system file picker; the chosen picture becomes the background. */
    static void choose() {
-      Minecraft mc = Minecraft.getInstance();
-      try {
-         freeDialog();
-         filterName = MemoryUtil.memUTF8("Pictures (png, jpg, gif)");
-         filterPattern = MemoryUtil.memUTF8("png;jpg;jpeg;gif");
-         dialogFilters = SDL_DialogFileFilter.calloc(1);
-         dialogFilters.get(0).set(filterName, filterPattern);
-         dialogCallback = SDL_DialogFileCallback.create((userdata, filelist, filter) -> {
-            String path = null;
-            boolean failed = filelist == 0L;
-            if (!failed) {
-               long first = MemoryUtil.memGetAddress(filelist);
-               if (first != 0L) {
-                  path = MemoryUtil.memUTF8(first);
-               }
-            }
-            String chosen = path;
-            // SDL may call this from its own thread: do the rest on the game thread.
-            mc.execute(() -> {
-               freeDialog();
-               if (failed) {
-                  Chat.mod("§cCouldn't open the file picker. Paste the picture's file path in Custom Scoreboard settings instead.");
-               } else if (chosen != null) {
-                  importFile(chosen);
-               }
-            });
-         });
-         SDLDialog.SDL_ShowOpenFileDialog(dialogCallback, 0L, mc.getWindow().handle(), dialogFilters, (CharSequence)null, false);
-      } catch (Throwable e) {
-         LOG.warn("Scoreboard picture: file picker failed", e);
-         freeDialog();
-         Chat.mod("§cCouldn't open the file picker. Paste the picture's file path in Custom Scoreboard settings instead.");
-      }
-   }
-
-   private static void freeDialog() {
-      if (dialogCallback != null) {
-         dialogCallback.free();
-         dialogCallback = null;
-      }
-      if (dialogFilters != null) {
-         dialogFilters.free();
-         dialogFilters = null;
-      }
-      if (filterName != null) {
-         MemoryUtil.memFree(filterName);
-         filterName = null;
-      }
-      if (filterPattern != null) {
-         MemoryUtil.memFree(filterPattern);
-         filterPattern = null;
-      }
+      FilePicker.picture(ScoreboardBackground::importFile,
+         () -> Chat.mod("§cCouldn't open the file picker. Paste the picture's file path in Custom Scoreboard settings instead."));
    }
 
    /** Copies a picture file into the config folder and loads it. Path may be typed or pasted (quotes allowed). */

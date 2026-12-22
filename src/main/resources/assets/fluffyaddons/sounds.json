@@ -12,5 +12,8 @@
   "mog.boom": { "sounds": [{ "name": "fluffyaddons:mog/boom", "stream": false }] },
   "mog.can": { "sounds": [{ "name": "fluffyaddons:mog/can", "stream": false }] },
   "mog.phonk": { "sounds": [{ "name": "fluffyaddons:mog/phonk", "stream": true }] },
-  "mog.nightcore": { "sounds": [{ "name": "fluffyaddons:mog/nightcore", "stream": true }] }
+  "mog.nightcore": { "sounds": [{ "name": "fluffyaddons:mog/nightcore", "stream": true }] },
+  "fun.jackpot": { "sounds": [{ "name": "fluffyaddons:fun/jackpot", "stream": false }] },
+  "fun.win": { "sounds": [{ "name": "fluffyaddons:fun/win", "stream": false }] },
+  "fun.fever": { "sounds": [{ "name": "fluffyaddons:fun/fever", "stream": true }] }
 }

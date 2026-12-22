@@ -338,6 +338,14 @@ public final class FluffyAddons implements ClientModInitializer {
       FeatureManager.register(com.fluffyaddons.features.gambling.RngDropTotem.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.mogslayers.Mogslayers.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.crosshair.Crosshair.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.fun.PlayerAnimals.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.fun.FallingCats.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.fun.CropFever.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.fun.ChocolateParty.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.fun.HubMapPicture.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.fun.LimboTimer.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.fun.DiscordPresence.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.fun.TicTacToeCrash.INSTANCE);
       com.fluffyaddons.features.lore.LoreModifications.registerAll();
       com.fluffyaddons.features.trading.TradingHelpers.registerAll();
       com.fluffyaddons.core.util.PartyTracker.register();

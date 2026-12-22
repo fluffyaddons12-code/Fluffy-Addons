@@ -4,7 +4,7 @@ Every SkyBlock feature from the mods we track, by category, and whether Fluffy-A
 
 **Fluffy column:** ✅ = added, ◐ = partly added, ✖ = Akame passed on it or had it removed, empty = not added yet. ● = that mod has it, # = how many mods have it. "Other mods" names mods outside the 12 columns (licenses in the mod tables at the bottom; *idea only* = never copy the code).
 
-**Totals:** 342 features. Added 202, partly 4, passed / removed 10, not added yet 126.
+**Totals:** 349 features. Added 210, partly 4, passed / removed 9, not added yet 126.
 
 ## Mining
 
@@ -346,7 +346,7 @@ Every SkyBlock feature from the mods we track, by category, and whether Fluffy-A
 | Custom scoreboard |  | ● |  | ● |  |  |  |  |  |  |  |  |  | 2 | ✅ |
 | Music display |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 | ✅ |
 | Fancy tab list |  |  |  | ● |  |  | ● |  |  |  |  |  |  | 2 | ✅ |
-| Discord rich presence |  |  |  | ● | ● |  | ● |  |  |  |  |  |  | 3 | ✖ |
+| Discord rich presence |  |  |  | ● | ● |  | ● |  |  |  |  |  |  | 3 | ✅ |
 | Action bar background |  |  |  |  |  |  |  |  |  |  |  | ● |  | 1 |  |
 | Speed and SkyBlock XP bars |  |  |  |  |  |  | ● |  |  |  |  |  |  | 1 |  |
 | Vanilla-style HP HUD |  |  |  |  |  |  |  |  |  |  |  |  | Zen | 1 |  |
@@ -407,6 +407,13 @@ Every SkyBlock feature from the mods we track, by category, and whether Fluffy-A
 | Feature | OD | NA | QU | SH | ST | MQ | SB | FM | NEU | SBA | SO | SS | Other mods | # | Fluffy |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | Mogblock: slayer kills earn aura (shown above names) and fill a mog meter, mog mode with hitmarkers, soda cans and nightcore |  |  |  |  |  |  |  |  |  |  |  |  | MOGLOCK for Deadlock (*idea only*) | 0 | ✅ |
+| Player Animals (you and others as animals) |  |  |  |  |  |  |  |  |  |  | ● |  |  | 1 | ✅ |
+| Crop Fever effects |  |  |  |  |  |  |  |  |  |  | ● |  |  | 1 | ✅ |
+| Falling cats |  |  |  |  |  |  |  |  |  |  | ● |  |  | 1 | ✅ |
+| Chocolate Factory Party Mode |  |  |  | ● |  |  |  |  |  |  |  |  |  | 1 | ✅ |
+| Custom Hub map picture |  | ● |  |  |  |  |  |  |  |  |  |  |  | 1 | ✅ |
+| Limbo timer and personal best |  |  |  | ● |  |  |  |  |  |  |  |  |  | 1 | ✅ |
+| Crash on Tic Tac Toe fail |  |  |  | ● |  |  |  |  |  |  |  |  |  | 1 | ✅ |
 
 ## Misc / QoL
 
