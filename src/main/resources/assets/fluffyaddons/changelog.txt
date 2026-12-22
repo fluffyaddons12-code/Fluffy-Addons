@@ -2,6 +2,37 @@
 # Each release starts with a line "##" + space + version. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top, BELOW these comment lines.
 
+## 1.21.51
+* About 50 modules checked and fixed
+- Wardrobe Keys: the number keys work again
+- Metal Detector: finds the exact chest block, stand still for a moment at two or three spots
+- Mimic Detection: only reacts when the Mimic really dies, and adds its bonus to the score
+- Blood Camp Helper: only marks the mobs around the Watcher
+- Wither Dragons: only shows in Master Mode phase 5
+- Visitor Helper: understands items without an amount and counts what is in your sacks
+- Commissions HUD, Custom Scoreboard and Jacob's Contest Display: read Hypixel's sidebar in the right order
+- Storage Overlay: saves when you close the menu, without a hitch
+- Equipment Display: only reads your own Equipment menu, once it has loaded
+- Chest Profit: recognizes more chests and prices enchanted books and items the item list doesn't know
+- Item List: lowest BIN prices come from the same place as Item Value, and turning pages no longer jumps back to page 1
+- Profile viewer: a failed download is tried again after a minute, and pages stop scrolling at the end
+- Chocolate Factory: picks the best rabbit upgrade by its real gain
+- Minion Helper, Sign Calculator, Auction Price Input and Trade Value: right numbers in the real menus
+- Crystal Hollows Waypoints: marks places as you enter them and starts fresh in every lobby
+- Kuudra Waypoints: remembers the tracer switch
+- Enigma Soul Waypoints: collected souls stay hidden after a restart
+- Vampire Slayer Helper: ignores other players' bosses
+- Command Shortcuts: the reparty shortcut works
+- Player Display: reads health, mana and defense with Hypixel's old and new symbols
+- Mask Timers: every starred Bonzo's Mask uses the starred cooldown
+- Full Inventory Warning, Profit Tracker and Slayer Profit: no false counts right after a warp
+- Powder Tracker: spending powder no longer lowers your gains
+- Compact Damage and DPS Meter: start fresh in every lobby
+- Image Preview: finds more image links
+- Galaxy: your galaxy style also shows on enchanted armor
+* Less work every frame for weak computers
+- Fancy Tab List, Custom Scoreboard, Profit Tracker, Slayer Profit, Sack Value, Pickobulus Outline, Party Slayer and Auto Messages do less work every frame
+
 ## 1.21.50
 * Item tooltips always show above the mod's effects
 - Item tooltips: the lore box is no longer covered by the Experiment Solver, Item List, Equipment Display, Tunnel Maps list, Fossil Solver, Sack Value, Minion Helper or the update popup
