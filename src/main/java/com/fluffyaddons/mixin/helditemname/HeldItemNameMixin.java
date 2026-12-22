@@ -22,14 +22,16 @@ public class HeldItemNameMixin {
 
    @WrapOperation(method = "extractSelectedItemName", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;textWithBackdrop(Lnet/minecraft/client/gui/Font;Lnet/minecraft/network/chat/Component;IIII)V"))
    private void fluffy$move(GuiGraphicsExtractor g, Font font, Component name, int x, int y, int width, int color, Operation<Void> original) {
+      if (HeldItemName.editing()) {
+         return;
+      }
       if (!HeldItemName.INSTANCE.isEnabled()) {
          original.call(g, font, name, x, y, width, color);
          return;
       }
       g.pose().pushMatrix();
-      if (HeldItemName.place(g, width)) {
-         original.call(g, font, name, 0, 0, width, color);
-      }
+      HeldItemName.place(g, width);
+      original.call(g, font, name, 0, 0, width, color);
       g.pose().popMatrix();
    }
 }

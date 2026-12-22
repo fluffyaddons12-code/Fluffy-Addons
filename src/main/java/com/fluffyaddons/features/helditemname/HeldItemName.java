@@ -6,7 +6,7 @@ import com.fluffyaddons.core.JsonConfig;
 import com.fluffyaddons.core.hud.HudEditorScreen;
 import com.fluffyaddons.core.hud.HudLayout;
 import com.fluffyaddons.core.hud.HudPos;
-import com.fluffyaddons.core.hud.PosElement;
+import com.fluffyaddons.core.hud.Movable;
 import com.fluffyaddons.core.opts.Opts;
 import com.fluffyaddons.core.opts.OptsScreen;
 import net.minecraft.client.Minecraft;
@@ -24,6 +24,7 @@ public final class HeldItemName extends Feature {
    /** Box in Edit GUI. Fixed, so names of any length line up with the same spot. */
    private static final int WIDTH = 100;
    private static final int HEIGHT = 9;
+   private static final HudPos VANILLA = defaults();
    private static final Component SAMPLE = Component.literal("§6Aspect of the End");
 
    private HeldItemName() {
@@ -64,10 +65,75 @@ public final class HeldItemName extends Feature {
 
    @Override
    public void init() {
-      HudLayout.register(new PosElement("Held Item Name", () -> Cfg.get().pos, defaults(), () -> WIDTH, () -> HEIGHT, g -> {
+      HudLayout.register(new Element());
+   }
+
+   /** Where the name is drawn right now: the saved spot, or Minecraft's own while the module is off. */
+   private static HudPos current() {
+      return INSTANCE.isEnabled() ? Cfg.get().pos : VANILLA;
+   }
+
+   /**
+    * Always in Edit GUI, with a sample name: the game shows its item name with the module off too. Moving or resizing
+    * it there turns the module on.
+    */
+   private static final class Element implements Movable {
+      @Override
+      public String name() {
+         return "Held Item Name";
+      }
+
+      @Override
+      public int x(int w, int h) {
+         return current().x(w);
+      }
+
+      @Override
+      public int y(int w, int h) {
+         return current().y(h);
+      }
+
+      @Override
+      public float scale() {
+         return current().scale;
+      }
+
+      @Override
+      public int baseWidth() {
+         return WIDTH;
+      }
+
+      @Override
+      public int baseHeight() {
+         return HEIGHT;
+      }
+
+      @Override
+      public void set(int x, int y, float scale, int w, int h) {
+         if (!INSTANCE.isEnabled()) {
+            if (x == this.x(w, h) && y == this.y(w, h) && scale == this.scale()) {
+               return;
+            }
+            INSTANCE.setEnabled(true);
+         }
+         Cfg.get().pos.set(x, y, scale, w, h, WIDTH * scale, HEIGHT * scale);
+      }
+
+      @Override
+      public void drawPreview(GuiGraphicsExtractor g) {
          Font f = Minecraft.getInstance().font;
-         g.text(f, SAMPLE, Math.round(offset(Cfg.get().pos, f.width(SAMPLE))), 0, 0xFFFFFFFF, true);
-      }, () -> Cfg.get().save(), this::isEnabled));
+         g.text(f, SAMPLE, (int)Math.floor(offset(current(), f.width(SAMPLE))), 0, 0xFFFFFFFF, true);
+      }
+
+      @Override
+      public void reset() {
+         Cfg.get().pos.copy(VANILLA);
+      }
+
+      @Override
+      public void save() {
+         Cfg.get().save();
+      }
    }
 
    /** Where a name starts inside the box: at the left or right edge when the HUD sits on that side, else centred. */
@@ -79,18 +145,19 @@ public final class HeldItemName extends Feature {
       return INSTANCE.isEnabled() && Opts.b("held_item_name", "always", false);
    }
 
-   /** Moves the drawing to the HUD's place, for a name drawn at (0, 0). False while Edit GUI shows its sample instead. */
-   public static boolean place(GuiGraphicsExtractor g, int width) {
-      if (Minecraft.getInstance().gui.screen() instanceof HudEditorScreen) {
-         return false;
-      }
+   /** Edit GUI shows its sample instead of the real name. */
+   public static boolean editing() {
+      return Minecraft.getInstance().gui.screen() instanceof HudEditorScreen;
+   }
+
+   /** Moves the drawing to the HUD's place, for a name drawn at (0, 0). */
+   public static void place(GuiGraphicsExtractor g, int width) {
       HudPos p = Cfg.get().pos;
       int w = g.guiWidth();
       float x = p.x(w) + offset(p, width) * p.scale;
       x = Math.max(0.0F, Math.min(x, w - width * p.scale));
       g.pose().translate((float)Math.floor(x), p.y(g.guiHeight()));
       g.pose().scale(p.scale, p.scale);
-      return true;
    }
 
    @Override
