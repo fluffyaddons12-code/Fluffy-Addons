@@ -2,6 +2,15 @@
 # Each release starts with a line "##" + space + version. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top, BELOW these comment lines.
 
+## 1.21.52
+- Waypoints: showing a route no longer crashes the game, lines are smooth, and markers go away when you turn the module off
+- Modules no longer miss mobs that just appeared (for example Hide Falling Blocks in Render Optimiser)
+- Scrollable Tooltips: the tooltip stays where you scrolled when the item updates
+- Farming HUD: the counter also works on tools without a Counter line
+- HUDs near the right or bottom edge stay fully on screen
+- Clock and Trophy Fish Tracker start in a free spot instead of on top of other HUDs
+- Less work each frame for custom names, the scoreboard, mob labels, the tab list and slayer modules
+
 ## 1.21.51
 * About 50 modules checked and fixed
 - Wardrobe Keys: the number keys work again
