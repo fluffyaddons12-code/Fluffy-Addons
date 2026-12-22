@@ -21,7 +21,7 @@ import net.minecraft.world.phys.Vec3;
 public final class CrystalWaypoints extends Feature {
    public static final CrystalWaypoints INSTANCE = new CrystalWaypoints();
    private static final Pattern FOUND = Pattern.compile("You have (?:found|entered) (?:the )?(.+?)[.!]");
-   private static final Pattern COORD = Pattern.compile("(-?\\d{1,4})[,\\s]+(-?\\d{1,3})[,\\s]+(-?\\d{1,4})\\s*(.*)");
+   private static final Pattern COORD = Pattern.compile("(?:.*?: *)?(?:x:? ?)?(-?\\d{1,4})[,\\s]+(-?\\d{1,3})[,\\s]+(-?\\d{1,4})\\s*(.*)");
    private static final Map<String, Integer> CORE = new LinkedHashMap<>();
 
    static {
@@ -35,6 +35,7 @@ public final class CrystalWaypoints extends Feature {
       CORE.put("Precursor Remnants", 0xFFFFFFFF);
    }
 
+   private Object level;
    private final Map<String, Vec3> found = new LinkedHashMap<>();
 
    Map<String, Vec3> found() {
@@ -60,6 +61,18 @@ public final class CrystalWaypoints extends Feature {
       com.fluffyaddons.core.util.ChatBus.listen((message, overlay) -> {
          if (!overlay && this.isEnabled()) this.onChat(PlainText.trimmed(message));
       });
+      Guard.endTick(mc -> {
+         if (!this.isEnabled() || mc.player == null || mc.player.tickCount % 20 != 0) return;
+         if (mc.level != this.level) { // every Crystal Hollows lobby has its own layout
+            this.level = mc.level;
+            synchronized (this.found) {
+               this.found.clear();
+            }
+         }
+         if (!Skyblock.island().contains("Crystal Hollows")) return;
+         String zone = Skyblock.area();
+         for (String key : CORE.keySet()) if (zone.contains(key) && !key.equals("Precursor Remnants")) this.mark(key, mc.player.position());
+      });
       Guard.collectSubmits(ctx -> {
          if (!this.isEnabled() || this.found.isEmpty()) return;
          try {
@@ -78,6 +91,14 @@ public final class CrystalWaypoints extends Feature {
       });
    }
 
+   /** Marks a place the first time you are in it. */
+   private void mark(String key, Vec3 at) {
+      synchronized (this.found) {
+         if (this.found.putIfAbsent(key, at) != null) return;
+      }
+      Chat.mod("§bMarked §f" + key + " §bhere.");
+   }
+
    private void onChat(String s) {
       if (!Skyblock.area().contains("Crystal Hollows")) return;
       Matcher f = FOUND.matcher(s);
@@ -86,12 +107,7 @@ public final class CrystalWaypoints extends Feature {
          for (String key : CORE.keySet()) {
             if (name.equalsIgnoreCase(key) || name.contains(key)) {
                var p = net.minecraft.client.Minecraft.getInstance().player;
-               if (p != null) {
-                  synchronized (this.found) {
-                     this.found.put(key, p.position());
-                  }
-                  Chat.mod("§bMarked §f" + key + " §bhere.");
-               }
+               if (p != null) this.mark(key, p.position());
                return;
             }
          }
@@ -99,8 +115,11 @@ public final class CrystalWaypoints extends Feature {
       Matcher c = COORD.matcher(s);
       if (c.matches() && !c.group(4).isBlank()) {
          String name = c.group(4).trim();
+         int x = Integer.parseInt(c.group(1)), y = Integer.parseInt(c.group(2)), z = Integer.parseInt(c.group(3));
+         // the Crystal Hollows, not a price or a level that looks like coordinates
+         if (x < 201 || x > 824 || z < 201 || z > 824 || y < 30 || y > 190 || name.length() > 40) return;
          synchronized (this.found) {
-            this.found.put(name, new Vec3(Integer.parseInt(c.group(1)), Integer.parseInt(c.group(2)), Integer.parseInt(c.group(3))));
+            this.found.put(name, new Vec3(x, y, z));
          }
          Chat.mod("§bWaypoint §f" + name + " §badded.");
       }

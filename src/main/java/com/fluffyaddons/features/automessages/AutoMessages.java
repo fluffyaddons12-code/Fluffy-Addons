@@ -82,13 +82,17 @@ public final class AutoMessages extends Feature {
                if (!s.here()) continue;
                double r = rad(s), cx = s.x + 0.5, cz = s.z + 0.5, y = s.y + 0.02;
                int seg = Math.max(24, (int) (r * 16));
-               Vec3 prev = null;
-               for (int i = 0; i <= seg; i++) {
-                  double a = Math.PI * 2 * i / seg;
-                  Vec3 cur = new Vec3(cx + Math.cos(a) * r, y, cz + Math.sin(a) * r);
-                  if (prev != null) WorldBoxes.line(ctx, prev, cur, col, 3.0F, false);
-                  prev = cur;
+               double[] at = new double[seg * 6];
+               for (int i = 0; i < seg; i++) {
+                  double a = Math.PI * 2 * i / seg, b = Math.PI * 2 * (i + 1) / seg;
+                  at[i * 6] = cx + Math.cos(a) * r;
+                  at[i * 6 + 1] = y;
+                  at[i * 6 + 2] = cz + Math.sin(a) * r;
+                  at[i * 6 + 3] = cx + Math.cos(b) * r;
+                  at[i * 6 + 4] = y;
+                  at[i * 6 + 5] = cz + Math.sin(b) * r;
                }
+               WorldBoxes.lines(ctx, at, col, 3.0F, false);
                if (!s.sent && Opts.b(ID, "names", true) && s.name != null) WorldBoxes.text(ctx, new Vec3(s.x + 0.5, s.y + 0.6, s.z + 0.5), "§f" + s.name, 1.0F, false);
             }
          } catch (Throwable ignored) {

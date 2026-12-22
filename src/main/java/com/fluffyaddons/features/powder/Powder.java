@@ -91,7 +91,10 @@ public final class Powder {
             start.put(m.group(1), v);
             if (startAt == 0) startAt = System.currentTimeMillis();
          }
-         if (old != null && old.longValue() != v) {
+         // Spent some (or switched profile): move the start along, so only gains count.
+         if (old != null && v < old) {
+            start.merge(m.group(1), v - old, Long::sum);
+         } else if (old != null && old.longValue() != v) {
             long t = System.currentTimeMillis();
             // Only time between gains less than a minute apart counts towards the hourly rate (AFK pauses it).
             if (lastChange > 0 && t - lastChange < 60_000L) activeMs += t - lastChange;

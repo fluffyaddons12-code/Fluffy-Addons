@@ -66,6 +66,12 @@ public final class Opts {
       save();
    }
 
+   /** Saves one switch, for screens that aren't an {@link OptsScreen}. */
+   public static void setB(String id, String key, boolean v) {
+      get().bools.put(id + "." + key, v);
+      save();
+   }
+
    static void reset(String id) {
       String p = id + ".";
       get().bools.keySet().removeIf(k -> k.startsWith(p));

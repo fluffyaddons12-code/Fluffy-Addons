@@ -5,7 +5,6 @@ import com.fluffyaddons.core.Feature;
 import com.fluffyaddons.core.util.ContainerHooks;
 import com.fluffyaddons.core.util.ItemData;
 import com.fluffyaddons.core.util.Skyblock;
-import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import net.minecraft.client.Minecraft;
@@ -20,7 +19,8 @@ import net.minecraft.world.item.ItemStack;
 public final class ChocolateFactory extends Feature {
    public static final ChocolateFactory INSTANCE = new ChocolateFactory();
    private static final Pattern COST = Pattern.compile("^([0-9,]+) Chocolate$");
-   private static final Pattern GAIN = Pattern.compile("\\+([0-9,.]+) Chocolate per second");
+   /** The seven rabbits: each level of the first gives 1 chocolate per second, of the second 2, up to 7. */
+   private static final int FIRST_RABBIT = 28, RABBITS = 7;
    private int bestSlot = -1;
    private long bestAt;
 
@@ -66,9 +66,11 @@ public final class ChocolateFactory extends Feature {
       double bestRatio = Double.MAX_VALUE;
       for (Slot slot : s.getMenu().slots) {
          if (slot.container == Minecraft.getInstance().player.getInventory() || !slot.hasItem()) continue;
-         double[] cg = costGain(slot.getItem());
-         if (cg == null) continue;
-         double r = cg[0] / cg[1];
+         int gain = slot.index - FIRST_RABBIT + 1;
+         if (gain < 1 || gain > RABBITS) continue;
+         double cost = cost(slot.getItem());
+         if (cost <= 0) continue; // maxed or still locked
+         double r = cost / gain;
          if (r < bestRatio) {
             bestRatio = r;
             best = slot.index;
@@ -77,24 +79,17 @@ public final class ChocolateFactory extends Feature {
       return best;
    }
 
-   private static double[] costGain(ItemStack st) {
-      List<String> lore = ItemData.lore(st);
-      double cost = -1, gain = -1;
+   /** Price of the next level, or -1 when there is none. */
+   private static double cost(ItemStack st) {
       boolean afterCost = false;
-      for (String raw : lore) {
+      for (String raw : ItemData.lore(st)) {
          String l = Skyblock.strip(raw).trim();
-         Matcher g = GAIN.matcher(l);
-         if (g.find()) gain = Double.parseDouble(g.group(1).replace(",", ""));
-         if (l.equals("Cost")) {
-            afterCost = true;
-            continue;
-         }
          if (afterCost) {
             Matcher c = COST.matcher(l);
-            if (c.find()) cost = Double.parseDouble(c.group(1).replace(",", ""));
-            afterCost = false;
+            return c.find() ? Double.parseDouble(c.group(1).replace(",", "")) : -1;
          }
+         afterCost = l.equals("Cost");
       }
-      return cost > 0 && gain > 0 ? new double[] {cost, gain} : null;
+      return -1;
    }
 }

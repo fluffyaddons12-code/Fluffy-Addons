@@ -7,6 +7,7 @@ import com.fluffyaddons.core.util.ContainerHooks;
 import com.fluffyaddons.core.util.ItemData;
 import com.fluffyaddons.features.itemlist.ItemListCalc;
 import com.fluffyaddons.features.itemlist.ItemRepo;
+import com.fluffyaddons.features.itemvalue.ItemValue;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -27,7 +28,7 @@ import net.minecraft.world.item.ItemStack;
  */
 public final class ChestProfit extends Feature {
    public static final ChestProfit INSTANCE = new ChestProfit();
-   private static final Pattern CHEST = Pattern.compile("^(Wood|Gold|Diamond|Emerald|Obsidian|Bedrock) Chest$");
+   private static final Pattern CHEST = Pattern.compile("^(Wood|Gold|Diamond|Emerald|Obsidian|Bedrock)(?: Chest)*$");
    private static final Pattern ROMAN = Pattern.compile("^(.+) ([IVX]+)$");
    private static final Pattern AMOUNT = Pattern.compile("^(.+?) x([0-9,]+)$");
    private static final Pattern COINS = Pattern.compile("([0-9,]+) Coins");
@@ -69,7 +70,7 @@ public final class ChestProfit extends Feature {
    private void slotLabel(AbstractContainerScreen<?> s, GuiGraphicsExtractor g, Slot slot) {
       if (!this.isEnabled() || !slot.hasItem() || slot.container == Minecraft.getInstance().player.getInventory()) return;
       ItemStack st = slot.getItem();
-      String name = st.getHoverName().getString();
+      String name = strip(st.getHoverName().getString());
       if (!CHEST.matcher(name).matches()) return;
       List<String> lore = ItemData.lore(st);
       long now = System.currentTimeMillis();
@@ -128,7 +129,7 @@ public final class ChestProfit extends Feature {
 
    // ----- an opened reward chest: list what's inside with prices -----
    private void chestPanel(AbstractContainerScreen<?> s, GuiGraphicsExtractor g, int mx, int my) {
-      if (!this.isEnabled() || !CHEST.matcher(s.getTitle().getString()).matches()) return;
+      if (!this.isEnabled() || !CHEST.matcher(strip(s.getTitle().getString())).matches()) return;
       Font font = Minecraft.getInstance().font;
       List<String> lines = new ArrayList<>();
       double value = 0, cost = 0;
@@ -143,8 +144,13 @@ public final class ChestProfit extends Feature {
             continue;
          }
          if (name.equals("Close") || name.equals("Go Back")) continue;
+         if (name.equals("Enchanted Book")) name = book(st);
          String line = name + (st.getCount() > 1 ? " x" + st.getCount() : "");
          Double p = price(line);
+         if (p == null) { // the item's own id, for names the item list doesn't know
+            double u = ItemValue.unitPrice(ItemValue.priceKey(st), false);
+            if (u > 0) p = u * st.getCount();
+         }
          if (p != null) value += p;
          lines.add("§f" + name + (st.getCount() > 1 ? " §8x" + st.getCount() : "") + " §6" + (p == null ? "§8?" : short_(p)));
       }
@@ -165,6 +171,20 @@ public final class ChestProfit extends Feature {
          ly += 10;
       }
    }
+
+   /** "Enchanted Book" holds its enchant in the item data: "Legion V". */
+   private static String book(ItemStack st) {
+      String[] key = String.valueOf(ItemValue.priceKey(st)).split(";");
+      if (key.length != 2 || !key[1].matches("\\d{1,2}")) return "Enchanted Book";
+      StringBuilder b = new StringBuilder();
+      for (String w : key[0].split("_")) {
+         if (w.isEmpty() || w.equals("ULTIMATE") && !key[0].matches("ULTIMATE_(WISE|JERRY)")) continue;
+         b.append(w.charAt(0)).append(w.substring(1).toLowerCase(Locale.ROOT)).append(' ');
+      }
+      return b + ROMANS[Integer.parseInt(key[1]) % ROMANS.length];
+   }
+
+   private static final String[] ROMANS = {"", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"};
 
    private static List<String> prependContents(List<String> lore) {
       List<String> l = new ArrayList<>();
@@ -195,6 +215,8 @@ public final class ChestProfit extends Feature {
          String ench = rm.group(1).toUpperCase(Locale.ROOT).replace(' ', '_').replace("'", "");
          int lvl = roman(rm.group(2));
          Double p = ItemListCalc.priceOrNull("bzs", "ENCHANTMENT_" + ench + "_" + lvl);
+         // Legion, Wisdom, One For All... are ultimate enchants without saying so
+         if (p == null) p = ItemListCalc.priceOrNull("bzs", "ENCHANTMENT_ULTIMATE_" + ench + "_" + lvl);
          if (p != null) return p * qty;
       }
       String id = idFor(l);

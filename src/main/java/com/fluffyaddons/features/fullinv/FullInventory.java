@@ -46,6 +46,11 @@ public final class FullInventory extends Feature {
                break;
             }
          }
+         // The inventory arrives a moment after a warp, so an already full one must not warn again.
+         if (mc.player.tickCount < 60) {
+            if (nowFull) this.full = true;
+            return;
+         }
          if (nowFull && !this.full) {
             this.shownAt = System.currentTimeMillis();
             if (Opts.b("fullinventory", "sound", true)) ModSounds.play("fullinventory", SoundEvents.NOTE_BLOCK_PLING.value(), 0.5F, 1.0F);

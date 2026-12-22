@@ -10,6 +10,7 @@ import com.fluffyaddons.core.util.Chat;
 import com.fluffyaddons.core.util.ContainerHooks;
 import com.fluffyaddons.core.util.Guard;
 import com.fluffyaddons.core.util.Skyblock;
+import com.fluffyaddons.core.util.Ticks;
 import com.fluffyaddons.features.itemlist.ItemListCalc;
 import com.fluffyaddons.features.itemvalue.ItemValue;
 import com.fluffyaddons.features.profileviewer.SkyNetworth;
@@ -38,6 +39,14 @@ public final class TradingHelpers {
       return ItemListCalc.format(Math.round(v));
    }
 
+   /** 12.35M: both sides have to fit above the trade window. */
+   static String compact(double v) {
+      if (v >= 1e9) return String.format(java.util.Locale.ROOT, "%.2fB", v / 1e9);
+      if (v >= 1e6) return String.format(java.util.Locale.ROOT, "%.2fM", v / 1e6);
+      if (v >= 1e4) return String.format(java.util.Locale.ROOT, "%.1fk", v / 1e3);
+      return short_(v);
+   }
+
    private static final Pattern COINS = Pattern.compile("^([\\d.,]+[kKmMbB]?) coins$");
 
    /** Value of a stack: coins piles by their name, items by price list. */
@@ -56,6 +65,23 @@ public final class TradingHelpers {
    /** Trade Value: in a trade window, shows the total value of what you give and what you get. */
    static final class TradeValue extends Feature {
       static final TradeValue INSTANCE = new TradeValue();
+      private long tick = -1;
+      private double mine, theirs;
+
+      /** Pricing 32 items is too much for every frame, so once per tick. */
+      private void count(AbstractContainerScreen<?> s) {
+         double mine = 0, theirs = 0;
+         for (int row = 0; row < 4; row++) {
+            for (int col = 0; col < 9; col++) {
+               if (col == 4) continue;
+               double v = value(s.getMenu().getSlot(row * 9 + col).getItem());
+               if (col < 4) mine += v;
+               else theirs += v;
+            }
+         }
+         this.mine = mine;
+         this.theirs = theirs;
+      }
 
       private TradeValue() {
          super("tradevalue", "Trade Value", "Shows the total value of both sides of a player trade", Category.MISC, false);
@@ -71,24 +97,20 @@ public final class TradingHelpers {
          ContainerHooks.OVERLAYS.add((s, g, mx, my) -> {
             if (!this.isEnabled() || !Skyblock.strip(s.getTitle().getString()).startsWith("You    ")) return;
             if (s.getMenu().slots.size() < 36) return;
-            double mine = 0, theirs = 0;
-            for (int row = 0; row < 4; row++) {
-               for (int col = 0; col < 9; col++) {
-                  if (col == 4) continue;
-                  double v = value(s.getMenu().getSlot(row * 9 + col).getItem());
-                  if (col < 4) mine += v;
-                  else theirs += v;
-               }
+            if (this.tick != Ticks.now()) {
+               this.tick = Ticks.now();
+               this.count(s);
             }
+            double mine = this.mine, theirs = this.theirs;
             var font = Minecraft.getInstance().font;
             int x = ContainerHooks.left(s), y = ContainerHooks.top(s) - 12;
-            String a = "§7You give: §6" + short_(mine);
-            String b = "§7You get: §6" + short_(theirs);
+            String a = "§7Give §6" + compact(mine);
+            String b = "§7Get §6" + compact(theirs);
             g.text(font, a, x, y, 0xFFFFFFFF, true);
             g.text(font, b, x + 176 - font.width(b), y, 0xFFFFFFFF, true);
             double diff = theirs - mine;
             if (mine > 0 || theirs > 0) {
-               String d = (diff >= 0 ? "§a+" : "§c-") + short_(Math.abs(diff));
+               String d = (diff >= 0 ? "§a+" : "§c-") + compact(Math.abs(diff));
                g.text(font, d, x + 88 - font.width(d) / 2, y - 11, 0xFFFFFFFF, true);
             }
          });
@@ -178,6 +200,7 @@ public final class TradingHelpers {
             if (m.group(2) != null) h += Integer.parseInt(m.group(2)) * 24;
             if (m.group(3) != null) h += Integer.parseInt(m.group(3));
             if (m.group(4) != null) h += Integer.parseInt(m.group(4)) / 60.0;
+            if (m.group(5) != null) h += Integer.parseInt(m.group(5)) / 3600.0;
             return h;
          }
          return -1;

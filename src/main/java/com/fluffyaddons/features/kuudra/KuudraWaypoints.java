@@ -2,6 +2,7 @@ package com.fluffyaddons.features.kuudra;
 
 import com.fluffyaddons.core.Category;
 import com.fluffyaddons.core.Feature;
+import com.fluffyaddons.core.opts.Opts;
 import com.fluffyaddons.core.render.WorldBoxes;
 import com.fluffyaddons.core.ui.FluffyScreen;
 import com.fluffyaddons.core.util.Guard;
@@ -20,10 +21,13 @@ public final class KuudraWaypoints extends Feature {
    public static final KuudraWaypoints INSTANCE = new KuudraWaypoints();
    private volatile List<Vec3> supplies = List.of();
    private volatile List<Vec3> dropSpots = List.of();
-   private boolean tracers = true;
 
    private KuudraWaypoints() {
       super("kuudrawaypoints", "Kuudra Waypoints", "Marks supply crates and where to drop them in Kuudra, with tracer lines", Category.COMBAT, false);
+   }
+
+   private static boolean tracers() {
+      return Opts.b("kuudrawaypoints", "tracers", true);
    }
 
    @Override
@@ -42,7 +46,7 @@ public final class KuudraWaypoints extends Feature {
          @Override
          protected void buildRows() {
             this.rows.add(new Toggle("Enabled", INSTANCE::isEnabled, INSTANCE::setEnabled));
-            this.rows.add(new Toggle("Tracer lines", () -> INSTANCE.tracers, v -> INSTANCE.tracers = v));
+            this.rows.add(new Toggle("Tracer lines", KuudraWaypoints::tracers, v -> Opts.setB("kuudrawaypoints", "tracers", v)));
          }
 
          @Override
@@ -93,6 +97,6 @@ public final class KuudraWaypoints extends Feature {
       WorldBoxes.filled(ctx, box, 0x50000000 | rgb, true);
       WorldBoxes.outline(ctx, box, 0xFF000000 | rgb, 2.0F, true);
       WorldBoxes.text(ctx, p.add(0, 1.2, 0), label, 1.0F, true);
-      if (this.tracers && eye != null) WorldBoxes.line(ctx, eye, p, 0xFF000000 | rgb, 1.5F, true);
+      if (tracers() && eye != null) WorldBoxes.line(ctx, eye, p, 0xFF000000 | rgb, 1.5F, true);
    }
 }

@@ -23,7 +23,7 @@ import net.minecraft.resources.Identifier;
 /** Image Preview: while chat is open, shows the newest image link from chat as a picture. */
 public final class ChatImagePreview extends Feature {
    public static final ChatImagePreview INSTANCE = new ChatImagePreview();
-   private static final Pattern URL = Pattern.compile("https?://[^\\s]+?(?:\\.(?:png|jpe?g|gif)(?:\\?[^\\s]*)?|imgur\\.com/[A-Za-z0-9]+|tenor\\.com/[^\\s]+|giphy\\.com/[^\\s]+)", Pattern.CASE_INSENSITIVE);
+   private static final Pattern URL = Pattern.compile("https?://[^\\s]*?(?:\\.(?:png|jpe?g|gif)(?:\\?[^\\s]*)?|imgur\\.com/[A-Za-z0-9/.]+|tenor\\.com/[^\\s]+|giphy\\.com/[^\\s]+)", Pattern.CASE_INSENSITIVE);
    private static final long KEEP_MS = 5 * 60_000L;
    private final Map<String, CapeImage> cache = new LinkedHashMap<>();
    private String latest;

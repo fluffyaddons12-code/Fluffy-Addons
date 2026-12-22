@@ -68,7 +68,7 @@ public final class SignCalculator extends Feature {
             if (!this.isEnabled()) return;
             Double v = value(sign);
             String[] l = lines(sign);
-            if (v != null && l != null) l[0] = v == Math.floor(v) ? String.valueOf(v.longValue()) : String.valueOf(v);
+            if (v != null && l != null) l[0] = v == Math.floor(v) ? String.valueOf(v.longValue()) : new java.math.BigDecimal(v).setScale(2, java.math.RoundingMode.HALF_UP).stripTrailingZeros().toPlainString();
          });
       });
    }

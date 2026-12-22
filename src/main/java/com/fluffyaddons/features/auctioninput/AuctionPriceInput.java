@@ -185,8 +185,10 @@ public final class AuctionPriceInput extends Feature {
       }
 
       private void recalc() {
-         String t = this.box == null ? "" : this.box.getValue().trim().replace(',', '.');
-         Double d = t.isEmpty() ? null : ItemListCalc.eval("=" + t);
+         String t = this.box == null ? "" : this.box.getValue().trim();
+         // 10,000,000 has thousands commas; 1,5m is a decimal comma
+         t = t.matches("\\d{1,3}(,\\d{3})+(\\D.*)?") ? t.replace(",", "") : t.replace(',', '.');
+         Double d = t.isEmpty() ? null : t.matches("\\d+(\\.\\d+)?") ? Double.valueOf(t) : ItemListCalc.eval("=" + t);
          if (d == null || d.isNaN() || d.isInfinite() || d < 0) {
             this.value = null;
             return;
@@ -197,9 +199,9 @@ public final class AuctionPriceInput extends Feature {
 
       @Override
       public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float dt) {
-         super.extractRenderState(g, mx, my, dt);
          int cx = this.width / 2, cy = this.height / 2;
          Theme.panel(g, cx - 110, cy - 88, 220, 146);
+         super.extractRenderState(g, mx, my, dt); // the box and buttons, on top of the panel
          int ix = cx - 8, iy = cy - 80;
          g.item(this.stack, ix, iy);
          g.itemDecorations(this.font, this.stack, ix, iy);

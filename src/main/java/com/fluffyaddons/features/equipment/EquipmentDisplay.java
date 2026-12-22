@@ -123,7 +123,7 @@ public final class EquipmentDisplay extends Feature {
          }
          // Learn the equipment from Hypixel's "Your Equipment and Stats" menu.
          ScreenEvents.afterExtract(screen).register((s, g, mx, my, d) -> {
-            if (!this.isEnabled() || !cs.getTitle().getString().contains("Equipment")) return;
+            if (!this.isEnabled() || !cs.getTitle().getString().contains("Your Equipment")) return;
             var slots = cs.getMenu().slots;
             if (slots.size() <= 37) return;
             load();
@@ -137,6 +137,7 @@ public final class EquipmentDisplay extends Feature {
                int t = typeOf(st);
                if (t >= 0 && found[t].isEmpty()) found[t] = st;
             }
+            if (slots.get(limit - 1).getItem().isEmpty()) return; // Hypixel hasn't filled the menu yet
             boolean changed = false;
             for (int i = 0; i < 4; i++) {
                ItemStack st = found[i];
