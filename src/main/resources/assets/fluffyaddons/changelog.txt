@@ -2,6 +2,14 @@
 # Each release starts with a line "##" + space + version. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top, BELOW these comment lines.
 
+## 1.21.54
+* Networth in /pv now counts purse and bank, and karaoke has real word timing for many more songs
+- Profile Viewer: networth includes your purse, bank and personal bank, each on its own line
+- Profile Viewer: networth and item values count upgraded boosters on equipment and the cakes inside a New Year Cake Bag
+- Profile Viewer: networth also counts farming and hunting toolkits, carnival masks, the candy bag and every type of essence
+- Music Display: karaoke uses the song's real word timing for many more songs, and words stay lit until the next one starts
+- Music Display: a break no longer shows while a line is still being sung
+
 ## 1.21.53
 * Auto sync and karaoke lyrics rebuilt, and HUDs no longer start on top of each other
 - Music Display: Auto sync listens to the whole song, only moves the lyrics on a clear match, and remembers each song for next time
