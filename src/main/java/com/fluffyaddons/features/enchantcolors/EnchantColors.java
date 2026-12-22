@@ -11,6 +11,7 @@ import com.fluffyaddons.core.FeatureConfig;
 import com.fluffyaddons.core.JsonConfig;
 import com.fluffyaddons.core.ui.Colors;
 import com.fluffyaddons.core.ui.FluffyScreen;
+import com.fluffyaddons.core.ui.Palette;
 import com.fluffyaddons.core.util.ItemData;
 import com.fluffyaddons.core.util.Skyblock;
 import java.net.URI;
@@ -37,7 +38,7 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
 import net.minecraft.network.chat.TextColor;
 
-/** Enchant Colours: colours enchantments in item lore by level (max, high, normal, low), with optional rainbow max. */
+/** Enchant Colours: colours enchantments in item lore by level (max, high, normal, low), with optional rainbow max. Ultimate enchants have their own colours and formatting. */
 public final class EnchantColors extends Feature {
    public static final EnchantColors INSTANCE = new EnchantColors();
    private static final String DATA_URL = "https://raw.githubusercontent.com/hannibal002/SkyHanni-REPO/main/constants/Enchants.json";
@@ -218,30 +219,39 @@ public final class EnchantColors extends Feature {
       Config c = c();
       Minecraft mc = Minecraft.getInstance();
       MutableComponent line = Component.empty().withStyle(ChatFormatting.GRAY);
+      boolean anyRainbow = c.rainbowMax || c.ultRainbow;
       float px = 0;
       for (Segment s : segs) {
          if (s.enchant == null) {
             line.append(Component.literal(s.text));
-         } else if (c.rainbowMax && s.level >= s.enchant.max && !s.enchant.ultimate()) {
-            line.append(rainbow(s.text, c.boldMax, px, lineIndex));
+         } else if (s.enchant.ultimate() ? c.ultRainbow : c.rainbowMax && s.level >= s.enchant.max) {
+            line.append(rainbow(s.text, style(s.enchant, s.level), px, lineIndex));
          } else {
             line.append(Component.literal(s.text).withStyle(style(s.enchant, s.level)));
          }
-         px += mc.font.width(s.text);
+         if (anyRainbow) {
+            px += mc.font.width(s.text);
+         }
       }
       return line;
    }
 
    private static Style style(Enchant e, int level) {
       Config c = c();
+      boolean max = level >= e.max;
       if (e.ultimate()) {
-         return Style.EMPTY.withColor(TextColor.fromRgb(0xFF55FF)).withBold(true).withItalic(false);
+         return format(max ? c.ultMaxColor : c.ultColor, c.ultBold, c.ultItalic, c.ultUnderline, c.ultStrike);
       }
-      int idx = level >= e.max ? c.maxColor : level > e.good ? c.highColor : level == e.good ? c.normalColor : c.badColor;
-      return Style.EMPTY.withColor(TextColor.fromRgb(Colors.argb(idx) & 0xFFFFFF)).withBold(c.boldMax && level >= e.max).withItalic(false);
+      int idx = max ? c.maxColor : level > e.good ? c.highColor : level == e.good ? c.normalColor : c.badColor;
+      return format(idx, c.bold || c.boldMax && max, c.italic, c.underline, c.strike);
    }
 
-   private static Component rainbow(String text, boolean bold, float startPx, int lineIndex) {
+   private static Style format(int color, boolean bold, boolean italic, boolean underline, boolean strike) {
+      return Style.EMPTY.withColor(TextColor.fromRgb(Colors.argb(color) & 0xFFFFFF))
+         .withBold(bold).withItalic(italic).withUnderlined(underline).withStrikethrough(strike);
+   }
+
+   private static Component rainbow(String text, Style style, float startPx, int lineIndex) {
       Config c = c();
       Minecraft mc = Minecraft.getInstance();
       MutableComponent out = Component.empty();
@@ -252,7 +262,7 @@ public final class EnchantColors extends Feature {
          long t = now - (long)(px * 15) - lineIndex * 100L;
          float hue = (float)((t % 4000L + 4000L) % 4000L) / 4000.0F;
          int rgb = java.awt.Color.HSBtoRGB(hue, c.rainbowSaturation, 1.0F) & 0xFFFFFF;
-         out.append(Component.literal(ch).withStyle(Style.EMPTY.withColor(TextColor.fromRgb(rgb)).withBold(bold).withItalic(false)));
+         out.append(Component.literal(ch).withStyle(style.withColor(TextColor.fromRgb(rgb))));
          px += mc.font.width(ch);
       }
       return out;
@@ -269,6 +279,17 @@ public final class EnchantColors extends Feature {
       public int highColor = 6;
       public int normalColor = 3;
       public int badColor = 7;
+      public boolean bold = false;
+      public boolean italic = false;
+      public boolean underline = false;
+      public boolean strike = false;
+      public int ultColor = Palette.CUSTOM | 0xFF55FF; // Hypixel's own ultimate pink
+      public int ultMaxColor = Palette.CUSTOM | 0xFF55FF;
+      public boolean ultRainbow = false;
+      public boolean ultBold = true;
+      public boolean ultItalic = false;
+      public boolean ultUnderline = false;
+      public boolean ultStrike = false;
 
       public static Config get() {
          if (instance == null) {
@@ -301,6 +322,19 @@ public final class EnchantColors extends Feature {
          this.rows.add(new ColorPicker("Above good level", () -> c.highColor, v -> c.highColor = v));
          this.rows.add(new ColorPicker("Good level", () -> c.normalColor, v -> c.normalColor = v));
          this.rows.add(new ColorPicker("Below good level", () -> c.badColor, v -> c.badColor = v));
+         this.rows.add(new Header("Formatting"));
+         this.rows.add(new Toggle("Bold", () -> c.bold, v -> c.bold = v));
+         this.rows.add(new Toggle("Italic", () -> c.italic, v -> c.italic = v));
+         this.rows.add(new Toggle("Underline", () -> c.underline, v -> c.underline = v));
+         this.rows.add(new Toggle("Strikethrough", () -> c.strike, v -> c.strike = v));
+         this.rows.add(new Header("Ultimate enchants"));
+         this.rows.add(new ColorPicker("Ultimate colour", () -> c.ultColor, v -> c.ultColor = v));
+         this.rows.add(new ColorPicker("Ultimate at max level", () -> c.ultMaxColor, v -> c.ultMaxColor = v));
+         this.rows.add(new Toggle("Rainbow ultimate", () -> c.ultRainbow, v -> c.ultRainbow = v));
+         this.rows.add(new Toggle("Bold ultimate", () -> c.ultBold, v -> c.ultBold = v));
+         this.rows.add(new Toggle("Italic ultimate", () -> c.ultItalic, v -> c.ultItalic = v));
+         this.rows.add(new Toggle("Underline ultimate", () -> c.ultUnderline, v -> c.ultUnderline = v));
+         this.rows.add(new Toggle("Strikethrough ultimate", () -> c.ultStrike, v -> c.ultStrike = v));
       }
 
       @Override
