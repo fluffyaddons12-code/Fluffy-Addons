@@ -2,6 +2,52 @@
 # Each release starts with a line "##" + space + version. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top, BELOW these comment lines.
 
+## 1.21.41
+* 19 new modules (Fishing)
+- Fishing Profit: what you fish up and what it is worth, minus bait, for this session and in total
+- Sea Creature Tracker: how often you caught each sea creature, with Double Hooks and cocoons
+- Rare Catch Tracker: catches since your last rare sea creature or drop, with your average
+- Fishing Speed: catches and sea creatures per hour
+- Treasure Tracker: treasure catches by quality and your Treasure Dye meter
+- Magma Core Tracker: cores and sea creatures per hour
+- Dice Tracker: Archfiend Dice rolls and profit
+- Sea Creature Cap: how many sea creatures are around you and for how long, with alerts
+- Sea Creature Health and Sea Creature Glow: health and an outline for rare sea creatures near you
+- Bait Counter: bait left, and a warning when it changes, runs low, or Use Baits From Sacks is off
+- Fishing Alerts: Lootshare calls, charged bottles, Moby-Duck, max level pets and more
+- Fishing Gear Check: warns you when you fish without fishing armor or a rod
+- Weather Timer: when the next weather event starts or ends
+- Fishing Chat: one short line per sea creature, and an option to hide common trophy fish
+- Fishing Party Commands: answers !fish in party chat with your profit and catches per hour
+- Fishing Items: marks junk books and recombobulated drops, and shortens rod tooltips
+- Fishing Declutter: hides players around your bobber and mutes some fishing sounds
+- Lava to Water: lava looks like water in the Crimson Isle and Crystal Hollows
+* Sea Creature Alerts rebuilt (Fishing)
+- Sea Creature Alerts: fixed the catch texts of Thunder, Ragnarok and others, and added cocoon, party and Reindrake alerts
+- /fluffy fishing: price lists, weather schedule and tracker controls
+* 21 new modules (Farming)
+- Crop Milestones: progress and time to your crop's next milestone
+- Farming Fortune: your true fortune for the crop you hold
+- Crop Money per Hour: coins per hour for your crop, compared with the others
+- Farming Weight: your farming weight, live while you farm. It asks eliteskyblock.com, which gets your player id
+- Rare Crops: counts Cropie, Squash, Fermento and other rare crop drops
+- Optimal Angles and Farming Speed: the best angles and speed for each crop
+- Mouse Lock: locks or slows your camera while you farm
+- Crop Start: marks where each farm begins
+- Plot Borders: draws the borders of the plot you're in
+- Pest Plots: lists the plots with pests, with an alert and a teleport key
+- Spray Display: the Sprayonator effect of your plots
+- Pest Trap Warnings: tells you when a trap is full or out of bait
+- Pest Profit Tracker: pest kills, drops and profit per hour
+- Greenhouse Timer: time to the next growth stage
+- DNA Solver, Phantomleaf Solver and Watering Helper: help in the Greenhouse
+- Glowing Mushrooms: marks the mushrooms in the Glowing Mushroom Cave
+- Garden Costs: what composter, crop and plot upgrades cost in coins
+- Contest Helper: a warning before Jacob's contests, and the fortune each medal needs
+* Pest Tracker and Farming HUD show more (Farming)
+- Pest Tracker: marks where your vacuum's particles lead, and knows the new pest icons
+- Farming HUD: blocks per second and your crop milestone
+
 ## 1.21.40
 * Mogslayers, in the new Fun category
 - Mogslayers: slayer kills fill a mog meter you can move in Edit GUI. It drains when you stop killing
