@@ -4,7 +4,7 @@
 
 Every notable feature from open-source Hypixel Skyblock mods, grouped by category, with which mods have it and whether Fluffy-Addons already does. Built Dec 12 2026 (updated Dec 13 for Fluffy 1.33.9) from each mod's README / Modrinth page. ● = mod has it, # = how many of the listed mods have it, ✅ = in Fluffy-Addons, ◐ = partly (see the module list below), ✖ = Akame passed on it or had it removed. Coverage is best-effort; small sub-features are folded into the closest row.
 
-**Totals:** 175 features listed from 12 mods. Fluffy fully covers 140 and partly covers 5 (checked against the code on Dec 21 2026, v1.21.30). Fluffy has 203 modules in all, listed under "What Fluffy-Addons has". Another 145 features from 23 more mods are under "Not in Fluffy yet" at the bottom.
+**Totals:** 175 features listed from 12 mods. Fluffy fully covers 141 and partly covers 5 (checked against the code on Dec 21 2026, v1.21.30). Fluffy has 204 modules in all, listed under "What Fluffy-Addons has". Another 145 features from 23 more mods are under "Not in Fluffy yet" at the bottom.
 
 ## What Fluffy-Addons has
 
@@ -76,6 +76,7 @@ Every module in the mod, read from the code on Dec 21 2026 (main after v1.21.30,
 
 | Module | What it does |
 |---|---|
+| Arrow Hit Sound | Changes (or mutes) the ding you hear when your arrow hits |
 | Arrows | HUD with your quiver's arrow count and type, and a popup when you're running low |
 | Compact Damage | Shortens floating damage numbers, like 3865659 to 3.9m |
 | DPS Meter | Shows your damage per second from the damage numbers around you |
@@ -588,7 +589,7 @@ Porting: CC0 and BSD-3 code can be ported with credit (BSD needs the notice kept
 | Profit tracker (inventory + sacks) |  |  |  | ● |  |  |  |  |  |  |  |  | 1 | ✅ |
 | Gummy Bear timer |  |  |  | ● |  |  |  |  |  |  |  |  | 1 | ✅ |
 | Sound manager / toggles |  | ● |  |  |  |  |  |  |  |  |  |  | 1 | ✅ |
-| Arrow hit sound |  | ● |  |  |  |  |  |  |  |  |  |  | 1 |  |
+| Arrow hit sound |  | ● |  |  |  |  |  |  |  |  |  |  | 1 | ✅ |
 
 ## Not in Fluffy yet (from the 12 main mods)
 
@@ -677,7 +678,7 @@ The 25 features from the tables above that Fluffy doesn't have (empty) or only p
 
 | Feature | OD | NA | QU | SH | ST | MQ | SB | FM | NEU | SBA | SO | SS | # | Fluffy |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Arrow hit sound |  | ● |  |  |  |  |  |  |  |  |  |  | 1 |  |
+| Arrow hit sound |  | ● |  |  |  |  |  |  |  |  |  |  | 1 | ✅ |
 
 ## ⚠ Automation / macro features (not in the tables above)
 

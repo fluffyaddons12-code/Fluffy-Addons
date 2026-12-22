@@ -4,7 +4,7 @@ Every SkyBlock feature from the mods we track, by category, and whether Fluffy-A
 
 **Fluffy column:** ✅ = added, ◐ = partly added, ✖ = Akame passed on it or had it removed, empty = not added yet. ● = that mod has it, # = how many mods have it. "Other mods" names mods outside the 12 columns (licenses in the mod tables at the bottom; *idea only* = never copy the code).
 
-**Totals:** 328 features. Added 156, partly 5, passed / removed 10, not added yet 157.
+**Totals:** 328 features. Added 157, partly 5, passed / removed 10, not added yet 156.
 
 ## Mining
 
@@ -402,7 +402,7 @@ Every SkyBlock feature from the mods we track, by category, and whether Fluffy-A
 | Profit tracker (inventory + sacks) |  |  |  | ● |  |  |  |  |  |  |  |  |  | 1 | ✅ |
 | Gummy Bear timer |  |  |  | ● |  |  |  |  |  |  |  |  |  | 1 | ✅ |
 | Sound manager / toggles |  | ● |  |  |  |  |  |  |  |  |  |  |  | 1 | ✅ |
-| Arrow hit sound |  | ● |  |  |  |  |  |  |  |  |  |  |  | 1 |  |
+| Arrow hit sound |  | ● |  |  |  |  |  |  |  |  |  |  |  | 1 | ✅ |
 | NYE cake helper, math teacher, raffle, bits helper |  |  |  |  |  |  | ● |  |  |  |  |  |  | 1 |  |
 | Chat waypoints (shared coordinates become waypoints) |  |  |  |  |  |  | ● |  |  |  |  |  | NoFrills, Devonian | 3 |  |
 | Hotbar swap, hotbar scroll lock, GUI keybinds |  |  |  |  |  |  |  |  |  |  |  |  | NoFrills | 1 |  |

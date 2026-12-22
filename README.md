@@ -73,6 +73,7 @@ The whole mod needs a license key. Make keys on the Fluffy dashboard (License ke
 | Organ Donor Mute (`organdonor`) | Mining | Mutes the Organ Donor accessory's corpse ding in Glacite Mineshafts; pick the exact sound from what you just heard. |
 | Sound Toggles (`soundtoggles`) | Misc | Mute every sound at once, whole groups (blocks, mobs, music...), or single sounds from a searchable list. |
 | Deployable Timer (`deployables`) | Combat | HUD with the time left on the power orb, flare, Will-o'-wisp or Umberella you're in, plus a title, sound and fading bubble when it is about to expire. |
+| Arrow Hit Sound (`arrowhitsound`) | Combat | Changes the ding you hear when your arrow hits to a sound you pick (or your own sound ID), with pitch and volume, or mutes it. Optional one sound per shot for multi-arrow bows. |
 | Arrows (`arrows`) | Combat | HUD with your selected arrow type and how many are left in your quiver, plus a centre-screen popup and sound when the count drops below a threshold you set. |
 | DPS Meter (`dps`) | Combat | Damage per second from the damage numbers around you, with peak, total and fight time, as a bubble or a simple HUD. |
 | Break Ticks (`breakticks`) | Mining | Ticks (and ms) to break the block you look at from your tab-list mining speed, plus a swipe countdown for ping gliding that starts when you start breaking and hits 0 when you can move to the next block. |
