@@ -45,10 +45,12 @@ public final class BloodCampHelper extends Feature {
    @Override
    public void init() {
       net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(mc -> {
-         if (!this.isEnabled() || mc.level == null || mc.player == null || !Dungeon.inDungeon() || mc.player.tickCount % 3 != 0) {
+         if (!this.isEnabled() || mc.level == null || mc.player == null || !Dungeon.inDungeon()) {
             this.mobs.clear();
             return;
          }
+         // Between scans the last list stays up: clearing it here made the boxes and tracer blink.
+         if (mc.player.tickCount % 3 != 0) return;
          this.mobs.clear();
          AABB area = mc.player.getBoundingBox().inflate(40);
          for (Entity e : mc.level.getEntities(mc.player, area, x -> x instanceof Zombie && x.isAlive())) {
@@ -67,7 +69,7 @@ public final class BloodCampHelper extends Feature {
             double best = Double.MAX_VALUE;
             for (int id : this.mobs) {
                Entity e = mc.level.getEntity(id);
-               if (e == null) continue;
+               if (e == null || !e.isAlive()) continue;
                Vec3 p = e.getPosition(pt);
                AABB box = e.getBoundingBox().move(p.subtract(e.position()));
                WorldBoxes.outline(ctx, box, Palette.argb(Opts.color("bloodcamp", "color", 0xFFFF5555)), 2.0F, true);

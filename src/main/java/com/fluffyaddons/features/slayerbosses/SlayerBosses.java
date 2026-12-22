@@ -425,8 +425,13 @@ public final class SlayerBosses {
 
       @Override
       void tick(Minecraft mc) {
+         if (!Cfg.get().taraEggSacs || this.boss == null) {
+            this.eggSacs.clear();
+            return;
+         }
+         // Between scans the last list stays up: clearing it every tick made the boxes blink.
+         if (mc.player.tickCount % 4 != 0) return;
          this.eggSacs.clear();
-         if (!Cfg.get().taraEggSacs || this.boss == null || mc.player.tickCount % 4 != 0) return;
          for (Entity e : mc.level.getEntities(mc.player, mc.player.getBoundingBox().inflate(30), x -> x instanceof ArmorStand || x instanceof Display.TextDisplay)) {
             String t = tag(e);
             if (t != null && (t.equalsIgnoreCase("SHOOT ME!") || EGG_TIMER.matcher(t).matches())) this.eggSacs.add(e);
@@ -437,6 +442,7 @@ public final class SlayerBosses {
       void render(LevelRenderContext ctx, Minecraft mc, float pt) {
          Cfg c = Cfg.get();
          for (Entity e : this.eggSacs) {
+            if (e.isRemoved()) continue;
             Vec3 p = e.getPosition(pt);
             AABB box = new AABB(p.x - 0.5, p.y - 1.5, p.z - 0.5, p.x + 0.5, p.y - 0.5, p.z + 0.5);
             WorldBoxes.filled(ctx, box, 0x50000000 | Palette.rgb(c.taraEggColor), true);
