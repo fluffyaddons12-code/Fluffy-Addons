@@ -2,6 +2,14 @@
 # Each release starts with a line "##" + space + version. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top, BELOW these comment lines.
 
+## 1.21.47
+* Enter your license key once per Minecraft account, for all mod profiles on your computer
+- License key: a new or different profile no longer asks for your key again
+* Discord Rich Presence no longer gets stuck, and says what is wrong
+- Discord Rich Presence: no longer waits forever when another program holds Discord's connection
+- Discord Rich Presence: sends a simpler status when Discord refuses the full one
+- Discord Rich Presence: the Status line in its settings and the game log show the reason when it can't connect
+
 ## 1.21.46
 * Clicks and Ctrl work properly again in the Item List, chat copier and Sell Protection
 - Item List: left click opens the recipe and right click opens the usages, in the list and on the recipe screen
