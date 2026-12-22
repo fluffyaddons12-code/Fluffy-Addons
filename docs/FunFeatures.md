@@ -14,7 +14,7 @@ Silly, cosmetic and "just for fun" features found in the mods behind [ToBeAdded.
 | 1 | Player Animals | Turns you, others or everyone into an animal (cat, fox, axolotl, frog, panda, happy ghast, copper golem and more), with variants, collars, baby size and sleeping foxes | SkyOcean (*idea only*) |  |
 | 2 | Crop Fever effects | Jackpot sound, looping music, colour-cycling screen and SkyBlock coins raining down during a Crop Fever | SkyOcean (*idea only*) |  |
 | 3 | Timber! | Meme image, flashbang or voice line when a whole tree is felled | SkyOcean (*idea only*) |  |
-| 4 | Falling cats | Cats fall down the screen; can be swapped for another mob | SkyOcean (*idea only*) |  |
+| 4 | Falling cats | Little cats fall down the screen (what sets it off is unclear from the file) | SkyOcean (*idea only*) |  |
 | 5 | Death sound | Plays a sound when you die in SkyBlock | Skysoft |  |
 | 6 | Crash on death | Really closes your game when you die in SkyBlock | SkyHanni |  |
 | 7 | Crash on Tic Tac Toe fail | Same, when you fail the Tic Tac Toe puzzle | SkyHanni |  |
