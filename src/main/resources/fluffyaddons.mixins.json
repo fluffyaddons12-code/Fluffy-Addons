@@ -55,6 +55,7 @@
 		"itemanimations.UseKeyMixin",
 		"playerdisplay.ExperienceBarMixin",
 		"playerdisplay.HudMixin",
+		"helditemname.HeldItemNameMixin",
 		"corpseesp.CorpseRenderMixin",
 		"corpseesp.CorpseGlowingMixin",
 		"corpseesp.CorpseTeamColorMixin",

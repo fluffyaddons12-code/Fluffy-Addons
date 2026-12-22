@@ -300,6 +300,7 @@ Every module in the mod, read from the code on Dec 21 2026 (main after v1.21.30,
 | Dark Mode | Darkens the screen with an adjustable tint |
 | Enchant Colours | Colours enchantments in item lore by how good the level is |
 | Fancy Tab List | Shows the SkyBlock tab list as clean themed panels without the empty lines |
+| Held Item Name | The item name above your hotbar as a HUD you can move and resize in Edit GUI, with an option to keep it on screen while you hold the item |
 | Inventory HUD | Shows your inventory, hotbar, equipment and character on screen |
 | Instant Sneak | The camera drops and rises instantly when you sneak |
 | Item Animations | Move, rotate and scale your held item and change the swing |

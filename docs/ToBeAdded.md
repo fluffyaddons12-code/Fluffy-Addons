@@ -4,7 +4,7 @@ Every SkyBlock feature from the mods we track, by category, and whether Fluffy-A
 
 **Fluffy column:** ✅ = added, ◐ = partly added, ✖ = Akame passed on it or had it removed, empty = not added yet. ● = that mod has it, # = how many mods have it. "Other mods" names mods outside the 12 columns (licenses in the mod tables at the bottom; *idea only* = never copy the code).
 
-**Totals:** 349 features. Added 210, partly 4, passed / removed 9, not added yet 126.
+**Totals:** 350 features. Added 211, partly 4, passed / removed 9, not added yet 126.
 
 ## Mining
 
@@ -347,6 +347,7 @@ Every SkyBlock feature from the mods we track, by category, and whether Fluffy-A
 | Music display |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 | ✅ |
 | Fancy tab list |  |  |  | ● |  |  | ● |  |  |  |  |  |  | 2 | ✅ |
 | Discord rich presence |  |  |  | ● | ● |  | ● |  |  |  |  |  |  | 3 | ✅ |
+| Movable held item name |  |  |  |  |  |  |  |  |  |  |  |  | Blade Addons | 1 | ✅ |
 | Action bar background |  |  |  |  |  |  |  |  |  |  |  | ● |  | 1 |  |
 | Speed and SkyBlock XP bars |  |  |  |  |  |  | ● |  |  |  |  |  |  | 1 |  |
 | Vanilla-style HP HUD |  |  |  |  |  |  |  |  |  |  |  |  | Zen | 1 |  |
