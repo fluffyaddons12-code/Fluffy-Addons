@@ -2,6 +2,26 @@
 # Each release starts with a line "##" + space + version. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top, BELOW these comment lines.
 
+## 1.21.45
+* Pitch and 0-200% volume for every module with sounds
+- All modules with sounds: a volume slider from silent to twice as loud, a pitch slider and a Test button
+- Waypoints: sound volume and pitch in its settings
+* Every sound in the mod plays now, and Clicked Secrets has its own
+- Clicked Secrets: plays a sound when you collect a secret
+- Custom sounds: type a sound ID, or the name of an .ogg or .wav file in config/fluffyaddons/sounds
+- Sounds: no longer blocked by Custom Break Sounds or Sound Toggles, and they follow only the master volume
+* Fixes for the experiment solvers, Boss Health and Watcher Head Prediction
+- Chronomatron: no more wrong or doubled order after a missed or repeated flash
+- Superpairs: enchanted books are told apart by their enchantment
+- Ultrasequencer: numbers are read during the whole showing
+- Boss Health HUD: shows on Hypixel again, also without a slayer quest of your own
+- Watcher Head Prediction: wither skulls no longer count as blood mobs, and the first wave lands in the right spot
+* Profile viewer: better prices, a sacks page and the right item looks
+- Profile viewer: Enter works in the /pv search bar
+- Profile viewer: sacks are recounted and have their own page under Inventories
+- Profile viewer: items use the model Hypixel lists for them
+- /pv networth, Storage Value and Trade Value: use SkyCofl's price for the exact item with its upgrades
+
 ## 1.21.44
 * Crash fixes: Diana Warp no longer closes the game
 - Diana Warp: fixed the crash when you came back to the Hub while a burrow was still active
