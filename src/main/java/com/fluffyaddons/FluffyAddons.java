@@ -209,6 +209,7 @@ public final class FluffyAddons implements ClientModInitializer {
       FeatureManager.register(com.fluffyaddons.features.dungeons.TerminalSolvers.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.dungeons.HideDungeonTags.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.screenstretch.ScreenStretch.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.timechanger.TimeChanger.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.autoclosechest.AutoCloseChest.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.nametags.NametagTweaks.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.floor7.F7Devices.INSTANCE);
@@ -314,6 +315,7 @@ public final class FluffyAddons implements ClientModInitializer {
       FeatureManager.register(com.fluffyaddons.features.gambling.DungeonGambling.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.gambling.VanguardGambling.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.gambling.RngDropTotem.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.mogslayers.Mogslayers.INSTANCE);
       com.fluffyaddons.features.lore.LoreModifications.registerAll();
       com.fluffyaddons.features.trading.TradingHelpers.registerAll();
       com.fluffyaddons.core.util.PartyTracker.register();

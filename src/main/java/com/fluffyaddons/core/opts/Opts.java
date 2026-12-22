@@ -44,6 +44,12 @@ public final class Opts {
       return v == null ? def : v;
    }
 
+   /** Saves one number, for screens that aren't an {@link OptsScreen}. */
+   public static void set(String id, String key, double v) {
+      get().nums.put(id + "." + key, v);
+      save();
+   }
+
    static void reset(String id) {
       String p = id + ".";
       get().bools.keySet().removeIf(k -> k.startsWith(p));

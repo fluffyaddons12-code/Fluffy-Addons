@@ -249,7 +249,7 @@ Every module in the mod, read from the code on Dec 21 2026 (main after v1.21.30,
 | Skill Overflow | Shows overflow levels and XP past the skill cap in the SkyBlock Your Skills menu |
 | Storage Preview | Hover an Ender Chest page or backpack in /storage to see what's inside (open each once first) |
 
-### Visual (22)
+### Visual (23)
 
 | Module | What it does |
 |---|---|
@@ -273,6 +273,7 @@ Every module in the mod, read from the code on Dec 21 2026 (main after v1.21.30,
 | Player Scale | Make your player wider, taller, deeper or smaller on each axis, and spin. Other Fluffy-Addons users see it too. |
 | Render Optimiser | Text shadow, fog, full bright, and hide particles, fire, blindness, inventory potion effects and dungeon clutter |
 | Screen Stretch | Stretched resolution (4:3, 5:3, 16:10, custom) and HUDs that stay put when the resolution changes |
+| Time Changer | Pick the time of day you see (sunrise to midnight, a custom time, your PC's clock or a moving day) and the moon phase, only on your screen |
 | Waypoints | Routes and waypoints: route editor, import from Skytils, Skyblocker, Odin, ColeWeight, Soopy and more, export to Odin and others |
 | Zoom | Zoom in with a key (hold or toggle), scroll to zoom further |
 

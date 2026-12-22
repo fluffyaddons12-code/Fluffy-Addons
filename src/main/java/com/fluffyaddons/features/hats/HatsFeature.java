@@ -16,7 +16,7 @@ public final class HatsFeature extends Feature {
    private int lastShared = -1;
 
    private HatsFeature() {
-      super("hats", "Hats", "Pixel hats and animated pets (cat, fox, dog...) on your head. Other Fluffy-Addons users see them too.", Category.COSMETICS, false);
+      super("hats", "Hats", "Hats and animated pets (cat, fox, dog...) on your head, picked from a menu with previews. Other Fluffy-Addons users see them too.", Category.COSMETICS, false);
    }
 
    public void init() {
@@ -55,6 +55,10 @@ public final class HatsFeature extends Feature {
 
    @Override
    public Screen createSettingsScreen(Screen parent) {
+      return new HatsScreen(parent);
+   }
+
+   Screen options(Screen parent) {
       return new OptsScreen(parent, this, s -> s.dropdown("type", "Hat", HatModels.NAMES, 0).toggle("showOthers", "Show other players' hats", true));
    }
 

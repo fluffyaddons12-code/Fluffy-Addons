@@ -4,7 +4,7 @@ Every SkyBlock feature from the mods we track, by category, and whether Fluffy-A
 
 **Fluffy column:** ✅ = added, ◐ = partly added, ✖ = Akame passed on it or had it removed, empty = not added yet. ● = that mod has it, # = how many mods have it. "Other mods" names mods outside the 12 columns (licenses in the mod tables at the bottom; *idea only* = never copy the code).
 
-**Totals:** 328 features. Added 166, partly 5, passed / removed 10, not added yet 147.
+**Totals:** 329 features. Added 168, partly 5, passed / removed 10, not added yet 146.
 
 ## Mining
 
@@ -362,7 +362,7 @@ Every SkyBlock feature from the mods we track, by category, and whether Fluffy-A
 | Hide players |  |  | ● | ● | ● |  |  |  |  |  |  |  |  | 3 | ✖ |
 | Nick / name hider | ● |  | ● |  |  | ● |  |  |  |  |  |  |  | 3 | ✖ |
 | Waypoints | ● |  | ● | ● | ● |  | ● |  |  |  |  |  |  | 5 | ✅ |
-| Time changer |  | ● |  |  |  |  |  |  |  |  |  |  |  | 1 |  |
+| Time changer |  | ● |  |  |  |  |  |  |  |  |  |  |  | 1 | ✅ |
 | Block overlay |  | ● |  |  |  |  |  |  |  |  |  |  |  | 1 |  |
 | Glass pane sync |  |  |  |  |  | ● |  |  |  |  |  |  |  | 1 |  |
 | 1.8 hitboxes |  |  |  |  |  |  | ● |  |  |  |  |  |  | 1 |  |
@@ -388,6 +388,12 @@ Every SkyBlock feature from the mods we track, by category, and whether Fluffy-A
 | Kippy hat |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 | ✅ |
 | Custom inventory look |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 | ✅ |
 | Armor trims / animated dyes |  |  |  |  |  |  | ● |  |  |  |  |  |  | 1 |  |
+
+## Fun
+
+| Feature | OD | NA | QU | SH | ST | MQ | SB | FM | NEU | SBA | SO | SS | Other mods | # | Fluffy |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Mogslayers: slayer kills fill a mog meter, mog mode with hitmarkers, soda cans and nightcore |  |  |  |  |  |  |  |  |  |  |  |  | MOGLOCK for Deadlock (*idea only*) | 0 | ✅ |
 
 ## Misc / QoL
 

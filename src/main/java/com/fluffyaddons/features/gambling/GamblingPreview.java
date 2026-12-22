@@ -7,8 +7,8 @@ import net.minecraft.network.chat.Component;
 import org.lwjgl.glfw.GLFW;
 
 /** Test screen for a gambling animation: plays it once over the game, then goes back to the settings. */
-class GamblingPreview extends Screen {
-   interface Anim {
+public class GamblingPreview extends Screen {
+   public interface Anim {
       void draw(GuiGraphicsExtractor g, Font font, int w, int h, long elapsed);
    }
 
@@ -19,7 +19,7 @@ class GamblingPreview extends Screen {
    private final long skipTo;
 
    /** skipTo: where Esc jumps during the animation (the result), or -1 to close straight away. */
-   GamblingPreview(Screen parent, long length, long skipTo, Anim anim) {
+   public GamblingPreview(Screen parent, long length, long skipTo, Anim anim) {
       super(Component.literal("Gambling Test"));
       this.parent = parent;
       this.length = length;

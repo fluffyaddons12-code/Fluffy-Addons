@@ -14,15 +14,15 @@ import net.minecraft.client.renderer.rendertype.RenderTypes;
 import org.slf4j.LoggerFactory;
 
 /**
- * A soft cat tail from the lower back: a tapered 8-sided tube through the {@link CatMotion} segment chain, a little
- * fluffier toward the tip, ending in a rounded point. Body model space: the body spans y 0..0.75 (+y is down),
- * z -0.125..0.125 (back is +z); +x is the player's left.
+ * A fluffy cat tail from the lower back: an 8-sided tube through the {@link CatMotion} segment chain, slim at the
+ * root and full toward the end, with a collar of fur tufts standing off every segment. Body model space: the body
+ * spans y 0..0.75 (+y is down), z -0.125..0.125 (back is +z); +x is the player's left.
  */
 public final class CatTailLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
    private static final int SIDES = 8;
    private static final int N = CatMotion.SEG;
    private static final float LENGTH = 0.85F;
-   private static final float RADIUS = 0.055F;
+   private static final float RADIUS = 0.058F;
    private static boolean failed;
 
    public CatTailLayer(RenderLayerParent<AvatarRenderState, PlayerModel> parent) {
@@ -75,11 +75,11 @@ public final class CatTailLayer extends RenderLayer<AvatarRenderState, PlayerMod
       }
    }
 
-   /** Radius at a point t (0 = base, 1 = tip): thins out, puffs up near the end, then closes to a round point. */
+   /** Radius at a point t (0 = base, 1 = tip): slim, then full, then closes to a round point. */
    private static float radiusAt(float t, float r) {
-      float puff = t > 0.55F ? (float)Math.sin(Math.PI * Math.min(1.0F, (t - 0.55F) / 0.45F)) * 0.35F : 0.0F;
-      float close = t > 0.9F ? (float)Math.sqrt(Math.max(0.0F, 1.0F - (t - 0.9F) / 0.1F)) : 1.0F;
-      return r * (1.0F - 0.35F * t + puff) * close;
+      float full = (float)Math.sin(Math.PI * Math.min(1.0F, 0.12F + 0.72F * t));
+      float close = t > 0.85F ? (float)Math.sqrt(Math.max(0.0F, 1.0F - (t - 0.85F) / 0.15F)) : 1.0F;
+      return r * (0.55F + 0.70F * full) * close;
    }
 
    private static void draw(VertexConsumer vc, Pose p, int light, int overlay, float[] px, float[] py, float[] pz, float r, int base, int tip) {
@@ -134,7 +134,7 @@ public final class CatTailLayer extends RenderLayer<AvatarRenderState, PlayerMod
          float t = i / (float)N;
          float rad = radiusAt(t, r);
          float tipMix = Math.max(0.0F, Math.min(1.0F, (t - 0.68F) / 0.14F));
-         col[i] = 0xFF000000 | CatEarsLayer.mix(base, tip, tipMix);
+         col[i] = CatEarsLayer.shade(CatEarsLayer.mix(base, tip, tipMix), 0.84F + 0.16F * t);
          for (int k = 0; k < SIDES; k++) {
             double ang = Math.PI * 2.0 * k / SIDES;
             float cs = (float)Math.cos(ang);
@@ -149,18 +149,39 @@ public final class CatTailLayer extends RenderLayer<AvatarRenderState, PlayerMod
          }
       }
       for (int i = 0; i < N; i++) {
-         float v0 = i / (float)N;
-         float v1 = (i + 1) / (float)N;
+         float v0 = 0.72F * i / N;
+         float v1 = 0.72F * (i + 1) / N;
          for (int k = 0; k < SIDES; k++) {
             int k1 = (k + 1) % SIDES;
             float u0 = k / (float)SIDES;
             float u1 = (k + 1) / (float)SIDES;
-            vert(vc, p, i * SIDES + k, u0, v0, col[i], rx, ry, rz, nx, ny, nz, light, overlay);
-            vert(vc, p, (i + 1) * SIDES + k, u0, v1, col[i + 1], rx, ry, rz, nx, ny, nz, light, overlay);
-            vert(vc, p, (i + 1) * SIDES + k1, u1, v1, col[i + 1], rx, ry, rz, nx, ny, nz, light, overlay);
             vert(vc, p, i * SIDES + k1, u1, v0, col[i], rx, ry, rz, nx, ny, nz, light, overlay);
+            vert(vc, p, (i + 1) * SIDES + k1, u1, v1, col[i + 1], rx, ry, rz, nx, ny, nz, light, overlay);
+            vert(vc, p, (i + 1) * SIDES + k, u0, v1, col[i + 1], rx, ry, rz, nx, ny, nz, light, overlay);
+            vert(vc, p, i * SIDES + k, u0, v0, col[i], rx, ry, rz, nx, ny, nz, light, overlay);
          }
       }
+      // Fur: from each ring to a little outside the next one, so the tufts lie back along the tail.
+      for (int i = 1; i < N; i++) {
+         float out = r * (i == N - 1 ? 0.55F : 0.34F) * Math.min(1.0F, 0.35F + i / (float)N);
+         int root = col[i];
+         for (int k = 0; k < SIDES; k++) {
+            int a = i * SIDES + k;
+            int b = i * SIDES + (k + 1) % SIDES;
+            float u0 = ((k * 3 + i * 5) % 7) / 8.0F;
+            tuft(vc, p, b, u0 + 0.125F, 0.995F, 0, 0.0F, root, rx, ry, rz, nx, ny, nz, light, overlay);
+            tuft(vc, p, b, u0 + 0.125F, 0.755F, SIDES, out, col[i + 1], rx, ry, rz, nx, ny, nz, light, overlay);
+            tuft(vc, p, a, u0, 0.755F, SIDES, out, col[i + 1], rx, ry, rz, nx, ny, nz, light, overlay);
+            tuft(vc, p, a, u0, 0.995F, 0, 0.0F, root, rx, ry, rz, nx, ny, nz, light, overlay);
+         }
+      }
+   }
+
+   /** Corner of a tuft: the ring point idx, or the one a ring further on (next) pushed out along the root's normal. */
+   private static void tuft(VertexConsumer vc, Pose p, int idx, float u, float v, int next, float out, int color, float[] rx, float[] ry, float[] rz,
+      float[] nx, float[] ny, float[] nz, int light, int overlay) {
+      int at = idx + next;
+      CatEarsLayer.v(vc, p, rx[at] + nx[idx] * out, ry[at] + ny[idx] * out, rz[at] + nz[idx] * out, u, v, color, light, overlay, nx[idx], ny[idx], nz[idx]);
    }
 
    private static void vert(VertexConsumer vc, Pose p, int idx, float u, float v, int color, float[] rx, float[] ry, float[] rz,

@@ -2,6 +2,7 @@ package com.fluffyaddons.features.hats;
 
 import com.fluffyaddons.core.CosmeticFlags;
 import com.mojang.blaze3d.vertex.PoseStack;
+import net.fabricmc.fabric.api.client.rendering.v1.RenderStateDataKey;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.player.PlayerModel;
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -13,8 +14,9 @@ import net.minecraft.resources.Identifier;
 import org.slf4j.LoggerFactory;
 
 public final class HatsLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
-   private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath("fluffyaddons", "textures/entity/hat_white.png");
-   private static final Identifier KIPPY = Identifier.fromNamespaceAndPath("fluffyaddons", "textures/entity/kippy_hat.png");
+   private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath("fluffyaddons", "textures/entity/hats.png");
+   /** Hat to show on a menu preview instead of the player's own (0 = none). */
+   static final RenderStateDataKey<Integer> PREVIEW = RenderStateDataKey.create(() -> "fluffyaddons hat preview");
    private static boolean failed;
 
    public HatsLayer(RenderLayerParent<AvatarRenderState, PlayerModel> parent) {
@@ -31,7 +33,10 @@ public final class HatsLayer extends RenderLayer<AvatarRenderState, PlayerModel>
             return;
          }
          int hat;
-         if (s.id == mc.player.getId()) {
+         Integer preview = s.getData(PREVIEW);
+         if (preview != null) {
+            hat = preview;
+         } else if (s.id == mc.player.getId()) {
             hat = HatsFeature.INSTANCE.isEnabled() ? HatsFeature.own() : 0;
          } else {
             if (!com.fluffyaddons.core.opts.Opts.b("hats", "showOthers", true)) {
@@ -48,14 +53,16 @@ public final class HatsLayer extends RenderLayer<AvatarRenderState, PlayerModel>
          }
          float t = s.ageInTicks / 20.0F + (s.id % 97) * 0.37F;
          int idx = hat - 1;
+         int id = s.id;
          pose.pushPose();
          this.getParentModel().head.translateAndRotate(pose);
-         if (idx == HatModels.NAMES.length - 1) {
-            out.submitCustomGeometry(pose, RenderTypes.entityCutout(KIPPY), (p, vc) -> com.fluffyaddons.features.kippyhat.KippyHatLayer.drawHat(p, vc, light));
-            pose.popPose();
-            return;
+         if (!s.headEquipment.isEmpty()) {
+            // Clear of a helmet or a skull: grow around the middle of the head.
+            pose.translate(0.0F, -0.25F, 0.0F);
+            pose.scale(1.2F, 1.2F, 1.2F);
+            pose.translate(0.0F, 0.25F, 0.0F);
          }
-         out.submitCustomGeometry(pose, RenderTypes.entityCutout(TEXTURE), (p, vc) -> HatModels.draw(idx, t, new HatModels.B(p, vc, light)));
+         out.submitCustomGeometry(pose, RenderTypes.entityCutout(TEXTURE), (p, vc) -> HatModels.draw(idx, id, t, p, vc, light));
          pose.popPose();
       } catch (Throwable e) {
          failed = true;
