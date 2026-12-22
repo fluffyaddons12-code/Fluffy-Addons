@@ -2,6 +2,13 @@
 # Each release starts with a line "##" + space + version. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top, BELOW these comment lines.
 
+## 1.21.46
+* Clicks and Ctrl work properly again in the Item List, chat copier and Sell Protection
+- Item List: left click opens the recipe and right click opens the usages, in the list and on the recipe screen
+- Item List: right click on the filter goes back one, and Ctrl + scroll changes the item size
+- Chat copier: works with Ctrl and Alt, not only Shift
+- Sell Protection: holding Ctrl lets you sell a protected item
+
 ## 1.21.45
 * Pitch and 0-200% volume for every module with sounds
 - All modules with sounds: a volume slider from silent to twice as loud, a pitch slider and a Test button
