@@ -4,7 +4,7 @@
 
 Every notable feature from open-source Hypixel Skyblock mods, grouped by category, with which mods have it and whether Fluffy-Addons already does. Built Dec 12 2026 (updated Dec 13 for Fluffy 1.33.9) from each mod's README / Modrinth page. ● = mod has it, # = how many of the listed mods have it, ✅ = in Fluffy-Addons, ◐ = partly (see the module list below), ✖ = Akame passed on it or had it removed. Coverage is best-effort; small sub-features are folded into the closest row.
 
-**Totals:** 175 features listed from 12 mods. Fluffy fully covers 141 and partly covers 5 (checked against the code on Dec 21 2026, v1.21.30). Fluffy has 223 modules in all, listed under "What Fluffy-Addons has". Another 143 features from 23 more mods are under "Not in Fluffy yet" at the bottom.
+**Totals:** 175 features listed from 12 mods. Fluffy fully covers 141 and partly covers 5 (checked against the code on Dec 21 2026, v1.21.30). Fluffy has 222 modules in all, listed under "What Fluffy-Addons has". Another 143 features from 23 more mods are under "Not in Fluffy yet" at the bottom.
 
 ## What Fluffy-Addons has
 
@@ -230,7 +230,7 @@ Every module in the mod, read from the code on Dec 21 2026 (main after v1.21.30,
 | Image Preview in Chat | When an image link (png, jpg, gif, Imgur, Tenor, Giphy) is posted in chat, shows the picture while your chat is open |
 | Party Blacklist | Auto-kicks blacklisted players who join your party. /pblacklist add &lt;name&gt;, /pblacklist remove &lt;name&gt;, /pblacklist list |
 
-### Misc (39)
+### Misc (38)
 
 | Module | What it does |
 |---|---|
@@ -251,7 +251,6 @@ Every module in the mod, read from the code on Dec 21 2026 (main after v1.21.30,
 | Item List | Every SkyBlock item beside your inventory: search, recipes (R), usages (U), favorites (F), calculator and inventory search |
 | Item Value | Adds SkyCofl prices to item tooltips: lowest BIN, value of similar auctions, volume and full craft cost, or Bazaar buy / sell |
 | Keep Cursor Position | Your cursor stays in the same spot when a new menu opens instead of jumping to the center |
-| Left Click Etherwarp | Left-click with an etherwarp item to etherwarp (sneaks and right-clicks for you) |
 | Minion Helper | In a minion's menu, shows the bazaar value of its stored items and how full its storage is |
 | Music Display | Shows the song playing on your PC (Spotify, Apple Music, YouTube, etc.) with cover art, time and lyrics |
 | No Confirm Screen | Runs clicked chat commands without the confirm screen (only on Hypixel by default) |
