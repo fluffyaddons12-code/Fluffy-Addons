@@ -4,7 +4,7 @@
 
 Every notable feature from open-source Hypixel Skyblock mods, grouped by category, with which mods have it and whether Fluffy-Addons already does. Built Dec 12 2026 (updated Dec 13 for Fluffy 1.33.9) from each mod's README / Modrinth page. ● = mod has it, # = how many of the listed mods have it, ✅ = in Fluffy-Addons, ◐ = partly (see the module list below), ✖ = Akame passed on it or had it removed. Coverage is best-effort; small sub-features are folded into the closest row.
 
-**Totals:** 175 features listed from 12 mods. Fluffy fully covers 141 and partly covers 5 (checked against the code on Dec 21 2026, v1.21.30). Fluffy has 219 modules in all, listed under "What Fluffy-Addons has". Another 144 features from 23 more mods are under "Not in Fluffy yet" at the bottom.
+**Totals:** 175 features listed from 12 mods. Fluffy fully covers 141 and partly covers 5 (checked against the code on Dec 21 2026, v1.21.30). Fluffy has 223 modules in all, listed under "What Fluffy-Addons has". Another 143 features from 23 more mods are under "Not in Fluffy yet" at the bottom.
 
 ## What Fluffy-Addons has
 
@@ -190,7 +190,7 @@ Every module in the mod, read from the code on Dec 21 2026 (main after v1.21.30,
 | Image Preview in Chat | When an image link (png, jpg, gif, Imgur, Tenor, Giphy) is posted in chat, shows the picture while your chat is open |
 | Party Blacklist | Auto-kicks blacklisted players who join your party. /pblacklist add &lt;name&gt;, /pblacklist remove &lt;name&gt;, /pblacklist list |
 
-### Misc (37)
+### Misc (39)
 
 | Module | What it does |
 |---|---|
@@ -214,6 +214,8 @@ Every module in the mod, read from the code on Dec 21 2026 (main after v1.21.30,
 | Left Click Etherwarp | Left-click with an etherwarp item to etherwarp (sneaks and right-clicks for you) |
 | Minion Helper | In a minion's menu, shows the bazaar value of its stored items and how full its storage is |
 | Music Display | Shows the song playing on your PC (Spotify, Apple Music, YouTube, etc.) with cover art, time and lyrics |
+| No Confirm Screen | Runs clicked chat commands without the confirm screen (only on Hypixel by default) |
+| No Loading Screen | Skips the loading terrain screen when you switch islands or lobbies |
 | No Recipe Book | Removes the recipe book and its button from your inventory and crafting screens |
 | Pack Disabler | Skips Hypixel's SkyBlock resource pack and keeps the classic item look |
 | Pet Display | Shows your active pet and its level in a HUD |
@@ -247,7 +249,7 @@ Every module in the mod, read from the code on Dec 21 2026 (main after v1.21.30,
 | Skill Overflow | Shows overflow levels and XP past the skill cap in the SkyBlock Your Skills menu |
 | Storage Preview | Hover an Ender Chest page or backpack in /storage to see what's inside (open each once first) |
 
-### Visual (20)
+### Visual (22)
 
 | Module | What it does |
 |---|---|
@@ -259,9 +261,11 @@ Every module in the mod, read from the code on Dec 21 2026 (main after v1.21.30,
 | Enchant Colours | Colours enchantments in item lore by how good the level is |
 | Fancy Tab List | Shows the SkyBlock tab list as clean themed panels without the empty lines |
 | Inventory HUD | Shows your inventory, hotbar, equipment and character on screen |
+| Instant Sneak | The camera drops and rises instantly when you sneak |
 | Item Animations | Move, rotate and scale your held item and change the swing |
 | Item Rarity | Draws each item's rarity color behind its slot |
 | Item Rename & Dyes | Rename, dye, re-model or re-skin any item (armour too), only on your screen. /itemrename opens the menu |
+| Legacy Textures | SkyBlock items keep their old vanilla look with Hypixel's resource pack still on |
 | Nametag Tweaks | Show your own nametag, change nametag backgrounds, hide Dinnerbone tags |
 | Particle Hider | Hide all particles, or choose which ones to hide (with search) |
 | Player Display | Hide vanilla bars and action bar stats, and show health, mana and defense as movable HUDs |
@@ -757,7 +761,6 @@ SkyHanni (LGPL-2.1) was gone through again using its full list ([docs/FEATURES.m
 | End HUD (Zealots, eyes), ender nodes | Combat | Skyblocker, Devonian |
 | Chat waypoints (shared coordinates become waypoints) | Misc | Skyblocker, NoFrills, Devonian |
 | No Render options, viewmodel / item scale | Visual | NoFrills |
-| No loading screen, no confirm screen, instant sneak, legacy textures | Tweaks | NoFrills |
 | Hotbar swap, hotbar scroll lock, GUI keybinds | Misc | NoFrills |
 | Streamer mode, auto tip, sound blocker | Misc | NoFrills |
 | Hoppity solver, spooky chest highlight, active pet highlight | Solvers | NoFrills |

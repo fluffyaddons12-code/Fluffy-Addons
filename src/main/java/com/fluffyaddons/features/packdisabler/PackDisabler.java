@@ -1,5 +1,6 @@
 package com.fluffyaddons.features.packdisabler;
 
+import com.fluffyaddons.features.tweaks.LegacyTextures;
 import com.google.common.collect.ImmutableMultimap;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -125,6 +126,11 @@ public final class PackDisabler extends Feature {
       } catch (Throwable t) {
          return false;
       }
+   }
+
+   /** Items get their classic look: from this module, or from Legacy Textures with the SkyBlock pack still loaded. */
+   private static boolean classicItems() {
+      return active() || LegacyTextures.INSTANCE.isEnabled();
    }
 
    // ---------------------------------------------------------------- the pack push
@@ -264,7 +270,7 @@ public final class PackDisabler extends Feature {
 
    // ---------------------------------------------------------------- item models
 
-   private static void loadItems() {
+   public static void loadItems() {
       if (!MODELS.isEmpty() || itemsLoading) {
          return;
       }
@@ -323,7 +329,7 @@ public final class PackDisabler extends Feature {
 
    /** The model to draw instead of a SkyBlock pack model (or the given one). */
    public static Identifier model(ItemStack stack, Identifier current) {
-      if (current == null || "minecraft".equals(current.getNamespace()) || !active() || stack.isEmpty()) {
+      if (current == null || "minecraft".equals(current.getNamespace()) || !classicItems() || stack.isEmpty()) {
          return current;
       }
       CompoundTag tag = ItemData.tag(stack);
@@ -379,7 +385,7 @@ public final class PackDisabler extends Feature {
 
    /** The head texture for an item that used to be a skull (or the given profile). */
    public static ResolvableProfile profile(ItemStack stack, ResolvableProfile current) {
-      if (!active() || stack.isEmpty() || stack.is(Items.PLAYER_HEAD)) {
+      if (!classicItems() || stack.isEmpty() || stack.is(Items.PLAYER_HEAD)) {
          return current;
       }
       CompoundTag tag = ItemData.tag(stack);
@@ -399,7 +405,7 @@ public final class PackDisabler extends Feature {
 
    /** Drops SkyBlock tooltip frames so tooltips look vanilla. */
    public static Identifier tooltipStyle(Identifier style) {
-      return style != null && active() && !"minecraft".equals(style.getNamespace()) ? null : style;
+      return style != null && (active() || LegacyTextures.tooltips()) && !"minecraft".equals(style.getNamespace()) ? null : style;
    }
 
    public static boolean isTextShader(Identifier id) {

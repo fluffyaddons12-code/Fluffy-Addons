@@ -68,6 +68,8 @@
 		"armorhider.ArmorHiderMixin",
 		"playerscale.LivingEntityRendererMixin",
 		"norecipebook.RecipeBookHideMixin",
+		"tweaks.SkipScreensMixin",
+		"tweaks.InstantSneakMixin",
 		"scoreboard.SidebarMixin",
 		"galaxyhand.GalaxyBodyMixin",
 		"cape.CapeSkinMixin",
