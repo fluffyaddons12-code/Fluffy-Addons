@@ -4,6 +4,7 @@ import com.fluffyaddons.core.Category;
 import com.fluffyaddons.core.Feature;
 import com.fluffyaddons.core.opts.Opts;
 import com.fluffyaddons.core.opts.OptsScreen;
+import com.fluffyaddons.core.util.Guard;
 import com.fluffyaddons.core.util.Http;
 import com.fluffyaddons.core.util.Skyblock;
 import com.fluffyaddons.features.diana.PanelHud;
@@ -20,7 +21,6 @@ import java.util.TreeMap;
 import java.util.concurrent.CompletableFuture;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
@@ -67,7 +67,7 @@ public final class ContestHelper extends Feature {
 
    @Override
    public void init() {
-      ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+      Guard.endTick(mc -> {
          if (++tick % 20 != 0) return;
          skyblock = mc.player != null && this.isEnabled() && Skyblock.inSkyblock();
          if (!skyblock) return;

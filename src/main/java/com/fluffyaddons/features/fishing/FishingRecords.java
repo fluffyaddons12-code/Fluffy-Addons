@@ -10,6 +10,7 @@ import com.fluffyaddons.core.opts.OptsScreen;
 import com.fluffyaddons.core.ui.HudMessage;
 import com.fluffyaddons.core.util.Chat;
 import com.fluffyaddons.core.util.ChatBus;
+import com.fluffyaddons.core.util.Guard;
 import com.fluffyaddons.core.util.PlainText;
 import com.fluffyaddons.core.util.Skyblock;
 import java.util.List;
@@ -18,7 +19,6 @@ import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
@@ -245,7 +245,7 @@ public final class FishingRecords {
             onChat(PlainText.trimmed(msg));
          });
          // Fallback for when the end message was missed (server switch, offline).
-         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+         Guard.endTick(mc -> {
             if (++this.wait < 100) return;
             this.wait = 0;
             if (mc.player == null || !active()) return;

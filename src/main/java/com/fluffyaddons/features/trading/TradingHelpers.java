@@ -8,13 +8,13 @@ import com.fluffyaddons.core.opts.OptsScreen;
 import com.fluffyaddons.core.ui.HudMessage;
 import com.fluffyaddons.core.util.Chat;
 import com.fluffyaddons.core.util.ContainerHooks;
+import com.fluffyaddons.core.util.Guard;
 import com.fluffyaddons.core.util.Skyblock;
 import com.fluffyaddons.features.itemlist.ItemListCalc;
 import com.fluffyaddons.features.itemvalue.ItemValue;
 import com.fluffyaddons.mixin.fancytab.TabOverlayAccessor;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -183,7 +183,7 @@ public final class TradingHelpers {
 
       @Override
       public void init() {
-         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+         Guard.endTick(mc -> {
             if (!this.isEnabled() || mc.player == null || mc.player.tickCount % 100 != 0 || !Skyblock.inSkyblock()) return;
             if (System.currentTimeMillis() - this.lastWarn < Opts.n("cookiewarn", "repeat", 30) * 60_000L) return;
             double h = hoursLeft();

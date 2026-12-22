@@ -5,7 +5,7 @@ import com.fluffyaddons.core.CosmeticFlags;
 import com.fluffyaddons.core.Feature;
 import com.fluffyaddons.core.opts.Opts;
 import com.fluffyaddons.core.opts.OptsScreen;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import com.fluffyaddons.core.util.Guard;
 import net.fabricmc.fabric.api.client.rendering.v1.LivingEntityRenderLayerRegistrationCallback;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.renderer.entity.player.AvatarRenderer;
@@ -26,7 +26,7 @@ public final class HatsFeature extends Feature {
             reg.register(new HatsLayer(a));
          }
       });
-      ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+      Guard.endTick(mc -> {
          int f = flags();
          if (f != lastShared) {
             lastShared = f;

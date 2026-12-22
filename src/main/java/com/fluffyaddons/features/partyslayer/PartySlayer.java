@@ -9,6 +9,7 @@ import com.fluffyaddons.core.render.WorldBoxes;
 import com.fluffyaddons.core.ui.Palette;
 import com.fluffyaddons.core.ui.FluffyScreen;
 import com.fluffyaddons.core.util.Chat;
+import com.fluffyaddons.core.util.Guard;
 import com.fluffyaddons.core.util.PartyTracker;
 import com.fluffyaddons.core.util.PlainText;
 import com.fluffyaddons.core.util.Skyblock;
@@ -22,9 +23,7 @@ import java.util.PriorityQueue;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -134,7 +133,7 @@ public final class PartySlayer extends Feature {
       bdef.copy(new Config().bubblePos);
       this.bubble.register("Party Slayer Bubble", "party_slayer_bubble", () -> this.isEnabled() && c().bubbleOn, () -> c().save(),
          "Steve's boss spawned!", "Revenant Horror V", bdef);
-      ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+      Guard.endTick(mc -> {
          PartyTracker.wanted = this.isEnabled() && c().whose != WHOSE_EVERYONE;
          if (!this.isEnabled() || mc.player == null || mc.level == null) {
             this.bosses.clear();
@@ -164,7 +163,7 @@ public final class PartySlayer extends Feature {
             }
          }
       });
-      LevelRenderEvents.COLLECT_SUBMITS.register(ctx -> {
+      Guard.collectSubmits(ctx -> {
          try {
             this.render(ctx);
          } catch (Throwable ignored) {

@@ -1,5 +1,6 @@
 package com.fluffyaddons.features.waypointer.commands;
 
+import com.fluffyaddons.core.util.Guard;
 import com.fluffyaddons.features.waypointer.WaypointsGate;
 
 import com.fluffyaddons.features.waypointer.Waypointer;
@@ -9,7 +10,6 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.tree.CommandNode;
 import com.mojang.brigadier.tree.LiteralCommandNode;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.multiplayer.ClientSuggestionProvider;
@@ -36,7 +36,7 @@ public final class WaypointerCommandSuggestionOverride {
     private CommandNode<ClientSuggestionProvider> handledWpRoot;
 
     public void install() {
-        ClientTickEvents.END_CLIENT_TICK.register(WaypointsGate.end(this::onTick));
+        Guard.endTick(WaypointsGate.end(this::onTick));
     }
 
     void setClientRoot(CommandNode<FabricClientCommandSource> clientRoot) {

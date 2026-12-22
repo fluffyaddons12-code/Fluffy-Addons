@@ -1,6 +1,7 @@
 package com.fluffyaddons.features.quoi;
 
 import com.fluffyaddons.core.Category;
+import com.fluffyaddons.core.util.Guard;
 import com.fluffyaddons.features.floor7.F7Devices;
 import com.fluffyaddons.core.Feature;
 import com.fluffyaddons.core.JsonConfig;
@@ -12,8 +13,6 @@ import com.fluffyaddons.core.util.PacketHooks;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
@@ -107,7 +106,7 @@ public final class LightsDevice extends Feature {
          }
          return InteractionResult.PASS;
       });
-      ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+      Guard.endTick(mc -> {
          if (!this.isEnabled() || mc.level == null || mc.player == null || mc.gameMode == null || F7.phase() != 3) {
             this.pending.clear();
             return;
@@ -140,7 +139,7 @@ public final class LightsDevice extends Feature {
             this.pending.put(pos.immutable(), now);
          }
       });
-      LevelRenderEvents.COLLECT_SUBMITS.register(ctx -> {
+      Guard.collectSubmits(ctx -> {
          var mc = net.minecraft.client.Minecraft.getInstance();
          Config c = Config.get();
          if (!this.isEnabled() || !c.highlight || mc.level == null || F7.phase() != 3) {

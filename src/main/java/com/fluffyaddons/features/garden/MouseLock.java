@@ -7,10 +7,10 @@ import com.fluffyaddons.core.opts.OptsScreen;
 import com.fluffyaddons.FluffyAddons;
 import com.fluffyaddons.core.ui.HudMessage;
 import com.fluffyaddons.core.util.ChatBus;
+import com.fluffyaddons.core.util.Guard;
 import com.fluffyaddons.core.util.PlainText;
 import com.fluffyaddons.core.util.Skyblock;
 import com.mojang.blaze3d.platform.InputConstants;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.gui.screens.Screen;
@@ -59,7 +59,7 @@ public final class MouseLock extends Feature {
    public void init() {
       Garden.use(this);
       key = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.fluffyaddons.mouselock", InputConstants.Type.KEYSYM, InputConstants.UNKNOWN.getValue(), FluffyAddons.KEY_CATEGORY));
-      ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+      Guard.endTick(mc -> {
          boolean pressed = false;
          while (key.consumeClick()) pressed = !pressed;
          if (!this.isEnabled() || mc.player == null) {

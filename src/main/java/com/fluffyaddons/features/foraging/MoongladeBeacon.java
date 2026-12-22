@@ -6,6 +6,7 @@ import com.fluffyaddons.core.opts.Opts;
 import com.fluffyaddons.core.opts.OptsScreen;
 import com.fluffyaddons.core.util.ContainerHooks;
 import com.fluffyaddons.core.util.F7;
+import com.fluffyaddons.core.util.Guard;
 import com.fluffyaddons.core.util.ItemData;
 import com.fluffyaddons.core.util.PacketHooks;
 import com.fluffyaddons.core.util.Skyblock;
@@ -14,7 +15,6 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -85,7 +85,7 @@ public final class MoongladeBeacon extends Feature {
 
    @Override
    public void init() {
-      ClientTickEvents.END_CLIENT_TICK.register(this::onTick);
+      Guard.endTick(this::onTick);
       PacketHooks.register(p -> {
          if (this.screen != null && p instanceof ClientboundSoundPacket s && s.getSound().value().location().getPath().equals("block.note_block.bass")) {
             for (int i = 0; i < PITCH.length; i++) {

@@ -5,13 +5,13 @@ import com.fluffyaddons.core.Feature;
 import com.fluffyaddons.core.opts.OptsScreen;
 import com.fluffyaddons.core.render.WorldBoxes;
 import com.fluffyaddons.core.util.ChatBus;
+import com.fluffyaddons.core.util.Guard;
 import com.fluffyaddons.core.util.PacketHooks;
 import com.fluffyaddons.core.util.PlainText;
 import com.fluffyaddons.core.util.Skyblock;
 import com.fluffyaddons.features.diana.BurrowGuesser;
 import java.util.ArrayList;
 import java.util.List;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
@@ -78,7 +78,7 @@ public final class PhantomleafSolver extends Feature {
          }
          return false;
       });
-      LevelRenderEvents.COLLECT_SUBMITS.register(ctx -> {
+      Guard.collectSubmits(ctx -> {
          if (startedAt == 0L || best.isEmpty() || !Garden.here || !this.isEnabled()) return;
          if (System.currentTimeMillis() - Math.max(startedAt, heardAt) > END_MS) {
             clear();

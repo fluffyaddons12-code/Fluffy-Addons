@@ -1,5 +1,6 @@
 package com.fluffyaddons.core;
 
+import com.fluffyaddons.core.util.Guard;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import java.net.http.HttpClient;
@@ -9,7 +10,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.UUID;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import org.slf4j.LoggerFactory;
@@ -122,7 +122,7 @@ public final class License {
       } catch (Exception ignored) {
       }
       state = key.isEmpty() && lastValid == 0L ? State.NO_KEY : State.CHECKING;
-      ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+      Guard.endTick(mc -> {
          if (mc.player == null) {
             return;
          }

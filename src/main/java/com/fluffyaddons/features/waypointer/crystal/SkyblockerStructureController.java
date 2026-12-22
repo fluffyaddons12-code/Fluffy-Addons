@@ -1,5 +1,6 @@
 package com.fluffyaddons.features.waypointer.crystal;
 
+import com.fluffyaddons.core.util.Guard;
 import com.fluffyaddons.features.waypointer.WaypointsGate;
 
 import com.fluffyaddons.features.waypointer.config.WaypointerConfig;
@@ -14,7 +15,6 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.SharedConstants;
@@ -137,7 +137,7 @@ public final class SkyblockerStructureController {
 
     public void install() {
         installed = this;
-        ClientTickEvents.END_CLIENT_TICK.register(WaypointsGate.end(this::tick));
+        Guard.endTick(WaypointsGate.end(this::tick));
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> reset());
         ClientLifecycleEvents.CLIENT_STOPPING.register(client -> reset());
     }

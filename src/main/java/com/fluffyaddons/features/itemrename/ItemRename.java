@@ -4,6 +4,7 @@ import com.fluffyaddons.core.Category;
 import com.fluffyaddons.core.Feature;
 import com.fluffyaddons.core.JsonConfig;
 import com.fluffyaddons.core.util.Chat;
+import com.fluffyaddons.core.util.Guard;
 import com.fluffyaddons.core.util.ItemData;
 import com.mojang.authlib.GameProfile;
 import com.mojang.authlib.properties.Property;
@@ -15,7 +16,6 @@ import java.util.Map;
 import java.util.UUID;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.core.component.DataComponents;
@@ -205,7 +205,7 @@ public final class ItemRename extends Feature {
             return 1;
          }));
       });
-      ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+      Guard.endTick(mc -> {
          if (openNext) {
             openNext = false;
             if (!this.isEnabled()) Chat.mod("§7Turn on §fItem Rename & Dyes §7in /fluffy to see your changes.");

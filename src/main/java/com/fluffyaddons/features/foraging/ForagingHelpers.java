@@ -7,6 +7,7 @@ import com.fluffyaddons.core.hud.HudPos;
 import com.fluffyaddons.core.hud.TextHud;
 import com.fluffyaddons.core.render.WorldBoxes;
 import com.fluffyaddons.core.util.Chat;
+import com.fluffyaddons.core.util.Guard;
 import com.fluffyaddons.core.util.Skyblock;
 import com.fluffyaddons.core.util.TabLines;
 import com.mojang.brigadier.arguments.StringArgumentType;
@@ -14,7 +15,6 @@ import java.util.ArrayList;
 import java.util.List;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -98,7 +98,7 @@ public final class ForagingHelpers {
                for (Cfg.Wp w : Cfg.get().waypoints) Chat.mod("§f" + w.name + " §7(" + w.x + ", " + w.y + ", " + w.z + ")");
                return 1;
             }))));
-         LevelRenderEvents.COLLECT_SUBMITS.register(ctx -> {
+         Guard.collectSubmits(ctx -> {
             if (!this.isEnabled() || Cfg.get().waypoints.isEmpty() || !inForest()) return;
             try {
                Minecraft mc = Minecraft.getInstance();

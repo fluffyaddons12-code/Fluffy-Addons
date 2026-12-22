@@ -3,7 +3,6 @@ package com.fluffyaddons.core.util;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 
 /** Runs tasks a number of client ticks later, on the client thread. */
 public final class Ticks {
@@ -15,7 +14,7 @@ public final class Ticks {
    }
 
    public static void register() {
-      ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+      Guard.endTick(mc -> {
          tick++;
          List<Runnable> run;
          synchronized (DUE) {

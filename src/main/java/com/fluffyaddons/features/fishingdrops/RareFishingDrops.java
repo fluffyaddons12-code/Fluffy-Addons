@@ -6,6 +6,7 @@ import com.fluffyaddons.core.opts.Opts;
 import com.fluffyaddons.core.opts.OptsScreen;
 import com.fluffyaddons.core.util.Chat;
 import com.fluffyaddons.core.util.ChatBus;
+import com.fluffyaddons.core.util.Guard;
 import com.fluffyaddons.core.util.ItemData;
 import com.fluffyaddons.core.util.PartyTracker;
 import com.fluffyaddons.core.util.PlainText;
@@ -16,7 +17,6 @@ import com.fluffyaddons.features.itemvalue.ItemValue;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.Locale;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
@@ -71,7 +71,7 @@ public final class RareFishingDrops extends Feature {
          this.pending.clear();
          if (this.isEnabled()) ItemValue.unitPrice("MAGMA_CORE", false); // loads the price lists, so the first drop has one
       });
-      ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+      Guard.endTick(mc -> {
          if (this.pending.isEmpty()) return;
          for (Pending p : this.pending) p.ticks++;
          while (!this.pending.isEmpty() && this.pending.peek().ticks >= SHARE_DELAY) this.share(this.pending.poll().drop);

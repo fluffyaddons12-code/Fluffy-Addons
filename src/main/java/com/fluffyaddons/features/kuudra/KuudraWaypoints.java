@@ -4,12 +4,11 @@ import com.fluffyaddons.core.Category;
 import com.fluffyaddons.core.Feature;
 import com.fluffyaddons.core.render.WorldBoxes;
 import com.fluffyaddons.core.ui.FluffyScreen;
+import com.fluffyaddons.core.util.Guard;
 import com.fluffyaddons.core.util.PlainText;
 import com.fluffyaddons.core.util.Skyblock;
 import java.util.ArrayList;
 import java.util.List;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.world.entity.Entity;
@@ -54,7 +53,7 @@ public final class KuudraWaypoints extends Feature {
 
    @Override
    public void init() {
-      ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+      Guard.endTick(mc -> {
          if (!this.isEnabled() || mc.level == null || mc.player == null || mc.player.tickCount % 5 != 0) return;
          // Giants and chests elsewhere (Sadan's, for one) aren't supplies.
          if (!Skyblock.area().contains("Kuudra")) {
@@ -77,7 +76,7 @@ public final class KuudraWaypoints extends Feature {
          this.supplies = sup;
          this.dropSpots = drop;
       });
-      LevelRenderEvents.COLLECT_SUBMITS.register(ctx -> {
+      Guard.collectSubmits(ctx -> {
          if (!this.isEnabled()) return;
          try {
             Minecraft mc = Minecraft.getInstance();

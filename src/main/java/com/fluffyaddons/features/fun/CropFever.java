@@ -6,15 +6,14 @@ import com.fluffyaddons.core.Feature;
 import com.fluffyaddons.core.opts.Opts;
 import com.fluffyaddons.core.opts.OptsScreen;
 import com.fluffyaddons.core.util.ChatBus;
+import com.fluffyaddons.core.util.Guard;
 import com.fluffyaddons.core.util.PlainText;
 import com.fluffyaddons.core.util.Skyblock;
 import com.fluffyaddons.features.gambling.FxTextures;
 import com.fluffyaddons.features.gambling.GamblingPreview;
 import java.awt.Color;
 import java.util.regex.Pattern;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -73,7 +72,7 @@ public final class CropFever extends Feature {
    @Override
    public void init() {
       // Under the crosshair and hotbar, so the game's own HUD keeps its colours.
-      HudElementRegistry.attachElementBefore(VanillaHudElements.CROSSHAIR, FluffyAddons.id("crop_fever"), (g, delta) -> {
+      Guard.hudBefore(VanillaHudElements.CROSSHAIR, FluffyAddons.id("crop_fever"), (g, delta) -> {
          if (this.isEnabled() && !(Minecraft.getInstance().gui.screen() instanceof GamblingPreview)) this.draw(g);
       });
       ChatBus.listen((message, overlay) -> {
@@ -87,7 +86,7 @@ public final class CropFever extends Feature {
             else if (Opts.b(ID, "drops", true) && DROP.matcher(s).matches()) this.play("win", 0.8F);
          }
       });
-      ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+      Guard.endTick(mc -> {
          if (this.end == 0L) return;
          // A little slack: the server's "cured" message is what normally ends it.
          if (System.currentTimeMillis() > this.end + 2000L || mc.level != this.level) this.stop();

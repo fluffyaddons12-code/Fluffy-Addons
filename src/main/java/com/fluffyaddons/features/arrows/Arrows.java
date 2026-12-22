@@ -14,14 +14,13 @@ import com.fluffyaddons.core.hud.PosElement;
 import com.fluffyaddons.core.ui.Colors;
 import com.fluffyaddons.core.ui.Fonts;
 import com.fluffyaddons.core.ui.FluffyScreen;
+import com.fluffyaddons.core.util.Guard;
 import com.fluffyaddons.core.util.ItemData;
 import com.fluffyaddons.core.util.PlainText;
 import com.fluffyaddons.core.util.Skyblock;
 import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -89,7 +88,7 @@ public final class Arrows extends Feature {
       pdef.copy(new Config().popupPos);
       this.popup.register("Low Arrows Popup", "arrows_low", () -> this.isEnabled() && c().popup, () -> c().save(),
          "§c§lLOW ARROWS", "Flint Arrow: 64 left", pdef);
-      HudElementRegistry.attachElementAfter(VanillaHudElements.OVERLAY_MESSAGE, FluffyAddons.id("arrows_hud"), (g, delta) -> {
+      Guard.hudAfter(VanillaHudElements.OVERLAY_MESSAGE, FluffyAddons.id("arrows_hud"), (g, delta) -> {
          Minecraft mc = Minecraft.getInstance();
          if (!this.isEnabled() || !c().hud || mc.player == null || mc.gui.screen() instanceof HudEditorScreen || !this.shouldShow()) {
             return;
@@ -103,7 +102,7 @@ public final class Arrows extends Feature {
          this.draw(g, false);
          g.pose().popMatrix();
       });
-      ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+      Guard.endTick(mc -> {
          if (!this.isEnabled() || mc.player == null) {
             return;
          }

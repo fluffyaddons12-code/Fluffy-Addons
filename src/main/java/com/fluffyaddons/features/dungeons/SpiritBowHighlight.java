@@ -7,13 +7,12 @@ import com.fluffyaddons.core.opts.OptsScreen;
 import com.fluffyaddons.core.render.WorldBoxes;
 import com.fluffyaddons.core.ui.Palette;
 import com.fluffyaddons.core.util.Dungeon;
+import com.fluffyaddons.core.util.Guard;
 import com.fluffyaddons.core.util.PlainText;
 import com.fluffyaddons.core.util.Skyblock;
 import java.util.ArrayList;
 import java.util.List;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
@@ -61,12 +60,12 @@ public final class SpiritBowHighlight extends Feature {
 
    @Override
    public void init() {
-      ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+      Guard.endTick(mc -> {
          if (++this.tick % SCAN_TICKS == 0) {
             this.bows = this.scan(mc);
          }
       });
-      LevelRenderEvents.COLLECT_SUBMITS.register(ctx -> {
+      Guard.collectSubmits(ctx -> {
          if (this.bows.isEmpty()) {
             return;
          }

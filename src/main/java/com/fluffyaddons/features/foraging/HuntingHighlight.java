@@ -6,13 +6,12 @@ import com.fluffyaddons.core.opts.Opts;
 import com.fluffyaddons.core.opts.OptsScreen;
 import com.fluffyaddons.core.render.WorldBoxes;
 import com.fluffyaddons.core.ui.Palette;
+import com.fluffyaddons.core.util.Guard;
 import com.fluffyaddons.core.util.PacketHooks;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.particles.ParticleTypes;
@@ -51,12 +50,12 @@ public final class HuntingHighlight extends Feature {
 
    @Override
    public void init() {
-      ClientTickEvents.END_CLIENT_TICK.register(this::onTick);
+      Guard.endTick(this::onTick);
       PacketHooks.register(p -> {
          if (this.marsh && p instanceof ClientboundLevelParticlesPacket q && q.particle().getType() == ParticleTypes.CRIT) this.crit(q);
          return false;
       });
-      LevelRenderEvents.COLLECT_SUBMITS.register(ctx -> {
+      Guard.collectSubmits(ctx -> {
          if (this.bugs.isEmpty() || !this.marsh) return;
          int rgb = Palette.rgb(Opts.color(ID, "bugColor", 12));
          for (Bug b : this.bugs) {

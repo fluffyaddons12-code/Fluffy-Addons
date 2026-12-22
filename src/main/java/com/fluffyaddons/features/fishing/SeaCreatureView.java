@@ -4,6 +4,7 @@ import com.fluffyaddons.core.Category;
 import com.fluffyaddons.core.Feature;
 import com.fluffyaddons.core.opts.Opts;
 import com.fluffyaddons.core.opts.OptsScreen;
+import com.fluffyaddons.core.util.Guard;
 import com.fluffyaddons.features.diana.DianaSounds;
 import com.fluffyaddons.features.diana.PanelHud;
 import java.util.ArrayList;
@@ -159,7 +160,7 @@ public final class SeaCreatureView {
       @Override
       public void init() {
          Fishing.use(this, true);
-         net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+         Guard.endTick(mc -> {
             List<Fishing.Tag> tags = this.isEnabled() && mc.level != null ? Fishing.tags() : List.of();
             // A new list only comes with each scan, four times a second.
             if (tags == this.last) return;

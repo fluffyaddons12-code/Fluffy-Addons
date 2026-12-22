@@ -6,6 +6,7 @@ import com.fluffyaddons.core.opts.Opts;
 import com.fluffyaddons.core.opts.OptsScreen;
 import com.fluffyaddons.core.render.WorldBoxes;
 import com.fluffyaddons.core.util.Chat;
+import com.fluffyaddons.core.util.Guard;
 import com.fluffyaddons.core.util.ItemData;
 import com.fluffyaddons.core.util.PacketHooks;
 import com.fluffyaddons.core.util.PlainText;
@@ -18,9 +19,7 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.fabricmc.fabric.api.event.player.UseItemCallback;
 import net.minecraft.client.Minecraft;
@@ -127,11 +126,11 @@ public final class HotspotFinder extends Feature {
 
    @Override
    public void init() {
-      ClientTickEvents.END_CLIENT_TICK.register(this::onTick);
+      Guard.endTick(this::onTick);
       PacketHooks.register(this::onPacket);
       UseItemCallback.EVENT.register((player, world, hand) -> this.onUse(player.getItemInHand(hand)));
       UseBlockCallback.EVENT.register((player, world, hand, hit) -> this.onUse(player.getItemInHand(hand)));
-      LevelRenderEvents.COLLECT_SUBMITS.register(ctx -> {
+      Guard.collectSubmits(ctx -> {
          if ((this.guess != null || !this.spots.isEmpty()) && this.isEnabled()) this.render(ctx);
       });
    }

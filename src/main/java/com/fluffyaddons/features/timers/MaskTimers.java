@@ -8,6 +8,7 @@ import com.fluffyaddons.core.hud.HudPos;
 import com.fluffyaddons.core.hud.TextHud;
 import com.fluffyaddons.core.ui.FluffyScreen;
 import com.fluffyaddons.core.util.ChatBus;
+import com.fluffyaddons.core.util.Guard;
 import com.fluffyaddons.core.util.PlainText;
 import com.fluffyaddons.core.util.Skyblock;
 import java.util.ArrayList;
@@ -93,7 +94,7 @@ public final class MaskTimers extends Feature {
             }
             return out;
          });
-      net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+      Guard.endTick(mc -> {
          if (!this.isEnabled()) {
             return;
          }
@@ -120,7 +121,7 @@ public final class MaskTimers extends Feature {
             this.proc(2, 60, 4);
          }
       });
-      net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(new java.util.function.Consumer<Minecraft>() {
+      Guard.endTick(new java.util.function.Consumer<Minecraft>() {
          private Object level;
 
          @Override

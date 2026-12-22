@@ -8,11 +8,11 @@ import com.fluffyaddons.core.hud.HudPos;
 import com.fluffyaddons.core.hud.TextHud;
 import com.fluffyaddons.core.ui.FluffyScreen;
 import com.fluffyaddons.core.util.ChatBus;
+import com.fluffyaddons.core.util.Guard;
 import com.fluffyaddons.core.util.PlainText;
 import com.fluffyaddons.core.util.Skyblock;
 import java.util.List;
 import java.util.Locale;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.message.v1.ClientSendMessageEvents;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.sounds.SoundEvents;
@@ -96,7 +96,7 @@ public final class SkyblockKick extends Feature {
             this.warpAt = System.currentTimeMillis() + Math.round(c().warpSeconds * 1000);
          }
       });
-      ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+      Guard.endTick(mc -> {
          if (this.rejoinAt > 0 && System.currentTimeMillis() >= this.rejoinAt) {
             this.rejoinAt = 0;
             if (this.isEnabled() && c().readyBubble) {

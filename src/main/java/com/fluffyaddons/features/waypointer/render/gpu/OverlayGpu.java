@@ -1,5 +1,6 @@
 package com.fluffyaddons.features.waypointer.render.gpu;
 
+import com.fluffyaddons.core.util.Guard;
 import com.fluffyaddons.features.waypointer.WaypointsGate;
 
 import com.fluffyaddons.features.waypointer.Waypointer;
@@ -14,7 +15,6 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.renderpearl.api.textures.GpuTexture;
 import com.mojang.renderpearl.api.textures.GpuTextureView;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.minecraft.client.Minecraft;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
@@ -44,7 +44,7 @@ final class OverlayGpu {
     private OverlayGpu() {}
 
     static void registerEndMain(Consumer<LevelRenderContext> callback) {
-        LevelRenderEvents.END_MAIN.register(WaypointsGate.endMain(callback::accept));
+        Guard.endMain(WaypointsGate.endMain(callback::accept));
     }
 
     static GpuBufferSlice projectionBuffer() {

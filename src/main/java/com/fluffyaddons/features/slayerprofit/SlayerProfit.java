@@ -12,6 +12,7 @@ import com.fluffyaddons.core.hud.PosElement;
 import com.fluffyaddons.core.ui.Colors;
 import com.fluffyaddons.core.ui.FluffyScreen;
 import com.fluffyaddons.core.ui.Fonts;
+import com.fluffyaddons.core.util.Guard;
 import com.fluffyaddons.core.util.PlainText;
 import com.fluffyaddons.core.util.Skyblock;
 import com.fluffyaddons.features.itemvalue.ItemValue;
@@ -25,8 +26,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents;
@@ -179,7 +178,7 @@ public final class SlayerProfit extends Feature {
       def.copy(new Config().pos);
       HudLayout.register(new PosElement("Slayer Profit", () -> c().pos, def, () -> this.size(this.lines(true))[0], () -> this.size(this.lines(true))[1],
          g -> this.draw(g, true), () -> c().save(), this::isEnabled));
-      HudElementRegistry.attachElementAfter(VanillaHudElements.OVERLAY_MESSAGE, FluffyAddons.id("slayer_profit"), (g, delta) -> {
+      Guard.hudAfter(VanillaHudElements.OVERLAY_MESSAGE, FluffyAddons.id("slayer_profit"), (g, delta) -> {
          if (!com.fluffyaddons.core.util.Skyblock.slayerActive()) return;
          Minecraft mc = Minecraft.getInstance();
          if (!this.isEnabled() || mc.player == null || this.boss < 0 || mc.gui.screen() instanceof HudEditorScreen) {
@@ -198,7 +197,7 @@ public final class SlayerProfit extends Feature {
          this.draw(g, false);
          g.pose().popMatrix();
       });
-      ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+      Guard.endTick(mc -> {
          long nowMs = System.currentTimeMillis();
          long dt = this.lastTick == 0L ? 0L : Math.min(1000L, nowMs - this.lastTick);
          this.lastTick = nowMs;

@@ -12,11 +12,11 @@ import com.fluffyaddons.core.hud.PosElement;
 import com.fluffyaddons.core.ui.Colors;
 import com.fluffyaddons.core.ui.Fonts;
 import com.fluffyaddons.core.ui.FluffyScreen;
+import com.fluffyaddons.core.util.Guard;
 import com.fluffyaddons.core.util.ServerStats;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Function;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -115,7 +115,7 @@ public final class PerfHud extends Feature {
          HudLayout.register(element(s.label, () -> s.pos.apply(c()), s.pos.apply(defaults), s,
             () -> this.isEnabled() && c().layout == 1 && s.shown.apply(c())));
       }
-      HudElementRegistry.attachElementAfter(VanillaHudElements.OVERLAY_MESSAGE, FluffyAddons.id("perf_hud"), (g, delta) -> {
+      Guard.hudAfter(VanillaHudElements.OVERLAY_MESSAGE, FluffyAddons.id("perf_hud"), (g, delta) -> {
          Minecraft mc = Minecraft.getInstance();
          if (!this.isEnabled() || mc.player == null || mc.gui.screen() instanceof HudEditorScreen) {
             return;

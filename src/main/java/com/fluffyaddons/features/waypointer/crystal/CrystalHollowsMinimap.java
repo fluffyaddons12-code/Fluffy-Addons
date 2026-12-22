@@ -1,5 +1,6 @@
 package com.fluffyaddons.features.waypointer.crystal;
 
+import com.fluffyaddons.core.util.Guard;
 import com.fluffyaddons.features.waypointer.Waypointer;
 import com.fluffyaddons.features.waypointer.compat.MinecraftCompat;
 import com.fluffyaddons.features.waypointer.config.WaypointerConfig;
@@ -11,7 +12,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
@@ -90,7 +90,7 @@ public final class CrystalHollowsMinimap implements HudElement {
     }
 
     public void install() {
-        HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT,
+        Guard.hudBefore(VanillaHudElements.CHAT,
                 Identifier.fromNamespaceAndPath(Waypointer.MOD_ID, "crystal_hollows_minimap"), this);
     }
 

@@ -15,6 +15,7 @@ import com.fluffyaddons.core.ui.Draw;
 import com.fluffyaddons.core.ui.Theme;
 import com.fluffyaddons.core.ui.Fonts;
 import com.fluffyaddons.core.ui.FluffyScreen;
+import com.fluffyaddons.core.util.Guard;
 import com.fluffyaddons.core.util.ItemData;
 import com.fluffyaddons.core.util.PlainText;
 import com.fluffyaddons.core.util.Skyblock;
@@ -24,8 +25,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -119,7 +118,7 @@ public final class MiningAbilityAlert extends Feature {
       def.copy(new Config().pos);
       HudLayout.register(new PosElement("Ability Cooldown", () -> c().pos, def, () -> this.size()[0], () -> this.size()[1],
          g -> this.draw(g, true), () -> c().save(), () -> this.isEnabled() && c().hud));
-      HudElementRegistry.attachElementAfter(VanillaHudElements.OVERLAY_MESSAGE, FluffyAddons.id("ability_cooldown"), (g, delta) -> {
+      Guard.hudAfter(VanillaHudElements.OVERLAY_MESSAGE, FluffyAddons.id("ability_cooldown"), (g, delta) -> {
          Minecraft mc = Minecraft.getInstance();
          if (!this.isEnabled() || !c().hud || mc.player == null || mc.gui.screen() instanceof HudEditorScreen || !this.shouldShow()) {
             return;
@@ -137,7 +136,7 @@ public final class MiningAbilityAlert extends Feature {
       bdef.copy(new Config().bubblePos);
       HudLayout.register(new PosElement("Ability Ready Bubble", () -> c().bubblePos, bdef, () -> this.bubbleSize()[0], () -> this.bubbleSize()[1],
          g -> this.drawBubble(g, "Mining Speed Boost", 1.0F), () -> c().save(), () -> this.isEnabled() && c().title && c().alertStyle == Config.BUBBLE));
-      HudElementRegistry.attachElementAfter(VanillaHudElements.OVERLAY_MESSAGE, FluffyAddons.id("ability_bubble"), (g, delta) -> {
+      Guard.hudAfter(VanillaHudElements.OVERLAY_MESSAGE, FluffyAddons.id("ability_bubble"), (g, delta) -> {
          Minecraft mc = Minecraft.getInstance();
          if (this.bubbleAt < 0L || !this.isEnabled() || mc.player == null || mc.gui.screen() instanceof HudEditorScreen) {
             return;
@@ -171,7 +170,7 @@ public final class MiningAbilityAlert extends Feature {
          this.drawBubble(g, this.bubbleName, Math.max(0.05F, k));
          g.pose().popMatrix();
       });
-      ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+      Guard.endTick(mc -> {
          if (this.isEnabled() && mc.player != null && mc.player.tickCount % 10 == 0) {
             if (mc.player.tickCount % 20 == 0) {
                this.readTool(mc.player);

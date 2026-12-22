@@ -1,5 +1,6 @@
 package com.fluffyaddons.features.waypointer.crystal;
 
+import com.fluffyaddons.core.util.Guard;
 import com.fluffyaddons.features.waypointer.WaypointsGate;
 
 import com.fluffyaddons.features.waypointer.Waypointer;
@@ -27,7 +28,6 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.minecraft.ChatFormatting;
@@ -107,7 +107,7 @@ public final class CrystalHollowsTracker {
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> leaveLobby());
         ClientReceiveMessageEvents.MODIFY_GAME.register(WaypointsGate.modify(this::addCoordinateShareActions));
         ClientReceiveMessageEvents.GAME.register(WaypointsGate.game(this::onGameMessage));
-        ClientTickEvents.END_CLIENT_TICK.register(WaypointsGate.end(this::onTick));
+        Guard.endTick(WaypointsGate.end(this::onTick));
         onZoneChanged(manager.currentZone());
     }
 

@@ -1,9 +1,9 @@
 package com.fluffyaddons.features.waypointer.dungeon;
 
+import com.fluffyaddons.core.util.Guard;
 import com.fluffyaddons.features.waypointer.WaypointsGate;
 
 import com.fluffyaddons.features.waypointer.Waypointer;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -23,7 +23,7 @@ public final class DungeonChestInteractionGuard {
 
     public void install() {
         ClientReceiveMessageEvents.GAME.register(WaypointsGate.game(this::onGameMessage));
-        ClientTickEvents.END_CLIENT_TICK.register(WaypointsGate.end(this::onClientTick));
+        Guard.endTick(WaypointsGate.end(this::onClientTick));
     }
 
     public void defer(ClientLevel level, Runnable action) {

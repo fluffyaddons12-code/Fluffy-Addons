@@ -6,6 +6,7 @@ import com.fluffyaddons.core.Feature;
 import com.fluffyaddons.core.opts.Opts;
 import com.fluffyaddons.core.opts.OptsScreen;
 import com.fluffyaddons.core.util.ChatBus;
+import com.fluffyaddons.core.util.Guard;
 import com.fluffyaddons.core.util.PlainText;
 import com.fluffyaddons.features.diana.DianaDrops;
 import com.fluffyaddons.features.itemlist.ItemRepo;
@@ -24,10 +25,7 @@ import java.util.Locale;
 import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
@@ -561,14 +559,14 @@ public final class RngDropTotem extends Feature {
       ChatBus.listen((message, overlay) -> {
          if (!overlay && this.isEnabled()) this.onChat(message);
       });
-      ClientTickEvents.END_CLIENT_TICK.register(mc -> this.tickPending());
+      Guard.endTick(mc -> this.tickPending());
       ClientPlayConnectionEvents.JOIN.register((h, sender, mc) -> {
          if (this.isEnabled()) ItemRepo.load(false);
       });
-      HudElementRegistry.replaceElement(VanillaHudElements.CHAT, old -> (HudElement) (g, d) -> {
+      Guard.hudReplace(VanillaHudElements.CHAT, old -> (g, d) -> {
          if (!hidingChat()) old.extractRenderState(g, d);
       });
-      HudElementRegistry.addLast(FluffyAddons.id("rng_drop_totem"), (g, d) -> {
+      Guard.hudLast(FluffyAddons.id("rng_drop_totem"), (g, d) -> {
          if (this.current == null) return;
          Minecraft mc = Minecraft.getInstance();
          if (mc.gui.screen() instanceof GamblingPreview) return;

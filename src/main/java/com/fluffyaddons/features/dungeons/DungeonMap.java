@@ -11,6 +11,7 @@ import com.fluffyaddons.core.hud.PosElement;
 import com.fluffyaddons.core.ui.Draw;
 import com.fluffyaddons.core.ui.FluffyScreen;
 import com.fluffyaddons.core.util.Dungeon;
+import com.fluffyaddons.core.util.Guard;
 import com.fluffyaddons.core.util.ItemData;
 import com.fluffyaddons.core.util.Skyblock;
 import com.fluffyaddons.features.dungeons.map.DungeonScan;
@@ -29,10 +30,7 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -102,7 +100,7 @@ public final class DungeonMap extends Feature {
       HudPos def = new HudPos(0.005F, 0.01F);
       HudLayout.register(new PosElement("Dungeon Map", () -> c().pos, def, () -> 128, DungeonMap::height,
          g -> draw(g, true, false), () -> c().save(), this::isEnabled));
-      HudElementRegistry.attachElementAfter(VanillaHudElements.OVERLAY_MESSAGE, FluffyAddons.id("dungeon_map"), (g, delta) -> {
+      Guard.hudAfter(VanillaHudElements.OVERLAY_MESSAGE, FluffyAddons.id("dungeon_map"), (g, delta) -> {
          Minecraft mc = Minecraft.getInstance();
          if (!this.isEnabled() || mc.player == null || mc.gui.screen() instanceof HudEditorScreen
             || !Dungeon.inDungeon() || c().hideInBoss && Dungeon.inBoss()) {
@@ -116,7 +114,7 @@ public final class DungeonMap extends Feature {
          draw(g, false, false);
          g.pose().popMatrix();
       });
-      ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+      Guard.endTick(mc -> {
          try {
             this.tickFarChunks(mc);
             if (mc.player != null && mc.player.tickCount % 20 == 0 && this.isEnabled() && c().info && Dungeon.inDungeon()) {
@@ -125,7 +123,7 @@ public final class DungeonMap extends Feature {
          } catch (Throwable ignored) {
          }
       });
-      LevelRenderEvents.COLLECT_SUBMITS.register(ctx -> {
+      Guard.collectSubmits(ctx -> {
          Config c = c();
          if (!this.isEnabled() || !c.mimicEsp || QScan.mimicKilled || QScan.mimicRoom == null || Dungeon.inBoss()) {
             return;

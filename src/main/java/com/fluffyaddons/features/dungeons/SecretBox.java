@@ -6,12 +6,12 @@ import com.fluffyaddons.core.opts.Opts;
 import com.fluffyaddons.core.opts.OptsScreen;
 import com.fluffyaddons.core.render.WorldBoxes;
 import com.fluffyaddons.core.ui.Palette;
+import com.fluffyaddons.core.util.Guard;
 import com.fluffyaddons.core.util.Secrets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
@@ -101,7 +101,7 @@ public final class SecretBox extends Feature {
             playLocked();
          }
       });
-      LevelRenderEvents.COLLECT_SUBMITS.register(ctx -> {
+      Guard.collectSubmits(ctx -> {
          if (this.boxes.isEmpty()) {
             return;
          }

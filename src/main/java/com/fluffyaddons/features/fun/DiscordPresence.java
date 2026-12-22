@@ -4,13 +4,13 @@ import com.fluffyaddons.core.Category;
 import com.fluffyaddons.core.Feature;
 import com.fluffyaddons.core.JsonConfig;
 import com.fluffyaddons.core.opts.OptsScreen;
+import com.fluffyaddons.core.util.Guard;
 import com.fluffyaddons.core.util.Skyblock;
 import com.fluffyaddons.features.tunnelmaps.Area;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import java.io.IOException;
 import java.util.Objects;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.world.item.ItemStack;
@@ -50,7 +50,7 @@ public final class DiscordPresence extends Feature {
    @Override
    public void init() {
       Cfg.get();
-      ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+      Guard.endTick(mc -> {
          if (++this.tick % 40 != 0) return;
          if (!this.isEnabled()) {
             this.wanted = null;

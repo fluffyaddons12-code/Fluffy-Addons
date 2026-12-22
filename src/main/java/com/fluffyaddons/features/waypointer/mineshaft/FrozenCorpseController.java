@@ -1,5 +1,6 @@
 package com.fluffyaddons.features.waypointer.mineshaft;
 
+import com.fluffyaddons.core.util.Guard;
 import com.fluffyaddons.features.waypointer.WaypointsGate;
 
 import com.fluffyaddons.features.waypointer.config.WaypointerConfig;
@@ -10,7 +11,6 @@ import com.fluffyaddons.features.waypointer.core.WaypointStyle;
 import com.fluffyaddons.features.waypointer.core.Zone;
 import com.fluffyaddons.features.waypointer.dungeon.DungeonItemIdentity;
 import com.fluffyaddons.features.waypointer.location.TabListTexts;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
@@ -90,7 +90,7 @@ public final class FrozenCorpseController {
     public void install() {
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> clear());
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> clear());
-        ClientTickEvents.END_CLIENT_TICK.register(WaypointsGate.end(this::onTick));
+        Guard.endTick(WaypointsGate.end(this::onTick));
         UseEntityCallback.EVENT.register((player, world, hand, entity, hit) -> {
             onClicked(world, entity);
             return InteractionResult.PASS;

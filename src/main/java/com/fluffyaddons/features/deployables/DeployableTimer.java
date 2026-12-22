@@ -2,6 +2,7 @@
 // (https://github.com/hannibal002/SkyHanni); flare textures are read at runtime from SkyHanni-REPO constants/Skulls.json.
 package com.fluffyaddons.features.deployables;
 
+import com.fluffyaddons.core.util.Guard;
 import com.fluffyaddons.core.util.PlainText;
 import com.google.gson.Gson;
 import com.google.gson.JsonElement;
@@ -42,8 +43,6 @@ import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -146,7 +145,7 @@ public final class DeployableTimer extends Feature {
       bdef.copy(new Config().bubblePos);
       this.warnBubble.register("Deployable Warning", "deployable_warning", () -> this.isEnabled() && c().bubble, () -> c().save(),
          "§d§lPlasmaflux", "expires in 20s!", bdef);
-      HudElementRegistry.attachElementAfter(VanillaHudElements.OVERLAY_MESSAGE, FluffyAddons.id("deployable_timer"), (g, delta) -> {
+      Guard.hudAfter(VanillaHudElements.OVERLAY_MESSAGE, FluffyAddons.id("deployable_timer"), (g, delta) -> {
          Minecraft mc = Minecraft.getInstance();
          if (!this.isEnabled() || mc.player == null || mc.gui.screen() instanceof HudEditorScreen) {
             return;
@@ -162,7 +161,7 @@ public final class DeployableTimer extends Feature {
             g.pose().popMatrix();
          }
       });
-      ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+      Guard.endTick(mc -> {
          if (!this.isEnabled() || mc.player == null || mc.level == null) {
             this.active = List.of();
             return;

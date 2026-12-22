@@ -5,6 +5,7 @@ import com.fluffyaddons.core.Feature;
 import com.fluffyaddons.core.JsonConfig;
 import com.fluffyaddons.core.ui.Palette;
 import com.fluffyaddons.core.ui.FluffyScreen;
+import com.fluffyaddons.core.util.Guard;
 import com.fluffyaddons.features.dps.DpsMeter;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -14,7 +15,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -64,7 +64,7 @@ public final class CompactDamage extends Feature {
    @Override
    public void init() {
       Config.get();
-      ClientTickEvents.START_CLIENT_TICK.register(mc -> {
+      Guard.startTick(mc -> {
          if (!this.isEnabled() || mc.player == null || mc.level == null) {
             return;
          }

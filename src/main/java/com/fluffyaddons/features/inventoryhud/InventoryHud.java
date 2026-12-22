@@ -10,7 +10,7 @@ import com.fluffyaddons.core.hud.HudPos;
 import com.fluffyaddons.core.hud.PosElement;
 import com.fluffyaddons.core.ui.Draw;
 import com.fluffyaddons.core.ui.FluffyScreen;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import com.fluffyaddons.core.util.Guard;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -62,7 +62,7 @@ public final class InventoryHud extends Feature {
       def.copy(new Config().pos);
       HudLayout.register(new PosElement("Inventory", () -> c().pos, def, () -> size()[0], () -> size()[1],
          g -> draw(g), () -> c().save(), this::isEnabled));
-      HudElementRegistry.attachElementAfter(VanillaHudElements.HOTBAR, FluffyAddons.id("inventory_hud"), (g, delta) -> {
+      Guard.hudAfter(VanillaHudElements.HOTBAR, FluffyAddons.id("inventory_hud"), (g, delta) -> {
          Minecraft mc = Minecraft.getInstance();
          if (!this.isEnabled() || mc.player == null || mc.gui.screen() instanceof HudEditorScreen) {
             return;

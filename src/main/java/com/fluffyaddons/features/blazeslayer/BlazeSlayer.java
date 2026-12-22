@@ -12,6 +12,7 @@ import com.fluffyaddons.core.hud.Movable;
 import com.fluffyaddons.core.hud.PosElement;
 import com.fluffyaddons.core.ui.Fonts;
 import com.fluffyaddons.core.ui.FluffyScreen;
+import com.fluffyaddons.core.util.Guard;
 import com.fluffyaddons.core.util.ItemData;
 import com.fluffyaddons.core.util.PlainText;
 import com.fluffyaddons.core.util.Skyblock;
@@ -24,9 +25,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -200,7 +199,7 @@ public final class BlazeSlayer extends Feature {
       HudLayout.register(new PosElement("Blaze Slayer", () -> c().pos, def, () -> this.size(this.lines(true))[0], () -> this.size(this.lines(true))[1],
          g -> this.draw(g, this.lines(true)), () -> c().save(), () -> this.isEnabled() && c().hud));
       HudLayout.register(new PopupElement());
-      HudElementRegistry.attachElementAfter(VanillaHudElements.OVERLAY_MESSAGE, FluffyAddons.id("blaze_slayer_hud"), (g, delta) -> {
+      Guard.hudAfter(VanillaHudElements.OVERLAY_MESSAGE, FluffyAddons.id("blaze_slayer_hud"), (g, delta) -> {
          if (!com.fluffyaddons.core.util.Skyblock.slayerActive()) return;
          Minecraft mc = Minecraft.getInstance();
          if (!this.isEnabled() || mc.player == null || mc.gui.screen() instanceof HudEditorScreen) {
@@ -238,7 +237,7 @@ public final class BlazeSlayer extends Feature {
          String plain = PlainText.of(message);
          return !(STRIKE.matcher(plain).find() || plain.contains(REDUCED));
       });
-      ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+      Guard.endTick(mc -> {
          if (!this.isEnabled() || mc.player == null || mc.level == null) {
             return;
          }

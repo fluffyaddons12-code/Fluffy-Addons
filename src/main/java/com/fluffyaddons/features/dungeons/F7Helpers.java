@@ -13,6 +13,7 @@ import com.fluffyaddons.core.util.Chat;
 import com.fluffyaddons.core.util.ChatBus;
 import com.fluffyaddons.core.util.Dungeon;
 import com.fluffyaddons.core.util.F7;
+import com.fluffyaddons.core.util.Guard;
 import com.fluffyaddons.core.util.PacketHooks;
 import com.fluffyaddons.core.util.PlainText;
 import com.fluffyaddons.core.util.Skyblock;
@@ -22,8 +23,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.particles.ParticleTypes;
@@ -202,7 +201,7 @@ public final class F7Helpers {
 
       @Override
       public void init() {
-         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+         Guard.endTick(mc -> {
             if (!this.isEnabled() || mc.player == null || !active()) {
                this.held = null;
                return;
@@ -221,7 +220,7 @@ public final class F7Helpers {
             }
             this.held = now;
          });
-         LevelRenderEvents.COLLECT_SUBMITS.register(ctx -> {
+         Guard.collectSubmits(ctx -> {
             if (!this.isEnabled() || !active()) return;
             try {
                Minecraft mc = Minecraft.getInstance();
@@ -265,7 +264,7 @@ public final class F7Helpers {
 
       @Override
       public void init() {
-         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+         Guard.endTick(mc -> {
             boolean now = this.isEnabled() && mc.gui.screen() != null && mc.gui.screen().getTitle().getString().contains("Click the button on time!");
             if (now && !this.open && Cfg.get().melodyParty && Dungeon.inDungeon()) Chat.command("pc " + Cfg.get().melodyMessage);
             this.open = now;
@@ -325,7 +324,7 @@ public final class F7Helpers {
             Matcher m = P.matcher(s);
             if (m.find()) this.totals.merge(m.group(1), roman(m.group(2)), Integer::sum);
          });
-         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+         Guard.endTick(mc -> {
             String lvl = mc.level == null ? null : mc.level.toString() + System.identityHashCode(mc.level);
             if (lvl == null || !lvl.equals(this.level)) this.totals.clear();
             this.level = lvl;

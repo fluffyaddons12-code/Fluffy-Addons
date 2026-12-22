@@ -1,5 +1,6 @@
 package com.fluffyaddons.features.waypointer.crystal;
 
+import com.fluffyaddons.core.util.Guard;
 import com.fluffyaddons.features.waypointer.WaypointsGate;
 
 import com.fluffyaddons.features.waypointer.config.WaypointerConfig;
@@ -9,7 +10,6 @@ import java.util.ArrayDeque;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.concurrent.ThreadLocalRandom;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.minecraft.client.Minecraft;
 
@@ -84,7 +84,7 @@ public final class StructureRelayController {
 
     public void install() {
         installed = this;
-        ClientTickEvents.END_CLIENT_TICK.register(WaypointsGate.end(this::tick));
+        Guard.endTick(WaypointsGate.end(this::tick));
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> close());
         new SkyblockerStructureController(tracker, config).install();
     }

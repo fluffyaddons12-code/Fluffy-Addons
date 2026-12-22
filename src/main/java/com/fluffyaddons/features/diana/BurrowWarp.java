@@ -16,14 +16,12 @@ import com.fluffyaddons.core.ui.Fonts;
 import com.fluffyaddons.core.ui.HudMessage;
 import com.fluffyaddons.core.ui.Palette;
 import com.fluffyaddons.core.util.Chat;
+import com.fluffyaddons.core.util.Guard;
 import com.mojang.blaze3d.platform.InputConstants;
 import java.util.HashSet;
 import java.util.Set;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -165,10 +163,10 @@ public final class BurrowWarp extends Feature {
             BurrowWarp.this.onChat(plain);
          }
       });
-      ClientTickEvents.END_CLIENT_TICK.register(this::onTick);
+      Guard.endTick(this::onTick);
       HudLayout.register(new PosElement("Diana Warp", () -> data().pos, new Data().pos, () -> width("Castle", "G"), HudStyle::lineBoxH,
          g -> draw(g, "Castle", "G", false), BurrowWarp::save, () -> this.isEnabled() && Opts.b(ID, "text", true)));
-      HudElementRegistry.attachElementAfter(VanillaHudElements.OVERLAY_MESSAGE, FluffyAddons.id("diana_warp"), (g, delta) -> {
+      Guard.hudAfter(VanillaHudElements.OVERLAY_MESSAGE, FluffyAddons.id("diana_warp"), (g, delta) -> {
          Minecraft mc = Minecraft.getInstance();
          if (this.shown == null || !this.isEnabled() || !Opts.b(ID, "text", true) || mc.player == null || mc.gui.screen() instanceof HudEditorScreen) return;
          HudPos p = data().pos;
@@ -182,7 +180,7 @@ public final class BurrowWarp extends Feature {
          draw(g, this.shown.label, key, this.saves < minSaved());
          g.pose().popMatrix();
       });
-      LevelRenderEvents.COLLECT_SUBMITS.register(ctx -> {
+      Guard.collectSubmits(ctx -> {
          Warp w = this.shown;
          if (w == null || !this.isEnabled() || !Opts.b(ID, "world", true)) return;
          Vec3 cam = ctx.levelState().cameraRenderState.pos;
@@ -198,6 +196,7 @@ public final class BurrowWarp extends Feature {
    private void onTick(Minecraft mc) {
       if (!Diana.hub || mc.player == null || !this.isEnabled()) {
          this.shown = null;
+         this.shownFor = null;
          return;
       }
       while (this.burrowKey.consumeClick()) this.warpToBurrow(true);
@@ -216,7 +215,7 @@ public final class BurrowWarp extends Feature {
          return;
       }
       Vec3 at = Vec3.atCenterOf(t);
-      if (!t.equals(this.shownFor) || this.tick % 40 == 0) {
+      if (this.shown == null || !t.equals(this.shownFor) || this.tick % 40 == 0) {
          this.shownFor = t;
          this.shown = nearest(at);
       }

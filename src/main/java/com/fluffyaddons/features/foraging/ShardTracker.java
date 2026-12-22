@@ -6,6 +6,7 @@ import com.fluffyaddons.core.JsonConfig;
 import com.fluffyaddons.core.opts.Opts;
 import com.fluffyaddons.core.opts.OptsScreen;
 import com.fluffyaddons.core.util.Chat;
+import com.fluffyaddons.core.util.Guard;
 import com.fluffyaddons.core.util.Skyblock;
 import com.fluffyaddons.features.itemvalue.ItemValue;
 import com.google.gson.JsonElement;
@@ -25,7 +26,6 @@ import java.util.zip.GZIPInputStream;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 
@@ -104,7 +104,7 @@ public final class ShardTracker extends Feature {
             }
          }
       });
-      ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+      Guard.endTick(mc -> {
          if (++this.tick % 200 == 0 && this.dirty) this.save();
       });
       ClientLifecycleEvents.CLIENT_STOPPING.register(mc -> {

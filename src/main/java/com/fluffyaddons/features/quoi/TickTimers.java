@@ -8,11 +8,11 @@ import com.fluffyaddons.core.hud.TextHud;
 import com.fluffyaddons.core.ui.FluffyScreen;
 import com.fluffyaddons.core.util.ChatBus;
 import com.fluffyaddons.core.util.F7;
+import com.fluffyaddons.core.util.Guard;
 import com.fluffyaddons.core.util.PlainText;
 import com.fluffyaddons.core.util.Skyblock;
 import java.util.List;
 import java.util.Locale;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.gui.screens.Screen;
 
 /**
@@ -109,7 +109,7 @@ public final class TickTimers extends Feature {
             this.pad = this.pad == 0 ? 20 : this.pad - 1;
          }
       });
-      ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+      Guard.endTick(mc -> {
          if (mc.level != this.level) {
             this.level = mc.level;
             this.reset();

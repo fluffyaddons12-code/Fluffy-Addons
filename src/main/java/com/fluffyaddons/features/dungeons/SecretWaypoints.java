@@ -7,6 +7,7 @@ import com.fluffyaddons.core.render.WorldBoxes;
 import com.fluffyaddons.core.ui.Palette;
 import com.fluffyaddons.core.ui.FluffyScreen;
 import com.fluffyaddons.core.util.Dungeon;
+import com.fluffyaddons.core.util.Guard;
 import com.fluffyaddons.core.util.PacketHooks;
 import com.fluffyaddons.features.dungeons.map.DungeonScan;
 import com.fluffyaddons.features.dungeons.map.RoomDb;
@@ -15,7 +16,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
@@ -99,7 +99,7 @@ public final class SecretWaypoints extends Feature {
          }
          return false;
       });
-      LevelRenderEvents.COLLECT_SUBMITS.register(ctx -> {
+      Guard.collectSubmits(ctx -> {
          try {
             this.render(ctx);
          } catch (Throwable ignored) {

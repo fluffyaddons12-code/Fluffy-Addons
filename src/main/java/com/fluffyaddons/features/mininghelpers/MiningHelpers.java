@@ -9,11 +9,11 @@ import com.fluffyaddons.core.hud.HudPos;
 import com.fluffyaddons.core.hud.TextHud;
 import com.fluffyaddons.core.render.WorldBoxes;
 import com.fluffyaddons.core.ui.Palette;
+import com.fluffyaddons.core.util.Guard;
 import com.fluffyaddons.core.util.Skyblock;
 import com.fluffyaddons.core.util.TabLines;
 import java.util.ArrayList;
 import java.util.List;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -125,7 +125,7 @@ public final class MiningHelpers {
 
       @Override
       public void init() {
-         LevelRenderEvents.COLLECT_SUBMITS.register(ctx -> {
+         Guard.collectSubmits(ctx -> {
             if (!this.isEnabled() || !Skyblock.inSkyblock()) return;
             String a = Skyblock.area();
             String tab = TabLines.find("Area:");

@@ -1,5 +1,6 @@
 package com.fluffyaddons.features.waypointer.dungeon;
 
+import com.fluffyaddons.core.util.Guard;
 import com.fluffyaddons.features.waypointer.WaypointsGate;
 
 import com.fluffyaddons.features.waypointer.Waypointer;
@@ -8,7 +9,6 @@ import com.fluffyaddons.features.waypointer.core.Zone;
 import com.fluffyaddons.features.waypointer.dungeon.config.DungeonConfig;
 import com.fluffyaddons.features.waypointer.dungeon.data.DungeonRoomData;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientChunkEvents;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -67,7 +67,7 @@ public final class DungeonStateTracker {
         manager.addZoneListener(this::onZoneChanged);
         ClientChunkEvents.CHUNK_LOAD.register(this::onChunkLoad);
         ClientChunkEvents.CHUNK_UNLOAD.register(this::onChunkUnload);
-        ClientTickEvents.END_CLIENT_TICK.register(WaypointsGate.end(this::onClientTick));
+        Guard.endTick(WaypointsGate.end(this::onClientTick));
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> onDisconnect());
         Zone currentZone = manager.locationZone();
         if (currentZone != null) onZoneChanged(currentZone);

@@ -12,6 +12,7 @@ import com.fluffyaddons.core.ui.Colors;
 import com.fluffyaddons.core.ui.Draw;
 import com.fluffyaddons.core.ui.Fonts;
 import com.fluffyaddons.core.util.ContainerHooks;
+import com.fluffyaddons.core.util.Guard;
 import com.fluffyaddons.core.util.Skyblock;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -23,8 +24,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -202,7 +201,7 @@ public final class CommissionHud extends Feature {
          () -> c().save(),
          this::isEnabled
       ));
-      HudElementRegistry.attachElementBefore(VanillaHudElements.SLEEP, FluffyAddons.id("commission_hud"), (g, delta) -> {
+      Guard.hudBefore(VanillaHudElements.SLEEP, FluffyAddons.id("commission_hud"), (g, delta) -> {
          Minecraft mc = Minecraft.getInstance();
          if (!this.isEnabled() || mc.player == null || mc.level == null || mc.gui.screen() instanceof HudEditorScreen) {
             return;
@@ -224,7 +223,7 @@ public final class CommissionHud extends Feature {
             onCommissionComplete(message.getString());
          }
       });
-      ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+      Guard.endTick(mc -> {
          if (this.isEnabled()) {
             tick(mc);
          }

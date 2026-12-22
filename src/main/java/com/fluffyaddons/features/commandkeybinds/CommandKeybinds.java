@@ -1,5 +1,6 @@
 package com.fluffyaddons.features.commandkeybinds;
 
+import com.fluffyaddons.core.util.Guard;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.fluffyaddons.FluffyAddons;
 import com.fluffyaddons.core.Category;
@@ -8,7 +9,6 @@ import com.fluffyaddons.core.util.Chat;
 import com.fluffyaddons.core.util.Skyblock;
 import java.util.ArrayList;
 import java.util.List;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.gui.screens.Screen;
@@ -61,7 +61,7 @@ public final class CommandKeybinds extends Feature {
       add("stats", "Stats", "stats");
       add("dhub", "Dungeon Hub", "warp dungeon_hub");
       add("potionbag", "Potion Bag", "potionbag");
-      ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+      Guard.endTick(mc -> {
          for (Bind b : BINDS) {
             while (b.key().consumeClick()) {
                if (this.isEnabled() && mc.player != null && Skyblock.inSkyblock()) {

@@ -3,9 +3,9 @@ package com.fluffyaddons.features.carnival;
 import com.fluffyaddons.core.Category;
 import com.fluffyaddons.core.Feature;
 import com.fluffyaddons.core.render.WorldBoxes;
+import com.fluffyaddons.core.util.Guard;
 import com.fluffyaddons.core.util.Skyblock;
 import com.fluffyaddons.features.tunnelmaps.Area;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.monster.zombie.Zombie;
@@ -37,7 +37,7 @@ public final class Carnival extends Feature {
 
    @Override
    public void init() {
-      LevelRenderEvents.COLLECT_SUBMITS.register(ctx -> {
+      Guard.collectSubmits(ctx -> {
          if (!this.isEnabled() || !Skyblock.inSkyblock() || !atCarnival()) return;
          try {
             Minecraft mc = Minecraft.getInstance();

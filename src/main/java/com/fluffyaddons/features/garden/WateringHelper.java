@@ -5,13 +5,12 @@ import com.fluffyaddons.core.Feature;
 import com.fluffyaddons.core.opts.Opts;
 import com.fluffyaddons.core.opts.OptsScreen;
 import com.fluffyaddons.core.render.WorldBoxes;
+import com.fluffyaddons.core.util.Guard;
 import com.fluffyaddons.core.util.ItemData;
 import com.fluffyaddons.core.util.PacketHooks;
 import com.fluffyaddons.core.util.Skyblock;
 import java.util.ArrayList;
 import java.util.List;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -52,7 +51,7 @@ public final class WateringHelper extends Feature {
    @Override
    public void init() {
       Garden.use(this);
-      ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+      Guard.endTick(mc -> {
          if (Garden.tick % 5 != 0) return;
          boolean on = Garden.here && mc.player != null && this.isEnabled();
          CompoundTag t = on ? ItemData.tag(mc.player.getMainHandItem()) : null;
@@ -72,7 +71,7 @@ public final class WateringHelper extends Feature {
          texts = names;
          bars = found;
       });
-      LevelRenderEvents.COLLECT_SUBMITS.register(ctx -> {
+      Guard.collectSubmits(ctx -> {
          if (bars.isEmpty()) return;
          float scale = (float)Opts.n(ID, "scale", 1.5);
          // A second line above the game's own, so the two never overlap.

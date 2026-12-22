@@ -1,5 +1,6 @@
 package com.fluffyaddons.features.waypointer.progression;
 
+import com.fluffyaddons.core.util.Guard;
 import com.fluffyaddons.features.waypointer.WaypointsGate;
 
 import com.fluffyaddons.features.waypointer.config.WaypointerConfig;
@@ -16,7 +17,6 @@ import com.fluffyaddons.features.waypointer.dungeon.DungeonSecretCompletionSound
 import com.fluffyaddons.features.waypointer.dungeon.DungeonStepProgress;
 import com.fluffyaddons.features.waypointer.dungeon.config.DungeonConfig;
 import com.fluffyaddons.features.waypointer.mineshaft.FrozenCorpseController;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.fabricmc.fabric.api.event.player.UseItemCallback;
 import net.minecraft.client.Minecraft;
@@ -68,7 +68,7 @@ public final class ProximityTracker {
     }
 
     public void install() {
-        ClientTickEvents.END_CLIENT_TICK.register(WaypointsGate.end(this::onTick));
+        Guard.endTick(WaypointsGate.end(this::onTick));
         UseBlockCallback.EVENT.register(this::onUseBlock);
         UseItemCallback.EVENT.register(this::onUseItem);
     }

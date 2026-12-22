@@ -2,6 +2,7 @@ package com.fluffyaddons.features.garden;
 
 import com.fluffyaddons.core.opts.Opts;
 import com.fluffyaddons.core.opts.OptsScreen;
+import com.fluffyaddons.core.util.Guard;
 import net.minecraft.client.gui.screens.Screen;
 
 import com.fluffyaddons.core.Category;
@@ -16,8 +17,6 @@ import com.fluffyaddons.features.diana.BurrowGuesser;
 import com.fluffyaddons.features.diana.SpadeCurve;
 import java.util.ArrayList;
 import java.util.List;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.fabricmc.fabric.api.event.client.player.ClientPreAttackCallback;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.particles.ParticleTypes;
@@ -96,7 +95,7 @@ public final class PestTracker extends Feature {
       ChatBus.listen((message, overlay) -> {
          if (this.usedAt != 0L && !overlay && message.getString().contains("There are not any Pests on your Garden")) this.forget();
       });
-      ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+      Guard.endTick(mc -> {
          if (!this.isEnabled() || mc.level == null || mc.player == null || mc.player.tickCount % 10 != 0) return;
          if (!Skyblock.area().contains("Garden")) {
             this.pests = List.of();
@@ -110,7 +109,7 @@ public final class PestTracker extends Feature {
          }
          this.pests = found;
       });
-      LevelRenderEvents.COLLECT_SUBMITS.register(ctx -> {
+      Guard.collectSubmits(ctx -> {
          List<Integer> list = this.pests;
          if (!this.isEnabled()) return;
          Vec3 end = this.guess;

@@ -1,5 +1,6 @@
 package com.fluffyaddons.features.customnames;
 
+import com.fluffyaddons.core.util.Guard;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -17,7 +18,6 @@ import java.time.Duration;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import org.slf4j.Logger;
@@ -57,7 +57,7 @@ public final class CustomNames extends Feature {
       } catch (Exception e) {
          LOG.warn("Custom Names: cache unreadable", e);
       }
-      ClientTickEvents.END_CLIENT_TICK.register(client -> {
+      Guard.endTick(client -> {
          // Name, prefix and name key are kept per account: follow whichever account is logged in.
          CustomNamesConfig c = CustomNamesConfig.get();
          if (c.useAccount(account(client))) {

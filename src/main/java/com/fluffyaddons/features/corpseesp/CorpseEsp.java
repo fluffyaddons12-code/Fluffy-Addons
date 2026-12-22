@@ -2,11 +2,11 @@ package com.fluffyaddons.features.corpseesp;
 
 import com.fluffyaddons.core.Category;
 import com.fluffyaddons.core.Feature;
+import com.fluffyaddons.core.util.Guard;
 import com.fluffyaddons.core.util.Skyblock;
 import java.util.Map;
 import java.util.WeakHashMap;
 import java.util.function.Function;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.component.DataComponents;
@@ -106,7 +106,7 @@ public final class CorpseEsp extends Feature {
    @Override
    public void init() {
       CorpseEspConfig.get();
-      ClientTickEvents.END_CLIENT_TICK.register(this::onTick);
+      Guard.endTick(this::onTick);
    }
 
    private void onTick(Minecraft mc) {

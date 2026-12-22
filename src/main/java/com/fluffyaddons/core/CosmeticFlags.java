@@ -1,5 +1,6 @@
 package com.fluffyaddons.core;
 
+import com.fluffyaddons.core.util.Guard;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -10,7 +11,6 @@ import java.time.Duration;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.Entity;
 import org.slf4j.Logger;
@@ -43,7 +43,7 @@ public final class CosmeticFlags {
          return;
       }
       inited = true;
-      ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+      Guard.endTick(mc -> {
          if (mc.player == null || !License.allowed()) {
             return;
          }

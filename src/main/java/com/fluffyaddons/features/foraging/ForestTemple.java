@@ -3,11 +3,10 @@ package com.fluffyaddons.features.foraging;
 import com.fluffyaddons.core.Category;
 import com.fluffyaddons.core.Feature;
 import com.fluffyaddons.core.render.WorldBoxes;
+import com.fluffyaddons.core.util.Guard;
 import com.fluffyaddons.core.util.Skyblock;
 import java.util.ArrayList;
 import java.util.List;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -36,11 +35,11 @@ public final class ForestTemple extends Feature {
 
    @Override
    public void init() {
-      ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+      Guard.endTick(mc -> {
          if (++this.tick % 4 != 0) return;
          this.labels = mc.level != null && this.isEnabled() && Skyblock.area().contains("Forest Temple") && Forest.galatea() ? solve(mc) : List.of();
       });
-      LevelRenderEvents.COLLECT_SUBMITS.register(ctx -> {
+      Guard.collectSubmits(ctx -> {
          for (Object[] l : this.labels) WorldBoxes.text(ctx, (Vec3)l[0], (String)l[1], 1.6F, true);
       });
    }

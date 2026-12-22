@@ -2,6 +2,7 @@ package com.fluffyaddons.features.garden;
 
 import com.fluffyaddons.core.Feature;
 import com.fluffyaddons.core.JsonConfig;
+import com.fluffyaddons.core.util.Guard;
 import com.fluffyaddons.core.util.ItemData;
 import com.fluffyaddons.core.util.PlainText;
 import com.fluffyaddons.core.util.Skyblock;
@@ -18,7 +19,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.event.player.AttackBlockCallback;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -113,7 +113,7 @@ final class Garden {
       USERS.add(f);
       if (ready) return;
       ready = true;
-      ClientTickEvents.END_CLIENT_TICK.register(Garden::onTick);
+      Guard.endTick(Garden::onTick);
       com.fluffyaddons.core.util.ChatBus.listen((message, overlay) -> {
          if (!overlay && here) onChat(PlainText.trimmed(message));
       });

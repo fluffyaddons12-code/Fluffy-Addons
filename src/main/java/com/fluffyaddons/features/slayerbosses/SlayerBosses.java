@@ -10,6 +10,7 @@ import com.fluffyaddons.core.ui.FluffyScreen;
 import com.fluffyaddons.core.ui.HudMessage;
 import com.fluffyaddons.core.ui.Palette;
 import com.fluffyaddons.core.util.ChatBus;
+import com.fluffyaddons.core.util.Guard;
 import com.fluffyaddons.core.util.PacketHooks;
 import com.fluffyaddons.core.util.PlainText;
 import com.fluffyaddons.core.util.Skyblock;
@@ -19,9 +20,7 @@ import java.util.Locale;
 import java.util.function.Consumer;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
@@ -224,7 +223,7 @@ public final class SlayerBosses {
       @Override
       public void init() {
          Cfg.get();
-         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+         Guard.endTick(mc -> {
             if (!this.isEnabled() || mc.player == null || mc.level == null) {
                this.boss = null;
                return;
@@ -235,7 +234,7 @@ public final class SlayerBosses {
             } catch (Throwable ignored) {
             }
          });
-         LevelRenderEvents.COLLECT_SUBMITS.register(ctx -> {
+         Guard.collectSubmits(ctx -> {
             Minecraft mc = Minecraft.getInstance();
             if (!this.isEnabled() || mc.player == null || mc.level == null) return;
             try {
@@ -802,7 +801,7 @@ public final class SlayerBosses {
       @Override
       public void init() {
          Cfg.get();
-         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+         Guard.endTick(mc -> {
             if (!this.isEnabled() || mc.player == null || mc.level == null || mc.player.tickCount % 2 != 0) return;
             try {
                this.scan(mc);

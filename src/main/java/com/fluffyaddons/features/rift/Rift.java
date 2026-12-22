@@ -11,6 +11,7 @@ import com.fluffyaddons.core.hud.TextHud;
 import com.fluffyaddons.core.ui.HudMessage;
 import com.fluffyaddons.core.ui.Palette;
 import com.fluffyaddons.core.util.ChatBus;
+import com.fluffyaddons.core.util.Guard;
 import com.fluffyaddons.core.util.PacketHooks;
 import com.fluffyaddons.core.util.PlainText;
 import com.fluffyaddons.core.util.Skyblock;
@@ -20,8 +21,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket;
@@ -90,7 +89,7 @@ public final class Rift {
             timeSeenAt = System.currentTimeMillis();
          }
       });
-      ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+      Guard.endTick(mc -> {
          if (mc.player == null || mc.player.tickCount % 20 != 0) return;
          String eff = "";
          for (String raw : Area.sidebarLines()) {
@@ -252,7 +251,7 @@ public final class Rift {
             else if (packet instanceof ClientboundSetSubtitleTextPacket p) this.title(p.text().getString());
             return false;
          });
-         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+         Guard.endTick(mc -> {
             if (!this.isEnabled() || mc.player == null || mc.level == null || mc.player.tickCount % 5 != 0 || !inRift()) return;
             for (Entity e : mc.level.getEntities(mc.player, mc.player.getBoundingBox().inflate(20), x -> x.hasCustomName())) {
                String n = e.getCustomName().getString();
@@ -287,7 +286,7 @@ public final class Rift {
 
       @Override
       public void init() {
-         LevelRenderEvents.COLLECT_SUBMITS.register(ctx -> {
+         Guard.collectSubmits(ctx -> {
             Minecraft mc = Minecraft.getInstance();
             if (!this.isEnabled() || mc.player == null || mc.level == null || !inRift()) return;
             try {

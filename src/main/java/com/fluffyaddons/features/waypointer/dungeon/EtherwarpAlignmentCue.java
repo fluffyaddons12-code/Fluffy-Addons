@@ -1,12 +1,12 @@
 package com.fluffyaddons.features.waypointer.dungeon;
 
+import com.fluffyaddons.core.util.Guard;
 import com.fluffyaddons.features.waypointer.WaypointsGate;
 
 import com.fluffyaddons.features.waypointer.core.ActiveGroupManager;
 import com.fluffyaddons.features.waypointer.core.Waypoint;
 import com.fluffyaddons.features.waypointer.core.WaypointGroup;
 import com.fluffyaddons.features.waypointer.config.WaypointerConfig;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
@@ -37,7 +37,7 @@ public final class EtherwarpAlignmentCue {
     }
 
     public void install() {
-        ClientTickEvents.END_CLIENT_TICK.register(WaypointsGate.end(this::onTick));
+        Guard.endTick(WaypointsGate.end(this::onTick));
     }
 
     private void onTick(Minecraft minecraft) {

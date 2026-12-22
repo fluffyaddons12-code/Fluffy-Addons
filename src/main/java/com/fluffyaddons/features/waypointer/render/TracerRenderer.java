@@ -1,5 +1,6 @@
 package com.fluffyaddons.features.waypointer.render;
 
+import com.fluffyaddons.core.util.Guard;
 import com.fluffyaddons.features.waypointer.Waypointer;
 import com.fluffyaddons.features.waypointer.progression.DungeonRoomRoutes;
 import com.fluffyaddons.features.waypointer.crystal.CompassMarkerState;
@@ -16,7 +17,6 @@ import com.fluffyaddons.features.waypointer.core.WaypointGroup;
 import com.fluffyaddons.features.waypointer.core.WaypointVisibility;
 import com.fluffyaddons.features.waypointer.dungeon.config.DungeonConfig;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
 import net.minecraft.client.Camera;
@@ -64,7 +64,7 @@ public final class TracerRenderer implements HudElement {
     }
 
     public void install() {
-        HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, HUD_ID, this);
+        Guard.hudBefore(VanillaHudElements.CHAT, HUD_ID, this);
         WorldOverlayCompat.register(context -> {
             long started = RenderCost.start();
             try {

@@ -1,5 +1,6 @@
 package com.fluffyaddons.features.commandshortcuts;
 
+import com.fluffyaddons.core.util.Guard;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.fluffyaddons.core.Category;
 import com.fluffyaddons.core.Feature;
@@ -11,7 +12,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.message.v1.ClientSendMessageEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
@@ -100,7 +100,7 @@ public final class CommandShortcuts extends Feature {
    public void init() {
       Config.get();
       ClientSendMessageEvents.MODIFY_COMMAND.register(cmd -> this.isEnabled() ? expand(cmd) : cmd);
-      ClientTickEvents.END_CLIENT_TICK.register(this::tickKeys);
+      Guard.endTick(this::tickKeys);
    }
 
    /** "pt Steve" → "party transfer Steve" when "pt" is a shortcut; otherwise unchanged. */

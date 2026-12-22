@@ -7,10 +7,9 @@ import com.fluffyaddons.core.opts.OptsScreen;
 import com.fluffyaddons.core.render.WorldBoxes;
 import com.fluffyaddons.core.ui.Palette;
 import com.fluffyaddons.core.util.Dungeon;
+import com.fluffyaddons.core.util.Guard;
 import java.util.HashMap;
 import java.util.Map;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.world.entity.Entity;
@@ -59,7 +58,7 @@ public final class WatcherHeads extends Feature {
 
    @Override
    public void init() {
-      ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+      Guard.endTick(mc -> {
          this.tick++;
          if (!this.isEnabled() || mc.level == null || mc.player == null || !Dungeon.inDungeon()) {
             synchronized (this.heads) {
@@ -93,7 +92,7 @@ public final class WatcherHeads extends Feature {
             this.heads.putAll(seen);
          }
       });
-      LevelRenderEvents.COLLECT_SUBMITS.register(ctx -> {
+      Guard.collectSubmits(ctx -> {
          if (!this.isEnabled()) return;
          try {
             Minecraft mc = Minecraft.getInstance();

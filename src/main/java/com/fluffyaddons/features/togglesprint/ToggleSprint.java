@@ -2,7 +2,7 @@ package com.fluffyaddons.features.togglesprint;
 
 import com.fluffyaddons.core.Category;
 import com.fluffyaddons.core.Feature;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import com.fluffyaddons.core.util.Guard;
 import net.minecraft.client.Minecraft;
 
 /** Toggle Sprint: always sprint while moving forward, as if the sprint key were held. */
@@ -35,7 +35,7 @@ public final class ToggleSprint extends Feature {
 
    @Override
    public void init() {
-      ClientTickEvents.START_CLIENT_TICK.register(mc -> {
+      Guard.startTick(mc -> {
          if (this.isEnabled() && mc.player != null && mc.gui.screen() == null) {
             mc.options.keySprint.setDown(true);
          }

@@ -1,10 +1,10 @@
 package com.fluffyaddons.features.zoom;
 
+import com.fluffyaddons.core.util.Guard;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.fluffyaddons.FluffyAddons;
 import com.fluffyaddons.core.Category;
 import com.fluffyaddons.core.Feature;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.gui.screens.Screen;
@@ -54,7 +54,7 @@ public final class Zoom extends Feature {
       ZoomConfig.get();
       // C by default, like most zoom mods.
       key = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.fluffyaddons.zoom", InputConstants.Type.KEYSYM, InputConstants.KEY_C, FluffyAddons.KEY_CATEGORY));
-      ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+      Guard.endTick(mc -> {
          boolean was = active;
          if (!this.isEnabled() || mc.player == null) {
             active = false;

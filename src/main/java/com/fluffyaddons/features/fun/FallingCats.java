@@ -6,11 +6,11 @@ import com.fluffyaddons.core.Feature;
 import com.fluffyaddons.core.opts.Opts;
 import com.fluffyaddons.core.opts.OptsScreen;
 import com.fluffyaddons.core.util.ChatBus;
+import com.fluffyaddons.core.util.Guard;
 import com.fluffyaddons.core.util.PlainText;
 import com.fluffyaddons.core.util.Skyblock;
 import com.fluffyaddons.features.gambling.GamblingPreview;
 import java.util.regex.Pattern;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
@@ -49,7 +49,7 @@ public final class FallingCats extends Feature {
 
    @Override
    public void init() {
-      HudElementRegistry.attachElementAfter(VanillaHudElements.OVERLAY_MESSAGE, FluffyAddons.id("falling_cats"), (g, delta) -> {
+      Guard.hudAfter(VanillaHudElements.OVERLAY_MESSAGE, FluffyAddons.id("falling_cats"), (g, delta) -> {
          if (this.isEnabled() && !(Minecraft.getInstance().gui.screen() instanceof GamblingPreview)) this.rain.draw(g);
       });
       ChatBus.listen((message, overlay) -> {

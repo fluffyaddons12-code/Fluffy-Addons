@@ -2,6 +2,7 @@ package com.fluffyaddons.features.dwarven;
 
 import com.fluffyaddons.core.opts.Opts;
 import com.fluffyaddons.core.opts.OptsScreen;
+import com.fluffyaddons.core.util.Guard;
 import com.fluffyaddons.core.util.PlainText;
 import net.minecraft.client.gui.screens.Screen;
 
@@ -14,7 +15,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.AABB;
@@ -52,7 +52,7 @@ public final class MetalDetector extends Feature {
       com.fluffyaddons.core.util.ChatBus.listen((message, overlay) -> {
          if (!overlay && PlainText.of(message).contains("You found") && PlainText.of(message).contains("Metal Detector")) this.clear();
       });
-      LevelRenderEvents.COLLECT_SUBMITS.register(ctx -> {
+      Guard.collectSubmits(ctx -> {
          BlockPos g = this.guess;
          if (g == null || !this.isEnabled()) return;
          try {

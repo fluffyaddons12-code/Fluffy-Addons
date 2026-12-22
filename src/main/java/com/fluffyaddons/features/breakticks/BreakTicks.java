@@ -12,6 +12,7 @@ import com.fluffyaddons.core.hud.PosElement;
 import com.fluffyaddons.core.ui.Colors;
 import com.fluffyaddons.core.ui.Fonts;
 import com.fluffyaddons.core.ui.FluffyScreen;
+import com.fluffyaddons.core.util.Guard;
 import com.fluffyaddons.core.util.ServerStats;
 import com.fluffyaddons.core.util.Skyblock;
 import java.util.ArrayList;
@@ -21,8 +22,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -123,7 +122,7 @@ public final class BreakTicks extends Feature {
       cdef.copy(new Config().countPos);
       HudLayout.register(new PosElement("Break Countdown", () -> c().countPos, cdef, () -> this.countSize(7)[0], () -> this.countSize(7)[1],
          g -> this.drawCount(g, 7), () -> c().save(), () -> this.isEnabled() && c().countdown && c().countBig));
-      HudElementRegistry.attachElementAfter(VanillaHudElements.OVERLAY_MESSAGE, FluffyAddons.id("swipe_countdown"), (g, delta) -> {
+      Guard.hudAfter(VanillaHudElements.OVERLAY_MESSAGE, FluffyAddons.id("swipe_countdown"), (g, delta) -> {
          Minecraft mc = Minecraft.getInstance();
          int left = countdownLeft();
          if (!this.isEnabled() || !c().countdown || !c().countBig || mc.player == null || mc.gui.screen() instanceof HudEditorScreen || left == Integer.MIN_VALUE) {
@@ -138,7 +137,7 @@ public final class BreakTicks extends Feature {
          this.drawCount(g, left);
          g.pose().popMatrix();
       });
-      HudElementRegistry.attachElementAfter(VanillaHudElements.OVERLAY_MESSAGE, FluffyAddons.id("break_ticks"), (g, delta) -> {
+      Guard.hudAfter(VanillaHudElements.OVERLAY_MESSAGE, FluffyAddons.id("break_ticks"), (g, delta) -> {
          Minecraft mc = Minecraft.getInstance();
          if (!this.isEnabled() || mc.player == null || mc.gui.screen() instanceof HudEditorScreen || this.blockName == null) {
             return;
@@ -152,7 +151,7 @@ public final class BreakTicks extends Feature {
          this.draw(g, false);
          g.pose().popMatrix();
       });
-      ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+      Guard.endTick(mc -> {
          if (!this.isEnabled() || mc.player == null || mc.level == null) {
             this.blockName = null;
             return;

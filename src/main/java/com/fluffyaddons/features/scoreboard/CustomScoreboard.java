@@ -12,12 +12,12 @@ import com.fluffyaddons.core.ui.Draw;
 import com.fluffyaddons.core.ui.Fonts;
 import com.fluffyaddons.core.ui.FluffyScreen;
 import com.fluffyaddons.core.ui.Palette;
+import com.fluffyaddons.core.util.Guard;
 import com.fluffyaddons.core.util.ItemData;
 import com.fluffyaddons.core.util.Skyblock;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -82,7 +82,7 @@ public final class CustomScoreboard extends Feature {
       HudLayout.register(new PosElement("Scoreboard", () -> c().pos, def,
          () -> size(preview())[0], () -> size(preview())[1],
          g -> draw(g, preview()), CustomScoreboard::savePos, this::isEnabled));
-      HudElementRegistry.attachElementAfter(VanillaHudElements.SCOREBOARD, FluffyAddons.id("custom_scoreboard"), (g, delta) -> {
+      Guard.hudAfter(VanillaHudElements.SCOREBOARD, FluffyAddons.id("custom_scoreboard"), (g, delta) -> {
          Minecraft mc = Minecraft.getInstance();
          if (!this.isEnabled() || mc.level == null || mc.gui.screen() instanceof HudEditorScreen) {
             return;

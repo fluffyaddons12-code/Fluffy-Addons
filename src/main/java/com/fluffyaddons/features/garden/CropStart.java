@@ -7,8 +7,8 @@ import com.fluffyaddons.core.opts.OptsScreen;
 import com.fluffyaddons.core.render.WorldBoxes;
 import com.fluffyaddons.core.ui.HudMessage;
 import com.fluffyaddons.core.ui.Palette;
+import com.fluffyaddons.core.util.Guard;
 import com.fluffyaddons.features.diana.BurrowGuesser;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.world.phys.AABB;
@@ -53,7 +53,7 @@ public final class CropStart extends Feature {
    @Override
    public void init() {
       Garden.use(this);
-      LevelRenderEvents.COLLECT_SUBMITS.register(ctx -> {
+      Guard.collectSubmits(ctx -> {
          if (!Garden.here || Garden.crop == null || !this.isEnabled()) return;
          double[] at = Garden.data().starts.get(Garden.crop);
          if (at == null) return;

@@ -13,6 +13,7 @@ import com.fluffyaddons.core.opts.Opts;
 import com.fluffyaddons.core.opts.OptsScreen;
 import com.fluffyaddons.core.ui.Fonts;
 import com.fluffyaddons.core.util.ChatBus;
+import com.fluffyaddons.core.util.Guard;
 import com.fluffyaddons.core.util.PacketHooks;
 import com.fluffyaddons.core.util.PlainText;
 import com.fluffyaddons.core.util.Skyblock;
@@ -31,9 +32,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.minecraft.client.Minecraft;
@@ -182,15 +181,15 @@ public final class Mogslayers extends Feature {
       def.copy(new Cfg().pos);
       HudLayout.register(new PosElement("Mog Meter", () -> Cfg.get().pos, def, () -> W, () -> H, g -> this.meter(g, true), () -> Cfg.get().save(), this::isEnabled));
       // Under the crosshair and hotbar, so the game's own HUD stays readable.
-      HudElementRegistry.attachElementBefore(VanillaHudElements.CROSSHAIR, FluffyAddons.id("mogslayers_fx"), (g, delta) -> {
+      Guard.hudBefore(VanillaHudElements.CROSSHAIR, FluffyAddons.id("mogslayers_fx"), (g, delta) -> {
          if (this.isEnabled() && !this.demo) this.effects(g, Minecraft.getInstance().font, g.guiWidth(), g.guiHeight());
       });
-      HudElementRegistry.attachElementAfter(VanillaHudElements.OVERLAY_MESSAGE, FluffyAddons.id("mog_meter"), (g, delta) -> {
+      Guard.hudAfter(VanillaHudElements.OVERLAY_MESSAGE, FluffyAddons.id("mog_meter"), (g, delta) -> {
          if (!this.isEnabled() || this.demo || !this.quest && this.fill <= 0F && !this.mog()) return;
          if (Minecraft.getInstance().gui.screen() instanceof HudEditorScreen) return;
          this.placedMeter(g, g.guiWidth(), g.guiHeight());
       });
-      ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+      Guard.endTick(mc -> {
          if (this.demo) {
             if (!(mc.gui.screen() instanceof GamblingPreview)) this.reset();
             else this.update();

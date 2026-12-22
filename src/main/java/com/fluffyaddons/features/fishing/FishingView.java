@@ -4,13 +4,13 @@ import com.fluffyaddons.core.Category;
 import com.fluffyaddons.core.Feature;
 import com.fluffyaddons.core.opts.Opts;
 import com.fluffyaddons.core.opts.OptsScreen;
+import com.fluffyaddons.core.util.Guard;
 import com.fluffyaddons.core.util.PacketHooks;
 import com.fluffyaddons.core.util.PlainText;
 import com.fluffyaddons.core.util.Skyblock;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.color.block.BlockTintSource;
 import net.minecraft.client.gui.screens.Screen;
@@ -58,7 +58,7 @@ public final class FishingView {
       @Override
       public void init() {
          Fishing.use(this, false);
-         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+         Guard.endTick(mc -> {
             if (!this.isEnabled() || !Fishing.here() || mc.player == null || mc.level == null) {
                if (jade || gifts || dolphin || tadgang || !HIDDEN.isEmpty()) {
                   jade = gifts = dolphin = tadgang = false;
@@ -141,7 +141,7 @@ public final class FishingView {
 
       @Override
       public void init() {
-         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+         Guard.endTick(mc -> {
             if (mc.level == null || mc.player == null || mc.player.tickCount % 20 != 0) return;
             String area = this.isEnabled() && Skyblock.inSkyblock() ? Skyblock.area() : "";
             boolean now = area.contains("Crimson Isle") && Opts.b(ID, "crimson", true) || area.contains("Crystal Hollows") && Opts.b(ID, "hollows", true);

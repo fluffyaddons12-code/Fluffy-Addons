@@ -5,11 +5,11 @@ import com.fluffyaddons.core.Feature;
 import com.fluffyaddons.core.render.WorldBoxes;
 import com.fluffyaddons.core.ui.FluffyScreen;
 import com.fluffyaddons.core.util.Chat;
+import com.fluffyaddons.core.util.Guard;
 import com.fluffyaddons.core.util.PlainText;
 import com.fluffyaddons.core.util.Skyblock;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -71,7 +71,7 @@ public final class PuzzlerFetchur extends Feature {
       com.fluffyaddons.core.util.ChatBus.listen((message, overlay) -> {
          if (!overlay && this.isEnabled()) this.onChat(PlainText.trimmed(message));
       });
-      LevelRenderEvents.COLLECT_SUBMITS.register(ctx -> {
+      Guard.collectSubmits(ctx -> {
          BlockTarget t = this.target;
          if (t == null || !this.isEnabled()) return;
          if (System.currentTimeMillis() > t.until()) {

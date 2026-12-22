@@ -7,6 +7,7 @@ import com.fluffyaddons.core.opts.OptsScreen;
 import com.fluffyaddons.core.render.WorldBoxes;
 import com.fluffyaddons.core.ui.Palette;
 import com.fluffyaddons.core.util.F7;
+import com.fluffyaddons.core.util.Guard;
 import com.fluffyaddons.core.util.PacketHooks;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -17,8 +18,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientChunkEvents;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.fabricmc.fabric.api.event.player.AttackBlockCallback;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.minecraft.client.Minecraft;
@@ -97,8 +96,8 @@ public final class ForestHighlight extends Feature {
          this.taken(hit.getBlockPos());
          return InteractionResult.PASS;
       });
-      ClientTickEvents.END_CLIENT_TICK.register(this::onTick);
-      LevelRenderEvents.COLLECT_SUBMITS.register(ctx -> {
+      Guard.endTick(this::onTick);
+      Guard.collectSubmits(ctx -> {
          for (Object[] d : this.drawn) WorldBoxes.filled(ctx, (AABB)d[0], (int)d[1], true);
       });
    }

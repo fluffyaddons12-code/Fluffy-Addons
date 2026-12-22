@@ -5,6 +5,7 @@ import com.fluffyaddons.core.Feature;
 import com.fluffyaddons.core.opts.Opts;
 import com.fluffyaddons.core.opts.OptsScreen;
 import com.fluffyaddons.core.util.Chat;
+import com.fluffyaddons.core.util.Guard;
 import com.fluffyaddons.core.util.Http;
 import com.fluffyaddons.core.util.ItemData;
 import com.fluffyaddons.core.util.Skyblock;
@@ -19,7 +20,6 @@ import java.util.Locale;
 import java.util.concurrent.CompletableFuture;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -81,7 +81,7 @@ public final class CrownTracker extends Feature {
    public void init() {
       Diana.init(this);
       DianaStats.init();
-      ClientTickEvents.END_CLIENT_TICK.register(CrownTracker::onTick);
+      Guard.endTick(CrownTracker::onTick);
       PanelHud.register(this, "Crown of Avarice", "crown", -4, 4, 16, CrownTracker::showing, this::panel)
          .onBadge(() -> DianaStats.nextView(ID))
          .onReset(() -> {

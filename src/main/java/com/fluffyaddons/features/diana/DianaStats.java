@@ -2,6 +2,7 @@ package com.fluffyaddons.features.diana;
 
 import com.fluffyaddons.core.JsonConfig;
 import com.fluffyaddons.core.opts.Opts;
+import com.fluffyaddons.core.util.Guard;
 import com.fluffyaddons.core.util.ItemData;
 import com.fluffyaddons.core.util.PlainText;
 import com.fluffyaddons.core.util.Skyblock;
@@ -14,7 +15,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.core.BlockPos;
@@ -273,7 +273,7 @@ final class DianaStats {
    static void init() {
       if (ready) return;
       ready = true;
-      ClientTickEvents.END_CLIENT_TICK.register(DianaStats::onTick);
+      Guard.endTick(DianaStats::onTick);
       Diana.LISTENERS.add(new Diana.Listener() {
          @Override
          public void burrow(int k, int n, BlockPos pos) {

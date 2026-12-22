@@ -1,12 +1,12 @@
 package com.fluffyaddons.features.waypointer.dungeon;
 
+import com.fluffyaddons.core.util.Guard;
 import com.fluffyaddons.features.waypointer.WaypointsGate;
 
 import com.fluffyaddons.features.waypointer.compat.MinecraftCompat;
 import com.fluffyaddons.features.waypointer.core.ActiveGroupManager;
 import com.fluffyaddons.features.waypointer.core.WaypointGroup;
 import com.fluffyaddons.features.waypointer.dungeon.config.DungeonConfig;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 
@@ -32,7 +32,7 @@ public final class DungeonRoomTimer {
     }
 
     public void install() {
-        ClientTickEvents.END_CLIENT_TICK.register(WaypointsGate.end(this::onTick));
+        Guard.endTick(WaypointsGate.end(this::onTick));
         // A queue straight into the next run keeps the dungeon zone, so the tick never sees a gap.
         tracker.addRunResetListener(clock::clear);
     }

@@ -12,6 +12,7 @@ import com.fluffyaddons.core.ui.FluffyScreen;
 import com.fluffyaddons.core.ui.Palette;
 import com.fluffyaddons.core.util.Chat;
 import com.fluffyaddons.core.util.ChatBus;
+import com.fluffyaddons.core.util.Guard;
 import com.fluffyaddons.core.util.PartyTracker;
 import com.fluffyaddons.core.util.PlainText;
 import com.fluffyaddons.core.util.Skyblock;
@@ -27,8 +28,6 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -135,11 +134,11 @@ public final class CarryCounter extends Feature {
       TextHud.register("Carry Counter", "carrycounter_hud", () -> Cfg.get().pos, new HudPos(0.02F, 0.55F),
          this::isEnabled, () -> Cfg.get().save(), () -> Opts.b(ID, "box", true), () -> Opts.i(ID, "opacity", 60),
          preview -> preview && this.hud.isEmpty() ? List.of("§bCarries", "§fSteve §8[§7Void T4§8] §b3§7/§b10 §8(12s, 28/h)", "§fAlex §8[§7Blaze T3§8] §b0§7/§b5") : this.hud);
-      ClientTickEvents.END_CLIENT_TICK.register(this::tick);
+      Guard.endTick(this::tick);
       ChatBus.listen((message, overlay) -> {
          if (!overlay && this.isEnabled()) this.onChat(PlainText.trimmed(message));
       });
-      LevelRenderEvents.COLLECT_SUBMITS.register(ctx -> {
+      Guard.collectSubmits(ctx -> {
          if (!this.isEnabled() || carries().isEmpty()) return;
          Minecraft mc = Minecraft.getInstance();
          if (mc.level == null) return;

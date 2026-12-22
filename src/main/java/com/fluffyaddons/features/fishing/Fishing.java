@@ -1,5 +1,6 @@
 package com.fluffyaddons.features.fishing;
 
+import com.fluffyaddons.core.util.Guard;
 import com.fluffyaddons.core.util.PlainText;
 import org.slf4j.LoggerFactory;
 import com.fluffyaddons.core.Feature;
@@ -25,7 +26,6 @@ import java.util.function.Consumer;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.event.player.UseItemCallback;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -141,7 +141,7 @@ public final class Fishing {
       if (ready) return;
       ready = true;
       load();
-      ClientTickEvents.END_CLIENT_TICK.register(Fishing::onTick);
+      Guard.endTick(Fishing::onTick);
       ClientLifecycleEvents.CLIENT_STOPPING.register(mc -> save());
       ChatBus.listen((message, overlay) -> {
          if (overlay || !used || !Skyblock.inSkyblock()) return;

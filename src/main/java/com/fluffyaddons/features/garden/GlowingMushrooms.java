@@ -6,12 +6,11 @@ import com.fluffyaddons.core.opts.Opts;
 import com.fluffyaddons.core.opts.OptsScreen;
 import com.fluffyaddons.core.render.WorldBoxes;
 import com.fluffyaddons.core.ui.Palette;
+import com.fluffyaddons.core.util.Guard;
 import com.fluffyaddons.core.util.PacketHooks;
 import com.fluffyaddons.core.util.Skyblock;
 import java.util.HashSet;
 import java.util.Set;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
@@ -52,7 +51,7 @@ public final class GlowingMushrooms extends Feature {
 
    @Override
    public void init() {
-      ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+      Guard.endTick(mc -> {
          if (++tick % 10 != 0) return;
          here = mc.level != null && this.isEnabled() && Skyblock.area().contains("Glowing Mushroom Cave");
          if (!here) MARKED.clear();
@@ -67,7 +66,7 @@ public final class GlowingMushrooms extends Feature {
          }
          return false;
       });
-      LevelRenderEvents.COLLECT_SUBMITS.register(ctx -> {
+      Guard.collectSubmits(ctx -> {
          if (!here || MARKED.isEmpty()) return;
          int c = Palette.argb(Opts.color(ID, "color", 0xFF55FF55));
          for (BlockPos p : MARKED) {

@@ -5,12 +5,12 @@ import com.fluffyaddons.core.Feature;
 import com.fluffyaddons.core.opts.Opts;
 import com.fluffyaddons.core.opts.OptsScreen;
 import com.fluffyaddons.core.util.ContainerHooks;
+import com.fluffyaddons.core.util.Guard;
 import com.fluffyaddons.core.util.ItemData;
 import com.fluffyaddons.core.util.Skyblock;
 import com.fluffyaddons.features.diana.PanelHud;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.world.item.ItemStack;
@@ -83,7 +83,7 @@ public final class GreenhouseTimer extends Feature {
    @Override
    public void init() {
       Garden.use(this);
-      ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+      Guard.endTick(mc -> {
          if (Garden.here && Garden.tick % 5 == 0 && mc.gui.screen() instanceof AbstractContainerScreen<?> s && this.isEnabled() && menu(s)) read(s);
       });
       ContainerHooks.SLOT_PRE.add((s, g, slot) -> {

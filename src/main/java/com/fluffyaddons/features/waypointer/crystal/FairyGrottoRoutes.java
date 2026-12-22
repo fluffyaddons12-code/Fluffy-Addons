@@ -1,11 +1,11 @@
 package com.fluffyaddons.features.waypointer.crystal;
 
+import com.fluffyaddons.core.util.Guard;
 import com.fluffyaddons.features.waypointer.WaypointsGate;
 
 import com.fluffyaddons.features.waypointer.Waypointer;
 import com.fluffyaddons.features.waypointer.core.ActiveGroupManager;
 import com.fluffyaddons.features.waypointer.core.WaypointGroup;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.world.level.block.Block;
@@ -79,7 +79,7 @@ public final class FairyGrottoRoutes {
         FairyGrottoRoutes routes = new FairyGrottoRoutes(manager, tracker,
                 FairyGrottoStore.loadDefault(), onPlacementsChanged);
         instance = routes;
-        ClientTickEvents.END_CLIENT_TICK.register(WaypointsGate.end(routes::tick));
+        Guard.endTick(WaypointsGate.end(routes::tick));
     }
 
     public static boolean isGrottoRoute(WaypointGroup group) {

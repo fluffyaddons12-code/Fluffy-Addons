@@ -1,5 +1,6 @@
 package com.fluffyaddons.features.waypointer.crystal;
 
+import com.fluffyaddons.core.util.Guard;
 import com.fluffyaddons.features.waypointer.WaypointsGate;
 
 import com.fluffyaddons.features.waypointer.config.WaypointerConfig;
@@ -9,7 +10,6 @@ import com.fluffyaddons.features.waypointer.core.WaypointGroup;
 import java.util.List;
 import java.util.Objects;
 import java.util.ArrayList;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.minecraft.client.Minecraft;
@@ -55,7 +55,7 @@ public final class MetalDetectorController {
         ClientReceiveMessageEvents.MODIFY_GAME.register(WaypointsGate.modify(this::onMessage));
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> clear());
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> clear());
-        ClientTickEvents.END_CLIENT_TICK.register(WaypointsGate.end(client -> {
+        Guard.endTick(WaypointsGate.end(client -> {
             if (!enabled() || client.player == null || client.level != level
                     || !Objects.equals(serverId, tracker.serverId())) clear();
             level = client.level;

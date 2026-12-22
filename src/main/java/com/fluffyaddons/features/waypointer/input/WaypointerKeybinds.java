@@ -1,5 +1,6 @@
 package com.fluffyaddons.features.waypointer.input;
 
+import com.fluffyaddons.core.util.Guard;
 import com.fluffyaddons.features.waypointer.WaypointsGate;
 
 import com.fluffyaddons.features.waypointer.Waypointer;
@@ -17,7 +18,6 @@ import com.fluffyaddons.features.waypointer.progression.DungeonRoomRoutes;
 import com.fluffyaddons.features.waypointer.screen.AddNamedWaypointScreen;
 import com.fluffyaddons.features.waypointer.screen.WaypointerGuiScreens;
 import com.mojang.blaze3d.platform.InputConstants;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenKeyboardEvents;
@@ -101,7 +101,7 @@ public final class WaypointerKeybinds {
     }
 
     public void install() {
-        ClientTickEvents.END_CLIENT_TICK.register(WaypointsGate.end(this::onTick));
+        Guard.endTick(WaypointsGate.end(this::onTick));
         ScreenEvents.AFTER_INIT.register((client, screen, scaledWidth, scaledHeight) -> {
             if (!WaypointerGuiScreens.owns(screen)) return;
             ScreenKeyboardEvents.allowKeyPress(screen).register((ownedScreen, event) -> {

@@ -5,13 +5,13 @@ import com.fluffyaddons.core.Feature;
 import com.fluffyaddons.core.JsonConfig;
 import com.fluffyaddons.core.ui.FluffyScreen;
 import com.fluffyaddons.core.util.ChatBus;
+import com.fluffyaddons.core.util.Guard;
 import com.fluffyaddons.core.util.ItemData;
 import com.fluffyaddons.core.util.Skyblock;
 import com.fluffyaddons.features.commissionhighlight.CommissionHighlight;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
@@ -73,7 +73,7 @@ public final class AutoClaimCommission extends Feature {
    @Override
    public void init() {
       Config.get();
-      ClientTickEvents.END_CLIENT_TICK.register(this::tick);
+      Guard.endTick(this::tick);
       // Detection through ChatBus so chat hiders can't starve it.
       ChatBus.listen((msg, overlay) -> {
          if (overlay || !this.isEnabled() || !c().usePigeon || !Skyblock.inSkyblock()) {

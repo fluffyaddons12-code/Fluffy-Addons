@@ -1,5 +1,6 @@
 package com.fluffyaddons.features.waypointer.render;
 
+import com.fluffyaddons.core.util.Guard;
 import com.fluffyaddons.features.waypointer.WaypointsGate;
 
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -8,7 +9,6 @@ import com.mojang.renderpearl.api.commands.RenderPass;
 import com.fluffyaddons.features.waypointer.Waypointer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.RenderBuffers;
 import net.minecraft.client.renderer.SubmitNodeCollection;
@@ -41,7 +41,7 @@ public final class WorldOverlayCompat {
 
     public static void register(Consumer<LevelRenderContext> callback) {
         Objects.requireNonNull(callback, "callback");
-        LevelRenderEvents.COLLECT_SUBMITS.register(WaypointsGate.submits(callback::accept));
+        Guard.collectSubmits(WaypointsGate.submits(callback::accept));
     }
 
     public static boolean submit(LevelRenderContext context, PoseStack poseStack,
@@ -102,7 +102,7 @@ public final class WorldOverlayCompat {
         top = null;
         if (topRegistered) return;
         topRegistered = true;
-        LevelRenderEvents.END_MAIN.register(WaypointsGate.endMain(context -> drawTop()));
+        Guard.endMain(WaypointsGate.endMain(context -> drawTop()));
         ClientLifecycleEvents.CLIENT_STOPPING.register(client -> closeTop());
     }
 

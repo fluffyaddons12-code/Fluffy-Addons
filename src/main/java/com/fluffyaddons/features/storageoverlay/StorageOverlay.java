@@ -1,5 +1,6 @@
 package com.fluffyaddons.features.storageoverlay;
 
+import com.fluffyaddons.core.util.Guard;
 import com.fluffyaddons.core.util.Keys;
 
 import com.google.gson.Gson;
@@ -26,7 +27,6 @@ import java.util.Map;
 import java.util.TreeMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -97,7 +97,7 @@ public final class StorageOverlay extends Feature {
    @Override
    public void init() {
       Config.get();
-      ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+      Guard.endTick(mc -> {
          if ((this.isEnabled() || com.fluffyaddons.features.lore.LoreModifications.storagePreviewOn()) && mc.player != null && mc.player.tickCount % 5 == 0 && mc.gui.screen() instanceof AbstractContainerScreen<?> s) {
             this.capture(s);
          }

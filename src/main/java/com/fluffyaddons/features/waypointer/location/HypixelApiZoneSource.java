@@ -1,11 +1,11 @@
 package com.fluffyaddons.features.waypointer.location;
 
+import com.fluffyaddons.core.util.Guard;
 import com.fluffyaddons.features.waypointer.WaypointsGate;
 
 import com.fluffyaddons.features.waypointer.Waypointer;
 import com.fluffyaddons.features.waypointer.core.Zone;
 import com.fluffyaddons.features.waypointer.crystal.CrystalHollowsSidebar;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.minecraft.client.Minecraft;
 
@@ -46,7 +46,7 @@ public final class HypixelApiZoneSource {
         this.listener = listener;
         // Fluffy-Addons: no Hypixel Mod API dependency; the zone comes from the sidebar and tab list.
 
-        ClientTickEvents.END_CLIENT_TICK.register(WaypointsGate.end(this::onTick));
+        Guard.endTick(WaypointsGate.end(this::onTick));
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> resetLocation());
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> resetLocation());
     }

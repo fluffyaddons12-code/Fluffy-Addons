@@ -1,5 +1,6 @@
 package com.fluffyaddons.features.fishing;
 
+import com.fluffyaddons.core.util.Guard;
 import org.slf4j.LoggerFactory;
 import com.fluffyaddons.core.Category;
 import com.fluffyaddons.core.Feature;
@@ -24,7 +25,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -144,7 +144,7 @@ public final class FishingProfit extends Feature {
       } catch (Exception e) {
          LoggerFactory.getLogger("fluffyaddons").error("Could not read the fishing drop list", e);
       }
-      ClientTickEvents.END_CLIENT_TICK.register(this::onTick);
+      Guard.endTick(this::onTick);
       Fishing.WORLD_CHANGES.add(() -> {
          this.quiet(3500);
          this.owed.clear();

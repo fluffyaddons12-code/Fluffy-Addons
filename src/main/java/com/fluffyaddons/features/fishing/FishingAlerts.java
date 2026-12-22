@@ -6,6 +6,7 @@ import com.fluffyaddons.core.Feature;
 import com.fluffyaddons.core.opts.Opts;
 import com.fluffyaddons.core.opts.OptsScreen;
 import com.fluffyaddons.core.util.Chat;
+import com.fluffyaddons.core.util.Guard;
 import com.fluffyaddons.core.util.ItemData;
 import com.fluffyaddons.core.util.PartyTracker;
 import com.fluffyaddons.core.util.Skyblock;
@@ -18,7 +19,6 @@ import java.util.HashSet;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -77,7 +77,7 @@ public final class FishingAlerts extends Feature {
    public void init() {
       Fishing.use(this, true);
       this.lootshareKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.fluffyaddons.lootshare", InputConstants.Type.KEYSYM, InputConstants.UNKNOWN.getValue(), FluffyAddons.KEY_CATEGORY));
-      ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+      Guard.endTick(mc -> {
          while (this.lootshareKey.consumeClick()) if (this.isEnabled() && Skyblock.inSkyblock() && PartyTracker.inParty) Chat.command("pc Lootshare!");
       });
       PartyTracker.register();

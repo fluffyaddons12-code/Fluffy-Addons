@@ -8,6 +8,7 @@ import com.fluffyaddons.core.hud.TextHud;
 import com.fluffyaddons.core.opts.Opts;
 import com.fluffyaddons.core.opts.OptsScreen;
 import com.fluffyaddons.core.util.Chat;
+import com.fluffyaddons.core.util.Guard;
 import com.fluffyaddons.core.util.ItemData;
 import com.fluffyaddons.core.util.Skyblock;
 import com.fluffyaddons.core.util.F7;
@@ -20,7 +21,6 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
@@ -85,7 +85,7 @@ public final class Vengeance extends Feature {
       Cfg.get();
       TextHud.register("Vengeance", "vengeance_hud", () -> Cfg.get().pos, new HudPos(0.45F, 0.58F), this::isEnabled, () -> Cfg.get().save(),
          () -> Opts.b(ID, "box", true), () -> Opts.i(ID, "opacity", 60), this::lines);
-      ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+      Guard.endTick(mc -> {
          if (!this.isEnabled() || mc.player == null || mc.level == null) {
             return;
          }

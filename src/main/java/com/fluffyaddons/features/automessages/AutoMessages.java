@@ -7,6 +7,7 @@ import com.fluffyaddons.core.opts.Opts;
 import com.fluffyaddons.core.opts.OptsScreen;
 import com.fluffyaddons.core.ui.Palette;
 import com.fluffyaddons.core.util.Chat;
+import com.fluffyaddons.core.util.Guard;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 import com.mojang.brigadier.arguments.StringArgumentType;
@@ -14,14 +15,12 @@ import com.mojang.brigadier.arguments.DoubleArgumentType;
 import java.util.ArrayList;
 import java.util.List;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import com.fluffyaddons.core.render.WorldBoxes;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 
 /** Auto Messages: sends a chat message or command when you reach a block you set up. */
 public final class AutoMessages extends Feature {
@@ -75,7 +74,7 @@ public final class AutoMessages extends Feature {
 
    @Override
    public void init() {
-      LevelRenderEvents.COLLECT_SUBMITS.register(ctx -> {
+      Guard.collectSubmits(ctx -> {
          if (!this.isEnabled() || !Opts.b(ID, "highlight", true) || Cfg.get().spots.isEmpty()) return;
          try {
             int col = Palette.argb(Opts.color(ID, "color", 0xFF55FF55));
@@ -95,7 +94,7 @@ public final class AutoMessages extends Feature {
          } catch (Throwable ignored) {
          }
       });
-      ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+      Guard.endTick(mc -> {
          if (mc.player == null || !this.isEnabled()) return;
          if (mc.level != lastLevel) {
             lastLevel = mc.level;

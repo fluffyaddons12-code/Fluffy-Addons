@@ -7,11 +7,10 @@ import com.fluffyaddons.core.render.WorldBoxes;
 import com.fluffyaddons.core.ui.Palette;
 import com.fluffyaddons.core.ui.FluffyScreen;
 import com.fluffyaddons.core.util.F7;
+import com.fluffyaddons.core.util.Guard;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
@@ -96,7 +95,7 @@ public final class ArrowAlign extends Feature {
    @Override
    public void init() {
       Config.get();
-      ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+      Guard.endTick(mc -> {
          if (!this.isEnabled() || mc.player == null || mc.level == null || F7.phase() != 3
             || mc.player.distanceToSqr(Vec3.atLowerCornerOf(CORNER)) > 200) {
             if (this.solution != null || !this.remaining.isEmpty()) {
@@ -158,7 +157,7 @@ public final class ArrowAlign extends Feature {
          }
          return InteractionResult.PASS;
       });
-      LevelRenderEvents.COLLECT_SUBMITS.register(ctx -> {
+      Guard.collectSubmits(ctx -> {
          if (!this.isEnabled() || this.remaining.isEmpty() || F7.phase() != 3) {
             return;
          }

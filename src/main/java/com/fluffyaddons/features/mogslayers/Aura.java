@@ -3,6 +3,7 @@ package com.fluffyaddons.features.mogslayers;
 import com.fluffyaddons.core.Api;
 import com.fluffyaddons.core.License;
 import com.fluffyaddons.core.opts.Opts;
+import com.fluffyaddons.core.util.Guard;
 import com.fluffyaddons.core.util.Http;
 import com.fluffyaddons.core.util.Skyblock;
 import com.google.gson.JsonElement;
@@ -15,7 +16,6 @@ import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.Entity;
@@ -46,7 +46,7 @@ public final class Aura {
    }
 
    static void init() {
-      ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+      Guard.endTick(mc -> {
          long now = System.currentTimeMillis();
          if (dirty && now - savedAt > 10_000L) save();
          if (mc.player == null || now < nextSync || !License.allowed() || !Skyblock.inSkyblock()) return;

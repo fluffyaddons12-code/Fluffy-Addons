@@ -1,11 +1,11 @@
 package com.fluffyaddons.features.waypointer.location;
 
+import com.fluffyaddons.core.util.Guard;
 import com.fluffyaddons.features.waypointer.WaypointsGate;
 
 import com.fluffyaddons.features.waypointer.Waypointer;
 import com.fluffyaddons.features.waypointer.core.ActiveGroupManager;
 import com.fluffyaddons.features.waypointer.core.Zone;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 
 /**
@@ -29,7 +29,7 @@ public final class LocationTracker {
         source = new HypixelApiZoneSource();
         Waypointer.LOGGER.info("Location: using Hypixel Mod API with scoreboard fallback");
         source.register(manager::onZoneChanged);
-        ClientTickEvents.END_CLIENT_TICK.register(WaypointsGate.end(this::detectPrivateWorld));
+        Guard.endTick(WaypointsGate.end(this::detectPrivateWorld));
     }
 
     /** Makes singleplayer worlds count as {@code zone}, so a local benchmark sees that zone's routes. */

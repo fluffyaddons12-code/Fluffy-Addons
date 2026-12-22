@@ -7,12 +7,11 @@ import com.fluffyaddons.core.render.WorldBoxes;
 import com.fluffyaddons.core.ui.Palette;
 import com.fluffyaddons.core.ui.FluffyScreen;
 import com.fluffyaddons.core.util.F7;
+import com.fluffyaddons.core.util.Guard;
 import com.fluffyaddons.core.util.PlainText;
 import com.fluffyaddons.core.util.Skyblock;
 import java.util.HashMap;
 import java.util.Map;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.minecraft.client.gui.screens.Screen;
@@ -71,7 +70,7 @@ public final class TerminalWaypoints extends Feature {
    @Override
    public void init() {
       Config.get();
-      ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+      Guard.endTick(mc -> {
          this.stands.clear();
          if (!this.isEnabled() || mc.level == null || mc.player == null || F7.phase() != 3) {
             return;
@@ -91,7 +90,7 @@ public final class TerminalWaypoints extends Feature {
       });
       UseEntityCallback.EVENT.register((p, lvl, hand, e, hit) -> this.hit(e));
       AttackEntityCallback.EVENT.register((p, lvl, hand, e, hit) -> this.hit(e));
-      LevelRenderEvents.COLLECT_SUBMITS.register(ctx -> {
+      Guard.collectSubmits(ctx -> {
          var mc = net.minecraft.client.Minecraft.getInstance();
          if (!this.isEnabled() || this.stands.isEmpty() || mc.level == null) {
             return;

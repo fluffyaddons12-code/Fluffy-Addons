@@ -4,12 +4,11 @@ import com.fluffyaddons.core.Category;
 import com.fluffyaddons.core.Feature;
 import com.fluffyaddons.core.ui.Draw;
 import com.fluffyaddons.core.ui.Theme;
+import com.fluffyaddons.core.util.Guard;
 import com.fluffyaddons.core.util.Skyblock;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -42,7 +41,7 @@ public final class FancyTabList extends Feature {
 
    @Override
    public void init() {
-      HudElementRegistry.replaceElement(VanillaHudElements.PLAYER_LIST, old -> (HudElement) (g, d) -> {
+      Guard.hudReplace(VanillaHudElements.PLAYER_LIST, old -> (g, d) -> {
          Minecraft mc = Minecraft.getInstance();
          if (this.isEnabled() && Skyblock.inSkyblock() && mc.options.keyPlayerList.isDown() && mc.getConnection() != null) {
             try {

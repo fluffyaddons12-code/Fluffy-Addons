@@ -7,12 +7,11 @@ import com.fluffyaddons.core.hud.HudLayout;
 import com.fluffyaddons.core.hud.HudPos;
 import com.fluffyaddons.core.hud.PosElement;
 import com.fluffyaddons.core.ui.Colors;
+import com.fluffyaddons.core.util.Guard;
 import com.fluffyaddons.core.util.Skyblock;
 import java.util.function.Supplier;
 import java.util.regex.Pattern;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -151,7 +150,7 @@ public final class PlayerDisplay extends Feature {
    @Override
    public void init() {
       PlayerDisplayConfig.get();
-      ClientTickEvents.END_CLIENT_TICK.register(mc -> ActionBar.tick());
+      Guard.endTick(mc -> ActionBar.tick());
       com.fluffyaddons.core.util.ChatBus.listen((message, overlay) -> {
          if (overlay) {
             ActionBar.parse(message.getString());
@@ -186,7 +185,7 @@ public final class PlayerDisplay extends Feature {
             () -> INSTANCE.isEnabled() && st.hud().get().show
          ));
       }
-      HudElementRegistry.attachElementAfter(VanillaHudElements.OVERLAY_MESSAGE, FluffyAddons.id("player_display"), (g, delta) -> {
+      Guard.hudAfter(VanillaHudElements.OVERLAY_MESSAGE, FluffyAddons.id("player_display"), (g, delta) -> {
          if (!on()) {
             return;
          }

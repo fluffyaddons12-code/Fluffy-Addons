@@ -1,6 +1,7 @@
 package com.fluffyaddons.features.diana;
 
 import com.fluffyaddons.core.Feature;
+import com.fluffyaddons.core.util.Guard;
 import com.fluffyaddons.core.util.PlainText;
 import com.fluffyaddons.core.util.Skyblock;
 import java.util.ArrayDeque;
@@ -15,7 +16,6 @@ import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientEntityEvents;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.RemotePlayer;
@@ -128,7 +128,7 @@ final class RareMobs {
       USERS.add(user);
       if (ready) return;
       ready = true;
-      ClientTickEvents.END_CLIENT_TICK.register(RareMobs::onTick);
+      Guard.endTick(RareMobs::onTick);
       ClientEntityEvents.ENTITY_LOAD.register((e, level) -> {
          if (on && e instanceof ArmorStand a) {
             FRESH.addLast(new Fresh(a, Diana.now()));

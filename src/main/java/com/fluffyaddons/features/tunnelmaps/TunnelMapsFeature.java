@@ -1,15 +1,14 @@
 package com.fluffyaddons.features.tunnelmaps;
 
+import com.fluffyaddons.core.util.Guard;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.fluffyaddons.FluffyAddons;
 import com.fluffyaddons.core.Category;
 import com.fluffyaddons.core.Feature;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
@@ -49,7 +48,7 @@ public final class TunnelMapsFeature extends Feature {
       this.menuKey = KeyMappingHelper.registerKeyMapping(
          new KeyMapping("key.fluffyaddons.tunnelmaps.menu", InputConstants.Type.KEYSYM, InputConstants.UNKNOWN.getValue(), FluffyAddons.KEY_CATEGORY));
 
-      ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+      Guard.endTick(mc -> {
          TunnelMaps.tick();
          boolean enabled = TunnelMaps.isEnabled();
          while (this.campfireKey.consumeClick()) {
@@ -77,7 +76,7 @@ public final class TunnelMapsFeature extends Feature {
          }
       });
 
-      LevelRenderEvents.COLLECT_SUBMITS.register(ctx -> {
+      Guard.collectSubmits(ctx -> {
          try {
             WorldRender.render(ctx);
          } catch (Throwable t) {

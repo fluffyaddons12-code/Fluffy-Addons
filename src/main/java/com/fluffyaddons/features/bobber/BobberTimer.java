@@ -2,6 +2,7 @@ package com.fluffyaddons.features.bobber;
 
 import com.fluffyaddons.core.opts.Opts;
 import com.fluffyaddons.core.opts.OptsScreen;
+import com.fluffyaddons.core.util.Guard;
 import com.fluffyaddons.core.util.PlainText;
 import net.minecraft.client.gui.screens.Screen;
 
@@ -10,7 +11,6 @@ import com.fluffyaddons.core.Feature;
 import com.fluffyaddons.core.render.WorldBoxes;
 import com.fluffyaddons.core.util.Skyblock;
 import java.util.Locale;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.projectile.FishingHook;
@@ -33,7 +33,7 @@ public final class BobberTimer extends Feature {
 
    @Override
    public void init() {
-      LevelRenderEvents.COLLECT_SUBMITS.register(ctx -> {
+      Guard.collectSubmits(ctx -> {
          Minecraft mc = Minecraft.getInstance();
          if (!this.isEnabled() || mc.player == null || mc.level == null) return;
          FishingHook hook = mc.player.fishing;

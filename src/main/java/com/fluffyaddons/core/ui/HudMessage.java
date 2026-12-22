@@ -4,7 +4,7 @@ import com.fluffyaddons.FluffyAddons;
 import com.fluffyaddons.core.hud.HudConfig;
 import com.fluffyaddons.core.hud.HudLayout;
 import com.fluffyaddons.core.hud.Movable;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import com.fluffyaddons.core.util.Guard;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -61,7 +61,7 @@ public final class HudMessage {
 
    public static void register() {
       HudLayout.register(new Element());
-      HudElementRegistry.attachElementAfter(VanillaHudElements.OVERLAY_MESSAGE, FluffyAddons.id("hud_message"), (g, delta) -> {
+      Guard.hudAfter(VanillaHudElements.OVERLAY_MESSAGE, FluffyAddons.id("hud_message"), (g, delta) -> {
          String t = text;
          if (t == null) {
             return;

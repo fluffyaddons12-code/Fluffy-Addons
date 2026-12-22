@@ -11,12 +11,11 @@ import com.fluffyaddons.core.ui.FluffyScreen;
 import com.fluffyaddons.core.util.Chat;
 import com.fluffyaddons.core.util.ChatBus;
 import com.fluffyaddons.core.util.F7;
+import com.fluffyaddons.core.util.Guard;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.fabricmc.fabric.api.event.player.AttackBlockCallback;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.minecraft.client.Minecraft;
@@ -116,7 +115,7 @@ public final class SimonSays extends Feature {
          });
       F7.BLOCKS.add(this::onBlock);
       F7.SERVER_TICK.add(this::serverTick);
-      ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+      Guard.endTick(mc -> {
          if (mc.level != this.level) {
             this.level = mc.level;
             this.resetSolver();
@@ -130,7 +129,7 @@ public final class SimonSays extends Feature {
             this.chat(F7Util.text(msg));
          }
       });
-      LevelRenderEvents.COLLECT_SUBMITS.register(ctx -> {
+      Guard.collectSubmits(ctx -> {
          if (!this.isEnabled() || F7.phase() != 3 || this.solution.isEmpty()) {
             return;
          }

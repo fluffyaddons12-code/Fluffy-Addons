@@ -1,5 +1,6 @@
 package com.fluffyaddons.features.waypointer.input;
 
+import com.fluffyaddons.core.util.Guard;
 import com.fluffyaddons.features.waypointer.WaypointsGate;
 
 import com.fluffyaddons.features.waypointer.util.MathUtil;
@@ -25,7 +26,6 @@ import com.fluffyaddons.features.waypointer.screen.GroupEditScreen;
 import com.fluffyaddons.features.waypointer.screen.WaypointerScreen;
 import java.util.Locale;
 import java.util.function.Supplier;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.event.client.player.ClientPreAttackCallback;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
 import com.fluffyaddons.features.waypointer.render.WorldOverlayCompat;
@@ -111,7 +111,7 @@ public final class WaypointRepositionMode {
             if (editMode == null) return false;
             return handleEditModeAttack(client, clickCount);
         });
-        ClientTickEvents.END_CLIENT_TICK.register(WaypointsGate.end(this::onTick));
+        Guard.endTick(WaypointsGate.end(this::onTick));
         WorldOverlayCompat.register(this::renderOutline);
     }
 

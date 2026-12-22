@@ -1,5 +1,6 @@
 package com.fluffyaddons.features.waypointer.render;
 
+import com.fluffyaddons.core.util.Guard;
 import com.fluffyaddons.features.waypointer.util.MathUtil;
 import java.util.function.BooleanSupplier;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
@@ -21,7 +22,6 @@ import com.fluffyaddons.features.waypointer.crystal.CrystalHollowsStructureFolde
 import com.fluffyaddons.features.waypointer.dungeon.config.DungeonConfig;
 import com.fluffyaddons.features.waypointer.text.AmpersandFormatting;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.minecraft.client.Camera;
 import net.minecraft.client.DeltaTracker;
@@ -226,7 +226,7 @@ public final class WaypointRenderer implements HudElement {
                 RenderCost.stop(started);
             }
         });
-        HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, LABEL_HUD_ID, this);
+        Guard.hudBefore(VanillaHudElements.CHAT, LABEL_HUD_ID, this);
     }
 
     @Override

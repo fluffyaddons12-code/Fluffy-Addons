@@ -8,6 +8,7 @@ import com.fluffyaddons.core.opts.OptsScreen;
 import com.fluffyaddons.core.render.WorldBoxes;
 import com.fluffyaddons.core.ui.HudMessage;
 import com.fluffyaddons.core.util.Chat;
+import com.fluffyaddons.core.util.Guard;
 import com.mojang.blaze3d.platform.InputConstants;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -15,10 +16,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
@@ -150,8 +149,8 @@ public final class RareMobAlert extends Feature {
             RareMobAlert.this.clear();
          }
       });
-      ClientTickEvents.END_CLIENT_TICK.register(this::onTick);
-      LevelRenderEvents.COLLECT_SUBMITS.register(ctx -> {
+      Guard.endTick(this::onTick);
+      Guard.collectSubmits(ctx -> {
          if (Diana.hub && !this.marks.isEmpty() && this.isEnabled()) this.render(ctx);
       });
       PanelHud.register(this, "Diana Rare Mob", "raremob", 4, 66, 13, () -> Diana.hub, this::panel);

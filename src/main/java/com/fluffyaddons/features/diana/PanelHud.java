@@ -14,13 +14,13 @@ import com.fluffyaddons.core.ui.Draw;
 import com.fluffyaddons.core.ui.Fonts;
 import com.fluffyaddons.core.ui.Palette;
 import com.fluffyaddons.core.util.ContainerHooks;
+import com.fluffyaddons.core.util.Guard;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.BooleanSupplier;
 import java.util.function.Function;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents;
@@ -135,7 +135,7 @@ public final class PanelHud {
       ALL.add(h);
       HudLayout.register(new PosElement(name, h::pos, def, () -> fit(h.pos(), h.size(h.preview()))[0], () -> fit(h.pos(), h.size(h.preview()))[1],
          g -> h.draw(g, h.preview(), false, -1, -1), PanelHud::savePositions, h::on));
-      HudElementRegistry.attachElementAfter(VanillaHudElements.OVERLAY_MESSAGE, FluffyAddons.id(id), (g, delta) -> {
+      Guard.hudAfter(VanillaHudElements.OVERLAY_MESSAGE, FluffyAddons.id(id), (g, delta) -> {
          Minecraft mc = Minecraft.getInstance();
          if (!h.on() || !h.shown.getAsBoolean() || mc.player == null) return;
          // With the inventory open it is drawn on top of it instead, see below.

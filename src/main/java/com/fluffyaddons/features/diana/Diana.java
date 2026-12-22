@@ -3,6 +3,7 @@ package com.fluffyaddons.features.diana;
 import com.fluffyaddons.core.Feature;
 import com.fluffyaddons.core.opts.Opts;
 import com.fluffyaddons.core.util.ChatBus;
+import com.fluffyaddons.core.util.Guard;
 import com.fluffyaddons.core.util.ItemData;
 import com.fluffyaddons.core.util.PlainText;
 import com.fluffyaddons.core.util.Skyblock;
@@ -11,7 +12,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.fabricmc.fabric.api.event.player.AttackBlockCallback;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
@@ -153,7 +153,7 @@ final class Diana {
       MODULES.add(module);
       if (ready) return;
       ready = true;
-      ClientTickEvents.END_CLIENT_TICK.register(Diana::onTick);
+      Guard.endTick(Diana::onTick);
       ChatBus.listen((message, overlay) -> {
          if (!overlay && hub) onChat(message);
       });

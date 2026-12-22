@@ -1,8 +1,8 @@
 package com.fluffyaddons.features.waypointer.debug;
 
+import com.fluffyaddons.core.util.Guard;
 import com.fluffyaddons.features.waypointer.WaypointsGate;
 
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -31,7 +31,7 @@ public final class ServerTimingDiagnostics {
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) ->
                 joined(handler.getConnection(), client.level, client.getUser().getProfileId()));
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> disconnected(handler.getConnection()));
-        ClientTickEvents.START_CLIENT_TICK.register(WaypointsGate.start(ServerTimingDiagnostics::tick));
+        Guard.startTick(WaypointsGate.start(ServerTimingDiagnostics::tick));
     }
 
     static synchronized void joined(Connection source, ClientLevel level, UUID profileId) {

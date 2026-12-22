@@ -1,5 +1,6 @@
 package com.fluffyaddons.features.waypointer.dungeon;
 
+import com.fluffyaddons.core.util.Guard;
 import com.fluffyaddons.features.waypointer.WaypointsGate;
 
 import com.fluffyaddons.features.waypointer.core.ActiveGroupManager;
@@ -7,7 +8,6 @@ import com.fluffyaddons.features.waypointer.core.Waypoint;
 import com.fluffyaddons.features.waypointer.core.WaypointGroup;
 import com.fluffyaddons.features.waypointer.dungeon.config.DungeonConfig;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientEntityEvents;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.event.player.UseItemCallback;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -64,7 +64,7 @@ public final class DungeonTriggerDetector {
             return InteractionResult.PASS;
         });
         ClientEntityEvents.ENTITY_UNLOAD.register(this::onEntityUnload);
-        ClientTickEvents.END_CLIENT_TICK.register(WaypointsGate.end(this::onTick));
+        Guard.endTick(WaypointsGate.end(this::onTick));
         DungeonSoundHook.setListener(this::onSoundPacket);
         DungeonItemPickupHook.setListener(this::onItemPickup);
     }

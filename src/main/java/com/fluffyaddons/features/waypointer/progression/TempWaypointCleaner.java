@@ -1,10 +1,10 @@
 package com.fluffyaddons.features.waypointer.progression;
 
+import com.fluffyaddons.core.util.Guard;
 import com.fluffyaddons.features.waypointer.WaypointsGate;
 
 import com.fluffyaddons.features.waypointer.core.ActiveGroupManager;
 import com.fluffyaddons.features.waypointer.core.WaypointGroup;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.minecraft.client.Minecraft;
 
@@ -20,7 +20,7 @@ public final class TempWaypointCleaner {
     }
 
     public void install() {
-        ClientTickEvents.END_CLIENT_TICK.register(WaypointsGate.end(this::onTick));
+        Guard.endTick(WaypointsGate.end(this::onTick));
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> clearAllTemps());
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> clearAllTemps());
     }

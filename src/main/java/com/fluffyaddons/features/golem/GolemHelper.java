@@ -12,6 +12,7 @@ import com.fluffyaddons.core.ui.HudMessage;
 import com.fluffyaddons.core.ui.Palette;
 import com.fluffyaddons.core.util.Chat;
 import com.fluffyaddons.core.util.ChatBus;
+import com.fluffyaddons.core.util.Guard;
 import com.fluffyaddons.core.util.PacketHooks;
 import com.fluffyaddons.core.util.PlainText;
 import com.fluffyaddons.core.util.Skyblock;
@@ -23,9 +24,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
-import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -159,7 +158,7 @@ public final class GolemHelper extends Feature {
    @Override
    public void init() {
       Cfg.get();
-      ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+      Guard.endTick(mc -> {
          if (mc.level != this.level) {
             this.level = mc.level;
             this.reset();
@@ -178,7 +177,7 @@ public final class GolemHelper extends Feature {
          this.onChat(PlainText.trimmed(msg));
       });
       TextHud.register("End Stone Protector", ID, () -> Cfg.get().pos, new Cfg().pos, () -> this.isEnabled() && on("hud"), () -> Cfg.get().save(), () -> true, () -> 60, this::lines);
-      LevelRenderEvents.COLLECT_SUBMITS.register(ctx -> {
+      Guard.collectSubmits(ctx -> {
          if (!this.inEnd || !this.isEnabled()) return;
          try {
             this.render(ctx);

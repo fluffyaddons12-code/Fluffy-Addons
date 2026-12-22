@@ -1,11 +1,11 @@
 package com.fluffyaddons.features.waypointer.i18n;
 
+import com.fluffyaddons.core.util.Guard;
 import com.fluffyaddons.features.waypointer.WaypointsGate;
 
 import com.fluffyaddons.features.waypointer.Waypointer;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonParser;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 
@@ -117,7 +117,7 @@ public final class RemoteLocales {
             Waypointer.LOGGER.debug("Remote language files are disabled for this build");
             return;
         }
-        ClientTickEvents.END_CLIENT_TICK.register(WaypointsGate.end(RemoteLocales::checkSelectedLocale));
+        Guard.endTick(WaypointsGate.end(RemoteLocales::checkSelectedLocale));
         checkSelectedLocale(Minecraft.getInstance());
     }
 
