@@ -2,756 +2,719 @@ package com.fluffyaddons.features.hats;
 
 import com.mojang.blaze3d.vertex.PoseStack.Pose;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import java.util.ArrayDeque;
-import net.minecraft.client.renderer.texture.OverlayTexture;
-import org.joml.Matrix4f;
-import org.joml.Vector3f;
+import java.util.HashMap;
+import java.util.Map;
 
-/** Hats built from 1/32-block voxels (twice Minecraft's skin resolution). Units: px, y up from the top of the head, face is -z. */
+/**
+ * The hats and pets, in 1/32-block pixels (twice Minecraft's skin resolution), y up from the top of the head, face
+ * is -z. The head is 16 wide and its outer skin layer reaches 9 from the middle, so hats that are pulled on start
+ * around y -4 with a half size of 9.6. Each hat's still part is built once; only what moves is rebuilt per frame.
+ */
 final class HatModels {
    static final String[] NAMES = {
       "Top Hat", "Fedora", "Beret", "Crown", "Cowboy Hat", "Wizard Hat", "Baseball Cap", "Beanie", "Party Hat", "Chef Hat",
       "Viking Helmet", "Pirate Hat", "Santa Hat", "Halo", "Propeller Cap", "Witch Hat", "Bucket Hat", "Flower Crown",
       "Cat", "Fox", "Dog", "Bunny", "Frog", "Penguin", "Kippy Hat"
    };
-   private static final float P = 1.0F / 32.0F;
+   /** First and last pet in {@link #NAMES}. */
+   static final int FIRST_PET = 18;
+   static final int LAST_PET = 23;
+   private static final Mesh[] STILL = new Mesh[NAMES.length];
+   /** Moving parts, rebuilt every frame; only the render thread draws. */
+   private static final Mesh LIVE = new Mesh();
+   /** Pets are the biggest moving models, so each player's is only rebuilt this often (in seconds). */
+   private static final float PET_STEP = 1.0F / 40.0F;
+   private static final int MAX_PETS = 48;
+   private static final Map<Integer, BuiltPet> PETS = new HashMap<>();
+
+   /** A pet as last built for one player. */
+   private static final class BuiltPet {
+      final Mesh mesh = new Mesh();
+      float time = Float.NaN;
+   }
 
    private HatModels() {
    }
 
-   static void draw(int i, float t, B b) {
+   static boolean isPet(int i) {
+      return i >= FIRST_PET && i <= LAST_PET;
+   }
+
+   static void draw(int i, int player, float t, Pose pose, VertexConsumer vc, int light) {
+      if (isPet(i)) {
+         if (PETS.size() > MAX_PETS) {
+            PETS.clear();
+         }
+         BuiltPet p = PETS.computeIfAbsent(player * 32 + i, k -> new BuiltPet());
+         if (!(Math.abs(t - p.time) < PET_STEP)) {
+            p.time = t;
+            moving(i, t, p.mesh.reset());
+         }
+         p.mesh.emit(pose, vc, light);
+         return;
+      }
+      Mesh still = STILL[i];
+      if (still == null) {
+         still = new Mesh();
+         still(i, still);
+         STILL[i] = still.trim();
+      }
+      still.emit(pose, vc, light);
+      if (moves(i)) {
+         LIVE.reset();
+         moving(i, t, LIVE);
+         LIVE.emit(pose, vc, light);
+      }
+   }
+
+   private static boolean moves(int i) {
+      return i == 5 || i == 8 || i == 12 || i == 13 || i == 14;
+   }
+
+   private static void still(int i, Mesh b) {
       switch (i) {
          case 0 -> topHat(b);
          case 1 -> fedora(b);
          case 2 -> beret(b);
          case 3 -> crown(b);
          case 4 -> cowboy(b);
-         case 5 -> wizard(b, t);
+         case 5 -> wizard(b);
          case 6 -> cap(b);
          case 7 -> beanie(b);
          case 8 -> party(b);
          case 9 -> chef(b);
          case 10 -> viking(b);
          case 11 -> pirate(b);
-         case 12 -> santa(b, t);
-         case 13 -> halo(b, t);
-         case 14 -> propeller(b, t);
+         case 12 -> santa(b);
+         case 14 -> propeller(b);
          case 15 -> witch(b);
          case 16 -> bucket(b);
          case 17 -> flowers(b);
-         case 18 -> lying(b, t, Pet.CAT);
-         case 19 -> lying(b, t, Pet.FOX);
-         case 20 -> lying(b, t, Pet.DOG);
-         case 21 -> lying(b, t, Pet.BUNNY);
-         case 22 -> restingFrog(b, t);
-         case 23 -> lying(b, t, Pet.PENGUIN);
+         case 24 -> kippy(b);
          default -> {
          }
       }
    }
 
-   // ---------------- hats ----------------
-
-   private static void topHat(B b) {
-      b.box(-11, 0, -11, 11, 1, 11, 0x1E1E22);
-      b.box(-8, 1, -8, 8, 3, 8, 0xB0202A);
-      b.box(-8, 3, -8, 8, 15, 8, 0x1E1E22);
-   }
-
-   private static void fedora(B b) {
-      int c = 0x5E4E3E;
-      b.box(-12, 0, -12, 12, 1, 12, c);
-      b.box(-12, 1, -12, -10, 2, 12, c);
-      b.box(10, 1, -12, 12, 2, 12, c);
-      b.box(-8.5F, 1, -8.5F, 8.5F, 3, 8.5F, 0x222222);
-      b.box(-8, 3, -8, 8, 7, 8, c);
-      b.box(-7, 7, -7, -1, 9, 7, c);
-      b.box(1, 7, -7, 7, 9, 7, c);
-   }
-
-   private static void beret(B b) {
-      int c = 0xB0202A;
-      b.box(-9, 0, -9, 9, 2, 9, 0x8E1820);
-      b.box(-11, 2, -9, 9, 4, 10, c);
-      b.box(-10, 4, -7, 6, 5, 8, c);
-      b.box(-0.5F, 5, -0.5F, 0.5F, 6.5F, 0.5F, 0x5A0A10);
-   }
-
-   private static void crown(B b) {
-      int g = 0xF2C230;
-      b.box(-9, 0, -9, 9, 4, -8, g);
-      b.box(-9, 0, 8, 9, 4, 9, g);
-      b.box(-9, 0, -8, -8, 4, 8, g);
-      b.box(8, 0, -8, 9, 4, 8, g);
-      for (int k = -1; k <= 1; k++) {
-         float o = k * 6;
-         b.box(o - 1, 4, -9, o + 1, 7, -8, g);
-         b.box(o - 1, 4, 8, o + 1, 7, 9, g);
-         b.box(-9, 4, o - 1, -8, 7, o + 1, g);
-         b.box(8, 4, o - 1, 9, 7, o + 1, g);
+   private static void moving(int i, float t, Mesh b) {
+      switch (i) {
+         case 5 -> wizardStars(b, t);
+         case 8 -> partyPom(b, t);
+         case 12 -> santaTail(b, t);
+         case 13 -> halo(b, t);
+         case 14 -> blades(b, t);
+         case 18 -> PetModels.lying(b, t, PetModels.Pet.CAT);
+         case 19 -> PetModels.lying(b, t, PetModels.Pet.FOX);
+         case 20 -> PetModels.lying(b, t, PetModels.Pet.DOG);
+         case 21 -> PetModels.lying(b, t, PetModels.Pet.BUNNY);
+         case 22 -> PetModels.frog(b, t);
+         case 23 -> PetModels.penguin(b, t);
+         default -> {
+         }
       }
-      b.box(-1, 1, -9.5F, 1, 3, -9, 0xD02040);
-      b.box(-7, 1.5F, -9.5F, -5, 2.5F, -9, 0x3060E0);
-      b.box(5, 1.5F, -9.5F, 7, 2.5F, -9, 0x30C060);
-      b.box(-1, 1, 9, 1, 3, 9.5F, 0xD02040);
    }
 
-   private static void cowboy(B b) {
-      int c = 0x8B5A2B;
-      b.box(-14, 0, -12, 14, 1, 12, c);
-      b.box(-14, 1, -12, -12, 3, 12, c);
-      b.box(12, 1, -12, 14, 3, 12, c);
-      b.box(-7.5F, 1, -7.5F, 7.5F, 2.5F, 7.5F, 0x3A2412);
-      b.box(-7, 2.5F, -7, 7, 9, 7, c);
-      b.box(-6, 9, -6, -1, 10, 6, c);
-      b.box(1, 9, -6, 6, 10, 6, c);
+   private static float[] r(float... v) {
+      return v;
    }
 
-   private static void wizard(B b, float t) {
-      int c = 0x3B2A8A;
-      b.box(-13, 0, -13, 13, 1, 13, c);
-      float x = 0;
-      float z = 0;
-      for (int k = 0; k < 8; k++) {
-         float h = 8 - k;
-         b.box(x - h, 1 + k * 2.5F, z - h, x + h, 3.5F + k * 2.5F, z + h, c);
-         z += k * 0.35F;
-      }
-      b.glow(true);
-      float tw = (float)Math.sin(t * 3) * 0.3F;
-      b.box(-6, 3, -8.6F, -4, 5 + tw, -8.1F, 0xFFE34A);
-      b.box(3, 7, -6.6F, 5, 9 + tw, -6.1F, 0xFFE34A);
-      b.box(-2, 11, -4.6F, 0, 13 + tw, -4.1F, 0xFFE34A);
-      b.glow(false);
+   // ---------------- still parts ----------------
+
+   private static void topHat(Mesh b) {
+      int c = 0x2B2933;
+      b.mat(Mesh.FELT);
+      b.brim(-2.5F, 9, 3, 13.5F, 5, 1, 2.0F, -0.4F, -0.4F, c);
+      b.crown(c, r(-2, 9.4F, 3), r(5, 8.9F, 3), r(13, 9.3F, 3), r(17, 10.2F, 3.4F), r(17.8F, 9.6F, 3.2F));
+      b.mat(Mesh.CLOTH);
+      b.crown(0xB3263A, r(-1.4F, 9.75F, 3.1F), r(2.6F, 9.5F, 3.1F));
+      b.crown(0xD9485A, r(-1.5F, 9.9F, 3.1F), r(-1.0F, 9.9F, 3.1F));
+      b.mat(Mesh.METAL);
+      frame(b, 0, 0.6F, -10.0F, 2.2F, 1.8F, 0.6F, 0xF0C24A);
+      // A playing card and a small feather tucked in the band.
+      b.mat(Mesh.PLAIN);
+      b.push();
+      b.m.translate(10.1F, 1.5F, -1).rotateX(0.25F);
+      b.box(-0.2F, -1.5F, -1.6F, 0.2F, 4.5F, 1.8F, 0xF6F2EA);
+      b.box(0.2F, 0.9F, -0.5F, 0.3F, 2.3F, 0.7F, 0xC8283C);
+      b.pop();
    }
 
-   private static void cap(B b) {
-      int c = 0x2050C0;
-      b.box(-8.5F, 0, -8.5F, 8.5F, 5, 8.5F, c);
-      b.box(-7, 5, -7, 7, 6, 7, c);
-      b.box(-7, 0, -16, 7, 1, -8.5F, 0x183C90);
-      b.box(-1, 6, -1, 1, 7, 1, 0xFFFFFF);
-      b.box(-3, 1.5F, -9, 3, 4, -8.5F, 0xFFFFFF);
+   /** Square buckle: four bars around an opening, on a face at z. */
+   private static void frame(Mesh b, float x, float y, float z, float hw, float hh, float t, int c) {
+      b.box(x - hw, y + hh - t, z - 0.4F, x + hw, y + hh, z + 0.3F, c);
+      b.box(x - hw, y - hh, z - 0.4F, x + hw, y - hh + t, z + 0.3F, c);
+      b.box(x - hw, y - hh, z - 0.4F, x - hw + t, y + hh, z + 0.3F, c);
+      b.box(x + hw - t, y - hh, z - 0.4F, x + hw, y + hh, z + 0.3F, c);
    }
 
-   private static void beanie(B b) {
-      b.box(-9, 0, -9, 9, 2.5F, 9, 0x1F6B43);
-      b.box(-8.5F, 2.5F, -8.5F, 8.5F, 6, 8.5F, 0x2E8B57);
-      b.box(-6, 6, -6, 6, 7.5F, 6, 0x2E8B57);
-      b.box(-2.5F, 7.5F, -2.5F, 2.5F, 11, 2.5F, 0xF4F4F4);
-   }
-
-   private static void party(B b) {
-      for (int k = 0; k < 7; k++) {
-         float h = 7 - k;
-         b.box(-h, k * 2.5F, -h, h, 2.5F + k * 2.5F, h, k % 2 == 0 ? 0xF05AA0 : 0xFFD84A);
-      }
-      b.box(-2, 17.5F, -2, 2, 21, 2, 0x5AD0F0);
-   }
-
-   private static void chef(B b) {
-      b.box(-8.5F, 0, -8.5F, 8.5F, 4, 8.5F, 0xF4F4F4);
-      b.box(-10, 4, -10, 10, 10, 10, 0xFFFFFF);
-      b.box(-8, 10, -8, 8, 12, 8, 0xEDEDED);
-   }
-
-   private static void viking(B b) {
-      int m = 0x8A8F98;
-      b.box(-9, 0, -9, 9, 4, 9, m);
-      b.box(-7, 4, -7, 7, 6, 7, m);
-      b.box(-9.5F, 0, -9.5F, 9.5F, 1.5F, 9.5F, 0x6B4A2A);
-      int h = 0xEDE3C8;
+   /** Crown with a long dent pressed into its top and a pinched front (fedora, cowboy hat). */
+   private static void dented(Mesh b, float y0, float y1, float h0, float h1, int c) {
+      b.crown(c, r(y0, h0, 3), r(y1 - 2, h1 + 0.5F, 3), r(y1 - 1.2F, h1 - 0.5F, 3));
       for (int s = -1; s <= 1; s += 2) {
-         b.box(s * 9, 1, -1.5F, s * 12, 3.5F, 1.5F, h);
-         b.box(s * 11, 3.5F, -1.5F, s * 13.5F, 7, 1.5F, h);
-         b.box(s * 12, 7, -1, s * 13.5F, 10, 1, h);
+         b.soft(Math.min(s * 1.5F, s * h1), y1 - 3.2F, -h1 + 1, Math.max(s * 1.5F, s * h1), y1 + 0.8F, h1, 1.2F, c);
       }
+      b.soft(-h1 + 2, y1 - 3.2F, h1 - 4, h1 - 2, y1 + 0.2F, h1 + 0.2F, 1.1F, c);
    }
 
-   private static void pirate(B b) {
-      int c = 0x1A1A1E;
-      b.box(-13, 0, -8, 13, 2, 8, c);
-      b.box(-9, 2, -6, 9, 7, 6, c);
-      b.box(-13, 2, -8, 13, 8, -6.5F, c);
-      b.box(-13, 2, 6.5F, 13, 5, 8, c);
-      b.box(-1.5F, 3.5F, -8.6F, 1.5F, 6, -8, 0xF4F4F4);
-      b.box(-13, 1.5F, -8.3F, 13, 2.2F, -7.9F, 0xD8B030);
+   private static void fedora(Mesh b) {
+      int c = 0x7A6552;
+      b.mat(Mesh.FELT);
+      b.brim(-2.5F, 9, 3, 14, 5, 0.9F, 1.2F, -1.6F, 2.2F, c);
+      dented(b, -2, 9, 9.5F, 7.8F, c);
+      b.mat(Mesh.CLOTH);
+      b.crown(0x2C2430, r(-1.7F, 9.8F, 3.1F), r(1.8F, 9.45F, 3.1F));
+      // Bow and feather on the side.
+      b.soft(9.5F, -1.2F, -2.2F, 10.6F, 1.4F, 2.2F, 0.4F, 0x3B3040);
+      b.box(10.4F, -1.4F, -0.5F, 10.9F, 1.6F, 0.5F, 0x211A26);
+      feather(b, 10.4F, 0.5F, 1.2F, 0xC23A44, 0xF0B24A);
    }
 
-   private static void santa(B b, float t) {
-      b.box(-9, 0, -9, 9, 2.5F, 9, 0xF4F4F4);
-      b.box(-8, 2.5F, -8, 8, 6, 8, 0xC8202A);
-      b.box(-6, 6, -5, 6, 9, 7, 0xC8202A);
-      float sw = (float)Math.sin(t * 2) * 1.0F;
-      b.box(-4, 9, -2 + sw, 4, 11, 6 + sw, 0xC8202A);
-      b.box(-2, 10, 6 + sw, 2, 12, 10 + sw, 0xC8202A);
-      b.box(-2.5F, 8, 9 + sw, 2.5F, 12, 13 + sw, 0xF4F4F4);
-   }
-
-   private static void halo(B b, float t) {
-      float y = 5 + (float)Math.sin(t * 2) * 1.0F;
-      int c = 0xFFE680;
-      b.glow(true);
-      b.box(-6, y, -7, 6, y + 1, -6, c);
-      b.box(-6, y, 6, 6, y + 1, 7, c);
-      b.box(-7, y, -6, -6, y + 1, 6, c);
-      b.box(6, y, -6, 7, y + 1, 6, c);
-      b.glow(false);
-   }
-
-   private static void propeller(B b, float t) {
-      b.box(-8.5F, 0, -8.5F, 8.5F, 5, 8.5F, 0xE03030);
-      b.box(-8.5F, 0, -8.5F, 0, 5, 0, 0xF0C020);
-      b.box(0, 0, 0, 8.5F, 5, 8.5F, 0x3070E0);
-      b.box(-7, 5, -7, 7, 6, 7, 0x30A050);
-      b.box(-0.5F, 6, -0.5F, 0.5F, 8, 0.5F, 0x444444);
+   private static void feather(Mesh b, float x, float y, float z, int c, int tip) {
       b.push();
-      b.m.translate(0, 8, 0).rotateY(t * 12.0F);
-      b.box(-8, 0, -1, 8, 0.6F, 1, 0xF4F4F4);
-      b.box(-1, 0, -8, 1, 0.6F, 8, 0xE03030);
+      b.mat(Mesh.FUR);
+      b.m.translate(x, y, z).rotateX(0.5F).rotateZ(-0.12F);
+      b.taper(0, 0, 0, 0.25F, 0.5F, 0, 0.3F, 4, 0.3F, 1.4F, c);
+      b.taper(0, 0.3F, 4, 0.3F, 1.4F, 0, 0.9F, 7, 0.25F, 1.1F, c);
+      b.taper(0, 0.9F, 7, 0.25F, 1.1F, 0, 1.8F, 10, 0.1F, 0.2F, tip);
+      b.mat(Mesh.PLAIN);
+      b.box(-0.35F, -0.6F, -0.15F, 0.35F, 6.5F, 0.15F, 0xF4EAD8);
       b.pop();
    }
 
-   private static void witch(B b) {
-      int c = 0x2A1A3A;
-      b.box(-14, 0, -14, 14, 1, 14, c);
-      b.box(-8, 1, -8, 8, 3, 8, 0x7A2AA0);
-      float x = 0;
-      for (int k = 0; k < 8; k++) {
-         float h = 7.5F - k;
-         b.box(x - h, 3 + k * 2.5F, -h, x + h, 5.5F + k * 2.5F, h, c);
-         x += k * 0.4F;
-      }
-      b.box(-2, 1.2F, -8.4F, 2, 2.8F, -8, 0xD8B030);
+   private static void beret(Mesh b) {
+      int c = 0xB02A3C;
+      b.mat(Mesh.LEATHER);
+      b.crown(0x5E1522, r(-3.6F, 9.6F, 3), r(-1.6F, 9.6F, 3));
+      b.mat(Mesh.FELT);
+      b.push();
+      b.m.rotateZ(0.13F);
+      b.crown(c, r(-2, 9.4F, 3, 0.5F, 0), r(0.2F, 12.2F, 4.5F, 1.6F, 0.6F), r(2.6F, 12.4F, 4.8F, 1.9F, 0.7F),
+         r(4.8F, 10.2F, 4.4F, 1.7F, 0.6F), r(6, 6.2F, 3, 1.3F, 0.4F), r(6.4F, 2.2F, 1, 1, 0.3F));
+      b.taper(1, 0.3F, 6.2F, 0.6F, 0.6F, 1.8F, 0.3F, 8.4F, 0.35F, 0.35F, 0x7E1A2A);
+      b.pop();
+      b.mat(Mesh.METAL);
+      b.soft(-7.4F, -3.4F, -10.1F, -5.2F, -1.6F, -9.4F, 0.5F, 0xF0C24A);
    }
 
-   private static void bucket(B b) {
-      int c = 0xC8B48A;
-      b.box(-11, 0, -11, 11, 1, 11, c);
-      b.box(-12, -1.5F, -12, 12, 0, 12, c);
-      b.box(-8.5F, 1, -8.5F, 8.5F, 6, 8.5F, c);
-      b.box(-8.7F, 1, -8.7F, 8.7F, 2, 8.7F, 0x6B5A3A);
-   }
-
-   private static void flowers(B b) {
-      int[] cs = {0xF05AA0, 0xFFE34A, 0xF4F4F4, 0x9A6AE0, 0xF08A3A};
-      b.box(-9, 0, -9, 9, 1, -8, 0x3A8A3A);
-      b.box(-9, 0, 8, 9, 1, 9, 0x3A8A3A);
-      b.box(-9, 0, -8, -8, 1, 8, 0x3A8A3A);
-      b.box(8, 0, -8, 9, 1, 8, 0x3A8A3A);
-      int n = 0;
-      for (int k = -2; k <= 2; k++) {
-         float o = k * 3.6F;
-         flower(b, o, -8.5F, cs[n++ % 5]);
-         flower(b, o, 8.5F, cs[n++ % 5]);
-         if (k > -2 && k < 2) {
-            flower(b, -8.5F, o, cs[n++ % 5]);
-            flower(b, 8.5F, o, cs[n++ % 5]);
-         }
-      }
-   }
-
-   private static void flower(B b, float x, float z, int c) {
-      b.box(x - 1.5F, 0.5F, z - 1.5F, x + 1.5F, 2, z + 1.5F, c);
-      b.box(x - 0.5F, 1.5F, z - 0.5F, x + 0.5F, 2.3F, z + 0.5F, 0xFFD020);
-   }
-
-   // ---------------- pets ----------------
-
-   private enum Pet {
-      // body, belly/accent, ear, tail tip, leg, snout length, long ears, tail length, size scale
-      CAT(0xE8A040, 0xF8F0E0, 0xE8A040, 0xC07020, 0xF8F0E0, 1, false, 6, 1.0F),
-      FOX(0xE0682A, 0xF8F0E8, 0x2A1A14, 0xF8F0E8, 0x2A1A14, 2, false, 5, 1.0F),
-      DOG(0xA87848, 0xE8D0A8, 0x6A4424, 0xA87848, 0xA87848, 2, true, 3, 1.05F),
-      BUNNY(0xF2F2F2, 0xF0B0C0, 0xF2F2F2, 0xFFFFFF, 0xE6E6E6, 0, true, 1, 0.9F),
-      PENGUIN(0x22252A, 0xF4F4F4, 0x22252A, 0x22252A, 0xF2A020, 0, false, 1, 1.0F);
-
-      final int body;
-      final int belly;
-      final int ear;
-      final int tip;
-      final int leg;
-      final int snout;
-      final boolean longEars;
-      final int tail;
-      final float scale;
-
-      Pet(int body, int belly, int ear, int tip, int leg, int snout, boolean longEars, int tail, float scale) {
-         this.body = body;
-         this.belly = belly;
-         this.ear = ear;
-         this.tip = tip;
-         this.leg = leg;
-         this.snout = snout;
-         this.longEars = longEars;
-         this.tail = tail;
-         this.scale = scale;
-      }
-   }
-
-   /** Wanders around the top of the head: walks a slow loop, sometimes stops to sit and look around. */
-   private static void pet(B b, float t, Pet p) {
-      // Path time slows to a stop during rest phases (smoothstep), so the pet walks, sits, walks again.
-      float cycle = (t % 14.0F) / 14.0F;
-      float rest = smooth(cycle, 0.55F, 0.62F) - smooth(cycle, 0.88F, 0.95F);
-      float walk = 1.0F - rest;
-      float pt = (float)Math.floor(t / 14.0F) * 14.0F * 0.75F + integral(cycle) * 14.0F;
-      float x = 3.0F * (float)Math.sin(pt * 0.6F);
-      float z = 2.5F * (float)Math.sin(pt * 0.42F + 1.0F);
-      float dx = 1.8F * (float)Math.cos(pt * 0.6F);
-      float dz = 1.05F * (float)Math.cos(pt * 0.42F + 1.0F);
-      float yaw = (float)Math.atan2(dx, dz);
-      float swing = (float)Math.sin(t * 11.0F) * 0.7F * walk;
-      boolean hop = p == Pet.BUNNY;
-      float bob = hop ? Math.abs((float)Math.sin(t * 6.0F)) * 2.0F * walk : Math.abs((float)Math.sin(t * 11.0F)) * 0.3F * walk;
-      float look = rest * (float)Math.sin(t * 1.3F) * 0.8F;
-      float sit = rest;
-
-      b.push();
-      b.m.translate(x, bob, z).rotateY(yaw).scale(p.scale);
-      if (p == Pet.PENGUIN) {
-         penguin(b, p, t, swing, look);
-         b.pop();
-         return;
-      }
-      // legs (hip at y=2.5); back legs tuck when sitting
-      leg(b, -1.5F, 3.0F, swing, p.leg, 0);
-      leg(b, 1.5F, 3.0F, -swing, p.leg, 0);
-      leg(b, -1.5F, -3.0F, -swing, p.leg, sit);
-      leg(b, 1.5F, -3.0F, swing, p.leg, sit);
-      // body tilts up at the front when sitting
-      b.push();
-      b.m.translate(0, 2.5F - sit * 1.2F, -3.5F).rotateX(-sit * 0.45F);
-      b.box(-2, 0, 0, 2, 3.5F, 7.5F, p.body);
-      b.box(-1.5F, -0.01F, 1.5F, 1.5F, 0.5F, 6.5F, p.belly);
-      // tail
-      b.push();
-      b.m.translate(0, 3.0F, 0).rotateY((float)Math.sin(t * (p == Pet.DOG ? 9.0F : 2.5F)) * (p == Pet.DOG ? 0.7F : 0.45F)).rotateX(p == Pet.FOX ? 0.35F : 0.8F);
-      if (p.tail > 1) {
-         float w = p == Pet.FOX ? 1.5F : 0.6F;
-         b.box(-w, -w, -p.tail, w, w, 0, p.body);
-         b.box(-w - 0.01F, -w - 0.01F, -p.tail - 0.01F, w + 0.01F, w + 0.01F, -p.tail + 1.5F, p.tip);
-      } else {
-         b.box(-1, -1, -1.5F, 1, 1, 0, p.tip);
-      }
-      b.pop();
-      b.pop();
-      // head
-      b.push();
-      b.m.translate(0, 4.5F + sit * 1.6F, 3.5F + sit * 0.4F).rotateY(look).rotateX((float)Math.sin(t * 0.9F) * 0.08F);
-      b.box(-2.5F, 0, -1, 2.5F, 4, 3, p.body);
-      if (p.snout > 0) {
-         b.box(-1.2F, 0, 3, 1.2F, 1.6F, 3 + p.snout, p.belly);
-         b.box(-0.5F, 1.1F, 3 + p.snout, 0.5F, 1.7F, 3.3F + p.snout, 0x1A1A1A);
-      } else {
-         b.box(-0.5F, 1.2F, 3, 0.5F, 1.8F, 3.3F, 0xF08AA0);
-      }
-      // eyes (blink every few seconds)
-      boolean blink = (t % 3.7F) < 0.12F;
-      float eh = blink ? 0.3F : 1.0F;
-      b.box(-2, 2.2F, 3, -1, 2.2F + eh, 3.2F, 0x1A1A1A);
-      b.box(1, 2.2F, 3, 2, 2.2F + eh, 3.2F, 0x1A1A1A);
-      if (p == Pet.CAT) {
-         b.box(-2, 2.2F, 3, -1.5F, 2.7F, 3.25F, 0x60C040);
-         b.box(1.5F, 2.2F, 3, 2, 2.7F, 3.25F, 0x60C040);
-      }
-      // ears
-      float tw = (t % 5.3F) < 0.25F ? 0.3F : 0.0F;
-      if (p == Pet.BUNNY) {
-         for (int s = -1; s <= 1; s += 2) {
-            b.push();
-            b.m.translate(s * 1.3F, 4, 1).rotateZ(-s * (0.15F + tw)).rotateX(-0.25F + rest * 0.3F);
-            b.box(-0.7F, 0, -0.5F, 0.7F, 5, 0.5F, p.ear);
-            b.box(-0.35F, 0.5F, 0.5F, 0.35F, 4.5F, 0.55F, 0xF0B0C0);
-            b.pop();
-         }
-      } else if (p.longEars) {
-         for (int s = -1; s <= 1; s += 2) {
-            b.push();
-            b.m.translate(s * 2.5F, 3.8F, 1).rotateZ(s * (0.25F + (float)Math.sin(t * 11.0F) * 0.15F * walk));
-            b.box(s < 0 ? -1.2F : 0, -3, -1, s < 0 ? 0 : 1.2F, 0, 1, p.ear);
-            b.pop();
-         }
-      } else {
-         for (int s = -1; s <= 1; s += 2) {
-            b.push();
-            b.m.translate(s * 1.6F, 4, 1).rotateZ(-s * tw);
-            b.box(-0.9F, 0, -0.5F, 0.9F, 1.2F, 0.5F, p.ear);
-            b.box(-0.4F, 1.2F, -0.5F, 0.4F, 2.0F, 0.5F, p.ear);
-            b.pop();
-         }
-      }
-      b.pop();
-      b.pop();
-   }
-
-   private static void penguin(B b, Pet p, float t, float swing, float look) {
-      float waddle = swing * 0.25F;
-      b.box(-1.5F, 0, -0.5F, -0.3F, 0.6F, 2.0F, p.leg);
-      b.box(0.3F, 0, -0.5F, 1.5F, 0.6F, 2.0F, p.leg);
-      b.push();
-      b.m.translate(0, 0.6F, 0).rotateZ(waddle);
-      b.box(-2.5F, 0, -2, 2.5F, 6, 2, p.body);
-      b.box(-2, 0.5F, 2, 2, 5.5F, 2.2F, p.belly);
-      float flap = (float)Math.abs(Math.sin(t * 4.0F)) * 0.4F;
-      b.push();
-      b.m.translate(-2.5F, 5, 0).rotateZ(-0.15F - flap);
-      b.box(-0.6F, -4, -1.2F, 0, 0, 1.2F, p.body);
-      b.pop();
-      b.push();
-      b.m.translate(2.5F, 5, 0).rotateZ(0.15F + flap);
-      b.box(0, -4, -1.2F, 0.6F, 0, 1.2F, p.body);
-      b.pop();
-      b.push();
-      b.m.translate(0, 6, 0).rotateY(look);
-      b.box(-2, 0, -1.8F, 2, 3.5F, 1.8F, p.body);
-      b.box(-1.5F, 0.3F, 1.8F, 1.5F, 2.5F, 1.9F, p.belly);
-      b.box(-0.6F, 1.2F, 1.8F, 0.6F, 1.8F, 3.0F, p.leg);
-      b.box(-1.4F, 2.0F, 1.85F, -0.7F, 2.7F, 2.0F, 0x1A1A1A);
-      b.box(0.7F, 2.0F, 1.85F, 1.4F, 2.7F, 2.0F, 0x1A1A1A);
-      b.pop();
-      b.pop();
-   }
-
-   /** A pet lying on top of the head, chin on its paws, tail hanging off the back and swinging; sometimes twitches an ear or shakes its head. */
-   private static void lying(B b, float t, Pet p) {
-      int fur = p.body;
-      int dark = shade(fur, 0.8F);
-      int white = p.belly;
-      boolean cat = p == Pet.CAT;
-      boolean fox = p == Pet.FOX;
-      boolean dog = p == Pet.DOG;
-      boolean bunny = p == Pet.BUNNY;
-      boolean peng = p == Pet.PENGUIN;
-      float breath = (float)Math.sin(t * 1.6F) * 0.25F;
-      b.push();
-      b.m.rotateY((float)Math.PI).scale(p.scale);
-      // body lying flat, rounded edges
-      float bw = bunny ? 3.4F : 3.0F;
-      b.box(-bw, 0, -6, bw, 3.2F + breath, 3, fur);
-      b.box(-bw + 0.6F, 3.2F + breath, -5.4F, bw - 0.6F, 3.7F + breath, 2.4F, fur);
-      b.box(-bw - 0.3F, 0.4F, -5.4F, bw + 0.3F, 2.6F, 2.4F, fur);
-      if (cat) {
-         for (float z : new float[]{-4.5F, -2.5F, -0.5F}) {
-            b.box(-2.4F, 3.21F + breath, z, 2.4F, 3.72F + breath, z + 0.8F, dark);
-            b.box(-3.31F, 1.6F, z, 3.31F, 2.61F, z + 0.8F, dark);
-         }
-      }
-      if (peng) {
-         b.box(-2.4F, -0.02F, -5.5F, 2.4F, 1.6F, 2.8F, white);
-      } else {
-         b.box(-2.4F, -0.01F, -5, 2.4F, 0.6F, 2.4F, white);
-      }
-      // front paws (with toes) stretched forward; back legs tucked at the sides
-      if (peng) {
-         for (int s = -1; s <= 1; s += 2) {
-            b.push();
-            b.m.translate(s * 3.0F, 1.6F, 0).rotateZ(s * (0.25F + Math.abs((float)Math.sin(t * 0.8F)) * 0.15F));
-            b.box(s < 0 ? -0.6F : 0, -0.4F, -3, s < 0 ? 0 : 0.6F, 0.4F, 2, fur);
-            b.pop();
-            b.box(s * 1.6F - 0.8F, 0, -7.5F, s * 1.6F + 0.8F, 0.6F, -5.8F, p.leg);
-         }
-      } else {
-         int paw = fox ? p.leg : (dog ? fur : white);
-         for (int s = -1; s <= 1; s += 2) {
-            float x = s * 2.0F;
-            b.box(x - 0.9F, 0, 3, x + 0.9F, 1.3F, 6.4F, paw);
-            b.box(x - 0.9F, 0, 6.4F, x - 0.35F, 0.7F, 6.8F, shade(paw, 0.85F));
-            b.box(x - 0.25F, 0, 6.4F, x + 0.25F, 0.7F, 6.8F, shade(paw, 0.85F));
-            b.box(x + 0.35F, 0, 6.4F, x + 0.9F, 0.7F, 6.8F, shade(paw, 0.85F));
-            b.box(s * bw + (s < 0 ? -0.9F : 0), 0, -5.5F, s * bw + (s < 0 ? 0 : 0.9F), 2.2F, -2.2F, fur);
-            b.box(s * bw + (s < 0 ? -0.9F : 0), 0, -2.2F, s * bw + (s < 0 ? 0 : 0.9F), 0.8F, -0.8F, bunny ? white : paw);
-         }
-      }
-      // tail
-      float sw = dog ? 6.0F : 1.4F;
-      float amp = dog ? 0.7F : 0.55F;
-      b.push();
-      b.m.translate(0, 1.8F, -6);
-      if (bunny) {
-         b.box(-1.3F, -1.3F, -1.6F, 1.3F, 1.3F, 0.2F, 0xFFFFFF);
-         b.box(-1.0F, -1.0F, -2.0F, 1.0F, 1.0F, -1.6F, 0xFFFFFF);
-      } else if (peng) {
-         b.m.rotateY((float)Math.sin(t * 2.0F) * 0.3F);
-         b.box(-1.2F, -0.4F, -1.6F, 1.2F, 0.4F, 0, fur);
-      } else {
-         float r = fox ? 1.5F : (dog ? 0.9F : 0.8F);
-         int segs = dog ? 2 : 3;
-         b.m.rotateY((float)Math.sin(t * sw) * amp).rotateX(0.15F);
-         for (int k = 0; k < segs; k++) {
-            float rr = fox ? r * (k == 0 ? 0.8F : (k == 1 ? 1.15F : 1.0F)) : r;
-            boolean tip = k == segs - 1;
-            b.box(-rr, -rr, -4, rr, rr, 0, tip && (fox || cat) ? p.tip : fur);
-            if (fox && tip) {
-               b.box(-rr * 0.7F, -rr * 0.7F, -5, rr * 0.7F, rr * 0.7F, -4, p.tip);
-            }
-            float down = k == 0 ? -0.9F : -0.4F;
-            b.m.translate(0, 0, -4).rotateX(down - (float)Math.sin(t * sw + 0.8F * (k + 1)) * 0.15F).rotateY((float)Math.sin(t * sw - 0.9F * (k + 1)) * 0.4F);
-         }
-      }
-      b.pop();
-      // head resting on the paws; a short head shake every ~7 s
-      float sp = (t + p.ordinal() * 1.7F) % 7.3F;
-      float shake = sp < 0.6F ? (float)Math.sin(sp * 40.0F) * 0.35F * (1 - sp / 0.6F) : 0;
-      float lift = sp < 0.6F ? 1.2F : 0;
-      b.push();
-      b.m.translate(0, 1.0F + lift, 3.5F).rotateZ(shake).rotateY((float)Math.sin(t * 0.35F) * 0.2F);
-      float hw = dog ? 2.9F : 2.8F;
-      b.box(-hw, 0, -1, hw, 4.2F, 3.4F, fur);
-      b.box(-hw + 0.5F, 4.2F, -0.6F, hw - 0.5F, 4.6F, 3.0F, fur);
-      if (cat || fox) {
-         b.box(-hw - 0.5F, 0.2F, 0.5F, -hw, 1.8F, 3.0F, white);
-         b.box(hw, 0.2F, 0.5F, hw + 0.5F, 1.8F, 3.0F, white);
-      }
-      if (peng) {
-         b.box(-2.0F, 0.6F, 3.4F, 2.0F, 3.4F, 3.5F, white);
-         b.box(-0.7F, 1.0F, 3.4F, 0.7F, 1.8F, 5.2F, p.leg);
-      } else {
-         int nose = cat || bunny ? 0xF08AA0 : 0x1A1A1A;
-         float sl = cat || bunny ? 1.0F : (fox ? 2.6F : 2.0F);
-         b.box(-1.4F, 0, 3.4F, 1.4F, 1.6F, 3.4F + sl, white);
-         b.box(-0.55F, 1.1F, 3.4F + sl, 0.55F, 1.75F, 3.65F + sl, nose);
-         b.box(-0.1F, 0.4F, 3.4F + sl, 0.1F, 1.1F, 3.5F + sl, shade(white, 0.7F));
-         if (dog && ((t % 5.0F) < 2.0F)) {
-            b.box(-0.6F, -0.6F, 3.6F + sl * 0.5F, 0.6F, 0.1F, 4.6F + sl * 0.5F, 0xE86A80);
-         }
-         if (cat) {
-            for (int s = -1; s <= 1; s += 2) {
-               b.box(s * 1.4F + (s < 0 ? -1.6F : 0), 0.9F, 4.3F, s * 1.4F + (s < 0 ? 0 : 1.6F), 1.0F, 4.35F, 0xF0F0F0);
-            }
-         }
-      }
-      boolean sleepy = ((t + p.ordinal() * 2.3F) % 11.0F) > 6.5F;
-      boolean blink = ((t + p.ordinal()) % 3.7F) < 0.15F;
-      float eh = sleepy || blink ? 0.3F : 1.1F;
-      int iris = cat ? 0x60C040 : (fox ? 0xE0A020 : (dog ? 0x5A3A1A : (bunny ? 0xB03040 : 0x1A1A1A)));
-      for (int s = -1; s <= 1; s += 2) {
-         float x0 = s < 0 ? -2.3F : 0.9F;
-         b.box(x0, 2.2F, 3.4F, x0 + 1.4F, 2.2F + eh, 3.6F, 0x1A1A1A);
-         if (!sleepy && !blink) {
-            b.box(x0 + (s < 0 ? 0 : 0.7F), 2.2F, 3.4F, x0 + (s < 0 ? 0.7F : 1.4F), 2.8F, 3.65F, iris);
-            b.box(x0 + (s < 0 ? 0.9F : 0.2F), 2.8F, 3.4F, x0 + (s < 0 ? 1.3F : 0.6F), 3.2F, 3.7F, 0xFFFFFF);
-         }
-      }
-      // ears
-      float tw = (t % 4.9F);
-      float twL = tw < 0.3F ? (float)Math.sin(tw * 30.0F) * 0.5F : 0;
-      float tr = (t + 2.1F) % 6.1F;
-      float twR = tr < 0.3F ? (float)Math.sin(tr * 30.0F) * 0.5F : 0;
-      for (int s = -1; s <= 1; s += 2) {
-         float twk = s < 0 ? twL : twR;
+   private static void crown(Mesh b) {
+      int g = 0xF2BE3C;
+      int light = 0xFFE08A;
+      b.mat(Mesh.CLOTH);
+      b.crown(0x8A2440, r(-2.6F, 9.0F, 2.6F), r(3.0F, 8.6F, 2.8F), r(6.2F, 6.4F, 2.6F), r(7.2F, 3, 1.4F));
+      b.mat(Mesh.METAL);
+      b.crown(g, r(-3.6F, 9.9F, 2.4F), r(0.6F, 9.9F, 2.4F));
+      b.crown(light, r(-3.9F, 10.3F, 2.5F), r(-2.9F, 10.3F, 2.5F));
+      b.crown(light, r(-0.2F, 10.2F, 2.5F), r(0.8F, 10.2F, 2.5F));
+      int[] gems = {0xE0304E, 0x3E7BF0, 0x34C878, 0xB04AE8};
+      for (int side = 0; side < 4; side++) {
          b.push();
-         if (peng) {
-            b.pop();
-            continue;
-         }
-         if (bunny) {
-            b.m.translate(s * 1.3F, 4.4F, 0.6F).rotateZ(-s * (0.2F + twk)).rotateX(-1.1F);
-            b.box(-0.8F, 0, -0.5F, 0.8F, 5.5F, 0.5F, fur);
-            b.box(-0.4F, 0.6F, 0.5F, 0.4F, 5.0F, 0.55F, 0xF0B0C0);
-         } else if (dog) {
-            b.m.translate(s * hw, 4.0F, 1.2F).rotateZ(s * (0.15F + twk * 0.5F + shake));
-            b.box(s < 0 ? -1.1F : 0, -3.4F, -1.1F, s < 0 ? 0 : 1.1F, 0.3F, 1.1F, p.ear);
-         } else {
-            b.m.translate(s * 1.8F, 4.4F, 1).rotateZ(-s * twk + shake * 0.5F);
-            b.box(-1.1F, 0, -0.5F, 1.1F, 1.2F, 0.5F, fur);
-            b.box(-0.6F, 1.2F, -0.5F, 0.6F, fox ? 2.6F : 2.1F, 0.5F, fur);
-            if (fox) {
-               b.box(-0.61F, 2.0F, -0.51F, 0.61F, 2.61F, 0.51F, p.ear);
-            }
-            b.box(-0.5F, 0.2F, 0.5F, 0.5F, 1.4F, 0.55F, cat ? 0xF0B0C0 : white);
+         b.m.rotateY((float)(Math.PI / 2) * side);
+         for (int k = -1; k <= 1; k++) {
+            float x = k * 6.6F;
+            float h = k == 0 ? 8.4F : 6.2F;
+            b.mat(Mesh.METAL);
+            b.taper(x, -9.4F, 0.7F, 2.3F, 0.5F, x, -9.9F, h - 1.6F, 0.7F, 0.45F, g);
+            b.soft(x - 1, h - 2, -10.9F, x + 1, h, -8.9F, 0.55F, light);
+            b.mat(Mesh.PLAIN);
+            b.fade(0.35F);
+            b.soft(x - 1.2F, -2.7F, -10.9F, x + 1.2F, -0.4F, -9.6F, 0.6F, gems[(side + k + 4) % 4]);
+            b.fade(0.18F);
          }
          b.pop();
       }
-      b.pop();
-      b.pop();
    }
 
-   private static int shade(int c, float f) {
-      return ((int)(((c >> 16) & 255) * f)) << 16 | ((int)(((c >> 8) & 255) * f)) << 8 | (int)((c & 255) * f);
+   private static void cowboy(Mesh b) {
+      int c = 0x9A6236;
+      b.mat(Mesh.LEATHER);
+      b.brim(-2.6F, 9, 3, 16.5F, 7, 1, 6.5F, -1.2F, -0.6F, c);
+      dented(b, -2, 10, 9.6F, 7.4F, c);
+      b.crown(0x4A2A18, r(-1.8F, 9.9F, 3.1F), r(0.9F, 9.6F, 3.1F));
+      b.mat(Mesh.METAL);
+      for (int k = -2; k <= 2; k++) {
+         if (k != 0) {
+            b.soft(k * 3.2F - 0.7F, -1.2F, -10.3F, k * 3.2F + 0.7F, 0.2F, -9.6F, 0.35F, 0xD9DEE8);
+         }
+      }
+      star(b, 0, 0.1F, -10.2F, 2.4F, 0xF2C24A);
    }
 
-   /** A frog resting on top of the head: breathing throat, blinks, sometimes looks around or shakes its head. */
-   private static void restingFrog(B b, float t) {
-      float sp = t % 6.7F;
-      float shake = sp < 0.5F ? (float)Math.sin(sp * 40.0F) * 0.3F * (1 - sp / 0.5F) : 0;
-      float throat = Math.abs((float)Math.sin(t * 3.0F)) * 0.6F;
-      int g = 0x4CAF50;
-      int d = 0x2E7D32;
-      int belly = 0xC8E6A0;
+   /** Five-pointed star lying on a face at z. */
+   private static void star(Mesh b, float x, float y, float z, float s, int c) {
+      for (int k = 0; k < 5; k++) {
+         b.push();
+         b.m.translate(x, y, z).rotateZ((float)(Math.PI * 2 / 5) * k);
+         b.taper(0, 0, 0, s * 0.38F, 0.35F, 0, 0, s, 0.05F, 0.12F, c);
+         b.pop();
+      }
+   }
+
+   private static void wizard(Mesh b) {
+      int c = 0x4A3AA8;
+      b.mat(Mesh.CLOTH);
+      b.brim(-2.6F, 9, 3, 16, 6, 1, -1.2F, -0.8F, -1.6F, c);
+      b.crown(c, r(-2, 9.7F, 3), r(3, 8.4F, 3), r(8, 6.6F, 2.6F, 0, 0.4F), r(12, 5.2F, 2.2F, 0.3F, 1.2F), r(13, 5.4F, 2.2F, 0.4F, 1.5F),
+         r(17, 3.6F, 1.5F, 0.8F, 3.4F), r(20, 2.3F, 1, 1.2F, 5.6F), r(21.6F, 1.2F, 0.5F, 1.4F, 8), r(21.2F, 0.3F, 0.1F, 1.5F, 10));
+      b.crown(0xF0C24A, r(-1.8F, 10.0F, 3.1F), r(1.0F, 9.3F, 3.1F));
+      b.crown(0x2E2278, r(-1.2F, 10.05F, 3.1F), r(0.4F, 9.6F, 3.1F));
+      b.mat(Mesh.METAL);
+      frame(b, 0, -0.4F, -10.2F, 2.2F, 2.0F, 0.7F, 0xFFDC7A);
+   }
+
+   private static void cap(Mesh b) {
+      int c = 0x3462D8;
+      b.mat(Mesh.CLOTH);
+      b.crown(c, r(-4, 9.6F, 2.6F), r(1, 9.6F, 2.8F), r(4.2F, 8.2F, 3), r(5.8F, 5, 2.4F), r(6.2F, 2, 1));
+      // White front panel and logo.
+      b.taper(0, -9.2F, -3.6F, 6.2F, 0.7F, 0, -9.2F, 1, 6.2F, 0.7F, 0xF2F4FA);
+      b.taper(0, -9.2F, 1, 6.2F, 0.7F, 0, -7.4F, 4.1F, 4.6F, 0.9F, 0xF2F4FA);
+      b.mat(Mesh.FELT);
+      paw(b, 0, -1.6F, -10.0F, c);
+      // Bent visor in five slats.
+      b.mat(Mesh.CLOTH);
+      for (int k = -2; k <= 2; k++) {
+         float y = -3.4F - k * k * 0.45F;
+         float reach = k == 0 ? 17.4F : Math.abs(k) == 1 ? 17 : 15.6F;
+         b.push();
+         b.m.translate(k * 3.5F, y, 0).rotateZ(-k * 0.13F);
+         b.box(-1.95F, 0, -reach, 1.95F, 1, -9, 0x274CB0);
+         b.box(-1.95F, -0.05F, -reach - 0.35F, 1.95F, 0.6F, -reach, 0xF2F4FA);
+         b.pop();
+      }
+      b.soft(-1, 5.8F, -1, 1, 7.2F, 1, 0.4F, 0xF2F4FA);
+      // Strap and gap at the back.
+      b.mat(Mesh.LEATHER);
+      b.box(-4, -3.8F, 9.5F, 4, -2.4F, 10, 0x1E2C60);
+   }
+
+   private static void paw(Mesh b, float x, float y, float z, int c) {
+      b.box(x - 1.3F, y - 1.4F, z - 0.25F, x + 1.3F, y + 0.4F, z + 0.4F, c);
+      b.box(x - 0.8F, y + 0.4F, z - 0.25F, x + 0.8F, y + 0.8F, z + 0.4F, c);
+      b.box(x - 2.4F, y + 0.4F, z - 0.25F, x - 1.4F, y + 1.6F, z + 0.4F, c);
+      b.box(x - 1.0F, y + 1.3F, z - 0.25F, x - 0.1F, y + 2.6F, z + 0.4F, c);
+      b.box(x + 0.1F, y + 1.3F, z - 0.25F, x + 1.0F, y + 2.6F, z + 0.4F, c);
+      b.box(x + 1.4F, y + 0.4F, z - 0.25F, x + 2.4F, y + 1.6F, z + 0.4F, c);
+   }
+
+   private static void beanie(Mesh b) {
+      b.mat(Mesh.KNIT);
+      b.crown(0x3E9C72, r(-1, 9.9F, 3), r(3, 9.7F, 3.2F), r(6, 8.2F, 3.4F), r(8.2F, 5.4F, 2.6F), r(9, 2.4F, 1.2F));
+      b.crown(0xF2EBDD, r(1.2F, 9.98F, 3.05F), r(2.6F, 9.86F, 3.15F));
+      // Folded cuff with ribs.
+      b.crown(0x2C7756, r(-5, 10.2F, 3), r(-4.6F, 10.7F, 3.2F), r(-0.8F, 10.7F, 3.2F), r(-0.3F, 10.1F, 3));
+      b.mat(Mesh.LEATHER);
+      b.box(4.4F, -4, -11, 8, -1.8F, -10.5F, 0xB87A46);
+      pom(b, 0, 11.4F, 0, 3.1F, 0xF6F0E4);
+   }
+
+   /** Fluffy ball: a soft cube wrapped in tufts. */
+   private static void pom(Mesh b, float x, float y, float z, float s, int c) {
+      b.mat(Mesh.FUR);
       b.push();
-      b.m.rotateY((float)Math.PI + (float)Math.sin(t * 0.3F) * 0.25F);
+      b.m.translate(x, y, z);
+      b.soft(-s, -s, -s, s, s, s, s * 0.55F, c);
+      float o = s * 1.32F;
+      for (int k = 0; k < 4; k++) {
+         b.push();
+         b.m.rotateY((float)(Math.PI / 2) * k + 0.4F);
+         b.tuft(-s * 0.75F, -s * 0.2F, s * 0.8F, s * 0.75F, -s * 0.2F, s * 0.8F, s * 0.75F, s * 0.7F, o, -s * 0.75F, s * 0.7F, o, 12, c);
+         b.tuft(-s * 0.75F, s * 0.2F, s * 0.8F, s * 0.75F, s * 0.2F, s * 0.8F, s * 0.75F, -s * 0.7F, o, -s * 0.75F, -s * 0.7F, o, 12, c);
+         b.tuft(-s * 0.6F, s * 0.8F, s * 0.3F, s * 0.6F, s * 0.8F, s * 0.3F, s * 0.6F, o, s * 0.7F, -s * 0.6F, o, s * 0.7F, 10, c);
+         b.pop();
+      }
+      b.pop();
+   }
+
+   private static void party(Mesh b) {
+      b.mat(Mesh.PLAIN);
+      b.push();
+      b.m.rotateZ(0.12F).translate(0, -0.6F, 0);
+      int[] stripes = {0xFF6FAE, 0xFFF1C9, 0x6CC6F5, 0xFFF1C9, 0xFF6FAE, 0xFFF1C9, 0x9C7BF0, 0xFFF1C9};
+      for (int k = 0; k < 8; k++) {
+         float y0 = -0.4F + k * 2.3F;
+         float r0 = 8.4F * (1 - k / 8.6F);
+         float r1 = 8.4F * (1 - (k + 1) / 8.6F);
+         b.round(12, stripes[k], y0, r0, y0 + 2.3F, r1);
+      }
+      // Confetti dots and a frilled edge.
+      int[] dots = {0x6CC6F5, 0xFF6FAE, 0xFFC93C, 0x9C7BF0};
+      for (int k = 0; k < 12; k++) {
+         float y = 1.6F + (k % 3) * 4.0F;
+         float rad = 8.4F * (1 - y / 19.8F);
+         b.push();
+         b.m.rotateY(k * 1.31F).translate(0, y, -rad * 0.985F).rotateX(-0.42F);
+         b.box(-0.6F, -0.6F, -0.4F, 0.6F, 0.6F, 0.3F, dots[k % 4]);
+         b.pop();
+      }
+      for (int k = 0; k < 12; k++) {
+         b.push();
+         b.m.rotateY((float)Math.PI * 2 * k / 12);
+         b.soft(-1.6F, -1.2F, 7.4F, 1.6F, 0.6F, 9.2F, 0.6F, k % 2 == 0 ? 0xFFC93C : 0xFFE9A6);
+         b.pop();
+      }
+      b.pop();
+   }
+
+   private static void chef(Mesh b) {
+      int w = 0xF7F5F0;
+      b.mat(Mesh.CLOTH);
+      b.crown(0xFFFFFF, r(-4, 9.7F, 2.8F), r(3.2F, 9.9F, 2.8F));
+      b.crown(0xE4E0D8, r(2.6F, 10.05F, 2.8F), r(3.5F, 10.05F, 2.8F));
+      b.crown(w, r(3.2F, 9.5F, 3), r(6, 10.4F, 4.6F), r(12, 10.6F, 5), r(15, 9, 4.6F), r(16.4F, 6, 3), r(16.8F, 3, 1.4F));
+      // Puffs around the top.
+      b.fade(0.10F);
+      for (int k = 0; k < 8; k++) {
+         b.push();
+         b.m.rotateY((float)(Math.PI / 4) * k + 0.2F);
+         b.soft(-4.7F, 4.2F + k % 2, 6.5F, 4.7F, 13.6F + k % 2, 13.0F, 2.4F, k % 2 == 0 ? 0xFFFFFF : w);
+         b.pop();
+      }
+      b.fade(0.18F);
+      // Pleats on the band.
+      for (int side = 0; side < 4; side++) {
+         b.push();
+         b.m.rotateY((float)(Math.PI / 2) * side);
+         for (int k = -3; k <= 3; k++) {
+            b.box(k * 2 - 0.25F, -3.8F, -9.95F, k * 2 + 0.25F, 2.6F, -9.6F, 0xE9E5DD);
+         }
+         b.pop();
+      }
+   }
+
+   private static void viking(Mesh b) {
+      int m = 0xA3ABB8;
+      int gold = 0xD9A441;
+      b.mat(Mesh.METAL);
+      b.crown(m, r(-3.5F, 9.6F, 3), r(1, 9.5F, 3.2F), r(4.6F, 7.8F, 3.2F), r(7, 4.6F, 2.2F), r(7.8F, 1.6F, 0.8F));
+      b.crown(gold, r(-4.6F, 10.1F, 3), r(-1.6F, 10.1F, 3));
+      // Ridge over the top, both ways, with rivets.
+      for (int k = 0; k < 2; k++) {
+         b.push();
+         b.m.rotateY((float)(Math.PI / 2) * k);
+         b.crown(gold, r(-2, 1.2F, 0.2F, 0, -9.3F), r(1, 1.2F, 0.2F, 0, -9.0F), r(4.8F, 1.2F, 0.2F, 0, -7.2F), r(7.3F, 1.2F, 0.2F, 0, -4), r(8.3F, 1.2F, 0.2F));
+         b.crown(gold, r(-2, 1.2F, 0.2F, 0, 9.3F), r(1, 1.2F, 0.2F, 0, 9.0F), r(4.8F, 1.2F, 0.2F, 0, 7.2F), r(7.3F, 1.2F, 0.2F, 0, 4), r(8.3F, 1.2F, 0.2F));
+         b.pop();
+      }
+      for (int side = 0; side < 4; side++) {
+         b.push();
+         b.m.rotateY((float)(Math.PI / 2) * side);
+         for (int k = -1; k <= 1; k++) {
+            b.soft(k * 5 - 0.7F, -3.8F, -10.7F, k * 5 + 0.7F, -2.4F, -10, 0.35F, 0xF6DC96);
+         }
+         b.pop();
+      }
+      b.taper(0, -9.9F, -4.4F, 1.2F, 0.5F, 0, -10.1F, -9, 0.9F, 0.4F, gold);
+      // Curved horns, dark at the tip.
       for (int s = -1; s <= 1; s += 2) {
-         b.box(s * 2.0F - 1, 0, -3.5F, s * 4.2F, 1.2F, 0.5F, d);
-         b.box(s * 3.4F - 0.7F, 0, 0.5F, s * 3.4F + 0.7F, 0.6F, 1.3F, d);
-         b.box(s * 2.0F - 0.6F, 0, 2.2F, s * 2.0F + 0.6F, 1.4F, 3.6F, d);
-         b.box(s * 2.0F - 0.8F, 0, 3.6F, s * 2.0F + 0.8F, 0.5F, 4.2F, d);
+         b.mat(Mesh.METAL);
+         b.soft(s < 0 ? -11.4F : 9, -1.6F, -2.6F, s < 0 ? -9 : 11.4F, 3.6F, 2.6F, 0.8F, gold);
+         b.mat(Mesh.LEATHER);
+         b.push();
+         b.m.translate(s * 11, 1, 0).rotateZ(-s * 1.25F);
+         float[] w = {2.1F, 1.9F, 1.65F, 1.3F, 0.85F, 0.15F};
+         for (int k = 0; k < 5; k++) {
+            int c = k < 3 ? 0xF1E7CF : k == 3 ? 0xCDB68E : 0x7A6248;
+            b.taper(0, 0, 0, w[k], w[k], 0, 0, 3.2F, w[k + 1], w[k + 1], c);
+            b.m.translate(0, 3.0F, 0).rotateZ(s * 0.36F);
+         }
+         b.pop();
       }
-      b.box(-3, 0.4F, -3, 3, 3.0F, 3, g);
-      b.box(-2.4F, 3.0F, -2.4F, 2.4F, 3.6F, 2.0F, g);
-      for (float x : new float[]{-1.5F, 1.0F}) {
-         b.box(x, 3.6F, -1.5F, x + 0.6F, 3.8F, -0.8F, d);
-      }
-      b.push();
-      b.m.translate(0, 1.0F, 2.0F).rotateZ(shake);
-      b.box(-2.8F, 0, 0, 2.8F, 2.4F, 2.4F, g);
-      b.box(-2.0F, -0.4F - throat, 1.0F, 2.0F, 0.4F, 2.6F + throat * 0.4F, belly);
-      b.box(-2.2F, 1.0F, 2.4F, 2.2F, 1.2F, 2.45F, 0x1B4D1E);
-      boolean blink = (t % 4.1F) < 0.15F;
+   }
+
+   private static void pirate(Mesh b) {
+      int c = 0x2A2632;
+      int trim = 0xE2B23E;
+      b.mat(Mesh.FELT);
+      b.crown(c, r(-3.4F, 9.6F, 3), r(3, 9.2F, 3.2F), r(6.6F, 7.4F, 3), r(8, 4, 2));
+      // Turned-up brim: a tall front with a point in the middle, a lower back.
       for (int s = -1; s <= 1; s += 2) {
-         float x = s * 1.7F;
-         b.box(x - 1.1F, 2.0F, 0.6F, x + 1.1F, 3.6F, 2.4F, g);
-         b.box(x - 0.8F, blink ? 3.0F : 2.4F, 2.4F, x + 0.8F, 3.4F, 2.5F, blink ? g : 0xD8C040);
-         if (!blink) {
-            b.box(x - 0.6F, 2.6F, 2.5F, x + 0.6F, 3.0F, 2.55F, 0x1A1A1A);
-            b.box(x + 0.1F, 3.0F, 2.5F, x + 0.4F, 3.3F, 2.56F, 0xFFFFFF);
-         }
+         flap(b, s * 14.5F, -1.2F, -3, 3.2F, 0, -11.2F, 11, c, trim);
+         flap(b, s * 14.5F, -1.2F, 3, 3.2F, 0, 11.2F, 6, c, trim);
       }
-      b.pop();
-      b.pop();
-   }
-
-   /** A frog that sits, then hops to a new spot on your head. */
-   private static void frog(B b, float t) {
-      float cyc = 2.6F;
-      int n = (int)Math.floor(t / cyc);
-      float f = (t - n * cyc) / cyc;
-      float hopT = smooth(f, 0.7F, 1.0F);
-      float[] a = spot(n);
-      float[] c = spot(n + 1);
-      float x = a[0] + (c[0] - a[0]) * hopT;
-      float z = a[1] + (c[1] - a[1]) * hopT;
-      float yaw = (float)Math.atan2(c[0] - a[0], c[1] - a[1]);
-      float y = f > 0.7F ? (float)Math.sin((f - 0.7F) / 0.3F * Math.PI) * 4.0F : 0;
-      float throat = f < 0.7F ? (float)Math.abs(Math.sin(t * 5.0F)) * 0.6F : 0;
-      int g = 0x4CAF50;
-      int d = 0x2E7D32;
+      b.mat(Mesh.CLOTH);
+      b.crown(0xA32638, r(-4.6F, 9.75F, 3), r(-2.6F, 9.75F, 3));
+      // Skull and crossed bones.
+      b.mat(Mesh.PLAIN);
+      int w = 0xF3EFE4;
       b.push();
-      b.m.translate(x, y, z).rotateY(yaw);
-      float stretch = f > 0.7F ? 1.5F : 0;
-      b.box(-3.5F, 0, -2.5F - stretch, -1.5F, 1, 0, d);
-      b.box(1.5F, 0, -2.5F - stretch, 3.5F, 1, 0, d);
-      b.box(-2.5F, 0, 2, -1.5F, 1, 3.5F, d);
-      b.box(1.5F, 0, 2, 2.5F, 1, 3.5F, d);
-      b.box(-3, 0.5F, -2.5F, 3, 3.5F, 3, g);
-      b.box(-2, 0.5F - throat, 1.5F, 2, 1.5F, 3.3F + throat * 0.5F, 0xC8E6A0);
-      b.box(-3, 3.5F, 1, -1, 5, 3, g);
-      b.box(1, 3.5F, 1, 3, 5, 3, g);
-      boolean blink = (t % 4.1F) < 0.12F;
-      b.box(-2.6F, blink ? 4 : 3.8F, 3, -1.4F, 4.8F, 3.1F, 0x1A1A1A);
-      b.box(1.4F, blink ? 4 : 3.8F, 3, 2.6F, 4.8F, 3.1F, 0x1A1A1A);
-      b.box(-2, 2.2F, 3, 2, 2.5F, 3.05F, 0x1B4D1E);
+      b.m.translate(0, 3.8F, -12.3F);
+      b.soft(-2.2F, -0.4F, -0.9F, 2.2F, 3.6F, 0.6F, 0.7F, w);
+      b.box(-1.2F, -1.6F, -0.7F, 1.2F, 0, 0.5F, w);
+      for (int s = -1; s <= 1; s += 2) {
+         b.box(s * 1.05F - 0.65F, 0.8F, -1.0F, s * 1.05F + 0.65F, 2.1F, -0.6F, 0x1A1720);
+         b.push();
+         b.m.translate(0, -1.6F, 0.1F).rotateZ(s * 1.05F);
+         b.box(-0.45F, -4, -0.3F, 0.45F, 4, 0.3F, w);
+         b.box(-1, 3.4F, -0.35F, 1, 4.4F, 0.35F, w);
+         b.box(-1, -4.4F, -0.35F, 1, -3.4F, 0.35F, w);
+         b.pop();
+      }
+      b.box(-0.3F, 0.1F, -1.0F, 0.3F, 0.8F, -0.6F, 0x1A1720);
       b.pop();
+      feather(b, 9.4F, 3, 4, 0xF0ECE2, 0xE5574F);
    }
 
-   private static float[] spot(int n) {
-      int h = n * 0x9E3779B1;
-      h ^= h >>> 15;
-      h *= 0x85EBCA6B;
-      h ^= h >>> 13;
-      return new float[]{((h & 0xFF) / 255.0F - 0.5F) * 7.0F, (((h >>> 8) & 0xFF) / 255.0F - 0.5F) * 7.0F};
+   /** Half of an upturned brim, from the hat's side corner to the middle, with a gold edge. */
+   private static void flap(Mesh b, float x0, float y0, float z0, float h0, float x1, float z1, float h1, int c, int trim) {
+      int n = 4;
+      for (int k = 0; k < n; k++) {
+         float a = k / (float)n;
+         float d = (k + 1) / (float)n;
+         float ax = x0 + (x1 - x0) * a, dx = x0 + (x1 - x0) * d;
+         // Hugs the crown: bulges out between the corner and the middle.
+         float az = z0 + (z1 - z0) * (float)Math.sin(a * Math.PI / 2), dz = z0 + (z1 - z0) * (float)Math.sin(d * Math.PI / 2);
+         float ah = h0 + (h1 - h0) * a * a, dh = h0 + (h1 - h0) * d * d;
+         slab(b, ax, az, dx, dz, y0 - 1.8F * a, y0 - 1.8F * d, y0 + ah, y0 + dh, 0.6F, c);
+         slab(b, ax, az, dx, dz, y0 + ah, y0 + dh, y0 + ah + 0.9F, y0 + dh + 0.9F, 0.85F, trim);
+      }
    }
 
-   private static void leg(B b, float x, float z, float swing, int c, float tuck) {
+   /** Upright piece between two ground points with its own height at each end. */
+   private static void slab(Mesh b, float ax, float az, float dx, float dz, float ay0, float dy0, float ay1, float dy1, float t, int c) {
+      float len = (float)Math.hypot(dx - ax, dz - az);
       b.push();
-      b.m.translate(x, 2.5F, z).rotateX(swing + tuck * 1.2F);
-      b.box(-0.6F, -2.5F + tuck * 1.0F, -0.6F, 0.6F, 0.2F, 0.6F, c);
+      b.m.translate(ax, 0, az).rotateY((float)Math.atan2(-(dz - az), dx - ax));
+      b.wedge(0, len, ay0, ay1, dy0, dy1, t, c);
       b.pop();
    }
 
-   private static float smooth(float x, float a, float b) {
-      float k = Math.max(0, Math.min(1, (x - a) / (b - a)));
-      return k * k * (3 - 2 * k);
+   private static void santa(Mesh b) {
+      int c = 0xCC2A38;
+      b.mat(Mesh.FELT);
+      b.crown(c, r(-3, 9.6F, 3), r(3, 9.2F, 3), r(6.8F, 7.6F, 2.8F, 0.6F, 0.6F), r(9.4F, 5.6F, 2.2F, 2, 1.4F), r(10.6F, 3.6F, 1.6F, 3.8F, 2.2F));
+      b.mat(Mesh.FUR);
+      b.fade(0.10F);
+      b.crown(0xFAF7F2, r(-5.2F, 9.9F, 3), r(-4.4F, 11, 3.4F), r(-1.8F, 11, 3.4F), r(-0.9F, 10, 3));
+      for (int side = 0; side < 4; side++) {
+         b.push();
+         b.m.rotateY((float)(Math.PI / 2) * side);
+         b.tuft(-7.6F, -2.2F, -10.9F, 7.6F, -2.2F, -10.9F, 7.8F, -0.2F, -11.3F, -7.8F, -0.2F, -11.3F, 30, 0xFFFFFF);
+         b.tuft(-7.6F, -3.8F, -10.9F, 7.6F, -3.8F, -10.9F, 7.8F, -5.8F, -11.3F, -7.8F, -5.8F, -11.3F, 30, 0xFFFFFF);
+         b.pop();
+      }
    }
 
-   /** Distance walked by fraction c of a 14 s cycle with rests (0.75 of the cycle walking). Piecewise-linear approximation. */
-   private static float integral(float c) {
-      if (c < 0.585F) {
-         return c;
+   private static void propeller(Mesh b) {
+      int[] cs = {0xE84A4A, 0xF4C430, 0x3F86E8, 0x3FB565};
+      b.mat(Mesh.CLOTH);
+      b.crown(0xF4F1EA, r(-4, 9.55F, 2.6F), r(-2.6F, 9.55F, 2.6F));
+      for (int k = 0; k < 4; k++) {
+         b.push();
+         b.m.rotateY((float)(Math.PI / 2) * k);
+         b.quarter(cs[k], new float[][]{r(-3, 9.6F, 2.6F), r(1, 9.6F, 2.8F), r(4.2F, 8.2F, 3), r(5.8F, 5, 2.4F), r(6.3F, 0.4F, 0.1F)});
+         b.pop();
       }
-      if (c < 0.915F) {
-         return 0.585F;
-      }
-      return 0.585F + (c - 0.915F);
+      b.box(-6.4F, -3.9F, -14, 6.4F, -3.0F, -9.4F, 0xE84A4A);
+      b.box(-6.4F, -3.95F, -14.4F, 6.4F, -3.2F, -14, 0xF4F1EA);
+      b.mat(Mesh.METAL);
+      b.soft(-1.4F, 5.6F, -1.4F, 1.4F, 7, 1.4F, 0.4F, 0xF4C430);
+      b.box(-0.45F, 7, -0.45F, 0.45F, 9.6F, 0.45F, 0xB8BEC9);
    }
 
-   // ---------------- voxel builder ----------------
+   private static void witch(Mesh b) {
+      int c = 0x3A2A4E;
+      b.mat(Mesh.FELT);
+      b.brim(-2.6F, 9, 3, 17, 7, 1, -2.2F, -0.6F, 1.0F, c);
+      b.crown(c, r(-2, 9.7F, 3), r(2.5F, 8.6F, 3), r(7, 6.8F, 2.6F, -0.3F), r(10.6F, 5.6F, 2.2F, -0.8F), r(11.4F, 6, 2.3F, -0.6F),
+         r(15, 4.2F, 1.7F, 0.6F), r(18, 2.8F, 1.1F, 2.8F), r(19.6F, 1.8F, 0.7F, 5.2F), r(19.2F, 0.9F, 0.3F, 7.6F), r(17.8F, 0.2F, 0.05F, 9.2F));
+      b.mat(Mesh.CLOTH);
+      b.crown(0x8C46C8, r(-1.7F, 10.0F, 3.1F), r(1.8F, 9.05F, 3.05F));
+      b.mat(Mesh.METAL);
+      frame(b, 0, 0, -10.1F, 2.4F, 2.2F, 0.7F, 0xF0C24A);
+      // Stitched patch.
+      b.mat(Mesh.CLOTH);
+      b.push();
+      b.m.translate(3.6F, 4.6F, -8.05F).rotateX(-0.36F).rotateZ(0.2F);
+      b.box(-1.7F, -1.7F, -0.3F, 1.7F, 1.7F, 0.3F, 0x6FA85A);
+      b.mat(Mesh.PLAIN);
+      for (int k = -1; k <= 1; k++) {
+         b.box(k * 1.1F - 0.2F, 1.3F, -0.5F, k * 1.1F + 0.2F, 2.2F, 0, 0xE8E0C8);
+         b.box(k * 1.1F - 0.2F, -2.2F, -0.5F, k * 1.1F + 0.2F, -1.3F, 0, 0xE8E0C8);
+      }
+      b.pop();
+   }
 
-   static final class B {
-      private final Pose pose;
-      private final VertexConsumer vc;
-      private final int light;
-      private int curLight;
-      final Matrix4f m = new Matrix4f().translate(0, -0.5F - P * 0.6F, 0).scale(P, -P, P);
-      private final ArrayDeque<Matrix4f> stack = new ArrayDeque<>();
-      private final Vector3f[] c = new Vector3f[8];
-      private final Vector3f n = new Vector3f();
-
-      B(Pose pose, VertexConsumer vc, int light) {
-         this.pose = pose;
-         this.vc = vc;
-         this.light = light;
-         this.curLight = light;
-         for (int i = 0; i < 8; i++) {
-            this.c[i] = new Vector3f();
+   private static void bucket(Mesh b) {
+      int c = 0xDCC79C;
+      b.mat(Mesh.CLOTH);
+      b.crown(c, r(-3, 9.7F, 3), r(5, 8.5F, 3), r(5.9F, 7.7F, 2.8F));
+      // Sloped brim with stitched rings.
+      b.brim(-3.4F, 9.3F, 3, 13.6F, 4.6F, 0.8F, -3.6F, -3.0F, -3.0F, c);
+      b.crown(0xB39A6A, r(-2.6F, 9.95F, 3.05F), r(-1.8F, 9.85F, 3.05F));
+      b.crown(0xB39A6A, r(4.3F, 8.85F, 3.05F), r(4.9F, 8.75F, 3.05F));
+      b.mat(Mesh.METAL);
+      for (int s = -1; s <= 1; s += 2) {
+         for (int k = -1; k <= 1; k += 2) {
+            b.box(s < 0 ? -9.6F : 9, 1.6F, k * 2 - 0.5F, s < 0 ? -9 : 9.6F, 2.6F, k * 2 + 0.5F, 0x8A7A5A);
          }
       }
+      // Small daisy on the front.
+      b.push();
+      b.m.translate(4.2F, 0.6F, -9.3F).rotateX((float)(-Math.PI / 2) + 0.15F);
+      flower(b, 0.85F, 0xFFFFFF, 0xF6C32E);
+      b.pop();
+   }
 
-      void push() {
-         this.stack.push(new Matrix4f(this.m));
-      }
-
-      void pop() {
-         this.m.set(this.stack.pop());
-      }
-
-      void glow(boolean on) {
-         this.curLight = on ? 0xF000F0 : this.light;
-      }
-
-      void box(float x0, float y0, float z0, float x1, float y1, float z1, int rgb) {
-         for (int i = 0; i < 8; i++) {
-            this.m.transformPosition((i & 1) == 0 ? x0 : x1, (i & 2) == 0 ? y0 : y1, (i & 4) == 0 ? z0 : z1, this.c[i]);
-         }
-         // corner index bits: 1=x1, 2=y1, 4=z1
-         face(2, 3, 7, 6, 0, 1, 0, rgb, 1.0F);
-         face(0, 4, 5, 1, 0, -1, 0, rgb, 0.55F);
-         face(1, 5, 7, 3, 1, 0, 0, rgb, 0.8F);
-         face(0, 2, 6, 4, -1, 0, 0, rgb, 0.8F);
-         face(4, 6, 7, 5, 0, 0, 1, rgb, 0.7F);
-         face(0, 1, 3, 2, 0, 0, -1, rgb, 0.7F);
-      }
-
-      private void face(int a, int b, int cc, int d, float nx, float ny, float nz, int rgb, float shade) {
-         this.m.transformDirection(nx, ny, nz, this.n).normalize();
-         int r = (int)(((rgb >> 16) & 255) * shade);
-         int g = (int)(((rgb >> 8) & 255) * shade);
-         int bl = (int)((rgb & 255) * shade);
-         int col = 0xFF000000 | r << 16 | g << 8 | bl;
-         Vector3f A = this.c[a], Bv = this.c[b], C = this.c[cc];
-         float ux = Bv.x - A.x, uy = Bv.y - A.y, uz = Bv.z - A.z;
-         float wx = C.x - A.x, wy = C.y - A.y, wz = C.z - A.z;
-         float dot = (uy * wz - uz * wy) * this.n.x + (uz * wx - ux * wz) * this.n.y + (ux * wy - uy * wx) * this.n.z;
-         if (dot >= 0) {
-            v(A, col);
-            v(Bv, col);
-            v(C, col);
-            v(this.c[d], col);
+   private static void flowers(Mesh b) {
+      // Braided vine.
+      b.mat(Mesh.STRAW);
+      b.crown(0x5C8A3A, r(-2.6F, 9.7F, 3), r(-1.0F, 10.2F, 3.2F), r(0.4F, 9.8F, 3));
+      int[] cs = {0xFF8FB8, 0xFFFFFF, 0xB58CF2, 0xFFD15C, 0xFF7A6B};
+      for (int k = 0; k < 16; k++) {
+         double a = Math.PI * 2 * k / 16;
+         float x = (float)Math.sin(a);
+         float z = (float)-Math.cos(a);
+         float rad = 9.9F / Math.max(Math.abs(x), Math.max(Math.abs(z), (Math.abs(x) + Math.abs(z)) * 0.6F));
+         b.push();
+         b.m.translate(x * rad, -0.7F + (k % 2) * 0.7F, z * rad).rotateY((float)-a);
+         if (k % 2 == 0) {
+            b.push();
+            b.m.rotateX(-1.05F);
+            flower(b, k % 4 == 0 ? 1.45F : 1.1F, cs[k / 2 % 5], k / 2 % 5 == 3 ? 0xE8803A : 0xF6C32E);
+            b.pop();
          } else {
-            v(this.c[d], col);
-            v(C, col);
-            v(Bv, col);
-            v(A, col);
+            b.mat(Mesh.FUR);
+            leaf(b, -1.0F, 0.5F);
+            leaf(b, 1.0F, -0.4F);
+            b.mat(Mesh.PLAIN);
+            b.soft(-0.7F, 0.2F, -1.5F, 0.7F, 1.6F, -0.1F, 0.35F, cs[(k / 2 + 2) % 5]);
          }
+         b.pop();
       }
+   }
 
-      private void v(Vector3f p, int col) {
-         this.vc.addVertex(this.pose, p.x, p.y, p.z)
-            .setColor(col)
-            .setUv(0.5F, 0.5F)
-            .setOverlay(OverlayTexture.NO_OVERLAY)
-            .setLight(this.curLight)
-            .setNormal(this.pose, this.n.x, this.n.y, this.n.z);
+   private static void leaf(Mesh b, float side, float tilt) {
+      b.push();
+      b.m.rotateZ(-side).rotateX(-0.5F + tilt * 0.3F);
+      b.taper(0, 0, 0, 0.4F, 0.2F, 0, 0, 1.6F, 1.0F, 0.25F, 0x5FA046);
+      b.taper(0, 0, 1.6F, 1.0F, 0.25F, 0, -0.2F, 3.6F, 0.1F, 0.1F, 0x7DBE5C);
+      b.pop();
+   }
+
+   /** Six petals around a raised middle, facing up. */
+   private static void flower(Mesh b, float s, int petal, int mid) {
+      b.mat(Mesh.PLAIN);
+      b.fade(0.3F);
+      for (int k = 0; k < 6; k++) {
+         b.push();
+         b.m.rotateY((float)(Math.PI / 3) * k).translate(0, 0, s * 0.6F).rotateX(-0.35F);
+         b.box(-0.75F * s, 0, 0, 0.75F * s, 0.45F * s, 1.45F * s, petal);
+         b.box(-0.45F * s, 0.02F, 1.45F * s, 0.45F * s, 0.42F * s, 1.75F * s, petal);
+         b.pop();
       }
+      b.fade(0.18F);
+      b.box(-0.75F * s, 0.1F, -0.75F * s, 0.75F * s, 0.8F * s, 0.75F * s, mid);
+      b.box(-0.45F * s, 0.8F * s, -0.45F * s, 0.45F * s, 1.0F * s, 0.45F * s, mid);
+   }
+
+   /** Wide straw cone with a bound rim, a ribbon and a chin cord. */
+   private static void kippy(Mesh b) {
+      b.fade(0.12F);
+      b.mat(Mesh.RADIAL, 1.4F);
+      b.round(24, 0xEBCB86, -4.2F, 21, 0.6F, 15.4F, 5.4F, 9.6F, 9.6F, 4, 12, 0);
+      b.mat(Mesh.STRAW);
+      b.round(24, 0xC79B55, -5.2F, 21.1F, -4.7F, 21.7F, -3.9F, 21.5F, -3.8F, 20.6F);
+      b.mat(Mesh.CLOTH);
+      b.round(24, 0xB8323F, 2.2F, 13.9F, 4.4F, 11.25F);
+      b.mat(Mesh.STRAW);
+      b.round(24, 0xD9B068, 0.2F, 16.1F, 0.9F, 15.3F);
+      b.round(24, 0xD9B068, 8.4F, 5.8F, 9.1F, 4.9F);
+      b.soft(-0.8F, 11.2F, -0.8F, 0.8F, 12.9F, 0.8F, 0.35F, 0xC79B55);
+      // Cord down both cheeks to a bead under the chin.
+      b.mat(Mesh.CLOTH);
+      for (int s = -1; s <= 1; s += 2) {
+         b.taper(s * 9.6F, -1, -17, 0.3F, 0.35F, s * 9.8F, 0, -1, 0.3F, 0.35F, 0x9C2733);
+         b.taper(0, -5.2F, -20, 0.3F, 0.35F, s * 9.6F, -1, -16.6F, 0.3F, 0.35F, 0x9C2733);
+      }
+      b.mat(Mesh.PLAIN);
+      b.soft(-0.9F, -21, -6.2F, 0.9F, -19.2F, -4.4F, 0.4F, 0xF0C24A);
+   }
+
+   // ---------------- moving parts ----------------
+
+   private static void wizardStars(Mesh b, float t) {
+      b.glow(true);
+      float[][] at = {{-5.2F, 4.2F, -8.4F, 1.7F}, {4.2F, 7.4F, -7.0F, 1.3F}, {-1.6F, 11.4F, -4.6F, 1.1F}};
+      for (int k = 0; k < at.length; k++) {
+         float s = at[k][3] * (1 + 0.14F * (float)Math.sin(t * 2.6F + k * 2.1F));
+         b.push();
+         b.m.translate(at[k][0], at[k][1], at[k][2]).rotateX(-0.3F).rotateZ((float)Math.sin(t * 0.8F + k) * 0.25F);
+         star(b, 0, 0, 0, s, 0xFFE27A);
+         b.pop();
+      }
+      // Sparkles circling the tip.
+      for (int k = 0; k < 3; k++) {
+         float a = t * 1.1F + k * 2.094F;
+         float y = 15 + 3 * (float)Math.sin(t * 0.9F + k * 1.7F);
+         float s = 0.55F + 0.3F * (float)Math.sin(t * 5 + k * 2);
+         float x = 7.5F * (float)Math.cos(a);
+         float z = 3 + 7.5F * (float)Math.sin(a);
+         b.box(x - s, y - 0.22F, z - 0.22F, x + s, y + 0.22F, z + 0.22F, 0xD9C8FF);
+         b.box(x - 0.22F, y - s, z - 0.22F, x + 0.22F, y + s, z + 0.22F, 0xD9C8FF);
+      }
+      b.glow(false);
+   }
+
+   private static void partyPom(Mesh b, float t) {
+      b.push();
+      b.m.rotateZ(0.12F + (float)Math.sin(t * 2.2F) * 0.015F);
+      pom(b, 0, 18.4F, 0, 2.1F, 0xFFC93C);
+      b.pop();
+   }
+
+   private static void santaTail(Mesh b, float t) {
+      int c = 0xCC2A38;
+      float sw = (float)Math.sin(t * 1.8F);
+      b.push();
+      b.m.translate(3.8F, 10.0F, 2.2F).rotateZ(-1.05F).rotateX(sw * 0.06F);
+      b.mat(Mesh.FELT);
+      float[] w = {3.7F, 3.0F, 2.4F, 1.8F, 1.3F};
+      for (int k = 0; k < 4; k++) {
+         b.crown(c, r(-0.8F, w[k], w[k] * 0.45F), r(3.2F, w[k + 1], w[k + 1] * 0.45F));
+         b.m.translate(0, 3.0F, 0).rotateZ(-0.42F).rotateX(sw * 0.05F * (k + 1));
+      }
+      pom(b, 0, 1.6F, 0, 2.3F, 0xFDFBF7);
+      b.pop();
+   }
+
+   private static void halo(Mesh b, float t) {
+      b.push();
+      b.m.translate(0, 6.5F + (float)Math.sin(t * 1.8F) * 0.8F, 0).rotateX(0.10F * (float)Math.sin(t * 1.1F)).rotateZ(0.10F * (float)Math.cos(t * 1.1F)).rotateY(t * 0.5F);
+      b.glow(true);
+      // Ring of 16 pieces, brighter on its inner edge, with a light running round it.
+      for (int k = 0; k < 16; k++) {
+         float run = 0.5F + 0.5F * (float)Math.sin(t * 2.4F - k * (float)Math.PI / 4);
+         int c = 0xFF0000 | (int)(208 + 38 * run) << 8 | (int)(96 + 110 * run);
+         b.push();
+         b.m.rotateY((float)Math.PI * 2 * k / 16);
+         b.box(-1.85F, -0.6F, 7.6F, 1.85F, 0.6F, 9.2F, c);
+         b.box(-1.55F, -0.25F, 7.2F, 1.55F, 0.25F, 7.7F, 0xFFF8DC);
+         b.pop();
+      }
+      for (int k = 0; k < 4; k++) {
+         float up = (t * 0.45F + k * 0.25F) % 1.0F;
+         float s = 0.5F * (float)Math.sin(up * Math.PI);
+         double a = k * 1.9 + Math.floor(t * 0.45F + k * 0.25F) * 2.3;
+         float x = 8.4F * (float)Math.cos(a), z = 8.4F * (float)Math.sin(a), y = 1 + up * 5;
+         b.box(x - s, y - s, z - s, x + s, y + s, z + s, 0xFFF0B0);
+      }
+      b.glow(false);
+      b.pop();
+   }
+
+   private static void blades(Mesh b, float t) {
+      b.push();
+      b.m.translate(0, 9.2F, 0).rotateY(t * 7.0F);
+      b.mat(Mesh.PLAIN);
+      b.soft(-1, -0.6F, -1, 1, 1.2F, 1, 0.4F, 0xE84A4A);
+      int[] cs = {0xF4C430, 0x3F86E8};
+      for (int k = 0; k < 2; k++) {
+         b.push();
+         b.m.rotateY((float)Math.PI * k).rotateX(0.35F);
+         b.soft(0.6F, -0.3F, -1.2F, 5.6F, 0.3F, 1.2F, 0.25F, cs[k]);
+         b.soft(5, -0.35F, -1.7F, 9.6F, 0.35F, 1.7F, 0.3F, cs[k]);
+         b.pop();
+      }
+      b.pop();
    }
 }

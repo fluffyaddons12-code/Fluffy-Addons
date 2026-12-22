@@ -172,7 +172,11 @@ public class FluffyMenuScreen extends FluffyBaseScreen {
    private List<String> settingsOf(Feature f) {
       return this.settingLabels.computeIfAbsent(f, k -> {
          try {
-            return k.createSettingsScreen(null) instanceof FluffyScreen vs ? vs.rowLabels() : List.of();
+            Screen screen = k.createSettingsScreen(null);
+            if (screen instanceof WardrobeScreen w) {
+               screen = w.settings();
+            }
+            return screen instanceof FluffyScreen vs ? vs.rowLabels() : List.of();
          } catch (Throwable t) {
             return List.of();
          }
@@ -793,6 +797,9 @@ public class FluffyMenuScreen extends FluffyBaseScreen {
             int y = this.sy(c.y);
             if (mx >= x && mx < x + c.w && my >= y && my < y + this.cardH) {
                Screen settings = c.hasSettings ? c.feature.createSettingsScreen(this) : null;
+               if (settings instanceof WardrobeScreen w && c.setting != null) {
+                  settings = w.settings();
+               }
                if (settings instanceof FluffyScreen vs && c.setting != null) {
                   vs.highlight(c.setting);
                }

@@ -17,15 +17,14 @@ import org.joml.Vector3f;
 import org.slf4j.LoggerFactory;
 
 /**
- * Two cat ears on top of the head. Each ear is a thin rounded wedge (fur outside, a lighter inner patch facing
- * forward) that pivots at its base, driven by {@link CatMotion}. Head model space: the head spans x -0.25..0.25,
- * y -0.5..0 (+y is down, top is -0.5), z -0.25..0.25 (front is -z); +x is the player's left.
+ * Two cat ears on top of the head. Each ear is a cupped shell (domed fur behind, a rounded rim, a sunken lighter
+ * inside with tufts at its root) that pivots at its base, driven by {@link CatMotion}. Head model space: the head
+ * spans x -0.25..0.25, y -0.5..0 (+y is down, top is -0.5), z -0.25..0.25 (front is -z); +x is the player's left.
  */
 public final class CatEarsLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
    static final Identifier TEXTURE = Identifier.fromNamespaceAndPath("fluffyaddons", "textures/entity/cat_fur.png");
-   private static final float W = 0.105F;
-   private static final float H = 0.2F;
-   private static final float D = 0.018F;
+   private static final float W = 0.128F;
+   private static final float H = 0.205F;
    private static boolean failed;
 
    public CatEarsLayer(RenderLayerParent<AvatarRenderState, PlayerModel> parent) {
@@ -82,7 +81,7 @@ public final class CatEarsLayer extends RenderLayer<AvatarRenderState, PlayerMod
       return r << 16 | g << 8 | bl;
    }
 
-   private static final int ROWS = 6;
+   private static final int ROWS = 7;
 
    /** Left (-o side) edge of the outline at height t (0 = base, 1 = tip), in units of W. */
    private static float leftX(float t) {
@@ -94,79 +93,94 @@ public final class CatEarsLayer extends RenderLayer<AvatarRenderState, PlayerMod
       return t < 0.48F ? 1.0F - 0.28F * (t / 0.48F) : 0.72F - 0.5F * ((t - 0.48F) / 0.52F);
    }
 
-   /**
-    * Builds the ear as stacked rows. Each row is bent about the base by (back, lean, twist) times w(t), which is 0 at
-    * the base and 1 at the tip, so the base stays put on the head and the tip does the moving.
-    */
-   private static void ear(VertexConsumer vc, Pose p, int light, int overlay, float o, int outer, int inner, float back, float lean, float twist) {
-      Quaternionf[] rot = new Quaternionf[ROWS + 1];
-      for (int r = 0; r <= ROWS; r++) {
-         float t = r / (float)ROWS;
-         float w = t < 0.3F ? 0.0F : (float)Math.pow((t - 0.3F) / 0.7F, 1.3);
-         rot[r] = new Quaternionf().rotateZ(lean * w).rotateX(-back * w).rotateY(twist * w);
+   /** Cross-section of the ear, once around: how far across (0 = inner edge, 1 = outer edge) and how far back. */
+   private static final float[] ACROSS = {0.0F, 0.13F, 0.27F, 0.73F, 0.87F, 1.0F, 0.72F, 0.28F};
+   private static final float[] DEEP = {0.0F, -0.020F, 0.008F, 0.008F, -0.020F, 0.0F, 0.044F, 0.044F};
+   private static final int POINTS = ACROSS.length;
+   // Scratch space for the ear being built; only the render thread draws.
+   private static final Vector3f[] RING_A = points();
+   private static final Vector3f[] RING_B = points();
+   private static final Quaternionf BEND = new Quaternionf();
+   private static final Vector3f E1 = new Vector3f();
+   private static final Vector3f E2 = new Vector3f();
+
+   private static Vector3f[] points() {
+      Vector3f[] r = new Vector3f[POINTS];
+      for (int i = 0; i < POINTS; i++) {
+         r[i] = new Vector3f();
       }
-      Vector3f q = new Vector3f();
-      Vector3f n = new Vector3f();
+      return r;
+   }
+
+   /**
+    * One ring of the ear at height t, bent about the base by (back, lean, twist) times a weight that is 0 low down
+    * and 1 at the tip, so the base stays put on the head and the tip does the moving.
+    */
+   private static void ring(Vector3f[] out, float t, float o, float back, float lean, float twist) {
+      float w = t < 0.3F ? 0.0F : (float)Math.pow((t - 0.3F) / 0.7F, 1.3);
+      BEND.identity().rotateZ(lean * w).rotateX(-back * w).rotateY(twist * w);
+      float l = leftX(t);
+      float r = rightX(t);
+      float thin = 1.0F - 0.75F * t * t;
+      for (int i = 0; i < POINTS; i++) {
+         BEND.transform(out[i].set((l + (r - l) * ACROSS[i]) * W * o, -t * H, DEEP[i] * thin));
+      }
+   }
+
+   private static void ear(VertexConsumer vc, Pose p, int light, int overlay, float o, int outer, int inner, float back, float lean, float twist) {
+      ring(RING_A, 0.0F, o, back, lean, twist);
       for (int r = 0; r < ROWS; r++) {
          float t0 = r / (float)ROWS;
          float t1 = (r + 1) / (float)ROWS;
-         float l0 = leftX(t0) * W * o;
-         float r0 = rightX(t0) * W * o;
-         float l1 = leftX(t1) * W * o;
-         float r1 = rightX(t1) * W * o;
-         float y0 = -t0 * H;
-         float y1 = -t1 * H;
-         for (int side = -1; side <= 1; side += 2) {
-            float z = side * D;
-            pv(vc, p, rot[r], q, n, l0, y0, z, 0.0F, t0, outer, light, overlay, 0.0F, 0.0F, side);
-            pv(vc, p, rot[r], q, n, r0, y0, z, 1.0F, t0, outer, light, overlay, 0.0F, 0.0F, side);
-            pv(vc, p, rot[r + 1], q, n, r1, y1, z, 1.0F, t1, outer, light, overlay, 0.0F, 0.0F, side);
-            pv(vc, p, rot[r + 1], q, n, l1, y1, z, 0.0F, t1, outer, light, overlay, 0.0F, 0.0F, side);
+         ring(RING_B, t1, o, back, lean, twist);
+         for (int i = 0; i < POINTS; i++) {
+            int k = (i + 1) % POINTS;
+            boolean in = i == 2;
+            // Darker toward the root, and inside the cup.
+            int c0 = shade(in ? inner : outer, (in ? 0.80F : 0.86F) + 0.14F * t0);
+            int c1 = shade(in ? inner : outer, (in ? 0.80F : 0.86F) + 0.14F * t1);
+            if (o > 0.0F) {
+               face(vc, p, RING_A[i], RING_A[k], RING_B[k], RING_B[i], ACROSS[i], ACROSS[k], t0, t1, c0, c1, light, overlay);
+            } else {
+               face(vc, p, RING_A[k], RING_A[i], RING_B[i], RING_B[k], ACROSS[k], ACROSS[i], t0, t1, c0, c1, light, overlay);
+            }
          }
-         // Side edges.
-         edge(vc, p, rot, r, q, n, l0, y0, l1, y1, -o, outer, light, overlay);
-         edge(vc, p, rot, r, q, n, r0, y0, r1, y1, o, outer, light, overlay);
-         // Inner patch on the front, from just above the base to 80% of the height.
-         float i0 = 0.06F + 0.74F * t0;
-         float i1 = 0.06F + 0.74F * t1;
-         float c0 = (leftX(i0) + rightX(i0)) * 0.5F;
-         float c1 = (leftX(i1) + rightX(i1)) * 0.5F;
-         float hw0 = (rightX(i0) - leftX(i0)) * 0.5F * 0.6F * (1.0F - t0 * 0.2F);
-         float hw1 = (rightX(i1) - leftX(i1)) * 0.5F * 0.6F * (1.0F - t1 * 0.2F);
-         float z = -D - 0.003F;
-         pv(vc, p, lerpRot(rot, i0), q, n, (c0 - hw0) * W * o, -i0 * H, z, 0.2F, i0, inner, light, overlay, 0.0F, 0.0F, -1.0F);
-         pv(vc, p, lerpRot(rot, i0), q, n, (c0 + hw0) * W * o, -i0 * H, z, 0.8F, i0, inner, light, overlay, 0.0F, 0.0F, -1.0F);
-         pv(vc, p, lerpRot(rot, i1), q, n, (c1 + hw1) * W * o, -i1 * H, z, 0.8F, i1, inner, light, overlay, 0.0F, 0.0F, -1.0F);
-         pv(vc, p, lerpRot(rot, i1), q, n, (c1 - hw1) * W * o, -i1 * H, z, 0.2F, i1, inner, light, overlay, 0.0F, 0.0F, -1.0F);
+         for (int i = 0; i < POINTS; i++) {
+            RING_A[i].set(RING_B[i]);
+         }
+      }
+      // Tufts growing out of the root, in front of the cup.
+      int tuft = 0xFF000000 | mix(outer & 0xFFFFFF, 0xFFFFFF, 0.45F);
+      for (int k = 0; k < 3; k++) {
+         float x = (-0.62F + 0.48F * k) * W * o;
+         float hw = 0.30F * W;
+         float h = (k == 1 ? 0.50F : 0.38F) * H;
+         float z = -0.012F - 0.004F * k;
+         float u = k * 0.3F;
+         v(vc, p, x + hw, 0.0F, z, u + 0.25F, 0.99F, tuft, light, overlay, 0.0F, 0.0F, -1.0F);
+         v(vc, p, x + hw + 0.1F * W * o, -h, z - 0.012F, u + 0.25F, 0.76F, tuft, light, overlay, 0.0F, 0.0F, -1.0F);
+         v(vc, p, x - hw + 0.1F * W * o, -h, z - 0.012F, u, 0.76F, tuft, light, overlay, 0.0F, 0.0F, -1.0F);
+         v(vc, p, x - hw, 0.0F, z, u, 0.99F, tuft, light, overlay, 0.0F, 0.0F, -1.0F);
       }
    }
 
-   /** Rotation for a height t between rows. */
-   private static Quaternionf lerpRot(Quaternionf[] rot, float t) {
-      float f = t * ROWS;
-      int r = Math.min(ROWS - 1, (int)f);
-      return rot[r].slerp(rot[r + 1], f - r, new Quaternionf());
+   private static void face(VertexConsumer vc, Pose p, Vector3f a, Vector3f b, Vector3f c, Vector3f d, float u0, float u1, float t0, float t1,
+      int c0, int c1, int light, int overlay) {
+      c.sub(a, E1);
+      d.sub(b, E2);
+      E1.cross(E2);
+      if (E1.lengthSquared() < 1.0E-12F) {
+         return;
+      }
+      E1.normalize();
+      v(vc, p, a.x, a.y, a.z, u0, (1.0F - t0) * 0.7F, c0, light, overlay, E1.x, E1.y, E1.z);
+      v(vc, p, b.x, b.y, b.z, u1, (1.0F - t0) * 0.7F, c0, light, overlay, E1.x, E1.y, E1.z);
+      v(vc, p, c.x, c.y, c.z, u1, (1.0F - t1) * 0.7F, c1, light, overlay, E1.x, E1.y, E1.z);
+      v(vc, p, d.x, d.y, d.z, u0, (1.0F - t1) * 0.7F, c1, light, overlay, E1.x, E1.y, E1.z);
    }
 
-   private static void edge(VertexConsumer vc, Pose p, Quaternionf[] rot, int r, Vector3f q, Vector3f n, float x0, float y0, float x1, float y1,
-      float out, int color, int light, int overlay) {
-      float ex = x1 - x0;
-      float ey = y1 - y0;
-      float len = (float)Math.sqrt(ex * ex + ey * ey);
-      float nx = Math.abs(ey) / len * out;
-      float ny = -Math.abs(ex) / len;
-      pv(vc, p, rot[r], q, n, x0, y0, -D, 0.0F, 0.0F, color, light, overlay, nx, ny, 0.0F);
-      pv(vc, p, rot[r + 1], q, n, x1, y1, -D, 1.0F, 0.0F, color, light, overlay, nx, ny, 0.0F);
-      pv(vc, p, rot[r + 1], q, n, x1, y1, D, 1.0F, 0.1F, color, light, overlay, nx, ny, 0.0F);
-      pv(vc, p, rot[r], q, n, x0, y0, D, 0.0F, 0.1F, color, light, overlay, nx, ny, 0.0F);
-   }
-
-   /** One vertex, bent by its row's rotation (about the ear's base). */
-   private static void pv(VertexConsumer vc, Pose p, Quaternionf rot, Vector3f q, Vector3f n, float x, float y, float z, float u, float v,
-      int color, int light, int overlay, float nx, float ny, float nz) {
-      rot.transform(q.set(x, y, z));
-      rot.transform(n.set(nx, ny, nz));
-      v(vc, p, q.x, q.y, q.z, u, v, color, light, overlay, n.x, n.y, n.z);
+   static int shade(int argb, float f) {
+      return 0xFF000000 | (int)((argb >> 16 & 255) * f) << 16 | (int)((argb >> 8 & 255) * f) << 8 | (int)((argb & 255) * f);
    }
 
    static void v(VertexConsumer vc, Pose p, float x, float y, float z, float u, float v, int color, int light, int overlay, float nx, float ny, float nz) {

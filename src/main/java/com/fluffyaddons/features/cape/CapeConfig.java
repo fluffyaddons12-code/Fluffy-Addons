@@ -33,11 +33,23 @@ public final class CapeConfig {
    public java.util.List<Saved> saved = new java.util.ArrayList<>();
 
    public static final class Saved {
+      /** Shown above it in the wardrobe; empty = "Cape 1", "Cape 2"... */
+      public String name = "";
       public String url = "";
       public float cropX = 0.5F;
       public float cropY = 0.5F;
       public float cropW = 0.0F;
       public float cropH = 0.0F;
+
+      CapeCrop crop() {
+         return this.cropW > 0.0F ? new CapeCrop(this.cropX, this.cropY, this.cropW, this.cropH) : null;
+      }
+   }
+
+   /** Name of the saved cape at this position. */
+   public String nameOf(int i) {
+      String n = this.saved.get(i).name;
+      return n == null || n.isBlank() ? "Cape " + (i + 1) : n;
    }
 
    /** Position of the cape you're wearing in the saved list, or -1. */

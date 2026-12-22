@@ -18,12 +18,17 @@ public class CapeEditScreen extends CapeBaseScreen {
    private int dragMode;
 
    public CapeEditScreen(Screen parent) {
-      super("Edit Cape Fit", parent);
+      super("Edit Cape", parent);
    }
 
    @Override
    protected void buildRows() {
       CapeConfig c = CapeConfig.get();
+      int at = c.savedIndex();
+      if (at >= 0) {
+         CapeConfig.Saved saved = c.saved.get(at);
+         this.rows.add(new TextInput("Name", "Cape " + (at + 1), 24, () -> saved.name == null ? "" : saved.name, v -> saved.name = v));
+      }
       this.rows.add(new Header("Image fit"));
       this.rows.add(new Slider("Horizontal", 0.0, 100.0, 1.0, () -> this.fit().cx() * 100.0, v -> this.edit(f -> new CapeCrop((float)v / 100.0F, f.cy(), f.w(), f.h())), v -> Math.round(v) + "%"));
       this.rows.add(new Slider("Vertical", 0.0, 100.0, 1.0, () -> this.fit().cy() * 100.0, v -> this.edit(f -> new CapeCrop(f.cx(), (float)v / 100.0F, f.w(), f.h())), v -> Math.round(v) + "%"));
@@ -109,7 +114,7 @@ public class CapeEditScreen extends CapeBaseScreen {
       g.fill(this.ix, fy1, this.ix + this.iw, this.iy + this.ih, shade);
       g.fill(this.ix, fy0, fx0, fy1, shade);
       g.fill(fx1, fy0, this.ix + this.iw, fy1, shade);
-      int line = 0xFFF6D6FA;
+      int line = ACCENT;
       g.fill(fx0, fy0, fx1, fy0 + 1, line);
       g.fill(fx0, fy1 - 1, fx1, fy1, line);
       g.fill(fx0, fy0, fx0 + 1, fy1, line);

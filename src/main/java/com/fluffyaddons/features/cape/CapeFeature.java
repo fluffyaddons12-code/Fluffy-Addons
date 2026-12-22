@@ -17,6 +17,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.LivingEntityRenderLayerRegistrationCallback;
+import net.fabricmc.fabric.api.client.rendering.v1.RenderStateDataKey;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.renderer.entity.player.AvatarRenderer;
@@ -110,11 +111,23 @@ public final class CapeFeature extends Feature {
       }
    }
 
+   /** Cape to show on a menu preview instead of the player's own. */
+   static final RenderStateDataKey<View> PREVIEW = RenderStateDataKey.create(() -> "fluffyaddons cape preview");
+
+   /** A saved cape as it would look worn; starts loading its image if needed. */
+   View preview(CapeConfig.Saved s) {
+      return new View(this.image(s.url), s.crop());
+   }
+
    /** The cape to draw on this player, or null. */
    public View viewFor(AvatarRenderState s) {
       Minecraft mc = Minecraft.getInstance();
       if (mc.player == null || mc.level == null) {
          return null;
+      }
+      View shown = s.getData(PREVIEW);
+      if (shown != null) {
+         return shown;
       }
       if (s.id == mc.player.getId()) {
          CapeImage img = this.own();
@@ -245,6 +258,7 @@ public final class CapeFeature extends Feature {
             return;
          }
          this.apply(url);
+         this.saveCurrent();
          say("§aCape set! §7Press F5 to see it.");
          if (CapeLoader.sharedHost(url)) {
             this.upload(url);
@@ -301,12 +315,10 @@ public final class CapeFeature extends Feature {
       return true;
    }
 
-   /** Removes the cape you're wearing from the wardrobe (you keep wearing it). */
-   public void deleteCurrent() {
+   /** Removes a cape from the wardrobe (if you're wearing it, you keep wearing it). */
+   public void delete(CapeConfig.Saved s) {
       CapeConfig c = CapeConfig.get();
-      int i = c.savedIndex();
-      if (i >= 0) {
-         c.saved.remove(i);
+      if (c.saved.remove(s)) {
          c.save();
       }
    }
