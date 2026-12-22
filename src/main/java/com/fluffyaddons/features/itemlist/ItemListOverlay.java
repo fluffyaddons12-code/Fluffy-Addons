@@ -160,13 +160,23 @@ final class ItemListOverlay {
       return right() ? mx >= s.width - w : mx < w;
    }
 
-   /** Mouse movement over the list's side shows it; {@link #IDLE_MS} without any use hides it again. */
+   private static Box arrowBox(AbstractContainerScreen<?> s) {
+      return new Box(right() ? s.width - ARROW_W - 2 : 2, (s.height - ARROW_H) / 2, ARROW_W, ARROW_H);
+   }
+
+   /** While hidden only the arrow counts; once out, the whole side with the search bar and gear does. */
+   private static boolean overList(AbstractContainerScreen<?> s, double mx, double my) {
+      if (!revealed) return arrowBox(s).in(mx, my);
+      return inListArea(s, mx, my) || searchBox(s).in(mx, my) || gearBox(s).in(mx, my);
+   }
+
+   /** Moving the mouse over the arrow shows the list; {@link #IDLE_MS} without any use hides it again. */
    private static void updateAutoHide(AbstractContainerScreen<?> s, int mx, int my) {
       boolean moved = mx != lastMx || my != lastMy;
       lastMx = mx;
       lastMy = my;
       if (!ItemListConfig.get().autoHide) return;
-      if (moved && (inListArea(s, mx, my) || revealed && (searchBox(s).in(mx, my) || gearBox(s).in(mx, my)))) {
+      if (moved && overList(s, mx, my)) {
          touch();
       } else if (revealed && Util.getMillis() - lastUse >= IDLE_MS) {
          revealed = false;
@@ -177,8 +187,8 @@ final class ItemListOverlay {
    /** Wide arrow on the screen edge, pointing to where the hidden list comes out. */
    private static void drawArrow(AbstractContainerScreen<?> s, GuiGraphicsExtractor g) {
       boolean r = right();
-      int x = r ? s.width - ARROW_W - 2 : 2;
-      int y = (s.height - ARROW_H) / 2;
+      Box b = arrowBox(s);
+      int x = b.x(), y = b.y();
       Theme.popup(g, x, y, ARROW_W, ARROW_H);
       int color = Theme.accentLight() | 0xFF000000;
       int cy = y + ARROW_H / 2;
@@ -491,10 +501,11 @@ final class ItemListOverlay {
       if (c.autoHide) {
          boolean bar = sb.in(mx, my) || gearBox(s).in(mx, my);
          boolean wasHidden = !revealed;
-         if (inListArea(s, mx, my) || bar && (!wasHidden || c.centeredSearchBar)) {
+         boolean shownBar = bar && c.centeredSearchBar;
+         if (shownBar || overList(s, mx, my)) {
             touch();
-            // the first click only brings the list out, it must not hit something unseen
-            if (wasHidden && !(bar && c.centeredSearchBar)) return true;
+            // a click on the arrow only brings the list out
+            if (wasHidden && !shownBar) return true;
          } else if (wasHidden && !favBox(s).in(mx, my)) {
             setFocused(false);
             return false;
@@ -591,7 +602,7 @@ final class ItemListOverlay {
    private static int mainPer = 1;
 
    private static boolean scroll(AbstractContainerScreen<?> s, double mx, double my, double amount) {
-      if (ItemListConfig.get().autoHide && inListArea(s, mx, my)) {
+      if (ItemListConfig.get().autoHide && overList(s, mx, my)) {
          boolean wasHidden = !revealed;
          touch();
          if (wasHidden) return true;
