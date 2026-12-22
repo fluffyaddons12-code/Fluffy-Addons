@@ -2,6 +2,34 @@
 # Each release starts with a line "##" + space + version. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top, BELOW these comment lines.
 
+## 1.21.39
+* 14 new modules (Foraging)
+- Tree Progress: how much of the tree you're cutting on Galatea or in Torrhus Canyon is done
+- Foraging Tracker: your tree gifts with drops, experience, Forest Whispers and profit per hour
+- Axe Cooldown: shows when you can throw your Treecapitator or other throwing axe again
+- Moonglade Beacon Solver: the clicks each button needs in the beacon's menus
+- Forest Temple Solver: how many clicks each tile needs in Galatea's Forest Temple
+- Forest Highlight: highlights Lushlilacs, Sea Lumies and forest nodes
+- Hideonleaf Finder: marks the next Hideonleaf spot and makes Hideonleafs glow
+- Hunting Highlight: highlights Invisibugs on Galatea and Cinderbats on the Crimson Isle
+- Lasso Alert: tells you when the creature on your lasso is ready to reel in
+- Huntaxe Lock: stops a stray right click from opening your Huntaxe's menu
+- Shard Tracker: counts the shards you get and your shard goals (/shardtracker), with SkyShards import
+- Fusion Helper: keys to repeat, confirm and cancel shard fusions, and your last fusion beside the menu
+- Safari Checklist: ticks off the critter shards you caught this Critter Safari
+- Lotum Helper: makes Lotums on Lotus Atoll glow and points a line at the nearest one
+* Clicked Secrets (Dungeons)
+- Clicked Secrets: a box on the dungeon secrets you collect, with a red box and a sound for locked chests
+* Arrow Hit Sound (Combat)
+- Arrow Hit Sound: changes or mutes the ding you hear when your arrow hits
+* Time Changer, Instant Sneak and Legacy Textures (Visual)
+- Time Changer: pick the time of day and moon phase you see, only on your screen
+- Instant Sneak: the camera moves instantly when you sneak
+- Legacy Textures: SkyBlock items keep their old vanilla look with Hypixel's resource pack still on
+* No Loading Screen and No Confirm Screen (Misc)
+- No Loading Screen: skips the loading terrain screen when you switch islands or lobbies
+- No Confirm Screen: runs clicked chat commands without the confirm screen
+
 ## 1.21.38
 * Rare Fishing Drops (Fishing)
 - Rare Fishing Drops: a title with the price and a sound when you get a rare fishing drop, a party message about it, and alerts for drops your party shares
