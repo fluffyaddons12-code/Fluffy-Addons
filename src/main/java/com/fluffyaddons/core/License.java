@@ -24,7 +24,8 @@ import org.slf4j.LoggerFactory;
  */
 /**
  * License key gate for the whole mod. Keys are made on the Fluffy dashboard and locked to the first account that uses them,
- * so the key is remembered per Minecraft account: swapping accounts switches to that account's saved key.
+ * so the key is remembered per Minecraft account: swapping accounts switches to that account's saved key, and
+ * {@link SharedKeys} gives it to every other launcher profile on this computer.
  */
 public final class License {
    public enum State { NO_KEY, CHECKING, VALID, INVALID, OFFLINE }
@@ -106,7 +107,10 @@ public final class License {
          if (Files.exists(file())) {
             JsonObject o = JsonParser.parseString(Files.readString(file())).getAsJsonObject();
             if (o.has("accounts") && o.get("accounts").isJsonObject()) {
-               o.getAsJsonObject("accounts").entrySet().forEach(e -> accounts.add(e.getKey(), e.getValue()));
+               o.getAsJsonObject("accounts").entrySet().forEach(e -> {
+                  accounts.add(e.getKey(), e.getValue());
+                  shareSaved(e.getKey());
+               });
                pending = o.has("pending") ? o.get("pending").getAsString() : "";
                lastUuid = o.has("last") ? o.get("last").getAsString() : "";
             } else {
@@ -135,17 +139,31 @@ public final class License {
          if (!id.equals(checkedFor) || now >= nextCheck) {
             checkedFor = id;
             nextCheck = now + RECHECK_MS;
+            if (key.isEmpty()) {
+               key = SharedKeys.get(id.toString()); // entered in another profile meanwhile
+            }
             check(id, false);
          }
       });
    }
 
-   /** Loads the saved key for an account, or "" if it has none. */
+   /** Gives a key this profile already had working to the other profiles, unless they have one. */
+   private static void shareSaved(String uuid) {
+      JsonObject a = accounts.getAsJsonObject(uuid);
+      if (a.has("key") && a.has("lastValid") && a.get("lastValid").getAsLong() > 0L && SharedKeys.get(uuid).isEmpty()) {
+         SharedKeys.put(uuid, a.get("key").getAsString());
+      }
+   }
+
+   /** Loads the saved key for an account (this profile's, else the one another profile saved), or "" if it has none. */
    private static void load(String uuid) {
       JsonObject a = accounts.has(uuid) && accounts.get(uuid).isJsonObject() ? accounts.getAsJsonObject(uuid) : null;
       key = a != null && a.has("key") ? a.get("key").getAsString() : "";
       lastValid = a != null && a.has("lastValid") ? a.get("lastValid").getAsLong() : 0L;
       tryingPending = false;
+      if (key.isEmpty()) {
+         key = SharedKeys.get(uuid);
+      }
       if (key.isEmpty() && !pending.isEmpty()) {
          key = pending;
          lastValid = 0L;
@@ -186,13 +204,14 @@ public final class License {
 
    private static void check(UUID id, boolean report) {
       state = State.CHECKING;
+      String sent = key;
       String nonce = LicenseProof.nonce();
       String body = "{\"key\":\"" + key.replaceAll("[^A-Z0-9-]", "") + "\",\"uuid\":\"" + id + "\",\"nonce\":\"" + nonce + "\"}";
       HttpRequest req = HttpRequest.newBuilder(Api.uri("/v1/license/check")).timeout(Duration.ofSeconds(10))
          .header("Content-Type", "application/json").POST(HttpRequest.BodyPublishers.ofString(body)).build();
       HTTP.sendAsync(req, HttpResponse.BodyHandlers.ofString()).whenComplete((res, err) -> {
-         if (!id.equals(checkedFor)) {
-            return; // account was swapped while this check was in flight
+         if (!id.equals(checkedFor) || !sent.equals(key)) {
+            return; // account or key was changed while this check was in flight
          }
          if (err != null || res.statusCode() != 200) {
             state = State.OFFLINE;
@@ -225,6 +244,9 @@ public final class License {
                }
                store();
                save();
+               if (!keysOff) {
+                  SharedKeys.put(lastUuid, sent);
+               }
                if (report) {
                   say(keysOff ? "§aKeys are turned off right now, so Fluffy-Addons is unlocked for everyone." : "§aLicense key accepted. Fluffy-Addons is unlocked.");
                }
@@ -248,6 +270,17 @@ public final class License {
                   say("§dFluffy-Addons §7needs a license key. Type §f/fluffy key <your key>");
                }
             } else {
+               SharedKeys.remove(id.toString(), sent);
+               String other = SharedKeys.get(id.toString());
+               if (!other.isEmpty()) {
+                  // Another profile has a different key for this account (for example a renewed one): use that.
+                  if (report) {
+                     say("§cThat key didn't work. §7Trying the key already saved for this account...");
+                  }
+                  key = other;
+                  check(id, report);
+                  return;
+               }
                state = State.INVALID;
                reason = o.has("reason") ? o.get("reason").getAsString().replace('_', ' ') : "invalid key";
                lastValid = 0L;
