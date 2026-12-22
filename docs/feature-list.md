@@ -4,7 +4,7 @@
 
 Every notable feature from open-source Hypixel Skyblock mods, grouped by category, with which mods have it and whether Fluffy-Addons already does. Built Dec 12 2026 (updated Dec 13 for Fluffy 1.33.9) from each mod's README / Modrinth page. ● = mod has it, # = how many of the listed mods have it, ✅ = in Fluffy-Addons, ◐ = partly (see the module list below), ✖ = Akame passed on it or had it removed. Coverage is best-effort; small sub-features are folded into the closest row.
 
-**Totals:** 175 features listed from 12 mods. Fluffy fully covers 141 and partly covers 5 (checked against the code on Dec 21 2026, v1.21.30). Fluffy has 204 modules in all, listed under "What Fluffy-Addons has". Another 145 features from 23 more mods are under "Not in Fluffy yet" at the bottom.
+**Totals:** 175 features listed from 12 mods. Fluffy fully covers 141 and partly covers 5 (checked against the code on Dec 21 2026, v1.21.30). Fluffy has 205 modules in all, listed under "What Fluffy-Addons has". Another 144 features from 23 more mods are under "Not in Fluffy yet" at the bottom.
 
 ## What Fluffy-Addons has
 
@@ -40,6 +40,7 @@ Every module in the mod, read from the code on Dec 21 2026 (main after v1.21.30,
 | Score Calculator | Live dungeon score with 270 / 300 alerts and secrets needed for S+ |
 | Secret Waypoints | Shows every secret in the room you're in until you get it |
 | Secret Chime | Plays a sound when you collect a secret, one for all or one per type |
+| Clicked Secrets | Shows a box on the dungeon secrets you collect, and tells you when a chest is locked |
 | Spirit Bow Highlight | Highlights the Spirit Bow when it drops in the Thorn fight (F4 / M4) |
 | Splits | Dungeon run splits: blood, portal and every boss phase, with real and server tick times |
 | Spring Boots Display | Shows how charged your Spring Boots jump is while you sneak |
@@ -755,7 +756,6 @@ SkyHanni (LGPL-2.1) was gone through again using its full list ([docs/FEATURES.m
 | Chalice highlight, egg hits display, beacon tracer | Slayers | NoFrills |
 | Glowing mushrooms, vacuum solver, watering helper, Phantomleaf solver | Farming | NoFrills |
 | Crypts / deaths / milestones / puzzles display | Dungeons | Devonian |
-| Secrets clicked box and sounds | Dungeons | Devonian |
 | Current room name / cleared | Dungeons | Devonian |
 | Goldor frenzy timer, boss splits | Dungeons | Devonian |
 | Diana mob and drop trackers | Diana | Devonian |
