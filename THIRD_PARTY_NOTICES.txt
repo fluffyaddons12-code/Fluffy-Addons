@@ -36,7 +36,7 @@ LGPL-3.0 (full text: features/foraging/LICENSE-LGPL-3.0.txt, which adds to the G
 BSD-3-Clause (full text: features/*/LICENSE-BSD-3-Clause.txt, dungeons/qmap/LICENSE-Odin-BSD-3.txt)
   Odin, Copyright (c) 2025, odtheking and the Odin contributors (https://github.com/odtheking/Odin);
   Etherwarp voxel traversal by Bloom.
-  Used in: Player Display, Chat Commands, Command Keybinds, Etherwarp Overlay, Dungeon Map scanner.
+  Used in: Player Display, Chat Commands, Command Keybinds, Etherwarp Overlay, Dungeon Map scanner, Watcher Head Prediction.
   Athen, Copyright (c) 2025-2026, Starred (https://github.com/skies-starred/Athen).
   Used in: Vengeance Timer, Carry Counter (features/carry/LICENSE-BSD-3-Clause.txt).
 

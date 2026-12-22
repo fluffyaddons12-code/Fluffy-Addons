@@ -262,7 +262,8 @@ public final class DeployableTimer extends Feature {
       }
    }
 
-   private static String textureHash(ItemStack stack) {
+   /** Skin hash of a player head, or null. */
+   public static String textureHash(ItemStack stack) {
       try {
          if (stack.isEmpty()) {
             return null;
