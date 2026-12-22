@@ -66,13 +66,13 @@ final class MogFx {
       this.popupAt = System.currentTimeMillis();
    }
 
-   /** Hitmarker on the crosshair, more of them and flying cans the fuller the meter is. */
+   /** Hitmarker on the crosshair, more of them and flying cans the fuller the meter is. gain = the aura earned, or null. */
    void kill(String gain, float fill, boolean crazy, int w, int h) {
       this.hitAt = System.currentTimeMillis();
       int cans = (crazy ? 1 : 0) + Math.round(fill * (crazy ? 4 : 1));
       for (int i = 0; i < cans; i++) this.toss(i % 3 == 2 ? CHIP : CAN, w, h, crazy);
       for (int i = 0; i < (crazy ? 1 + Math.round(fill * 4) : 1); i++) this.hitmarker(w, h, crazy);
-      Bit b = this.add(WORD, crazy);
+      Bit b = gain == null ? null : this.add(WORD, crazy);
       if (b == null) return;
       b.text = gain;
       b.color = 0x7CFF5A;
@@ -86,6 +86,11 @@ final class MogFx {
    /** A shower for big moments: a boss dying, the timer restarting. */
    void burst(boolean crazy, int w, int h) {
       for (int i = 0; i < (crazy ? 16 : 5); i++) this.toss(i % 3 == 0 ? CHIP : CAN, w, h, crazy);
+   }
+
+   private String word() {
+      String s = WORDS[this.rnd.nextInt(WORDS.length)];
+      return s.endsWith("AURA") && !Aura.on() ? "MOGGED" : s;
    }
 
    private Bit add(int kind, boolean crazy) {
@@ -126,7 +131,7 @@ final class MogFx {
    private void word(int w, int h, boolean crazy) {
       Bit b = this.add(WORD, crazy);
       if (b == null) return;
-      b.text = WORDS[this.rnd.nextInt(WORDS.length)];
+      b.text = this.word();
       b.color = Color.HSBtoRGB(this.rnd.nextFloat(), 0.8F, 1F) & 0xFFFFFF;
       b.x = this.sideX(w);
       b.y = h * (0.15F + this.rnd.nextFloat() * 0.7F);

@@ -22,7 +22,8 @@ import net.minecraft.world.entity.Entity;
 
 /**
  * Your aura and everyone else's. Aura is saved per account, and shared through the Fluffy server so other Fluffy-Addons
- * users see it above your name. Both directions are one small request every two minutes, only while on SkyBlock.
+ * users see it above your name. Both directions are one small request every two minutes, only while on SkyBlock. With the
+ * Aura setting off nothing is earned, lost or shown, and the only request left takes your aura off the server, once.
  */
 public final class Aura {
    private static final String ID = "mogslayers";
@@ -34,6 +35,9 @@ public final class Aura {
 
    private static volatile Map<UUID, Component> others = Map.of();
    private static long nextSync;
+   private static boolean wasOn = true;
+   /** An upload is on its way: the next one waits, so they can't arrive in the wrong order. */
+   private static volatile boolean sending;
    /** What the server has for this account; -1 = nothing shared, MIN_VALUE = not known yet. */
    private static volatile long sent = Long.MIN_VALUE;
    private static volatile UUID sentFor;
@@ -49,13 +53,31 @@ public final class Aura {
       Guard.endTick(mc -> {
          long now = System.currentTimeMillis();
          if (dirty && now - savedAt > 10_000L) save();
-         if (mc.player == null || now < nextSync || !License.allowed() || !Skyblock.inSkyblock()) return;
+         boolean on = on();
+         if (on != wasOn) {
+            wasOn = on;
+            others = Map.of();
+            // Soon, but not at once: someone may be clicking the switch back and forth.
+            nextSync = now + 3000L;
+         }
+         if (mc.player == null || now < nextSync || !License.allowed()) return;
+         if (!on) {
+            nextSync = now + SYNC_MS;
+            hide(mc.player.getUUID());
+            return;
+         }
+         if (!Skyblock.inSkyblock()) return;
          nextSync = now + SYNC_MS;
          fetch(mc.player.getUUID());
       });
       net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents.CLIENT_STOPPING.register(mc -> {
          if (dirty) save();
       });
+   }
+
+   /** The Aura switch in Mogblock's settings. */
+   static boolean on() {
+      return Opts.b(ID, "aura", true);
    }
 
    private static void save() {
@@ -122,7 +144,7 @@ public final class Aura {
    /** The line above a player's name, or null for none. */
    public static Component above(int entityId) {
       Minecraft mc = Minecraft.getInstance();
-      if (mc.player == null || mc.level == null) return null;
+      if (mc.player == null || mc.level == null || !on()) return null;
       if (entityId == mc.player.getId()) {
          if (!Mogslayers.INSTANCE.isEnabled()) return null;
          long aura = own();
@@ -161,6 +183,8 @@ public final class Aura {
          } catch (Exception e) {
             return;
          }
+         // Switched off while the list was on its way.
+         if (!on()) return;
          others = map;
          long server = known;
          if (mine) Minecraft.getInstance().execute(() -> share(me, server));
@@ -170,7 +194,7 @@ public final class Aura {
    /** Sends your aura when it changed; on a new PC, takes over what the server remembers first. */
    private static void share(UUID me, long server) {
       Minecraft mc = Minecraft.getInstance();
-      if (mc.player == null || !me.equals(mc.player.getUUID()) || !me.toString().equals(me()) || !License.canSync()) return;
+      if (mc.player == null || !me.equals(mc.player.getUUID()) || !me.toString().equals(me()) || !License.canSync() || !on() || sending) return;
       // First time on this PC: add what you earned here to what the server remembers from the last one.
       if (Mogslayers.Cfg.get().auraSynced.add(me())) set(own() + Math.max(0L, server));
       if (!me.equals(sentFor)) {
@@ -179,6 +203,27 @@ public final class Aura {
       }
       long value = Opts.b(ID, "shareAura", true) && (own() > 0 || sent > 0) ? own() : -1;
       if (value == sent) return;
+      if (Mogslayers.Cfg.get().auraHidden.remove(me())) dirty = true;
+      post(me, value, () -> sent = value);
+   }
+
+   /** Aura is switched off: takes yours off the server's list. Once that worked, no requests are left. */
+   private static void hide(UUID me) {
+      if (sending) {
+         nextSync = System.currentTimeMillis() + 3000L;
+         return;
+      }
+      if (!me.toString().equals(me()) || !License.canSync() || Mogslayers.Cfg.get().auraHidden.contains(me())) return;
+      post(me, -1, () -> {
+         sentFor = me;
+         sent = -1;
+         Mogslayers.Cfg.get().auraHidden.add(me.toString());
+         dirty = true;
+      });
+   }
+
+   private static void post(UUID me, long value, Runnable done) {
+      sending = true;
       JsonObject body = new JsonObject();
       body.addProperty("key", License.key());
       body.addProperty("uuid", me.toString());
@@ -186,7 +231,10 @@ public final class Aura {
       HttpRequest req = HttpRequest.newBuilder(Api.uri("/v1/aura")).timeout(Duration.ofSeconds(10))
          .header("Content-Type", "application/json").POST(HttpRequest.BodyPublishers.ofString(body.toString())).build();
       Http.CLIENT.sendAsync(req, HttpResponse.BodyHandlers.ofString()).whenComplete((res, err) -> {
-         if (err == null && res.statusCode() == 200) sent = value;
+         Minecraft.getInstance().execute(() -> {
+            sending = false;
+            if (err == null && res.statusCode() == 200) done.run();
+         });
       });
    }
 }

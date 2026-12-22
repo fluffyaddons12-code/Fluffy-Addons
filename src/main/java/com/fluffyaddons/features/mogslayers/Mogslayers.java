@@ -285,6 +285,7 @@ public final class Mogslayers extends Feature {
       if (now - this.diedAt < 3000L) return;
       this.diedAt = now;
       this.streak = 0;
+      if (!Aura.on()) return;
       long lost = Aura.lose();
       if (lost > 0) this.fx.popup("-" + Aura.number(lost) + " AURA", 0xFF5555);
    }
@@ -375,9 +376,10 @@ public final class Mogslayers extends Feature {
       if (!was) this.fill = Math.min(1F, this.fill + (kind == 0 ? 1F : kind == 1 ? 3F : 5F) / Math.max(1, Opts.i(ID, "kills", 15)));
       // Mog mode doubles it. The test shows the numbers but keeps nothing.
       long aura = (kind == 0 ? 10L : kind == 1 ? 100L : 500L) * (was ? 2 : 1);
+      boolean auraOn = Aura.on();
       String title = Aura.title(Aura.own());
-      if (!this.demo) Aura.add(aura);
-      this.fx.kill("+" + aura + " AURA", was ? 1F : this.fill, crazy(), w, h);
+      if (auraOn && !this.demo) Aura.add(aura);
+      this.fx.kill(auraOn ? "+" + aura + " AURA" : null, was ? 1F : this.fill, crazy(), w, h);
       this.play("hitmarker", 0.95F + (float) Math.random() * 0.15F, 0.8F);
       if (kind > 0) {
          this.fx.popup(kind == 1 ? "MINIBOSS MOGGED" : "BOSS MOGGED", kind == 1 ? 0xFFC94D : 0xFF5555);
@@ -387,7 +389,7 @@ public final class Mogslayers extends Feature {
       } else if (this.streak >= 2) {
          this.fx.popup(this.streak < STREAKS.length ? STREAKS[this.streak] : "MOG x" + this.streak, this.streak >= 5 ? 0xFFC94D : 0xFFFFFF);
       }
-      if (!title.equals(Aura.title(Aura.own()))) this.fx.popup("NEW TITLE: " + Aura.title(Aura.own()), Aura.color(Aura.own()));
+      if (auraOn && !title.equals(Aura.title(Aura.own()))) this.fx.popup("NEW TITLE: " + Aura.title(Aura.own()), Aura.color(Aura.own()));
       if (!was && before < 0.5F && this.fill >= 0.5F) this.play("can", 1F, 0.9F);
       if (!was && this.fill >= 0.999F) this.enterMog(now);
    }
@@ -474,6 +476,7 @@ public final class Mogslayers extends Feature {
       Font f = Minecraft.getInstance().font;
       long now = System.currentTimeMillis();
       boolean mog = this.mog() && !preview;
+      boolean auraOn = Aura.on();
       long aura = preview ? 12_340L : Aura.own();
       float dt = Math.min(0.1F, (now - this.lastFrame) / 1000F);
       this.lastFrame = now;
@@ -484,8 +487,8 @@ public final class Mogslayers extends Feature {
       MogFx.can(g, 5, 5, v);
       int x = 24, bw = W - x - 6;
       HudStyle.text(g, f, mog ? "MOG MODE" : "Mog Meter", x, 5, mog ? MogFx.rainbow(0, 1) : 0xFFFFFFFF);
-      String right = mog ? String.format(Locale.ROOT, "%.1fs", Math.max(0L, this.mogUntil - now) / 1000F) : Aura.title(aura);
-      HudStyle.text(g, f, right, W - 6 - Fonts.width(f, right), 5, mog ? 0xFFFFFFFF : 0xFF000000 | Aura.color(aura));
+      String right = mog ? String.format(Locale.ROOT, "%.1fs", Math.max(0L, this.mogUntil - now) / 1000F) : auraOn ? Aura.title(aura) : Math.round(v * 100) + "%";
+      HudStyle.text(g, f, right, W - 6 - Fonts.width(f, right), 5, mog || !auraOn ? 0xFFFFFFFF : 0xFF000000 | Aura.color(aura));
       g.fill(x, 16, x + bw, 22, 0xB0000000);
       int full = Math.round(bw * v);
       if (mog) {
@@ -495,7 +498,7 @@ public final class Mogslayers extends Feature {
       }
       for (int i = 1; i < 10; i++) g.fill(x + bw * i / 10, 16, x + bw * i / 10 + 1, 22, 0x60000000);
       boolean draining = !preview && !mog && this.fill > 0F && now - this.lastKill > Opts.n(ID, "idle", 6) * 1000;
-      String low = draining ? "Mog fading..." : Aura.number(aura) + " aura";
+      String low = draining ? "Mog fading..." : auraOn ? Aura.number(aura) + " aura" : (preview ? 12 : this.kills) + " kills";
       g.pose().pushMatrix();
       g.pose().translate(x, 24);
       g.pose().scale(0.75F, 0.75F);
@@ -565,6 +568,7 @@ public final class Mogslayers extends Feature {
          .slider("opacity", "Background opacity", 0, 100, 5, 60, v -> Math.round(v) + "%")
          .slider("lasts", "Mog mode lasts", 5, 60, 1, 10, v -> Math.round(v) + "s")
          .header("Aura")
+         .toggle("aura", "Use aura", true)
          .toggle("shareAura", "Show my aura to other players", true)
          .toggle("othersAura", "Show other players' aura", true)
          .header("Screen")
@@ -596,6 +600,8 @@ public final class Mogslayers extends Feature {
       public Map<String, Long> aura = new HashMap<>();
       /** Accounts whose aura on the server was already added to this file. */
       public Set<String> auraSynced = new HashSet<>();
+      /** Accounts that switched aura off and were taken off the server's list. */
+      public Set<String> auraHidden = new HashSet<>();
 
       static Cfg get() {
          if (instance == null) {
@@ -603,6 +609,7 @@ public final class Mogslayers extends Feature {
             if (instance.pos == null) instance.pos = new Cfg().pos;
             if (instance.aura == null) instance.aura = new HashMap<>();
             if (instance.auraSynced == null) instance.auraSynced = new HashSet<>();
+            if (instance.auraHidden == null) instance.auraHidden = new HashSet<>();
          }
          return instance;
       }
