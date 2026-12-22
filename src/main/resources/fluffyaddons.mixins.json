@@ -31,6 +31,7 @@
 		"renderoptimiser.ScreenContainerDimMixin",
 		"renderoptimiser.ScreenEffectRendererMixin",
 		"renderoptimiser.EffectsInInventoryMixin",
+		"mogslayers.AuraTagMixin",
 		"mogslayers.CameraShakeMixin",
 		"zoom.CameraFovMixin",
 		"zoom.MouseHandlerMixin",

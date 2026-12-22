@@ -1,0 +1,184 @@
+package com.fluffyaddons.features.mogslayers;
+
+import com.fluffyaddons.core.Api;
+import com.fluffyaddons.core.License;
+import com.fluffyaddons.core.opts.Opts;
+import com.fluffyaddons.core.util.Http;
+import com.fluffyaddons.core.util.Skyblock;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.time.Duration;
+import java.util.HashMap;
+import java.util.Locale;
+import java.util.Map;
+import java.util.UUID;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.Entity;
+
+/**
+ * Your aura and everyone else's. Aura is saved per account, and shared through the Fluffy server so other Fluffy-Addons
+ * users see it above your name. Both directions are one small request every two minutes, only while on SkyBlock.
+ */
+public final class Aura {
+   private static final String ID = "mogslayers";
+   private static final long SYNC_MS = 120_000L;
+   private static final long MAX = 1_000_000_000L;
+   private static final String[] TITLES = {"NPC", "Normie", "Sigma", "Chad", "Gigachad", "Mog Lord", "Moggod"};
+   private static final long[] FROM = {0, 500, 2_500, 10_000, 50_000, 250_000, 1_000_000};
+   private static final int[] COLORS = {0xAAAAAA, 0x55FF55, 0x55AAFF, 0xAA66FF, 0xFFAA00, 0xFF5555, 0xFF77FF};
+
+   private static volatile Map<UUID, Component> others = Map.of();
+   private static long nextSync;
+   /** What the server has for this account; -1 = nothing shared, MIN_VALUE = not known yet. */
+   private static volatile long sent = Long.MIN_VALUE;
+   private static volatile UUID sentFor;
+   private static boolean dirty;
+   private static long savedAt;
+   private static Component ownTag;
+   private static long ownTagFor = -1;
+
+   private Aura() {
+   }
+
+   static void init() {
+      ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+         long now = System.currentTimeMillis();
+         if (dirty && now - savedAt > 10_000L) save();
+         if (mc.player == null || now < nextSync || !License.allowed() || !Skyblock.inSkyblock()) return;
+         nextSync = now + SYNC_MS;
+         fetch(mc.player.getUUID());
+      });
+      net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents.CLIENT_STOPPING.register(mc -> {
+         if (dirty) save();
+      });
+   }
+
+   private static void save() {
+      dirty = false;
+      savedAt = System.currentTimeMillis();
+      Mogslayers.Cfg.get().save();
+   }
+
+   private static String me() {
+      return Minecraft.getInstance().getUser().getProfileId().toString();
+   }
+
+   static long own() {
+      return Mogslayers.Cfg.get().aura.getOrDefault(me(), 0L);
+   }
+
+   private static void set(long value) {
+      Mogslayers.Cfg.get().aura.put(me(), Math.max(0L, Math.min(MAX, value)));
+      dirty = true;
+   }
+
+   static void add(long amount) {
+      set(own() + amount);
+   }
+
+   /** Dying: a tenth of your aura, at least 100. Returns what was lost. */
+   static long lose() {
+      long have = own();
+      long lost = Math.min(have, Math.max(100L, have / 10));
+      if (lost > 0) set(have - lost);
+      return lost;
+   }
+
+   private static int rank(long aura) {
+      int i = FROM.length - 1;
+      while (i > 0 && aura < FROM[i]) i--;
+      return i;
+   }
+
+   static String title(long aura) {
+      return TITLES[rank(aura)];
+   }
+
+   static int color(long aura) {
+      return COLORS[rank(aura)];
+   }
+
+   static String number(long n) {
+      return String.format(Locale.ROOT, "%,d", n);
+   }
+
+   private static Component tag(long aura) {
+      return Component.literal(title(aura) + " ").withColor(color(aura)).append(Component.literal(number(aura) + " aura").withColor(0xFFFFFF));
+   }
+
+   /** The line above a player's name, or null for none. */
+   public static Component above(int entityId) {
+      Minecraft mc = Minecraft.getInstance();
+      if (mc.player == null || mc.level == null) return null;
+      if (entityId == mc.player.getId()) {
+         if (!Mogslayers.INSTANCE.isEnabled()) return null;
+         long aura = own();
+         if (aura != ownTagFor) {
+            ownTagFor = aura;
+            ownTag = tag(aura);
+         }
+         return ownTag;
+      }
+      Map<UUID, Component> all = others;
+      if (all.isEmpty() || !Opts.b(ID, "othersAura", true) || !License.allowed()) return null;
+      Entity e = mc.level.getEntity(entityId);
+      return e == null ? null : all.get(e.getUUID());
+   }
+
+   private static void fetch(UUID me) {
+      boolean mine = Mogslayers.INSTANCE.isEnabled();
+      if (!mine && !Opts.b(ID, "othersAura", true)) {
+         others = Map.of();
+         return;
+      }
+      HttpRequest req = HttpRequest.newBuilder(Api.uri("/v1/aura")).timeout(Duration.ofSeconds(10)).GET().build();
+      Http.CLIENT.sendAsync(req, HttpResponse.BodyHandlers.ofString()).whenComplete((res, err) -> {
+         // A failed list is simply tried again next time; the last one stays.
+         if (err != null || res.statusCode() != 200) return;
+         Map<UUID, Component> map = new HashMap<>();
+         long known = -1;
+         try {
+            JsonObject all = JsonParser.parseString(res.body()).getAsJsonObject().getAsJsonObject("aura");
+            for (Map.Entry<String, JsonElement> e : all.entrySet()) {
+               UUID id = UUID.fromString(e.getKey());
+               long v = e.getValue().getAsLong();
+               if (id.equals(me)) known = v;
+               else map.put(id, tag(v));
+            }
+         } catch (Exception e) {
+            return;
+         }
+         others = map;
+         long server = known;
+         if (mine) Minecraft.getInstance().execute(() -> share(me, server));
+      });
+   }
+
+   /** Sends your aura when it changed; on a new PC, takes over what the server remembers first. */
+   private static void share(UUID me, long server) {
+      Minecraft mc = Minecraft.getInstance();
+      if (mc.player == null || !me.equals(mc.player.getUUID()) || !me.toString().equals(me()) || !License.canSync()) return;
+      // First time on this PC: add what you earned here to what the server remembers from the last one.
+      if (Mogslayers.Cfg.get().auraSynced.add(me())) set(own() + Math.max(0L, server));
+      if (!me.equals(sentFor)) {
+         sentFor = me;
+         sent = server;
+      }
+      long value = Opts.b(ID, "shareAura", true) && (own() > 0 || sent > 0) ? own() : -1;
+      if (value == sent) return;
+      JsonObject body = new JsonObject();
+      body.addProperty("key", License.key());
+      body.addProperty("uuid", me.toString());
+      body.addProperty("aura", value);
+      HttpRequest req = HttpRequest.newBuilder(Api.uri("/v1/aura")).timeout(Duration.ofSeconds(10))
+         .header("Content-Type", "application/json").POST(HttpRequest.BodyPublishers.ofString(body.toString())).build();
+      Http.CLIENT.sendAsync(req, HttpResponse.BodyHandlers.ofString()).whenComplete((res, err) -> {
+         if (err == null && res.statusCode() == 200) sent = value;
+      });
+   }
+}

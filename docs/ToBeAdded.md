@@ -405,7 +405,7 @@ Every SkyBlock feature from the mods we track, by category, and whether Fluffy-A
 
 | Feature | OD | NA | QU | SH | ST | MQ | SB | FM | NEU | SBA | SO | SS | Other mods | # | Fluffy |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Mogslayers: slayer kills fill a mog meter, mog mode with hitmarkers, soda cans and nightcore |  |  |  |  |  |  |  |  |  |  |  |  | MOGLOCK for Deadlock (*idea only*) | 0 | ✅ |
+| Mogblock: slayer kills earn aura (shown above names) and fill a mog meter, mog mode with hitmarkers, soda cans and nightcore |  |  |  |  |  |  |  |  |  |  |  |  | MOGLOCK for Deadlock (*idea only*) | 0 | ✅ |
 
 ## Misc / QoL
 

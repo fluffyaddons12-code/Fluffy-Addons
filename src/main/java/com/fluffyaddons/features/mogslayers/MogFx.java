@@ -15,7 +15,7 @@ import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.resources.Identifier;
 
 /**
- * Everything Mogslayers draws over the game. Each picture is one small textured quad and the number of flying things is
+ * Everything Mogblock draws over the game. Each picture is one small textured quad and the number of flying things is
  * capped, so even mog mode is cheap; with nothing going on, draw() returns at once.
  */
 final class MogFx {
@@ -67,14 +67,14 @@ final class MogFx {
    }
 
    /** Hitmarker on the crosshair, more of them and flying cans the fuller the meter is. */
-   void kill(float fill, boolean crazy, int w, int h) {
+   void kill(String gain, float fill, boolean crazy, int w, int h) {
       this.hitAt = System.currentTimeMillis();
       int cans = (crazy ? 1 : 0) + Math.round(fill * (crazy ? 4 : 1));
       for (int i = 0; i < cans; i++) this.toss(i % 3 == 2 ? CHIP : CAN, w, h, crazy);
       for (int i = 0; i < (crazy ? 1 + Math.round(fill * 4) : 1); i++) this.hitmarker(w, h, crazy);
       Bit b = this.add(WORD, crazy);
       if (b == null) return;
-      b.text = "+" + 100 * (1 + this.rnd.nextInt(5)) + " MOG";
+      b.text = gain;
       b.color = 0x7CFF5A;
       b.x = w / 2F + 26 + this.rnd.nextInt(20);
       b.y = h / 2F - 6 + this.rnd.nextInt(20);
