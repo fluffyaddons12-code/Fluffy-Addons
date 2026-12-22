@@ -11,6 +11,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.ChatComponent;
 import net.minecraft.client.gui.screens.ChatScreen;
+import org.lwjgl.glfw.GLFW;
 
 /**
  * Always-on chat copier: with chat open, modifier + click on a message copies the whole message (every wrapped
@@ -19,8 +20,8 @@ import net.minecraft.client.gui.screens.ChatScreen;
 public final class ChatCopier {
    public static final String[] BUTTONS = {"Left click", "Right click"};
    public static final String[] MODIFIERS = {"Ctrl", "Shift", "Alt", "None"};
-   /** GLFW modifier bits for Ctrl, Shift, Alt. */
-   private static final int[] MOD_BITS = {0x2, 0x1, 0x4, 0};
+   /** Modifier bits for Ctrl, Shift, Alt. */
+   private static final int[] MOD_BITS = {GLFW.GLFW_MOD_CONTROL, GLFW.GLFW_MOD_SHIFT, GLFW.GLFW_MOD_ALT, 0};
 
    public static final class Config {
       public int button = 0;

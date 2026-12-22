@@ -3,6 +3,7 @@ package com.fluffyaddons.features.itemlist;
 import com.fluffyaddons.core.ui.Draw;
 import com.fluffyaddons.core.ui.Theme;
 import com.fluffyaddons.core.util.ContainerHooks;
+import com.fluffyaddons.core.util.Keys;
 import com.fluffyaddons.core.util.ItemData;
 import com.fluffyaddons.core.util.Skyblock;
 import java.util.ArrayList;
@@ -463,7 +464,7 @@ final class ItemListOverlay {
             if (mx < b.x() + 16) { turn(fav, -1); return true; }
             if (mx >= b.x() + b.w() - 16) { turn(fav, 1); return true; }
             if (!fav && mx < b.x() + 18 + Minecraft.getInstance().font.width(ItemListConfig.FILTERS[c.filter]) + 2) {
-               c.filter = (c.filter + (e.button() == 1 ? ItemListConfig.FILTERS.length - 1 : 1)) % ItemListConfig.FILTERS.length;
+               c.filter = (c.filter + (Keys.button(e) == 1 ? ItemListConfig.FILTERS.length - 1 : 1)) % ItemListConfig.FILTERS.length;
                c.save();
                return true;
             }
@@ -471,7 +472,7 @@ final class ItemListOverlay {
          }
          ItemRepo.Entry hit = hovered;
          if (hit != null) {
-            int action = switch (e.button()) {
+            int action = switch (Keys.button(e)) {
                case 0 -> c.leftClickAction;
                case 1 -> c.rightClickAction;
                case 2 -> c.middleClickAction;
