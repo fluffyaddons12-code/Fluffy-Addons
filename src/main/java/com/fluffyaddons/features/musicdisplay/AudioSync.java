@@ -1,6 +1,7 @@
 package com.fluffyaddons.features.musicdisplay;
 
 import com.fluffyaddons.core.FeatureConfig;
+import com.fluffyaddons.core.JsonConfig;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -10,38 +11,55 @@ import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.ArrayDeque;
-import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.LinkedHashMap;
 import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Auto sync by ear (Windows). A helper listens to the PC's sound output and reports how loud the voice range is,
- * every 20 ms. Once a second that loudness is matched against when the lyrics say someone is singing, over the
- * last ~12 s, at every shift from -3 s to +3 s. The shift that fits best is how far the lyrics are off. A few
- * agreeing measurements are needed before it counts, and the offset shown moves there in shrinking steps.
+ * Auto sync by ear (Windows). A helper listens to the PC's sound output and reports how loud the voice range is, every
+ * 20 ms. {@link SyncMatcher} compares that with the lyrics' timing over everything heard of the song so far, and once
+ * one shift clearly fits best the lyrics move there. When there are several timed copies of a song, or its speed might
+ * differ, each way to line them up gets its own matcher and the one that fits what's heard is shown. What was found is
+ * remembered, so the next time the song plays it starts out right.
  */
 final class AudioSync {
    private static final Logger LOG = LoggerFactory.getLogger("FluffyAddons/AudioSync");
-   private static final int BIN = 20;
-   private static final int WINDOW = 12000;
-   private static final int MAX_LAG = 3000;
-   /** Before the first measurement: a little ahead, for the delay between the player's report and the speakers. */
-   static final long DEFAULT_LEAD = 300L;
+   /** Before anything was ever measured: a little ahead, for the delay between the player's report and the speakers. */
+   private static final long DEFAULT_LEAD = 300L;
+   private static final int MAX_SAVED = 300;
 
    private static Process process;
    private static long nextStart;
    private static int failures;
-   /** Loudness bins: wall-clock time of each bin and its value. */
-   private static final ArrayDeque<long[]> bins = new ArrayDeque<>();
-   private static final ArrayDeque<Long> measured = new ArrayDeque<>();
-   private static volatile String songKey = "";
-   private static long lastMeasure;
+
+   /** What was found for a song: which way of lining it up ({@link SyncMatcher.Option#sig}) and the shift in ms. */
+   private record Found(String sig, long lag) {
+   }
+
+   private static final class Saved {
+      LinkedHashMap<String, Found> songs = new LinkedHashMap<>();
+   }
+
+   private static Saved saved;
+   private static final SyncMatcher.Ear ear = new SyncMatcher.Ear();
+   /** The song's options the matchers below were made for. */
+   private static List<SyncMatcher.Option> options = List.of();
+   private static SyncMatcher[] matchers = new SyncMatcher[0];
+   private static int agreeing;
+   private static double lastLag;
+   private static boolean locked;
+   /** Wall time the song would have started at, going by the player; a jump means a seek or a pause. */
+   private static long origin;
+   private static long steadySince;
+   private static long lastStep;
+
    private static volatile double target = DEFAULT_LEAD;
    private static double shown = DEFAULT_LEAD;
    private static long shownAt;
+   /** Set when the lyrics' copy or speed changes: the shift then applies at once instead of easing. */
+   private static volatile boolean snap = true;
 
    private AudioSync() {
    }
@@ -55,23 +73,8 @@ final class AudioSync {
          stop();
          return;
       }
-      if (!t.key().equals(songKey)) {
-         songKey = t.key();
-         synchronized (bins) {
-            measured.clear();
-         }
-         target = DEFAULT_LEAD;
-      }
       if ((process == null || !process.isAlive()) && System.currentTimeMillis() >= nextStart) {
          start();
-      }
-      long now = System.currentTimeMillis();
-      if (t.playing() && Lyrics.state() == Lyrics.State.SYNCED && now - lastMeasure >= 1000L) {
-         lastMeasure = now;
-         List<Lyrics.Line> ls = Lyrics.lines();
-         Thread th = new Thread(() -> measure(t, ls), "Fluffy Audio Match");
-         th.setDaemon(true);
-         th.start();
       }
    }
 
@@ -81,7 +84,8 @@ final class AudioSync {
       double dt = shownAt == 0L ? 0.0 : Math.min(0.25, (now - shownAt) / 1.0E9);
       shownAt = now;
       double err = target - shown;
-      if (Math.abs(err) > 1500.0) {
+      if (snap || Math.abs(err) > 1500.0) {
+         snap = false;
          shown = target;
       } else if (Math.abs(err) > 10.0) {
          // Big gaps close fast, then the steps shrink as it gets close, so it settles without overshooting.
@@ -96,9 +100,6 @@ final class AudioSync {
          process.descendants().forEach(ProcessHandle::destroy);
          process.destroy();
          process = null;
-      }
-      synchronized (bins) {
-         bins.clear();
       }
    }
 
@@ -142,17 +143,12 @@ final class AudioSync {
             failures = 0;
             try {
                JsonObject o = JsonParser.parseString(line).getAsJsonObject();
-               long t0 = o.get("t").getAsLong();
-               JsonArray e = o.getAsJsonArray("e");
-               synchronized (bins) {
-                  for (int i = 0; i < e.size(); i++) {
-                     bins.addLast(new long[]{t0 + (long)i * BIN, Double.doubleToRawLongBits(e.get(i).getAsDouble())});
-                  }
-                  long cut = System.currentTimeMillis() - WINDOW - 2000L;
-                  while (!bins.isEmpty() && bins.peekFirst()[0] < cut) {
-                     bins.pollFirst();
-                  }
+               JsonArray v = o.getAsJsonArray("v");
+               int[] levels = new int[v.size()];
+               for (int i = 0; i < levels.length; i++) {
+                  levels[i] = v.get(i).getAsInt();
                }
+               hear(o.get("t").getAsLong(), levels, NowPlaying.track(), System.currentTimeMillis());
             } catch (Exception ex) {
                LOG.debug("Bad audio line", ex);
             }
@@ -167,139 +163,124 @@ final class AudioSync {
       }
    }
 
-   /** 1 where the lyrics say a word (or, without word times, a line) is being sung at {@code pos}, else 0. */
-   private static boolean singing(List<Lyrics.Line> ls, long pos) {
-      int i = Lyrics.current(ls, pos);
-      if (i < 0 || i >= ls.size()) {
-         return false;
-      }
-      Lyrics.Line l = ls.get(i);
-      if (l.instrumental() || l.text().isBlank()) {
-         return false;
-      }
-      long end = l.end() > l.time() ? l.end() : i + 1 < ls.size() ? ls.get(i + 1).time() : l.time() + 4000L;
-      if (pos >= end) {
-         return false;
-      }
-      if (l.wordTime() != null && l.wordTime().length > 0) {
-         for (int k = 0; k < l.wordTime().length; k++) {
-            long w0 = l.wordTime()[k];
-            long w1 = l.wordEnd() != null ? l.wordEnd()[k] : k + 1 < l.wordTime().length ? l.wordTime()[k + 1] : end;
-            if (pos >= w0 && pos < w1) {
-               return true;
-            }
-         }
-         return false;
-      }
-      return true;
-   }
-
-   private static void measure(NowPlaying.Track t, List<Lyrics.Line> ls) {
-      List<long[]> win;
-      synchronized (bins) {
-         win = new ArrayList<>(bins);
-      }
-      long now = System.currentTimeMillis();
-      win.removeIf(b -> b[0] < now - WINDOW);
-      int n = win.size();
-      if (n < WINDOW / BIN / 2) {
+   /** Takes in half a second of sound; runs on the helper's reader thread. */
+   private static void hear(long t0, int[] levels, NowPlaying.Track t, long now) {
+      List<SyncMatcher.Option> opts = Lyrics.options();
+      if (t == null || !t.playing() || Lyrics.state() != Lyrics.State.SYNCED || opts.isEmpty()) {
+         origin = 0L;
          return;
       }
-      // Song position (incl. the length-difference shift) each bin was heard at.
-      long base = t.position() + Lyrics.autoOffset();
-      double[] a = new double[n];
-      long[] pos = new long[n];
+      if (opts != options) {
+         options = opts;
+         matchers = opts.stream().map(SyncMatcher::new).toArray(SyncMatcher[]::new);
+         agreeing = 0;
+         locked = false;
+      }
+      long from = now - t.position();
+      if (Math.abs(from - origin) > 400L) {
+         steadySince = now;
+      }
+      origin = from;
+      int per = SyncMatcher.BANDS * 2;
+      if (Math.abs(t0 - lastStep) > 45L) {
+         ear.reset();
+      }
+      int n = levels.length / per;
+      lastStep = t0 + (long)n * SyncMatcher.BIN;
       for (int i = 0; i < n; i++) {
-         a[i] = Math.log(Double.longBitsToDouble(win.get(i)[1]) + 1.0E-4);
-         pos[i] = base - (now - win.get(i)[0]);
-      }
-      // Loudness changes, not loudness: a quick rise is a voice coming in, a drop is it stopping.
-      double[] da = new double[n];
-      for (int i = 2; i < n; i++) {
-         da[i] = a[i] - (a[i - 1] + a[i - 2]) / 2.0;
-      }
-      if (!zscore(da)) {
-         return;
-      }
-      int lags = MAX_LAG / BIN;
-      double best = -1.0;
-      double second = -1.0;
-      int bestLag = 0;
-      double[] corr = new double[2 * lags + 1];
-      double[] b = new double[n];
-      double[] db = new double[n];
-      for (int L = -lags; L <= lags; L++) {
-         for (int i = 0; i < n; i++) {
-            b[i] = singing(ls, pos[i] + (long)L * BIN) ? 1.0 : 0.0;
-         }
-         for (int i = 2; i < n; i++) {
-            db[i] = b[i] - (b[i - 1] + b[i - 2]) / 2.0;
-         }
-         if (!zscore(db)) {
-            return; // no word starts or stops in the window: nothing to line up
-         }
-         double s = 0.0;
-         for (int i = 0; i < n; i++) {
-            s += da[i] * db[i];
-         }
-         s /= n;
-         corr[L + lags] = s;
-         if (s > best) {
-            best = s;
-            bestLag = L;
-         }
-      }
-      for (int L = -lags; L <= lags; L++) {
-         if (Math.abs(L - bestLag) > 10) {
-            second = Math.max(second, corr[L + lags]);
-         }
-      }
-      // Only trust a clear, standout match.
-      if (best < 0.06 || best - second < 0.015) {
-         return;
-      }
-      long lag = (long)bestLag * BIN;
-      LOG.info("Audio sync: lyrics best match {} ms (score {})", lag, String.format("%.3f", best));
-      synchronized (bins) {
-         measured.addLast(lag);
-         while (measured.size() > 7) {
-            measured.pollFirst();
-         }
-         if (measured.size() >= 2) {
-            long[] m = measured.stream().mapToLong(Long::longValue).toArray();
-            Arrays.sort(m);
-            long med = m[m.length / 2];
-            // Need most recent measurements to agree before moving.
-            int near = 0;
-            for (long v : m) {
-               if (Math.abs(v - med) <= 120L) {
-                  near++;
-               }
-            }
-            if (near * 2 > m.length) {
-               target = med;
+         long at = t0 + (i - 2L) * SyncMatcher.BIN;
+         if (ear.step(levels, i * per) && at >= steadySince) {
+            for (SyncMatcher m : matchers) {
+               m.add(at - from, ear.on, ear.level);
             }
          }
       }
+      decide(t);
    }
 
-   private static boolean zscore(double[] x) {
-      double mean = 0.0;
-      for (double v : x) {
-         mean += v;
+   private static void decide(NowPlaying.Track t) {
+      int cur = opt(Lyrics.shown());
+      SyncMatcher.Result best = matchers[cur].best();
+      int pick = cur;
+      for (int i = 0; i < matchers.length; i++) {
+         SyncMatcher.Result r = i == cur ? null : matchers[i].best();
+         // Another copy or speed only takes over when it clearly fits better than the one on screen.
+         if (r != null && r.sure() && (best == null || !best.sure() || r.score() > best.score() * (pick == cur ? 1.2 : 1.0))) {
+            pick = i;
+            best = r;
+         }
       }
-      mean /= x.length;
-      double var = 0.0;
-      for (double v : x) {
-         var += (v - mean) * (v - mean);
+      if (best == null || !best.sure()) {
+         agreeing = 0;
+         return;
       }
-      double sd = Math.sqrt(var / x.length);
-      if (sd < 1.0E-6) {
-         return false;
+      agreeing = Math.abs(best.lag() - lastLag) <= 80.0 ? agreeing + 1 : 0;
+      lastLag = best.lag();
+      if (agreeing < 4) {
+         return;
       }
-      for (int i = 0; i < x.length; i++) {
-         x[i] = (x[i] - mean) / sd;
+      target = best.lag();
+      if (pick != cur) {
+         snap = true;
+         Lyrics.show(options, options.get(pick));
       }
-      return true;
+      if (!locked || pick != cur) {
+         locked = true;
+         LOG.info("Auto sync: matched \"{}\" at {} ms (speed {}, fit {})", t.title(), Math.round(best.lag()),
+            String.format("%.3f", options.get(pick).rate()), String.format("%.2f", best.score()));
+      }
+      remember(songKey(t), new Found(options.get(pick).sig(), Math.round(best.lag())));
+   }
+
+   private static int opt(SyncMatcher.Option o) {
+      return Math.max(0, options.indexOf(o));
+   }
+
+   private static String songKey(NowPlaying.Track t) {
+      return t.title() + "|" + t.artist() + "|" + Math.round(t.duration() / 1000.0);
+   }
+
+   private static Saved saved() {
+      if (saved == null) {
+         saved = JsonConfig.load("musicdisplay-sync", Saved.class, Saved::new);
+         if (saved.songs == null) {
+            saved.songs = new LinkedHashMap<>();
+         }
+      }
+      return saved;
+   }
+
+   /** Picks what to start a new song with: what was found last time, or else the first option. */
+   static synchronized SyncMatcher.Option begin(NowPlaying.Track t, List<SyncMatcher.Option> opts) {
+      snap = true;
+      Found f = saved().songs.get(songKey(t));
+      if (f != null) {
+         for (SyncMatcher.Option o : opts) {
+            if (o.sig().equals(f.sig())) {
+               target = f.lag();
+               return o;
+            }
+         }
+      }
+      // A new song: most of the delay comes from the player and speakers, so the usual shift is the best guess.
+      long[] lags = saved().songs.values().stream().mapToLong(Found::lag).filter(l -> Math.abs(l) <= 1500L).toArray();
+      long[] recent = Arrays.copyOfRange(lags, Math.max(0, lags.length - 15), lags.length);
+      Arrays.sort(recent);
+      target = recent.length >= 4 ? recent[recent.length / 2] : DEFAULT_LEAD;
+      return opts.get(0);
+   }
+
+   private static synchronized void remember(String key, Found f) {
+      LinkedHashMap<String, Found> songs = saved().songs;
+      Found old = songs.get(key);
+      if (old != null && old.sig().equals(f.sig()) && Math.abs(old.lag() - f.lag()) < 40L) {
+         return;
+      }
+      songs.remove(key);
+      songs.put(key, f);
+      while (songs.size() > MAX_SAVED) {
+         songs.remove(songs.keySet().iterator().next());
+      }
+      JsonConfig.save("musicdisplay-sync", saved);
    }
 }

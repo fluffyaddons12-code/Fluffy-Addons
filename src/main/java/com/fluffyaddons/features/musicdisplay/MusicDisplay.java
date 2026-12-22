@@ -380,28 +380,23 @@ public final class MusicDisplay extends Feature {
    private static String clockKey = "";
 
    /**
-    * Auto sync's lyric clock. It runs smoothly on its own and is pulled toward where the song says it should be:
-    * a big gap closes in big steps, and the steps get smaller as it gets closer, so it hones in instead of jumping
-    * past. Tiny gaps (under 15 ms) are left alone. Huge gaps (a seek or song change) snap straight there.
+    * Auto sync's lyric clock. It runs smoothly on its own and is pulled toward where the player says the song is, so
+    * small corrections don't show. Anything over 0.4 s off is a seek, a pause or a new song: it goes straight there.
     */
    static long autoClock(NowPlaying.Track t) {
       long now = System.nanoTime();
       double target = t.position();
-      double dt = clock < 0.0 ? 0.0 : Math.min(0.25, (now - clockAt) / 1.0E9);
+      double dt = (now - clockAt) / 1.0E9;
       clockAt = now;
-      if (clock < 0.0 || !t.key().equals(clockKey) || Math.abs(target - clock) > 2500.0) {
-         clockKey = t.key();
-         clock = target;
-         return Math.round(clock);
-      }
       if (t.playing()) {
          clock += dt * 1000.0;
       }
       double err = target - clock;
-      if (Math.abs(err) > 15.0) {
-         // Close ~1/3 of the gap per second near the target, faster when far off.
-         double speed = Math.abs(err) > 500.0 ? 1.5 : 0.4;
-         clock += err * Math.min(1.0, dt * speed);
+      if (clock < 0.0 || !t.playing() || !t.key().equals(clockKey) || Math.abs(err) > 400.0) {
+         clockKey = t.key();
+         clock = target;
+      } else if (Math.abs(err) > 15.0) {
+         clock += err * Math.min(1.0, dt * 2.0);
       }
       return Math.round(clock);
    }
@@ -420,10 +415,9 @@ public final class MusicDisplay extends Feature {
                return;
             }
             int idx;
-            // Auto sync only shifts the lyrics (word timing untouched): a little ahead for the audio output delay, plus
-            // half the length difference when the lyrics were timed for a slightly longer or shorter cut.
-            long raw = c.autoSync ? autoClock(t) + AudioSync.offset() + Lyrics.autoOffset() : t.position();
-            long pos = c.autoSync ? raw : raw + Math.round(c.lyricsOffset * 1000.0F);
+            // Auto sync: a smooth clock plus the shift found by ear, in the timing of the lyrics' own copy.
+            long pos = c.autoSync ? Lyrics.lyricTime(autoClock(t)) + AudioSync.offset()
+               : Lyrics.lyricTime(t.position()) + Math.round(c.lyricsOffset * 1000.0F);
             if (Lyrics.state() == Lyrics.State.SYNCED) {
                idx = Lyrics.current(ls, pos);
             } else {

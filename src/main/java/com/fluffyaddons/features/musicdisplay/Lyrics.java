@@ -14,7 +14,9 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -87,6 +89,7 @@ public final class Lyrics {
    /** Enhanced-LRC word timestamp, e.g. {@code <00:12.34>}. */
    private static final Pattern WORD_STAMP = Pattern.compile("<(\\d+):(\\d+(?:[.:]\\d+)?)>");
    private static final Pattern VOWELS = Pattern.compile("(?i)[aeiouy\u00e0-\u00ff]+");
+   private static final String CYRILLIC_VOWELS = "\u0430\u0435\u0438\u043E\u0443\u044B\u044D\u044E\u044F\u0451\u0456\u0457\u0454\u0410\u0415\u0418\u041E\u0423\u042B\u042D\u042E\u042F\u0401\u0406\u0407\u0404";
    /** Rough singing pace: ms per syllable. */
    private static final long MS_PER_SYLLABLE = 240L;
    /** Gaps longer than this after a line is sung get a "♪ ♪ ♪" instrumental line. */
@@ -108,10 +111,15 @@ public final class Lyrics {
    }
 
    private static final HttpClient HTTP = com.fluffyaddons.core.util.Http.CLIENT;
+   private static final Pattern OFFSET = Pattern.compile("(?im)^\\s*\\[offset:\\s*([+-]?\\d{1,5})\\s*]");
    private static final Pattern STAMP = Pattern.compile("\\[(\\d+):(\\d+(?:[.:]\\d+)?)]");
    /** Bits video titles add that aren't part of the song name. */
    private static final Pattern JUNK = Pattern.compile(
       "(?i)\\s*[(\\[][^)\\]]*(official|video|audio|lyric|visuali[sz]er|\\bhd\\b|\\b4k\\b|remaster)[^)\\]]*[)\\]]");
+
+   /** Titles of songs that run at another speed than the original. */
+   private static final Pattern SPEED = Pattern.compile(
+      "(?i)\\s*[(\\[-]*\\s*(super\\s+)?(sped[ -]?up|speed[ -]?up|nightcore|slowed([ +&,]*(and|n)?[ +&,]*reverb(ed)?)?|daycore)(\\s+(version|ver\\.?|remix|edit))?\\s*[)\\]]*");
 
    private static volatile State state = State.NONE;
    private static volatile List<Line> lines = List.of();
@@ -129,19 +137,42 @@ public final class Lyrics {
       return lines;
    }
 
-   /** Auto Sync: how much faster the lyrics' copy runs than the song playing (lyric time = song time * rate). */
-   private static volatile double rate = 1.0;
+   /** Every way the timed lyrics might line up with the song; Auto sync finds out by ear which one is right. */
+   private static volatile List<SyncMatcher.Option> options = List.of();
+   private static volatile SyncMatcher.Option shown;
 
-   public static double rate() {
-      return rate;
+   static List<SyncMatcher.Option> options() {
+      return options;
    }
 
-   /** Auto sync's offset in ms: half the length difference between the lyrics' copy and the song playing. */
-   public static long autoOffset() {
-      return offsetMs;
+   static SyncMatcher.Option shown() {
+      return shown;
    }
 
-   private static volatile long offsetMs = 0L;
+   /** Switches to another option of the same song. */
+   static synchronized void show(List<SyncMatcher.Option> of, SyncMatcher.Option o) {
+      if (options == of) {
+         shown = o;
+         lines = o.lines();
+      }
+   }
+
+   private static synchronized void publish(NowPlaying.Track t, String key, List<SyncMatcher.Option> opts) {
+      if (!key.equals(forKey)) {
+         return;
+      }
+      SyncMatcher.Option o = MusicDisplayConfig.get().autoSync ? AudioSync.begin(t, opts) : opts.get(0);
+      shown = o;
+      lines = o.lines();
+      options = opts;
+      state = State.SYNCED;
+   }
+
+   /** Where in the lyrics' own timing the song is at {@code pos} ms. */
+   static long lyricTime(long pos) {
+      SyncMatcher.Option o = shown;
+      return o == null ? pos : Math.round(pos * o.rate()) + o.center();
+   }
 
    /** Called every tick with the current track; starts a lookup when the song changes. */
    static void tick(NowPlaying.Track t, boolean wanted) {
@@ -160,8 +191,8 @@ public final class Lyrics {
       forKey = key;
       state = State.LOADING;
       lines = List.of();
-      rate = 1.0;
-      offsetMs = 0L;
+      options = List.of();
+      shown = null;
       Thread th = new Thread(() -> fetch(t, key), "Fluffy Lyrics");
       th.setDaemon(true);
       th.start();
@@ -213,6 +244,7 @@ public final class Lyrics {
          // that most copies agree with wins. One badly timed copy (timed for another cut, or just wrong) can't win
          // against the rest, whichever source it comes from.
          List<List<Line>> cands = new ArrayList<>();
+         Map<List<Line>, Double> lengths = new IdentityHashMap<>();
          if (words != null) {
             cands.add(words);
          }
@@ -230,39 +262,54 @@ public final class Lyrics {
             List<Line> ls = parseLrc(lrc);
             if (!ls.isEmpty()) {
                cands.add(ls);
+               lengths.put(ls, length(o));
             }
          }
          List<Line> pick = vote(cands);
+         double pickLength = pick == null ? 0.0 : lengths.getOrDefault(pick, 0.0);
+         List<List<Line>> losers = pick == null ? List.of() : outvoted(pick, cands);
          if (pick != null && words != null && pick != words) {
             // The word-synced copy lost on line timing, but its word-by-word rhythm is still real: fit it onto the
             // winning line times so karaoke follows the words instead of an estimate.
             pick = graft(pick, words);
          }
          if (pick != null) {
-            lines = pick;
-            state = State.SYNCED;
+            List<SyncMatcher.Option> opts = new ArrayList<>();
+            addOptions(opts, pick, pickLength, t);
+            // A copy with other timing was outvoted, but the vote can be wrong: let Auto sync hear for itself.
+            for (List<Line> l : losers) {
+               opts.add(new SyncMatcher.Option(l, 1.0, 0L, 2500));
+            }
+            publish(t, key, opts);
             return;
          }
          if (MusicDisplayConfig.get().autoSync && t.duration() > 0L) {
-            // Auto Sync: no copy of this exact length (sped up, slowed, nightcore, another cut). Take the closest timed
-            // copy of the song and stretch its timing to fit the length of the one playing.
+            // Auto sync: no copy of this length (sped up, slowed, nightcore, another cut). Take the closest timed copy.
             JsonObject fit = autoFit(title, artist, t.duration());
             if (fit == null && dash0 > 0) {
                fit = autoFit(title.substring(dash0 + 3).trim(), title.substring(0, dash0).trim(), t.duration());
             }
-            if (!key.equals(forKey)) {
-               return;
+            String normal = SPEED.matcher(title).replaceAll("").trim();
+            if (fit == null && !normal.isEmpty() && !normal.equals(title)) {
+               // "Song (Sped Up)": the lyrics are usually only there for the normal version.
+               fit = autoFit(normal, artist, t.duration());
+               int dash = normal.indexOf(" - ");
+               if (fit == null && dash > 0) {
+                  fit = autoFit(normal.substring(dash + 3).trim(), normal.substring(0, dash).trim(), t.duration());
+               }
             }
             if (fit != null) {
                List<Line> parsed = parseLrc(str(fit, "syncedLyrics"));
                if (!parsed.isEmpty()) {
-                  rate = fit.get("duration").getAsDouble() * 1000.0 / t.duration();
-                  offsetMs = Math.round((fit.get("duration").getAsDouble() * 1000.0 - t.duration()) / 2.0);
-                  lines = parsed;
-                  state = State.SYNCED;
+                  List<SyncMatcher.Option> opts = new ArrayList<>();
+                  addOptions(opts, parsed, length(fit), t);
+                  publish(t, key, opts);
                   return;
                }
             }
+         }
+         if (!key.equals(forKey)) {
+            return;
          }
          if (hit == null) {
             state = State.NOT_FOUND;
@@ -276,8 +323,11 @@ public final class Lyrics {
          String plain = str(hit, "plainLyrics");
          if (!synced.isEmpty()) {
             List<Line> parsed = parseLrc(synced);
-            lines = parsed;
-            state = parsed.isEmpty() ? State.NOT_FOUND : State.SYNCED;
+            if (parsed.isEmpty()) {
+               state = State.NOT_FOUND;
+            } else {
+               publish(t, key, List.of(new SyncMatcher.Option(parsed, 1.0, 0L, 2500)));
+            }
          } else if (!plain.isEmpty()) {
             List<Line> out = new ArrayList<>();
             for (String l : plain.split("\\r?\\n")) {
@@ -297,6 +347,39 @@ public final class Lyrics {
             retryAt = System.currentTimeMillis() + 30000L;
          }
       }
+   }
+
+   private static double length(JsonObject o) {
+      return o.has("duration") && !o.get("duration").isJsonNull() ? o.get("duration").getAsDouble() * 1000.0 : 0.0;
+   }
+
+   /**
+    * The ways {@code ls}, timed for a copy {@code length} ms long, can line up with the song playing: at normal speed
+    * with the start or the end cut differently, or sped up / slowed down. The likelier one goes first.
+    */
+   static void addOptions(List<SyncMatcher.Option> out, List<Line> ls, double length, NowPlaying.Track t) {
+      double dur = t.duration();
+      double diff = length > 0.0 && dur > 0.0 ? length - dur : 0.0;
+      if (Math.abs(diff) <= 3000.0) {
+         out.add(new SyncMatcher.Option(ls, 1.0, 0L, 2500));
+         return;
+      }
+      SyncMatcher.Option cut = new SyncMatcher.Option(ls, 1.0, Math.round(diff / 2.0), (int)Math.min(30000.0, Math.abs(diff) / 2.0 + 2500.0));
+      SyncMatcher.Option speed = new SyncMatcher.Option(ls, length / dur, 0L, 2500);
+      boolean named = SPEED.matcher(t.title()).find();
+      out.add(named ? speed : cut);
+      out.add(named ? cut : speed);
+   }
+
+   /** Up to two copies whose timing differs from {@code pick}'s and from each other's. */
+   private static List<List<Line>> outvoted(List<Line> pick, List<List<Line>> cands) {
+      List<List<Line>> out = new ArrayList<>();
+      for (List<Line> c : cands) {
+         if (out.size() < 2 && !agrees(c, pick) && out.stream().noneMatch(o -> agrees(c, o))) {
+            out.add(c);
+         }
+      }
+      return out;
    }
 
    /**
@@ -449,7 +532,7 @@ public final class Lyrics {
          }
          Line line = l.at() != null
             ? new Line(l.start(), l.text(), false, l.at(), l.wt(), l.end(), l.we())
-            : timed(new Raw(l.start(), l.text(), List.of(), List.of()), next);
+            : timed(new Raw(l.start(), l.text(), List.of(), List.of()), next, MS_PER_SYLLABLE / 4.0);
          out.add(line);
          if (next > 0L && line.end() > 0L && next - line.end() >= BREAK_MIN && !ls.get(i + 1).text().isEmpty()) {
             out.add(dots(line.end() + 500L, next));
@@ -714,7 +797,14 @@ public final class Lyrics {
             raws.add(new Raw(time, clean, at, wt));
          }
       }
+      Matcher shift = OFFSET.matcher(lrc);
+      if (shift.find()) {
+         // The file's own correction: a positive number shows the lyrics that much sooner.
+         long by = Long.parseLong(shift.group(1).replace("+", ""));
+         raws.replaceAll(r -> new Raw(Math.max(0L, r.time() - by), r.text(), r.at(), r.times().stream().map(x -> Math.max(0L, x - by)).toList()));
+      }
       raws.sort(Comparator.comparingLong(Raw::time));
+      double pace = pace(raws);
       List<Line> out = new ArrayList<>();
       // Intro: dots until the first sung line.
       long firstSung = raws.stream().filter(r -> !r.text().isEmpty()).mapToLong(Raw::time).findFirst().orElse(-1L);
@@ -729,7 +819,7 @@ public final class Lyrics {
             out.add(dots(r.time(), next > r.time() ? next : r.time() + 8000L));
             continue;
          }
-         Line l = timed(r, next);
+         Line l = timed(r, next, pace);
          out.add(l);
          // A long gap with no marker: add dots once the line has been sung.
          if (next > 0L && l.end() > 0L && next - l.end() >= BREAK_MIN && !raws.get(i + 1).text().isEmpty()) {
@@ -744,7 +834,7 @@ public final class Lyrics {
    }
 
    /** Works out when each word is sung: real tags if the line had them, otherwise a syllable-based estimate. */
-   private static Line timed(Raw r, long next) {
+   private static Line timed(Raw r, long next, double pace) {
       String text = r.text();
       if (!r.at().isEmpty()) {
          List<Integer> at = new ArrayList<>();
@@ -776,6 +866,28 @@ public final class Lyrics {
       // Estimate: each word takes time in proportion to its syllables, with a short pause after commas etc.
       List<Integer> starts = new ArrayList<>();
       List<Integer> weights = new ArrayList<>();
+      int total = weigh(text, starts, weights);
+      if (starts.isEmpty()) {
+         return new Line(r.time(), text);
+      }
+      long est = Math.max(600L, Math.round(total * pace));
+      long gap = next > r.time() ? next - r.time() : Long.MAX_VALUE;
+      // If the line fills most of the gap, it's sung across it; otherwise it's sung at the song's pace then held.
+      long dur = gap <= est * 3L / 2L ? gap * 92L / 100L : est;
+      int[] at = new int[starts.size()];
+      long[] times = new long[starts.size()];
+      long acc = 0L;
+      for (int k = 0; k < at.length; k++) {
+         at[k] = starts.get(k);
+         times[k] = r.time() + dur * acc / total;
+         acc += weights.get(k);
+      }
+      at[0] = 0;
+      return new Line(r.time(), text, false, at, times, r.time() + dur);
+   }
+
+   /** Finds the words of a line and how long each takes compared to the others; returns the total. */
+   private static int weigh(String text, List<Integer> starts, List<Integer> weights) {
       Matcher m = WORD.matcher(text);
       int total = 0;
       while (m.find()) {
@@ -790,27 +902,29 @@ public final class Lyrics {
       }
       if (!weights.isEmpty()) {
          // Singers usually hold the last word of a line.
-         int lastW = weights.get(weights.size() - 1);
-         weights.set(weights.size() - 1, lastW + 3);
+         weights.set(weights.size() - 1, weights.get(weights.size() - 1) + 3);
          total += 3;
       }
-      if (starts.isEmpty()) {
-         return new Line(r.time(), text);
+      return total;
+   }
+
+   /** How fast this song is sung (ms per unit of {@link #weigh}), from its lines that follow each other closely. */
+   private static double pace(List<Raw> raws) {
+      List<Double> each = new ArrayList<>();
+      for (int i = 0; i + 1 < raws.size(); i++) {
+         String text = raws.get(i).text();
+         int total = weigh(text, new ArrayList<>(), new ArrayList<>());
+         long gap = raws.get(i + 1).time() - raws.get(i).time();
+         if (total >= 12 && gap > 300L) {
+            each.add(gap / (double)total);
+         }
       }
-      long est = Math.max(600L, total * MS_PER_SYLLABLE / 4L);
-      long gap = next > r.time() ? next - r.time() : Long.MAX_VALUE;
-      // If the line fills most of the gap, it's sung across it; otherwise it's sung at a normal pace then held.
-      long dur = gap <= est * 3L / 2L ? gap * 92L / 100L : est;
-      int[] at = new int[starts.size()];
-      long[] times = new long[starts.size()];
-      long acc = 0L;
-      for (int k = 0; k < at.length; k++) {
-         at[k] = starts.get(k);
-         times[k] = r.time() + dur * acc / total;
-         acc += weights.get(k);
+      double usual = MS_PER_SYLLABLE / 4.0;
+      if (each.size() < 6) {
+         return usual;
       }
-      at[0] = 0;
-      return new Line(r.time(), text, false, at, times, r.time() + dur);
+      each.sort(null);
+      return Math.max(usual * 0.45, Math.min(usual * 1.8, each.get(each.size() * 35 / 100) * 0.9));
    }
 
    /** Rough syllable count (vowel groups, silent trailing 'e' ignored). */
@@ -823,6 +937,14 @@ public final class Lyrics {
       int n = 0;
       while (m.find()) {
          n++;
+      }
+      // Other scripts: Japanese, Chinese and Korean sing about one syllable per character, Cyrillic one per vowel.
+      for (int i = 0; i < word.length(); i++) {
+         char c = word.charAt(i);
+         if (c >= '\u3041' && c <= '\u30FA' || c >= '\u4E00' && c <= '\u9FFF' || c >= '\uAC00' && c <= '\uD7A3'
+            || CYRILLIC_VOWELS.indexOf(c) >= 0) {
+            n++;
+         }
       }
       return Math.max(1, n);
    }
