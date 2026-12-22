@@ -228,7 +228,7 @@ final class RecipeScreen extends Screen {
       }
       for (Hit h : this.hits) {
          if (mx >= h.x() && mx < h.x() + 18 && my >= h.y() && my < h.y() + 18 && h.stack() != null && !h.stack().id().equals("SKYBLOCK_COIN")) {
-            boolean usage = e.button() == 1;
+            boolean usage = com.fluffyaddons.core.util.Keys.button(e) == 1;
             if (!list(h.stack().id(), usage).isEmpty() && !(h.stack().id().equals(this.view.id()) && usage == this.view.usage())) {
                open(this, h.stack().id(), usage);
             }
