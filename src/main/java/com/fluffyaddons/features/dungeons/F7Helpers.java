@@ -37,8 +37,8 @@ public final class F7Helpers {
    private F7Helpers() {
    }
 
-   static void ping() {
-      ModSounds.play(SoundEvents.NOTE_BLOCK_PLING.value(), 1.0F, 1.0F);
+   static void ping(String module) {
+      ModSounds.play(module, SoundEvents.NOTE_BLOCK_PLING.value(), 1.0F, 1.0F);
    }
 
    /** Saved HUD positions and options. */
@@ -154,7 +154,7 @@ public final class F7Helpers {
          }
          if (best != null) {
             HudMessage.show(best.color + "§l" + best.name.toUpperCase() + " DRAGON §fspawning!", 2500L);
-            ping();
+            ping("witherdragons");
          }
       }
    }
@@ -276,7 +276,7 @@ public final class F7Helpers {
             if (mc.player != null && s.contains(mc.player.getGameProfile().name() + ":")) return;
             if (s.toLowerCase().contains("melody")) {
                HudMessage.show("§d§lMELODY! §f" + s.substring(7).split(":")[0].trim(), 2500L);
-               ping();
+               ping("melodyalert");
             }
          });
       }

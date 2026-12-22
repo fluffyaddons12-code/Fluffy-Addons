@@ -423,7 +423,7 @@ public final class PuzzleSolvers extends Feature {
             BlockPos chest = npcPos.offset(DungeonScan.rotate(new BlockPos(1, 0, 0), 360 - this.rotation));
             if (right) {
                this.weirdoCorrect = chest;
-               ModSounds.play(SoundEvents.NOTE_BLOCK_PLING.value(), 1.0F, 1.0F);
+               ModSounds.play("puzzlesolvers", SoundEvents.NOTE_BLOCK_PLING.value(), 1.0F, 1.0F);
             } else {
                this.weirdoWrong.add(chest);
             }

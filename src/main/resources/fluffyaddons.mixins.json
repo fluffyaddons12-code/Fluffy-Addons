@@ -82,6 +82,8 @@
 		"cape.CapeSkinMixin",
 		"particlehider.ParticleEngineMixin",
 		"breaksounds.SoundManagerMixin",
+		"sounds.SoundEngineMixin",
+		"sounds.ChannelMixin",
 		"breakticks.StartDestroyMixin",
 		"custominventory.ScreenBackgroundMixin",
 		"custominventory.GuiBlitMixin",

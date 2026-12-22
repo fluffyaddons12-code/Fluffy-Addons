@@ -256,6 +256,9 @@ public final class WaypointerConfig implements ResolvedStyle {
     private boolean beaconBeamExtendsBelowWaypoint = false;
     private boolean useBeaconBeamTextures = true;
     private boolean editSounds = true;
+    /** Percent, for every waypoint sound. */
+    private int soundVolume = 100;
+    private int soundPitch = 100;
     private boolean showEditModeSubtitle = true;
     private double menuOpacity = 1.0;
 
@@ -595,6 +598,10 @@ public final class WaypointerConfig implements ResolvedStyle {
                     .api(WaypointerConfig::crystalHollowsHideStructuresFolder, WaypointerConfig::setCrystalHollowsHideStructuresFolder)
                     .code(95),
             // Settings that stay on this machine.
+            count("soundVolume", c -> c.soundVolume, (c, v) -> c.soundVolume = v)
+                    .api(WaypointerConfig::soundVolume, WaypointerConfig::setSoundVolume),
+            count("soundPitch", c -> c.soundPitch, (c, v) -> c.soundPitch = v)
+                    .api(WaypointerConfig::soundPitch, WaypointerConfig::setSoundPitch),
             text("preferredStyleId", c -> c.preferredStyleId, (c, v) -> c.preferredStyleId = v)
                     .api(WaypointerConfig::preferredStyleId, WaypointerConfig::setPreferredStyleId).disableTo(""),
             number("routeMinRenderDistance", c -> c.routeMinRenderDistance, (c, v) -> c.routeMinRenderDistance = v)
@@ -1364,6 +1371,8 @@ public final class WaypointerConfig implements ResolvedStyle {
     public boolean beaconBeamExtendsBelowWaypoint() { return beaconBeamExtendsBelowWaypoint; }
     public boolean useBeaconBeamTextures() { return useBeaconBeamTextures; }
     public boolean editSounds() { return editSounds; }
+    public int soundVolume() { return Math.max(0, Math.min(200, soundVolume)); }
+    public int soundPitch() { return Math.max(50, Math.min(200, soundPitch)); }
     public boolean showEditModeSubtitle() { return showEditModeSubtitle; }
     public double menuOpacity() { return MENU_OPACITY.read(menuOpacity); }
     public void setMenuOpacity(double value) { setInRange(value, MENU_OPACITY, v -> menuOpacity = v); }
@@ -1768,6 +1777,14 @@ public final class WaypointerConfig implements ResolvedStyle {
     }
     public void setUseBeaconBeamTextures(boolean v) {
         this.useBeaconBeamTextures = v;
+        save();
+    }
+    public void setSoundVolume(int v) {
+        this.soundVolume = Math.max(0, Math.min(200, v));
+        save();
+    }
+    public void setSoundPitch(int v) {
+        this.soundPitch = Math.max(50, Math.min(200, v));
         save();
     }
     public void setEditSounds(boolean v) {

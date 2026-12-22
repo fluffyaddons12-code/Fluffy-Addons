@@ -108,7 +108,7 @@ public final class LowHealthAlert extends Feature {
          long every = Math.round(c.soundEvery * 1000.0F);
          if (this.lastSoundAt == 0L || c.repeatSound && now - this.lastSoundAt >= every) {
             this.lastSoundAt = now;
-            ModSounds.play(SoundEvents.NOTE_BLOCK_PLING.value(), 0.6F, 0.9F);
+            ModSounds.play("lowhealth", SoundEvents.NOTE_BLOCK_PLING.value(), 0.6F, 0.9F);
          }
       }
    }

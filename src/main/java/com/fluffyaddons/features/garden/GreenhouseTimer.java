@@ -101,7 +101,7 @@ public final class GreenhouseTimer extends Feature {
          if (at <= 0L || now < at || !this.isEnabled()) return;
          Garden.data().growthAt = 0L;
          Garden.changed();
-         if (now - at < 10_000L && Opts.b(ID, "title", true)) Garden.alert("§aGreenhouse grew", "", 1.2F);
+         if (now - at < 10_000L && Opts.b(ID, "title", true)) Garden.alert(ID, "§aGreenhouse grew", "", 1.2F);
       });
       PanelHud.register(this, "Greenhouse", ID, 160, 175, ACCENT, () -> Garden.here && Garden.data().growthAt > 0L, preview ->
          new PanelHud.Panel("Greenhouse").row("Next stage", preview ? "1h 40m" : Garden.time((Garden.data().growthAt - System.currentTimeMillis()) / 1000.0)));

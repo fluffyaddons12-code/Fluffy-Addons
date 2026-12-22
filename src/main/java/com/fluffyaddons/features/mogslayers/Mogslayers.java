@@ -11,6 +11,7 @@ import com.fluffyaddons.core.hud.HudPos;
 import com.fluffyaddons.core.hud.HudStyle;
 import com.fluffyaddons.core.hud.PosElement;
 import com.fluffyaddons.core.opts.Opts;
+import com.fluffyaddons.core.opts.SoundOptions;
 import com.fluffyaddons.core.opts.OptsScreen;
 import com.fluffyaddons.core.ui.Fonts;
 import com.fluffyaddons.core.util.ChatBus;
@@ -144,7 +145,7 @@ public final class Mogslayers extends Feature {
    }
 
    private float bpm() {
-      return this.nightcore ? SONG_BPM : PHONK_BPM;
+      return (this.nightcore ? SONG_BPM : PHONK_BPM) * SoundOptions.pitch(ID);
    }
 
    private float pulse() {
@@ -400,7 +401,7 @@ public final class Mogslayers extends Feature {
       // A nightcore song from an earlier mog mode can still be going: leave it on.
       if (this.nightcore) return;
       this.beatStart = now;
-      if (Opts.b(ID, "music", true)) this.start(new MogSong("phonk", null, volume() * 0.6F, 1F));
+      if (Opts.b(ID, "music", true)) this.start(new MogSong("phonk", null, 0.6F, volume(), SoundOptions.pitch(ID)));
    }
 
    private void bossSpawned() {
@@ -409,7 +410,7 @@ public final class Mogslayers extends Feature {
       this.stopMusic();
       this.nightcore = true;
       this.beatStart = System.currentTimeMillis();
-      this.start(new MogSong("nightcore", own, volume() * 0.7F, own == null ? 1F : (float) Opts.n(ID, "speed", 1.25)));
+      this.start(new MogSong("nightcore", own, 0.7F, volume(), (own == null ? 1F : (float) Opts.n(ID, "speed", 1.25)) * SoundOptions.pitch(ID)));
       this.fx.popup("BOSS SPAWNED", 0xFF55FF);
    }
 
@@ -440,9 +441,8 @@ public final class Mogslayers extends Feature {
    }
 
    private void play(String sound, float pitch, float volume) {
-      float v = volume * volume();
-      if (v <= 0F || !Opts.b(ID, "sounds", true)) return;
-      ModSounds.play(SoundEvent.createVariableRangeEvent(FluffyAddons.id("mog." + sound)), pitch, v);
+      if (!Opts.b(ID, "sounds", true)) return;
+      ModSounds.play(SoundEvent.createVariableRangeEvent(FluffyAddons.id("mog." + sound)), pitch, volume, volume(), SoundOptions.pitch(ID));
    }
 
    private void start(MogSong song) {
@@ -573,7 +573,8 @@ public final class Mogslayers extends Feature {
          .slider("shake", "Screen shake", 0, 100, 5, 60, v -> Math.round(v) + "%")
          .toggle("flashes", "Flashing lights", true)
          .header("Sound")
-         .slider("volume", "Volume", 0, 100, 5, 50, v -> Math.round(v) + "%")
+         .volume("volume", "Volume", 50)
+         .soundPitch()
          .toggle("sounds", "Hitmarkers, airhorn and booms", true)
          .toggle("music", "Music in mog mode", true)
          .toggle("nightcore", "Nightcore when a boss spawns", true)

@@ -335,8 +335,8 @@ final class Diana {
       });
    }
 
-   static void ding(float pitch) {
-      ModSounds.play(SoundEvents.NOTE_BLOCK_PLING.value(), pitch, 0.6F);
+   static void ding(String module, float pitch) {
+      ModSounds.play(module, SoundEvents.NOTE_BLOCK_PLING.value(), pitch, 0.6F);
    }
 
    /** 5780 -> 5.8k, 950 -> 950, 1200000000 -> 1.2B. */

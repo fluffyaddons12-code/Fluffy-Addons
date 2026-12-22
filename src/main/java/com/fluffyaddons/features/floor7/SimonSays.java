@@ -291,7 +291,7 @@ public final class SimonSays extends Feature {
       Config c = c();
       if (c.alerts) {
          if (c.alertSound) {
-            F7Util.sound(SoundEvents.ANVIL_LAND, 0.5F, 1.0F);
+            F7Util.sound("simonsays", SoundEvents.ANVIL_LAND, 0.5F, 1.0F);
          }
          this.bubble.show("§c§lSS BROKE!", "§fThe device was reset");
          if (c.breakChat) {
@@ -360,6 +360,11 @@ public final class SimonSays extends Feature {
    static final class SettingsScreen extends FluffyScreen {
       SettingsScreen(Screen parent) {
          super("Simon Says", parent);
+      }
+
+      @Override
+      protected String soundModule() {
+         return "simonsays"; // shown inside F7 Devices, so it isn't in the module list
       }
 
       @Override

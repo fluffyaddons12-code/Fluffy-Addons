@@ -277,7 +277,7 @@ final class TotemSnap {
    // ---------------------------------------------------------------- sound and world particles
 
    private void sound(SoundEvent e, float pitch, float vol) {
-      if (this.sounds) ModSounds.play(e, pitch, vol);
+      if (this.sounds) ModSounds.play("rngdroptotem", e, pitch, vol);
    }
 
    private void events(long t) {

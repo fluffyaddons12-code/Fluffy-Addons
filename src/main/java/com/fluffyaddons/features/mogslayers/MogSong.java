@@ -2,6 +2,7 @@ package com.fluffyaddons.features.mogslayers;
 
 import com.fluffyaddons.FluffyAddons;
 import com.fluffyaddons.core.FeatureConfig;
+import com.fluffyaddons.core.util.ModSounds;
 import java.io.BufferedInputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -19,17 +20,30 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundSource;
 
 /** A looping song: one of the mod's own, or the player's .ogg file streamed from the song folder. */
-final class MogSong extends AbstractSoundInstance {
+final class MogSong extends AbstractSoundInstance implements ModSounds.Tuned {
    private final Path file;
+   private final float gain;
+   private final float rate;
 
-   MogSong(String sound, Path file, float volume, float pitch) {
+   MogSong(String sound, Path file, float volume, float gain, float rate) {
       super(FluffyAddons.id("mog." + sound), SoundSource.MASTER, SoundInstance.createUnseededRandom());
       this.file = file;
       this.volume = volume;
-      this.pitch = pitch;
+      this.gain = gain;
+      this.rate = rate;
       this.looping = true;
       this.relative = true;
       this.attenuation = SoundInstance.Attenuation.NONE;
+   }
+
+   @Override
+   public float gain() {
+      return this.gain;
+   }
+
+   @Override
+   public float rate() {
+      return this.rate;
    }
 
    static Path folder() {

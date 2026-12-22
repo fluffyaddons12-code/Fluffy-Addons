@@ -135,8 +135,8 @@ public final class SlayerBosses {
       return mc.player.getBoundingBox().inflate(range).intersects(e.getBoundingBox());
    }
 
-   static void ping() {
-      ModSounds.play(SoundEvents.NOTE_BLOCK_PLING.value(), 1.0F, 1.0F);
+   static void ping(String module) {
+      ModSounds.play(module, SoundEvents.NOTE_BLOCK_PLING.value(), 1.0F, 1.0F);
    }
 
    /** Name tags near the "Spawned by: you" tag. */
@@ -356,7 +356,7 @@ public final class SlayerBosses {
             if (tag(t).contains("Boom!") && System.currentTimeMillis() - this.lastBoom > 4000L) {
                this.lastBoom = System.currentTimeMillis();
                HudMessage.show("§f§lBOOM! §cGet away from the boss", 2000L);
-               ping();
+               ping("revenantslayer");
             }
          }
       }
@@ -529,7 +529,7 @@ public final class SlayerBosses {
          if (c.svenFrenzyAlert && stacks >= c.svenFrenzyStacks && !this.alerted) {
             this.alerted = true;
             HudMessage.show("§c§lRIGHT CLICK! §7(" + stacks + " Bloodfrenzy)", 2000L);
-            ping();
+            ping("svenslayer");
          } else if (stacks < c.svenFrenzyStacks) this.alerted = false;
       }
 
@@ -633,7 +633,7 @@ public final class SlayerBosses {
          if (any && Cfg.get().voidBeaconWarn && !this.warned) {
             this.warned = true;
             HudMessage.show("§4§lBEACON! §fBreak it", 2000L);
-            ping();
+            ping("voidgloomslayer");
          } else if (!any) this.warned = false;
       }
 
@@ -733,7 +733,7 @@ public final class SlayerBosses {
             if (!this.steakSent && c.vampSteakAlert) {
                this.steakSent = true;
                HudMessage.show("§c§lSTEAK! §fUse your Steak Stake", 2000L);
-               ping();
+               ping("vampireslayer");
             }
          } else this.steakSent = false;
          boolean twin = false;
@@ -744,7 +744,7 @@ public final class SlayerBosses {
          if (this.twinAt > 0L && System.currentTimeMillis() >= this.twinAt) {
             this.twinAt = -1L;
             HudMessage.show("§6§lTWINCLAWS", 1500L);
-            ping();
+            ping("vampireslayer");
          }
          if (c.vampIchor || c.vampSpring) {
             for (Entity e : mc.level.getEntities(this.boss, this.boss.getBoundingBox().inflate(20), x -> x instanceof ArmorStand s && headIs(s, Items.PLAYER_HEAD) && !s.hasCustomName())) this.heads.add(e);

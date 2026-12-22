@@ -250,7 +250,7 @@ public final class GolemHelper extends Feature {
          this.stage = SUMMONED;
          if (on("alert")) {
             HudMessage.show("§e§lEnd Stone Protector §frises in §a20s", 4000L);
-            ModSounds.play(SoundEvents.ANVIL_PLACE, 1.0F, 1.0F);
+            ModSounds.play(ID, SoundEvents.ANVIL_PLACE, 1.0F, 1.0F);
          }
       } else if (t.startsWith("BEWARE - An End") && t.endsWith("Protector has risen!")) {
          this.spawnTicks = 0;

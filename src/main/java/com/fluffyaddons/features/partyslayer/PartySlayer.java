@@ -452,7 +452,7 @@ public final class PartySlayer extends Feature {
             + (int)Math.sqrt(mc.player.position().distanceToSqr(b.last)) + "m away)"));
       }
       if (c.sound) {
-         ModSounds.play(SoundEvents.NOTE_BLOCK_PLING.value(), 1.4F, 0.8F);
+         ModSounds.play("partyslayer", SoundEvents.NOTE_BLOCK_PLING.value(), 1.4F, 0.8F);
       }
    }
 

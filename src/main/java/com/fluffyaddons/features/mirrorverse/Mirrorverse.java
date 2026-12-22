@@ -30,6 +30,12 @@ public final class Mirrorverse extends Feature {
    }
 
    @Override
+   public net.minecraft.client.gui.screens.Screen createSettingsScreen(net.minecraft.client.gui.screens.Screen parent) {
+      return new com.fluffyaddons.core.opts.OptsScreen(parent, this, s -> {
+      });
+   }
+
+   @Override
    public String icon() {
       return "♫";
    }
@@ -52,7 +58,7 @@ public final class Mirrorverse extends Feature {
       if (out.length() == 0) return;
       this.move = out.toString();
       this.at = System.currentTimeMillis();
-      ModSounds.play(SoundEvents.NOTE_BLOCK_HAT.value(), 1.2F, 0.8F);
+      ModSounds.play("mirrorverse", SoundEvents.NOTE_BLOCK_HAT.value(), 1.2F, 0.8F);
    }
 
    @Override

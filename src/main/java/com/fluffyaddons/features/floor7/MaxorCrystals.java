@@ -120,7 +120,7 @@ public final class MaxorCrystals extends Feature {
             this.lastRemind = System.currentTimeMillis();
             this.bubble.show("§d§lPLACE CRYSTAL", "§fYou're holding an Energy Crystal");
             if (c().sound) {
-               F7Util.sound(SoundEvents.NOTE_BLOCK_PLING.value(), 1.5F, 0.6F);
+               F7Util.sound("maxorcrystals", SoundEvents.NOTE_BLOCK_PLING.value(), 1.5F, 0.6F);
             }
          }
       });

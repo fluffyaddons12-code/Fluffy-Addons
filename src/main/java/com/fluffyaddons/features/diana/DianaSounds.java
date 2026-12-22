@@ -37,7 +37,7 @@ public final class DianaSounds {
    public static void options(OptsScreen s, String module, String key, String label, int def, double pitch) {
       s.dropdown(key, label, NAMES, def)
          .slider(key + "Pitch", label + " pitch", 0.5, 2.0, 0.1, pitch, v -> String.format(Locale.ROOT, "%.1f", v))
-         .slider(key + "Volume", label + " volume", 10, 100, 10, 100, v -> Math.round(v) + "%")
+         .volume(key + "Volume", label + " volume", 100)
          .button("Test " + label.toLowerCase(Locale.ROOT), "Play", () -> play(module, key, def, pitch));
    }
 }

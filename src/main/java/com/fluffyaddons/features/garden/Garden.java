@@ -624,12 +624,12 @@ final class Garden {
       return String.format(Locale.ROOT, "%,d", Math.round(n));
    }
 
-   static void alert(String title, String subtitle, float pitch) {
+   static void alert(String module, String title, String subtitle, float pitch) {
       Minecraft mc = Minecraft.getInstance();
       mc.gui.hud.setTimes(0, 40, 10);
       mc.gui.hud.setSubtitle(Component.literal(subtitle));
       mc.gui.hud.setTitle(Component.literal(title));
-      F7Util.sound(SoundEvents.NOTE_BLOCK_PLING.value(), pitch, 1.0F);
+      F7Util.sound(module, SoundEvents.NOTE_BLOCK_PLING.value(), pitch, 1.0F);
    }
 
    /** Whether the sidebar has a line with this text. */

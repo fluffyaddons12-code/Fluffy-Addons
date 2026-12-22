@@ -5,6 +5,7 @@ import com.fluffyaddons.FluffyAddons;
 import com.fluffyaddons.core.Category;
 import com.fluffyaddons.core.Feature;
 import com.fluffyaddons.core.opts.Opts;
+import com.fluffyaddons.core.opts.SoundOptions;
 import com.fluffyaddons.core.opts.OptsScreen;
 import com.fluffyaddons.core.util.ChatBus;
 import com.fluffyaddons.core.util.Guard;
@@ -40,13 +41,28 @@ public final class CropFever extends Feature {
    private Song song;
    private ClientLevel level;
 
-   private static final class Song extends AbstractSoundInstance {
-      Song(float volume) {
+   private static final class Song extends AbstractSoundInstance implements ModSounds.Tuned {
+      private final float gain;
+      private final float rate;
+
+      Song(float volume, float gain, float rate) {
          super(FluffyAddons.id("fun.fever"), SoundSource.MASTER, SoundInstance.createUnseededRandom());
          this.volume = volume;
+         this.gain = gain;
+         this.rate = rate;
          this.looping = true;
          this.relative = true;
          this.attenuation = SoundInstance.Attenuation.NONE;
+      }
+
+      @Override
+      public float gain() {
+         return this.gain;
+      }
+
+      @Override
+      public float rate() {
+         return this.rate;
       }
    }
 
@@ -99,8 +115,7 @@ public final class CropFever extends Feature {
    }
 
    private void play(String sound, float volume) {
-      float v = volume * volume();
-      if (v > 0F) ModSounds.play(SoundEvent.createVariableRangeEvent(FluffyAddons.id("fun." + sound)), 1F, v);
+      ModSounds.play(SoundEvent.createVariableRangeEvent(FluffyAddons.id("fun." + sound)), 1F, volume, volume(), SoundOptions.pitch(ID));
    }
 
    private void begin(long length) {
@@ -110,7 +125,7 @@ public final class CropFever extends Feature {
       if (Opts.b(ID, "jackpot", true)) this.play("jackpot", 1F);
       if (Opts.b(ID, "coins", true)) this.coins.start(Math.min(length / 1000.0, Opts.n(ID, "coinSeconds", 6)), Opts.n(ID, "coinAmount", 25), 1);
       if (Opts.b(ID, "music", true) && volume() > 0F) {
-         this.song = new Song(volume() * 0.6F);
+         this.song = new Song(0.6F, volume(), SoundOptions.pitch(ID));
          ModSounds.play(this.song);
       }
    }
@@ -165,7 +180,8 @@ public final class CropFever extends Feature {
          .slider("coinSeconds", "Coins fall for", 2, 60, 1, 6, v -> Math.round(v) + "s")
          .slider("coinAmount", "Coins a second", 5, 60, 5, 25, v -> String.valueOf(Math.round(v)))
          .header("Sound")
-         .slider("volume", "Volume", 0, 100, 5, 50, v -> Math.round(v) + "%")
+         .volume("volume", "Volume", 50)
+         .soundPitch()
          .toggle("jackpot", "Jackpot sound at the start", true)
          .toggle("music", "Music while it lasts", true)
          .toggle("drops", "Sound on rare drops", true));

@@ -256,7 +256,7 @@ public final class Vengeance extends Feature {
    }
 
    private static void ping(Minecraft mc) {
-      ModSounds.play(SoundEvents.NOTE_BLOCK_PLING.value(), 1.6F, 1.0F);
+      ModSounds.play(ID, SoundEvents.NOTE_BLOCK_PLING.value(), 1.6F, 1.0F);
    }
 
    @Override

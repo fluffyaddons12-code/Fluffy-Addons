@@ -41,7 +41,7 @@ public final class SprayDisplay extends Feature {
             Garden.changed();
             // One that ran out while you were away is no news.
             if (now - e.getValue().until < 5000L && Opts.b(ID, "expired", true)) {
-               Garden.alert("§eSpray is over", "§7Plot §b" + Garden.plotName(e.getKey()) + " §7(" + e.getValue().type + ")", 0.8F);
+               Garden.alert(ID, "§eSpray is over", "§7Plot §b" + Garden.plotName(e.getKey()) + " §7(" + e.getValue().type + ")", 0.8F);
             }
             return true;
          });

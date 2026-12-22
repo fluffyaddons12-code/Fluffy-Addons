@@ -4,6 +4,8 @@ import com.fluffyaddons.core.Category;
 import com.fluffyaddons.core.Feature;
 import com.fluffyaddons.core.JsonConfig;
 import com.fluffyaddons.core.opts.Opts;
+import com.fluffyaddons.core.opts.SoundOptions;
+import com.fluffyaddons.core.util.ModSounds;
 import com.fluffyaddons.core.opts.OptsScreen;
 import com.fluffyaddons.core.util.Chat;
 import com.fluffyaddons.core.util.ChatBus;
@@ -404,8 +406,7 @@ public final class WormFarming extends Feature {
       mc.gui.hud.setTimes(0, 30, 10);
       mc.gui.hud.setSubtitle(Component.literal(subtitle));
       mc.gui.hud.setTitle(Component.literal(title));
-      float volume = Opts.i(ID, "volume", 100) / 100.0F;
-      if (volume > 0.0F) F7Util.sound(sound, pitch, volume);
+      ModSounds.play(sound, pitch, 1.0F, Opts.i(ID, "volume", 100) / 100.0F, SoundOptions.pitch(ID));
    }
 
    // ---------------------------------------------------------------- HUD
@@ -459,7 +460,9 @@ public final class WormFarming extends Feature {
             .slider("wallAt", "Warn at this many blocks", 3, 50, 1, 15, v -> Math.round(v) + " blocks")
             .toggle("heat", "High heat", true)
             .slider("heatAt", "Warn at this heat", 50, 100, 1, 98, v -> String.valueOf(Math.round(v)))
-            .slider("volume", "Alert volume", 0, 100, 5, 100, v -> Math.round(v) + "%")
+            .volume("volume", "Alert volume", 100)
+            .soundPitch()
+            .button("Test sound", "Play", () -> ModSounds.play(SoundEvents.NOTE_BLOCK_PLING.value(), 1.0F, 1.0F, Opts.i(ID, "volume", 100) / 100.0F, SoundOptions.pitch(ID)))
             .header("HUD")
             .toggle("wait", "Hide until the first worm of the lobby", false)
             .toggle("bar", "Spawn cooldown bar", true)

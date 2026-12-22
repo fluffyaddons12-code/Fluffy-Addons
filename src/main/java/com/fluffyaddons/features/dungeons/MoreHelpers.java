@@ -200,6 +200,12 @@ public final class MoreHelpers {
       }
 
       @Override
+      public net.minecraft.client.gui.screens.Screen createSettingsScreen(net.minecraft.client.gui.screens.Screen parent) {
+         return new com.fluffyaddons.core.opts.OptsScreen(parent, this, s -> {
+         });
+      }
+
+      @Override
       public String icon() {
          return "❄";
       }
@@ -220,7 +226,7 @@ public final class MoreHelpers {
             if (!this.told && now >= this.useAt) {
                this.told = true;
                HudMessage.show("§b§lFIRE FREEZE NOW!", 2000L);
-               F7Helpers.ping();
+               F7Helpers.ping("firefreeze");
             }
             if (now > this.useAt + 3000L) this.useAt = -1;
          });

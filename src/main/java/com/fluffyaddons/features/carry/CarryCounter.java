@@ -401,7 +401,7 @@ public final class CarryCounter extends Feature {
    }
 
    private static void sound(float pitch) {
-      ModSounds.play(SoundEvents.NOTE_BLOCK_PLING.value(), pitch, 0.8F);
+      ModSounds.play(ID, SoundEvents.NOTE_BLOCK_PLING.value(), pitch, 0.8F);
    }
 
    // ---------------------------------------------------------------- commands

@@ -200,7 +200,7 @@ public final class Arrows extends Feature {
          this.popup.show(n == 0 ? "§c§lOUT OF ARROWS" : "§c§lLOW ARROWS", sub);
       }
       if (c.sound) {
-         ModSounds.play(SoundEvents.NOTE_BLOCK_PLING.value(), 1.0F, 0.6F);
+         ModSounds.play("arrows", SoundEvents.NOTE_BLOCK_PLING.value(), 1.0F, 0.6F);
       }
    }
 

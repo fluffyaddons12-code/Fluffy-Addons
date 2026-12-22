@@ -37,6 +37,7 @@ public final class SecretBox extends Feature {
    private static final String[] LOCKED_SOUNDS = {"Off", "Bass", "Villager no", "Anvil", "Chest locked"};
    private static final String[] LOCKED_IDS = {null, "block.note_block.bass", "entity.villager.no", "block.anvil.land", "block.chest.locked"};
    private static final int BASS = 1;
+   private static final double LOCKED_PITCH = 0.7;
    private static final double DEFAULT_SECONDS = 3.0;
    /** The box fades out over this last part of its time. */
    private static final float FADE = 0.3F;
@@ -88,13 +89,14 @@ public final class SecretBox extends Feature {
          .dropdown("collectSound", "Sound", COLLECT_SOUNDS, DEFAULT_COLLECT)
          .customSound(() -> Cfg.get().customSound, v -> Cfg.get().customSound = v)
          .slider("collectPitch", "Pitch", 0.5, 2.0, 0.1, SecretChime.DEFAULT_PITCH, v -> String.format(Locale.ROOT, "%.1f", v))
-         .slider("collectVolume", "Volume", 10, 100, 10, 100, v -> Math.round(v) + "%")
+         .volume("collectVolume", "Volume", 100)
          .button("Test sound", () -> collectSound() == NO_SOUND ? "Off" : collectSound() - 1 == SecretChime.CUSTOM
             ? ModSounds.testLabel(Cfg.get().customSound) : "Play", SecretBox::playCollected)
          .header("Locked chests")
          .color("lockedColor", "Locked color", RED)
          .dropdown("lockedSound", "Locked sound", LOCKED_SOUNDS, BASS)
-         .slider("volume", "Locked volume", 10, 100, 10, 100, v -> Math.round(v) + "%")
+         .slider("lockedPitch", "Locked pitch", 0.5, 2.0, 0.1, LOCKED_PITCH, v -> String.format(Locale.ROOT, "%.1f", v))
+         .volume("volume", "Locked volume", 100)
          .button("Test locked sound", () -> lockedSound() == null ? "Off" : "Play", SecretBox::playLocked)
          .header("Secrets")
          .toggle("CHEST", "Chests", true)
@@ -218,7 +220,7 @@ public final class SecretBox extends Feature {
    private static void playLocked() {
       String id = lockedSound();
       if (id != null) {
-         ModSounds.playCustom(id, 0.7F, (float)(Opts.n(ID, "volume", 100) / 100.0));
+         ModSounds.playCustom(id, (float)Opts.n(ID, "lockedPitch", LOCKED_PITCH), (float)(Opts.n(ID, "volume", 100) / 100.0));
       }
    }
 

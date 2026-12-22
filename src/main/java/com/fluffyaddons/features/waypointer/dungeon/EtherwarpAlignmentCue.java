@@ -1,7 +1,7 @@
 package com.fluffyaddons.features.waypointer.dungeon;
 
 import com.fluffyaddons.core.util.Guard;
-import com.fluffyaddons.core.util.ModSounds;
+import com.fluffyaddons.features.waypointer.WaypointsFeature;
 import com.fluffyaddons.features.waypointer.WaypointsGate;
 
 import com.fluffyaddons.features.waypointer.core.ActiveGroupManager;
@@ -73,7 +73,7 @@ public final class EtherwarpAlignmentCue {
         if (!state.update(aligned.key(), true, System.currentTimeMillis())) return;
         CueSound cueSound = cueSound(sound);
         if (cueSound == null) return;
-        ModSounds.play(cueSound.event(), cueSound.pitch(), cueSound.volume());
+        WaypointsFeature.play(cueSound.event(), cueSound.pitch(), cueSound.volume());
     }
 
     private Optional<EtherwarpAbility> heldAbility(LocalPlayer player) {

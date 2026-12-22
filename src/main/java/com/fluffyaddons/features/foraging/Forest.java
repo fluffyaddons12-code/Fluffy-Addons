@@ -91,8 +91,8 @@ final class Forest {
       mc.gui.hud.setTitle(Component.literal(text));
    }
 
-   static void ding(float pitch) {
-      ModSounds.play(SoundEvents.NOTE_BLOCK_PLING.value(), pitch, 0.6F);
+   static void ding(String module, float pitch) {
+      ModSounds.play(module, SoundEvents.NOTE_BLOCK_PLING.value(), pitch, 0.6F);
    }
 
    /** A box of lines on the left of an open chest menu. */

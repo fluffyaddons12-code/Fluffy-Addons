@@ -209,7 +209,7 @@ public final class GummyBear extends Feature {
       Config c = c();
       this.bubble.show(top, sub);
       if (c.sound) {
-         ModSounds.play(SoundEvents.NOTE_BLOCK_PLING.value(), 0.8F, 0.8F);
+         ModSounds.play("gummybear", SoundEvents.NOTE_BLOCK_PLING.value(), 0.8F, 0.8F);
       }
    }
 

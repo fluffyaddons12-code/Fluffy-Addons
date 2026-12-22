@@ -2,6 +2,7 @@ package com.fluffyaddons.core.util;
 
 import com.fluffyaddons.FluffyAddons;
 import com.fluffyaddons.core.FeatureConfig;
+import com.fluffyaddons.core.opts.SoundOptions;
 import com.mojang.blaze3d.Blaze3D;
 import java.io.BufferedInputStream;
 import java.io.IOException;
@@ -50,17 +51,41 @@ public final class ModSounds {
       return playing;
    }
 
+   /** A sound whose sliders work outside the game's own limits (volume 0-1, pitch 0.5-2). */
+   public interface Tuned {
+      /** Times the volume; 2 = twice as loud. */
+      float gain();
+
+      /** Times the pitch. */
+      default float rate() {
+         return 1.0F;
+      }
+   }
+
+   /** A sound of a module, with the module's volume and pitch from {@link SoundOptions}. */
+   public static void play(String module, SoundEvent sound, float pitch, float volume) {
+      play(new TunedSound(sound.location(), volume, pitch, SoundOptions.volume(module), SoundOptions.pitch(module)));
+   }
+
+   /** A sound of a module with its own volume and pitch sliders: gain and rate are what the player set, 2 = twice. */
+   public static void play(SoundEvent sound, float pitch, float volume, float gain, float rate) {
+      play(new TunedSound(sound.location(), volume, pitch, gain, rate));
+   }
+
+   /** A sound with sliders of its own: volume is what the player set, 2 = twice as loud. */
    public static void play(SoundEvent sound, float pitch, float volume) {
       play(sound.location(), pitch, volume);
    }
 
    public static void play(Identifier id, float pitch, float volume) {
-      play(new SimpleSoundInstance(id, SoundSource.MASTER, volume, pitch, SoundInstance.createUnseededRandom(), false, 0,
-         SoundInstance.Attenuation.NONE, 0.0, 0.0, 0.0, true));
+      play(new TunedSound(id, 1.0F, pitch, volume, 1.0F));
    }
 
    /** Safe from any thread. */
    public static void play(SoundInstance sound) {
+      if (sound instanceof Tuned t && t.gain() <= 0.0F) {
+         return;
+      }
       Minecraft mc = Minecraft.getInstance();
       if (!mc.isSameThread()) {
          mc.execute(() -> play(sound));
@@ -150,17 +175,52 @@ public final class ModSounds {
       }
    }
 
+   /** One of the game's sounds: in the player's ears, or at a place in the world. */
+   public static final class TunedSound extends SimpleSoundInstance implements Tuned {
+      private final float gain;
+      private final float rate;
+
+      TunedSound(Identifier id, float volume, float pitch, float gain, float rate) {
+         super(id, SoundSource.MASTER, volume, pitch, SoundInstance.createUnseededRandom(), false, 0, SoundInstance.Attenuation.NONE, 0.0, 0.0, 0.0, true);
+         this.gain = gain;
+         this.rate = rate;
+      }
+
+      public TunedSound(Identifier id, SoundSource source, float pitch, float gain, double x, double y, double z) {
+         super(id, source, 1.0F, pitch, SoundInstance.createUnseededRandom(), false, 0, SoundInstance.Attenuation.LINEAR, x, y, z, false);
+         this.gain = gain;
+         this.rate = 1.0F;
+      }
+
+      @Override
+      public float gain() {
+         return this.gain;
+      }
+
+      @Override
+      public float rate() {
+         return this.rate;
+      }
+   }
+
    /** Streams a file. The "custom" sound event it is based on only tells the game to stream. */
-   private static final class FileSound extends AbstractSoundInstance {
+   private static final class FileSound extends AbstractSoundInstance implements Tuned {
       private final Path file;
+      private final float gain;
 
       FileSound(Path file, float pitch, float volume) {
          super(FluffyAddons.id("custom"), SoundSource.MASTER, SoundInstance.createUnseededRandom());
          this.file = file;
          this.pitch = pitch;
-         this.volume = volume;
+         this.volume = 1.0F;
+         this.gain = volume;
          this.relative = true;
          this.attenuation = SoundInstance.Attenuation.NONE;
+      }
+
+      @Override
+      public float gain() {
+         return this.gain;
       }
 
       @Override

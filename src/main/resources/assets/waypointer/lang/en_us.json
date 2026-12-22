@@ -1567,6 +1567,8 @@
   "waypointer.settings.setting.dungeonEntryPathColor.label": "Dungeon entry path color",
   "waypointer.settings.setting.editModePlacementReach.label": "Edit mode placement reach (blocks)",
   "waypointer.settings.setting.editSounds.label": "Edit mode sounds",
+  "waypointer.settings.setting.soundVolume.label": "Sound volume (0-200%)",
+  "waypointer.settings.setting.soundPitch.label": "Sound pitch (50-200%)",
   "waypointer.settings.setting.enabled.label": "Dungeon features",
   "waypointer.settings.setting.etherwarpAlignmentSound.label": "Etherwarp alignment sound",
   "waypointer.settings.setting.etherwarpAlignmentSound.tooltip": "A Minecraft sound ID, like block.note_block.pling. Blank for none.",

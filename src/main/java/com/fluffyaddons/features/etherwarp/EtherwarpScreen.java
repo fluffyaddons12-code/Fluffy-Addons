@@ -29,7 +29,7 @@ public class EtherwarpScreen extends FluffyScreen {
       this.rows.add(new Header("Sound"));
       this.rows.add(new Toggle("Custom sound", () -> c.customSound, v -> c.customSound = v));
       this.rows.add(new Dropdown("Sound", EtherwarpOverlay.SOUND_NAMES, () -> c.sound, v -> c.sound = v));
-      this.rows.add(new Slider("Volume", 0.1, 1.0, 0.05, () -> c.soundVolume, v -> c.soundVolume = (float)v, v -> Math.round(v * 100) + "%"));
+      this.rows.add(new Slider("Volume", 0, 2.0, 0.05, () -> c.soundVolume, v -> c.soundVolume = (float)v, v -> Math.round(v * 100) + "%"));
       this.rows.add(new Slider("Pitch", 0.1, 2.0, 0.05, () -> c.soundPitch, v -> c.soundPitch = (float)v, v -> String.format("%.2f", v)));
       this.rows.add(new Link("Play sound", () -> "Test", () -> {
          EtherwarpOverlay.playSound();

@@ -719,7 +719,7 @@ public final class TerminalSolvers extends Feature {
                c.doneSound = v;
             }
          }));
-         this.rows.add(new Slider(name + " volume", 0, 1, 0.1, () -> click ? c.clickVolume : c.doneVolume, v -> {
+         this.rows.add(new Slider(name + " volume", 0, 2, 0.1, () -> click ? c.clickVolume : c.doneVolume, v -> {
             if (click) {
                c.clickVolume = (float)v;
             } else {

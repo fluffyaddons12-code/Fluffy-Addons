@@ -69,7 +69,7 @@ public final class FallingCats extends Feature {
       long now = System.currentTimeMillis();
       if (now - this.meowedAt < 1500L || !Opts.b(ID, "sound", true)) return;
       this.meowedAt = now;
-      ModSounds.play(SOUND, 0.95F + (float) Math.random() * 0.3F, 0.6F);
+      ModSounds.play(ID, SOUND, 0.95F + (float) Math.random() * 0.3F, 0.6F);
    }
 
    private void test(Screen parent) {

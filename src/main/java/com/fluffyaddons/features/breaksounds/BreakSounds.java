@@ -7,11 +7,9 @@ import com.fluffyaddons.core.ui.FluffyScreen;
 import com.fluffyaddons.core.util.ModSounds;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.resources.Identifier;
-import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 
@@ -173,9 +171,7 @@ public final class BreakSounds extends Feature {
          // A missing file leaves the normal sound.
          return ModSounds.playCustom(own, pitch, volume);
       }
-      SoundEvent ev = SoundEvent.createVariableRangeEvent(target);
-      SimpleSoundInstance inst = new SimpleSoundInstance(ev, SoundSource.BLOCKS, volume, pitch, RANDOM, sound.getX(), sound.getY(), sound.getZ());
-      ModSounds.play(inst);
+      ModSounds.play(new ModSounds.TunedSound(target, SoundSource.BLOCKS, pitch, volume, sound.getX(), sound.getY(), sound.getZ()));
       return true;
    }
 
@@ -268,7 +264,7 @@ public final class BreakSounds extends Feature {
             ModSounds.openFolder();
             return null;
          }));
-         this.rows.add(new Slider("Volume", 0.05, 1.0, 0.05, () -> c.volume, v -> c.volume = (float)v, v -> Math.round(v * 100) + "%"));
+         this.rows.add(new Slider("Volume", 0, 2.0, 0.05, () -> c.volume, v -> c.volume = (float)v, v -> Math.round(v * 100) + "%"));
          this.rows.add(new Slider("Pitch", 0.5, 2.0, 0.05, () -> c.pitch, v -> c.pitch = (float)v, v -> String.format("%.2f", v)));
          this.rows.add(new Toggle("Slight random pitch", () -> c.randomPitch, v -> c.randomPitch = v));
          this.rows.add(new Link("Test sound", () -> custom() ? ModSounds.testLabel(c.customId) : "Play", () -> {

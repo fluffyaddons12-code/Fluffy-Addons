@@ -143,7 +143,7 @@ public final class ShardTracker extends Feature {
       this.dirty = true;
       if (!was && g.needed != 0L && g.have >= g.needed && Opts.b(ID, "done", true)) {
          Chat.mod("§aShard goal done: §d" + g.name + " §7(" + g.have + "/" + g.needed + ")");
-         Forest.ding(1.4F);
+         Forest.ding(ID, 1.4F);
       }
    }
 

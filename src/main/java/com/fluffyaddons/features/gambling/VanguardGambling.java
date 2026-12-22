@@ -105,7 +105,7 @@ public final class VanguardGambling extends Feature {
          super(Component.literal("Vanguard Case"));
          this.dim = hide;
          List<GamblingData.Weighted> pool = GamblingData.vanguard();
-         this.spin = new CaseSpin(() -> GamblingData.stack(GamblingData.random(pool)), winner == null ? null : GamblingData.stack(winner), seconds);
+         this.spin = new CaseSpin(ID, () -> GamblingData.stack(GamblingData.random(pool)), winner == null ? null : GamblingData.stack(winner), seconds);
       }
 
       @Override
@@ -139,7 +139,7 @@ public final class VanguardGambling extends Feature {
    private void test(Screen parent) {
       List<GamblingData.Weighted> pool = GamblingData.vanguard();
       if (pool.isEmpty()) return;
-      CaseSpin spin = new CaseSpin(() -> GamblingData.stack(GamblingData.random(pool)), GamblingData.stack(GamblingData.random(pool)), Opts.n(ID, "time", 5));
+      CaseSpin spin = new CaseSpin(ID, () -> GamblingData.stack(GamblingData.random(pool)), GamblingData.stack(GamblingData.random(pool)), Opts.n(ID, "time", 5));
       boolean dim = Opts.b(ID, "hideChat", true);
       Minecraft.getInstance().gui.setScreen(new GamblingPreview(parent, (long) (spin.duration() * 1.2) + 3000, spin.revealAt(), (g, font, w, h, t) -> {
          spin.draw(g, font, w, h, t, dim);

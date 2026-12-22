@@ -814,6 +814,16 @@ public final class SettingsCatalog {
                                 (c, d) -> c.editSounds(),
                                 (c, d, v) -> c.setEditSounds((Boolean) v))
                                 .aliases("audio"),
+                        Setting.number("soundVolume", MAIN,
+                                (c, d) -> (double) c.soundVolume(),
+                                (c, d, v) -> c.setSoundVolume((int) Math.round(dbl(v))))
+                                .range(0, 200)
+                                .aliases("audio", "loud", "mute"),
+                        Setting.number("soundPitch", MAIN,
+                                (c, d) -> (double) c.soundPitch(),
+                                (c, d, v) -> c.setSoundPitch((int) Math.round(dbl(v))))
+                                .range(50, 200)
+                                .aliases("audio"),
                         Setting.bool("showEditModeSubtitle", MAIN,
                                 (c, d) -> c.showEditModeSubtitle(),
                                 (c, d, v) -> c.setShowEditModeSubtitle((Boolean) v)),

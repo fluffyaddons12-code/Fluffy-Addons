@@ -101,7 +101,7 @@ public final class SkyblockKick extends Feature {
             this.rejoinAt = 0;
             if (this.isEnabled() && c().readyBubble) {
                this.bubble.show("§a§lYou can rejoin!", "§fRun /play sb");
-               com.fluffyaddons.features.floor7.F7Util.sound(SoundEvents.NOTE_BLOCK_PLING.value(), 1.5F, 0.7F);
+               com.fluffyaddons.features.floor7.F7Util.sound("skyblockkick", SoundEvents.NOTE_BLOCK_PLING.value(), 1.5F, 0.7F);
             }
          }
       });

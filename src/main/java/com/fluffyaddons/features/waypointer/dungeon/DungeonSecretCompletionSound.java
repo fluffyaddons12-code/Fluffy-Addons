@@ -1,6 +1,6 @@
 package com.fluffyaddons.features.waypointer.dungeon;
 
-import com.fluffyaddons.core.util.ModSounds;
+import com.fluffyaddons.features.waypointer.WaypointsFeature;
 import com.fluffyaddons.features.waypointer.dungeon.config.DungeonConfig;
 import net.minecraft.client.Minecraft;
 import net.minecraft.sounds.SoundEvents;
@@ -23,6 +23,6 @@ public final class DungeonSecretCompletionSound {
 
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft == null || minecraft.getSoundManager() == null) return;
-        ModSounds.play(SoundEvents.EXPERIENCE_ORB_PICKUP, 1.15f, 0.45f);
+        WaypointsFeature.play(SoundEvents.EXPERIENCE_ORB_PICKUP, 1.15f, 0.45f);
     }
 }

@@ -167,7 +167,7 @@ public final class CrownTracker extends Feature {
          }
          if (full && INSTANCE.isEnabled()) {
             Diana.title("§6§lCrown Maxed!", "§f1B coins", 60);
-            Diana.ding(1.2F);
+            Diana.ding(ID, 1.2F);
             Chat.mod("§6Your Crown of Avarice just reached 1B coins! §7Put on the next one and it is tracked too.");
          }
       }

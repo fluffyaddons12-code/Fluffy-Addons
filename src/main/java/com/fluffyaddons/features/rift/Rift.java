@@ -53,8 +53,8 @@ public final class Rift {
       return String.format(Locale.ROOT, "%,d", n);
    }
 
-   static void ping() {
-      ModSounds.play(SoundEvents.NOTE_BLOCK_PLING.value(), 1.0F, 1.0F);
+   static void ping(String module) {
+      ModSounds.play(module, SoundEvents.NOTE_BLOCK_PLING.value(), 1.0F, 1.0F);
    }
 
    /** Saved HUD positions and options. */
@@ -142,7 +142,7 @@ public final class Rift {
             if (secondsLeft <= warn && !this.warned) {
                this.warned = true;
                HudMessage.show("§c§lRift time low! §f" + secondsLeft + "s left", 3000L);
-               ping();
+               ping("rifttime");
             } else if (secondsLeft > warn + 5) this.warned = false;
          });
          TextHud.register("Rift Time", "rifttime", () -> Cfg.get().time, new HudPos(0.45F, 0.08F), this::isEnabled, () -> Cfg.get().save(), () -> true, () -> 60, preview -> {
@@ -223,6 +223,12 @@ public final class Rift {
       }
 
       @Override
+      public net.minecraft.client.gui.screens.Screen createSettingsScreen(net.minecraft.client.gui.screens.Screen parent) {
+         return new com.fluffyaddons.core.opts.OptsScreen(parent, this, s -> {
+         });
+      }
+
+      @Override
       public String icon() {
          return "☠";
       }
@@ -234,11 +240,11 @@ public final class Rift {
          if (t.contains("TWINCLAWS")) {
             this.lastAlert = now;
             HudMessage.show("§c§lTWINCLAWS §f- get away!", 1500L);
-            ping();
+            ping("vampirehelper");
          } else if (t.contains("MANIA")) {
             this.lastAlert = now;
             HudMessage.show("§d§lMANIA §f- look at the blocks!", 1500L);
-            ping();
+            ping("vampirehelper");
          }
       }
 
@@ -257,7 +263,7 @@ public final class Rift {
                if (n.contains("Bloodfiend") && n.contains("҉") && System.currentTimeMillis() - this.lastStake > 3000L) {
                   this.lastStake = System.currentTimeMillis();
                   HudMessage.show("§c§lSTAKE IT! §fUse your Steak Stake", 2000L);
-                  ping();
+                  ping("vampirehelper");
                }
             }
          });

@@ -82,7 +82,7 @@ final class SlotMachine {
       int base = (int) (scroll / SLOT);
       if (elapsed < dur && base > this.last[i]) {
          if (this.last[i] != -1 && base % 2 == 0) {
-            ModSounds.play(ThreadLocalRandom.current().nextBoolean() ? SoundEvents.VAULT_INSERT_ITEM : SoundEvents.VAULT_INSERT_ITEM_FAIL, 2F, 0.5F);
+            ModSounds.play("dungeongambling", ThreadLocalRandom.current().nextBoolean() ? SoundEvents.VAULT_INSERT_ITEM : SoundEvents.VAULT_INSERT_ITEM_FAIL, 2F, 0.5F);
          }
          this.last[i] = base;
       }

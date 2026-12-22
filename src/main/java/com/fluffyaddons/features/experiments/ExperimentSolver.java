@@ -407,7 +407,7 @@ public final class ExperimentSolver extends Feature {
       String name = this.game == Game.CHRONO ? "Chronomatron" : "Ultrasequencer";
       var p = Minecraft.getInstance().player;
       if (p != null) p.sendSystemMessage(Component.literal("\u00a7d[Fluffy-Addons] \u00a7a" + name + ": max clicks reached (round " + this.rounds + "), you can leave now!"));
-      ModSounds.play(net.minecraft.sounds.SoundEvents.PLAYER_LEVELUP, 1.0f, 1.0F);
+      ModSounds.play("experimentsolver", net.minecraft.sounds.SoundEvents.PLAYER_LEVELUP, 1.0f, 1.0F);
    }
 
    /** One Chronomatron slot update, straight from the server. */

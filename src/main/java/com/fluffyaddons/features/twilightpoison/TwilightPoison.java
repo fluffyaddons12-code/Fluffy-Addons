@@ -174,7 +174,7 @@ public final class TwilightPoison extends Feature {
          this.popup.show("§5§lLOW ON TWILIGHT ARROW POISON", n == 0 ? "§cNone left!" : "§f" + fmt(n) + " left");
       }
       if (c.sound) {
-         ModSounds.play(SoundEvents.NOTE_BLOCK_PLING.value(), 1.0F, 0.6F);
+         ModSounds.play("twilightpoison", SoundEvents.NOTE_BLOCK_PLING.value(), 1.0F, 0.6F);
       }
    }
 

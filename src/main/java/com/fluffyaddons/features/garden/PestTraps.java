@@ -67,7 +67,7 @@ public final class PestTraps extends Feature {
    }
 
    private static void warn(String what, String traps) {
-      if (Opts.b(ID, "title", true)) Garden.alert(what, "§7Trap §b" + traps, 0.9F);
+      if (Opts.b(ID, "title", true)) Garden.alert(ID, what, "§7Trap §b" + traps, 0.9F);
       if (Opts.b(ID, "chat", true)) Chat.mod(what + " §7(trap §b" + traps + "§7)");
    }
 

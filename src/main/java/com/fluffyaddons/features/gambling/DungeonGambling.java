@@ -137,7 +137,7 @@ public final class DungeonGambling extends Feature {
       }
       this.menu = id;
       ThreadLocalRandom r = ThreadLocalRandom.current();
-      this.slots = new CaseSpin(() -> pool.get(r.nextInt(pool.size())), winner == null ? null : winner.copy(), Opts.n(ID, "time", 5));
+      this.slots = new CaseSpin(ID, () -> pool.get(r.nextInt(pool.size())), winner == null ? null : winner.copy(), Opts.n(ID, "time", 5));
       this.start = System.currentTimeMillis();
    }
 
@@ -235,7 +235,7 @@ public final class DungeonGambling extends Feature {
          title = "§c§lDUNGEON §d§lSLOTS";
       }
       ItemStack winner = pool.get(r.nextInt(pool.size())).copy();
-      CaseSpin m = new CaseSpin(() -> pool.get(r.nextInt(pool.size())), winner, Opts.n(ID, "time", 5));
+      CaseSpin m = new CaseSpin(ID, () -> pool.get(r.nextInt(pool.size())), winner, Opts.n(ID, "time", 5));
       String head = title.replace("SLOTS", "CASE");
       Minecraft.getInstance().gui.setScreen(new GamblingPreview(parent, (long) (m.duration() * 1.3), m.revealAt(),
          (g, font, w, h, t) -> {

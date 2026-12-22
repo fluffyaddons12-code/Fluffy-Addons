@@ -1,5 +1,6 @@
 package com.fluffyaddons.core.ui;
 
+import com.fluffyaddons.core.opts.SoundOptions;
 import com.fluffyaddons.core.util.Keys;
 
 import com.fluffyaddons.FluffyAddons;
@@ -99,7 +100,7 @@ public abstract class FluffyScreen extends FluffyBaseScreen {
       List<String> out = new ArrayList<>();
       try {
          this.rows.clear();
-         this.buildRows();
+         this.allRows();
          for (Row r : this.rows) {
             String l = r.label == null ? "" : r.label.trim();
             if (!l.isEmpty() && !l.equalsIgnoreCase("Enabled") && !out.contains(l)) {
@@ -115,6 +116,26 @@ public abstract class FluffyScreen extends FluffyBaseScreen {
 
    /** Add this screen's rows with {@code rows.add(...)}. The button row is added after. */
    protected abstract void buildRows();
+
+   /** The module whose shared sound sliders this screen shows, or null. */
+   protected String soundModule() {
+      return SoundOptions.byName(this.title.getString());
+   }
+
+   private void allRows() {
+      this.buildRows();
+      String module = this.soundModule();
+      if (module != null) {
+         SoundOptions.rows(this, this.rows, module);
+      }
+   }
+
+   private void saveAll() {
+      this.save();
+      if (this.soundModule() != null) {
+         SoundOptions.save();
+      }
+   }
 
    /** Width of the card on the right, or 0 for none. */
    protected int cardWidth() {
@@ -199,7 +220,7 @@ public abstract class FluffyScreen extends FluffyBaseScreen {
       this.rows.clear();
       this.openDropdown = null;
       this.closingDropdown = null;
-      this.buildRows();
+      this.allRows();
       this.buttons = new Buttons();
       this.place();
       this.scroll = Math.max(0.0, Math.min(this.scroll, this.contentH - this.listH));
@@ -662,7 +683,7 @@ public abstract class FluffyScreen extends FluffyBaseScreen {
 
    @Override
    public void onClose() {
-      this.save();
+      this.saveAll();
       this.minecraft.gui.setScreen(this.parent);
    }
 
@@ -1091,7 +1112,7 @@ public abstract class FluffyScreen extends FluffyBaseScreen {
       protected void click(double mx, double my) {
          Screen s = this.target.get();
          if (s != null) {
-            FluffyScreen.this.save();
+            FluffyScreen.this.saveAll();
             FluffyScreen.this.minecraft.gui.setScreen(s);
          }
       }
@@ -1565,6 +1586,9 @@ public abstract class FluffyScreen extends FluffyBaseScreen {
       protected void click(double mx, double my) {
          if (mx < this.x + this.split()) {
             FluffyScreen.this.reset();
+            if (FluffyScreen.this.soundModule() != null) {
+               SoundOptions.reset(FluffyScreen.this.soundModule());
+            }
             FluffyScreen.this.closeDropdown();
          } else {
             FluffyScreen.this.onClose();

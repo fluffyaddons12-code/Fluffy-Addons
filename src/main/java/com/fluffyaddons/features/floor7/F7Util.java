@@ -22,8 +22,8 @@ public final class F7Util {
       return Skyblock.strip(c.getString()).trim();
    }
 
-   public static void sound(SoundEvent s, float pitch, float volume) {
-      ModSounds.play(s, pitch, volume);
+   public static void sound(String module, SoundEvent s, float pitch, float volume) {
+      ModSounds.play(module, s, pitch, volume);
    }
 
    public static String self() {

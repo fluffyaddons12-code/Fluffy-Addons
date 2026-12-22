@@ -86,7 +86,7 @@ public final class SecretChime extends Feature {
          .dropdown("sound", "Sound", SOUNDS, DEFAULT_SOUND)
          .customSound(() -> Cfg.get().customId, v -> Cfg.get().customId = v)
          .slider("pitch", "Pitch", 0.5, 2.0, 0.1, DEFAULT_PITCH, v -> String.format(Locale.ROOT, "%.1f", v))
-         .slider("volume", "Volume", 10, 100, 10, 100, v -> Math.round(v) + "%")
+         .volume("volume", "Volume", 100)
          .button("Test sound", () -> sound() == CUSTOM ? ModSounds.testLabel(Cfg.get().customId) : "Play", () -> play(SAME))
          .header("Secrets")
          .dropdown("CHEST", "Chests", TYPE_CHOICES, SAME)

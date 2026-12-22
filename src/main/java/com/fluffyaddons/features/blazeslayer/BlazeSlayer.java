@@ -853,7 +853,7 @@ public final class BlazeSlayer extends Feature {
       this.popSub = sub == null ? "" : sub;
       this.popAt = System.currentTimeMillis();
       if (sound) {
-         ModSounds.play(SoundEvents.NOTE_BLOCK_PLING.value(), 1.6F, 0.8F);
+         ModSounds.play("blazeslayer", SoundEvents.NOTE_BLOCK_PLING.value(), 1.6F, 0.8F);
       }
    }
 

@@ -297,7 +297,7 @@ public final class BreakTicks extends Feature {
          }
          if (!swipeSounded && c().swipeSound) {
             swipeSounded = true;
-            ModSounds.play(net.minecraft.sounds.SoundEvents.NOTE_BLOCK_HAT.value(), 1.6F, 0.6F);
+            ModSounds.play("breakticks", net.minecraft.sounds.SoundEvents.NOTE_BLOCK_HAT.value(), 1.6F, 0.6F);
          }
       }
       // Stop once the block is gone, or a while after SWIPE was shown.

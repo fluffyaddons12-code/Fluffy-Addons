@@ -81,7 +81,7 @@ public final class ContestHelper extends Feature {
          if (Opts.b(ID, "mine", false) && c != null && !wanted(c)) return;
          toldFor = at;
          if (Opts.b(ID, "garden", false) && !Skyblock.area().contains("Garden")) return;
-         Garden.alert("§eContest in " + Garden.time((left + 999L) / 1000.0), c == null ? "" : "§f" + c, 1.0F);
+         Garden.alert(ID, "§eContest in " + Garden.time((left + 999L) / 1000.0), c == null ? "" : "§f" + c, 1.0F);
       });
       ItemTooltipCallback.EVENT.register((stack, context, flag, lines) -> {
          if (!this.isEnabled() || !Opts.b(ID, "medals", true) || !(Minecraft.getInstance().gui.screen() instanceof AbstractContainerScreen<?> s)

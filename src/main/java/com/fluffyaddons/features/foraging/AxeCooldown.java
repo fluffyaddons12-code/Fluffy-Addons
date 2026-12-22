@@ -54,7 +54,7 @@ public final class AxeCooldown extends Feature {
          if (left <= 0L) {
             if (!this.dinged) {
                this.dinged = true;
-               if (Opts.b(ID, "sound", false)) Forest.ding(1.6F);
+               if (Opts.b(ID, "sound", false)) Forest.ding(ID, 1.6F);
             }
             return Opts.b(ID, "ready", true) ? List.of("§2Axe: §aReady") : List.of();
          }

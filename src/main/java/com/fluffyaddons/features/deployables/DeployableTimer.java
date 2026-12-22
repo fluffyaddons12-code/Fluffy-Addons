@@ -255,7 +255,7 @@ public final class DeployableTimer extends Feature {
          mc.gui.hud.setSubtitle(Component.literal("§fexpires in §c" + a.seconds + "s"));
       }
       if (c.sound) {
-         ModSounds.play(SoundEvents.NOTE_BLOCK_PLING.value(), 1.0F, 0.6F);
+         ModSounds.play("deployables", SoundEvents.NOTE_BLOCK_PLING.value(), 1.0F, 0.6F);
       }
       if (c.bubble) {
          this.warnBubble.show(name, "expires in " + a.seconds + "s!");
@@ -424,7 +424,7 @@ public final class DeployableTimer extends Feature {
          mc.gui.hud.setSubtitle(Component.literal("§fexpires in §c20s"));
       }
       if (c.sound) {
-         ModSounds.play(SoundEvents.NOTE_BLOCK_PLING.value(), 1.0F, 0.6F);
+         ModSounds.play("deployables", SoundEvents.NOTE_BLOCK_PLING.value(), 1.0F, 0.6F);
       }
    }
 

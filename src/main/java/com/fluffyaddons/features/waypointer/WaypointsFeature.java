@@ -3,7 +3,9 @@ package com.fluffyaddons.features.waypointer;
 import com.fluffyaddons.core.Category;
 import com.fluffyaddons.core.Feature;
 import net.minecraft.client.Minecraft;
+import com.fluffyaddons.core.util.ModSounds;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.sounds.SoundEvent;
 
 /**
  * Waypoints and routes: a port of Waypointer by Babbur (GPL-3.0, see LICENSE-GPL-3.0.txt). Route editor, per-zone
@@ -20,6 +22,14 @@ public final class WaypointsFeature extends Feature {
    /** Waypointer code checks this before drawing or reacting to keys. */
    public static boolean on() {
       return INSTANCE.isEnabled();
+   }
+
+   /** Plays a waypoint sound with the volume and pitch from the Waypoints settings. */
+   public static void play(SoundEvent sound, float pitch, float volume) {
+      ClientServices s = WaypointerClient.services();
+      if (s != null) {
+         ModSounds.play(sound, pitch, volume, s.config().soundVolume() / 100.0F, s.config().soundPitch() / 100.0F);
+      }
    }
 
    @Override

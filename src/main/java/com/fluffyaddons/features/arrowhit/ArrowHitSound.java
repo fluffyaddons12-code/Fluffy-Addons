@@ -90,7 +90,7 @@ public final class ArrowHitSound extends Feature {
          .dropdown("sound", "Sound", SOUNDS, DEFAULT_SOUND)
          .customSound(() -> Cfg.get().customId, v -> Cfg.get().customId = v)
          .slider("pitch", "Pitch", 0.5, 2.0, 0.1, DEFAULT_PITCH, v -> String.format(Locale.ROOT, "%.1f", v))
-         .slider("volume", "Volume", 10, 100, 10, 100, v -> Math.round(v) + "%")
+         .volume("volume", "Volume", 100)
          .toggle("oncePerShot", "One sound per shot (Terminator, multishot)", false)
          .button("Test sound", () -> choice() == CUSTOM ? ModSounds.testLabel(Cfg.get().customId) : choice() == MUTE ? "Muted" : "Play", () -> play(choice())))
          .onSave(() -> Cfg.get().save())

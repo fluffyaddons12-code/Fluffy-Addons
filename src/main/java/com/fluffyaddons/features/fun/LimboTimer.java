@@ -102,7 +102,7 @@ public final class LimboTimer extends Feature {
          if (!this.cheered && this.record > 0L && now - this.since > this.record) {
             this.cheered = true;
             Chat.mod("§d§lLIMBO PERSONAL BEST! §fYou passed your old record of §e" + time(this.record) + "§f. Keep it up!");
-            if (Cfg.get().sound) F7Util.sound(SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, 1F, 0.7F);
+            if (Cfg.get().sound) F7Util.sound("limbotimer", SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, 1F, 0.7F);
          }
       });
       // Closing the game while in Limbo still saves the visit.

@@ -98,8 +98,8 @@ public final class FishingRecords {
       return mc.player != null && mc.player.getMainHandItem().getItem() instanceof FishingRodItem;
    }
 
-   private static void ping() {
-      ModSounds.play(SoundEvents.NOTE_BLOCK_PLING.value(), 1.0F, 1.0F);
+   private static void ping(String module) {
+      ModSounds.play(module, SoundEvents.NOTE_BLOCK_PLING.value(), 1.0F, 1.0F);
    }
 
    private static void onChat(String s) {
@@ -163,7 +163,7 @@ public final class FishingRecords {
       boolean whites = c.oldBestGreatWhites > 0 && c.sharks[3] > c.oldBestGreatWhites;
       if (sharks) Chat.mod("§6New best! §fSharks in one festival: §e" + total + " §7(was " + c.oldBestSharks + ")");
       if (whites) Chat.mod("§6New best! §fGreat Whites in one festival: §e" + c.sharks[3] + " §7(was " + c.oldBestGreatWhites + ")");
-      if (sharks || whites) ping();
+      if (sharks || whites) ping("sharkcounter");
    }
 
    private static void onCreature(boolean dbl) {
@@ -203,7 +203,7 @@ public final class FishingRecords {
    private static void announce(String what, int now, int old) {
       if (now < 3 || old == 0 || !Bests.INSTANCE.isEnabled() || !Opts.b("fishingbests", "alert", true)) return;
       HudMessage.show("§6§lNEW BEST! §f" + now + " " + what, 2500L);
-      ping();
+      ping("fishingbests");
    }
 
    private static String clock(long ms) {

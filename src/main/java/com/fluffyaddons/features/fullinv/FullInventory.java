@@ -48,7 +48,7 @@ public final class FullInventory extends Feature {
          }
          if (nowFull && !this.full) {
             this.shownAt = System.currentTimeMillis();
-            if (Opts.b("fullinventory", "sound", true)) ModSounds.play(SoundEvents.NOTE_BLOCK_PLING.value(), 0.5F, 1.0F);
+            if (Opts.b("fullinventory", "sound", true)) ModSounds.play("fullinventory", SoundEvents.NOTE_BLOCK_PLING.value(), 0.5F, 1.0F);
          }
          this.full = nowFull;
       });

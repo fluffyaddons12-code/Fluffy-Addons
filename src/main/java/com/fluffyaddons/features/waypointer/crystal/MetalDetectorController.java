@@ -1,7 +1,7 @@
 package com.fluffyaddons.features.waypointer.crystal;
 
 import com.fluffyaddons.core.util.Guard;
-import com.fluffyaddons.core.util.ModSounds;
+import com.fluffyaddons.features.waypointer.WaypointsFeature;
 import com.fluffyaddons.features.waypointer.WaypointsGate;
 
 import com.fluffyaddons.features.waypointer.config.WaypointerConfig;
@@ -103,7 +103,7 @@ public final class MetalDetectorController {
                 () -> visibleChests(client, known), positionStability.stableAt(x, y, z));
         show(solver.candidates());
         if (solver.solved() && shouldAnnounce(shown.getFirst())) {
-            ModSounds.play(SoundEvents.EXPERIENCE_ORB_PICKUP, 1.15f, 0.45f);
+            WaypointsFeature.play(SoundEvents.EXPERIENCE_ORB_PICKUP, 1.15f, 0.45f);
         }
         return message;
     }

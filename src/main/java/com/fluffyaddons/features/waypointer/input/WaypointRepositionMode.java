@@ -1,7 +1,7 @@
 package com.fluffyaddons.features.waypointer.input;
 
 import com.fluffyaddons.core.util.Guard;
-import com.fluffyaddons.core.util.ModSounds;
+import com.fluffyaddons.features.waypointer.WaypointsFeature;
 import com.fluffyaddons.features.waypointer.WaypointsGate;
 
 import com.fluffyaddons.features.waypointer.util.MathUtil;
@@ -432,7 +432,7 @@ public final class WaypointRepositionMode {
 
     private static void playEditSound(Minecraft mc, WaypointerConfig config) {
         if (mc == null || config == null || !config.editSounds()) return;
-        ModSounds.play(SoundEvents.STONE_HIT, 0.55F, 0.55F);
+        WaypointsFeature.play(SoundEvents.STONE_HIT, 0.55F, 0.55F);
     }
 
     private void commit(Minecraft mc) {

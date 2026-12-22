@@ -235,7 +235,7 @@ public final class MiningAbilityAlert extends Feature {
             this.bubbleAt = System.nanoTime();
          }
          if (c().sound) {
-            ModSounds.play(SoundEvents.EXPERIENCE_ORB_PICKUP, 0.5F, 1.0F);
+            ModSounds.play("abilityalert", SoundEvents.EXPERIENCE_ORB_PICKUP, 0.5F, 1.0F);
          }
       });
    }

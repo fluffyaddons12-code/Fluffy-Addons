@@ -106,7 +106,7 @@ public final class PestPlots extends Feature {
          hud.refresh();
          if (Opts.b(ID, "title", true)) {
             String n = m.group(1).startsWith("A") ? "1" : m.group(1);
-            Garden.alert("§c" + n + (n.equals("1") ? " Pest!" : " Pests!"), "§7Plot §b" + m.group(3) + (key.isUnbound() ? "" : " §7[" + key.getTranslatedKeyMessage().getString() + "]"), 1.2F);
+            Garden.alert(ID, "§c" + n + (n.equals("1") ? " Pest!" : " Pests!"), "§7Plot §b" + m.group(3) + (key.isUnbound() ? "" : " §7[" + key.getTranslatedKeyMessage().getString() + "]"), 1.2F);
          }
       });
    }

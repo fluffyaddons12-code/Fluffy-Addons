@@ -198,7 +198,7 @@ public final class F7Titles extends Feature {
       Minecraft.getInstance().execute(() -> {
          b.show(top, sub);
          if (ding && c().sound) {
-            F7Util.sound(SoundEvents.NOTE_BLOCK_PLING.value(), 1.0F, 0.5F);
+            F7Util.sound("f7titles", SoundEvents.NOTE_BLOCK_PLING.value(), 1.0F, 0.5F);
          }
       });
    }

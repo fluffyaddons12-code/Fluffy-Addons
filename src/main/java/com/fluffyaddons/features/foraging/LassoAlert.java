@@ -60,7 +60,7 @@ public final class LassoAlert extends Feature {
       }
       if (reel && !this.told) {
          if (Opts.b(ID, "title", true)) Forest.title("§e§lREEL", 20);
-         if (Opts.b(ID, "sound", true)) Forest.ding(1.0F);
+         if (Opts.b(ID, "sound", true)) Forest.ding(ID, 1.0F);
       }
       this.told = reel;
    }

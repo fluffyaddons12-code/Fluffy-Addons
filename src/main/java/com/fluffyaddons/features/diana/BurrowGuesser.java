@@ -430,7 +430,7 @@ public final class BurrowGuesser extends Feature {
       if (f == null) {
          f = new Found();
          this.found.put(pos, f);
-         if (b("foundSound", false)) Diana.ding(1.6F);
+         if (b("foundSound", false)) Diana.ding(ID, 1.6F);
       }
       f.seen = Diana.now();
       if (type != UNKNOWN) f.type = type;

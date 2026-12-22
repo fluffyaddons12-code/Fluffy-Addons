@@ -64,7 +64,7 @@ public final class FarmingSpeed extends Feature {
             wrongSince = now;
          } else if (now - wrongSince >= 3000L && now - toldAt > 20_000L && Opts.b(ID, "warn", true) && (ranchers(mc) || !Opts.b(ID, "boots", true))) {
             toldAt = now;
-            Garden.alert("§cWrong speed", "§f" + speed(mc) + " §7instead of §a" + want(Garden.crop), 0.7F);
+            Garden.alert(ID, "§cWrong speed", "§f" + speed(mc) + " §7instead of §a" + want(Garden.crop), 0.7F);
          }
       });
       PanelHud.register(this, "Farming Speed", ID, 160, 110, ACCENT, () -> Garden.here && Garden.crop != null, preview -> {

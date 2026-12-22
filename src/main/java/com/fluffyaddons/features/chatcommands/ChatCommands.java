@@ -359,7 +359,7 @@ public final class ChatCommands extends Feature {
             Chat.mod(Component.literal("§aClick on this message to invite " + name + " to your party!").withStyle(s -> s
                .withClickEvent(new ClickEvent.RunCommand("/party invite " + name))
                .withHoverEvent(new HoverEvent.ShowText(Component.literal("§6Click to invite " + name + " to your party.")))));
-            ModSounds.play(SoundEvents.NOTE_BLOCK_PLING.value(), 1.0F, 0.6F);
+            ModSounds.play("chatcommands", SoundEvents.NOTE_BLOCK_PLING.value(), 1.0F, 0.6F);
          }
          default -> {
          }

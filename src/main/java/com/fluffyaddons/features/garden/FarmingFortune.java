@@ -42,7 +42,7 @@ public final class FarmingFortune extends Feature {
          }
          if (Garden.pestWidget) {
             boolean bonus = Garden.pestBonus > 0;
-            if (hadBonus && !bonus && Opts.b(ID, "expired", true)) Garden.alert("§cPest bonus is over", "", 0.7F);
+            if (hadBonus && !bonus && Opts.b(ID, "expired", true)) Garden.alert(ID, "§cPest bonus is over", "", 0.7F);
             hadBonus = bonus;
          }
          if (Garden.crop == null || !Opts.b(ID, "breakdown", true)) return;

@@ -22,9 +22,11 @@ final class CaseSpin {
    private final List<ItemStack> items = new ArrayList<>();
    private final int offset;
    private final double seconds;
+   private final String module;
    private int lastSound = PRE;
 
-   CaseSpin(Supplier<ItemStack> random, ItemStack winner, double seconds) {
+   CaseSpin(String module, Supplier<ItemStack> random, ItemStack winner, double seconds) {
+      this.module = module;
       this.seconds = seconds;
       for (int i = 0; i < COUNT; i++) this.items.add(random.get());
       if (winner != null) this.items.set(WINNER, winner);
@@ -101,7 +103,7 @@ final class CaseSpin {
       int idx = (int) end / FULL_W + PRE;
       if (idx > this.lastSound) {
          this.lastSound = idx;
-         ModSounds.play(SoundEvents.ITEM_PICKUP, 2.0F, 0.6F);
+         ModSounds.play(this.module, SoundEvents.ITEM_PICKUP, 2.0F, 0.6F);
       }
       if (dim) g.fill(0, 0, w, h, 0xC0000000);
       float baseX = w / 2F - end - PRE * FULL_W - (CARD_W * SCALE / 2F + this.offset);

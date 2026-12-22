@@ -26,6 +26,11 @@ public class OptsScreen extends FluffyScreen {
       this.builder.accept(this);
    }
 
+   @Override
+   protected String soundModule() {
+      return SoundOptions.has(this.feature.id) ? this.feature.id : null;
+   }
+
    public OptsScreen header(String label) {
       this.rows.add(new Header(label));
       return this;
@@ -83,6 +88,17 @@ public class OptsScreen extends FluffyScreen {
    /** A text box bound to a module's own config field. */
    public OptsScreen text(String label, String placeholder, int max, java.util.function.Supplier<String> get, Consumer<String> set) {
       this.rows.add(new TextInput(label, placeholder, max, get, set));
+      return this;
+   }
+
+   /** A volume slider for the module's own key, up to twice as loud. */
+   public OptsScreen volume(String key, String label, double def) {
+      return this.slider(key, label, 0, SoundOptions.MAX_VOLUME, 5, def, SoundOptions::percent);
+   }
+
+   /** The pitch of every sound of a module that has its own volume slider. */
+   public OptsScreen soundPitch() {
+      this.rows.add(SoundOptions.pitchRow(this, this.feature.id));
       return this;
    }
 
