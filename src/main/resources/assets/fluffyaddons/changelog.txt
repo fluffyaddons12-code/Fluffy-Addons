@@ -2,6 +2,11 @@
 # Each release starts with a line "##" + space + version. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top, BELOW these comment lines.
 
+## 1.21.49
+* Storage Value works in the custom storage overlay
+- Storage Value: shows beside the Storage Overlay with the total of all your ender chest pages and backpacks
+- Storage Value: a new switch turns the list off in the Storage Overlay, for more pages per row on small screens
+
 ## 1.21.48
 * Item tooltips show what an item is really worth, and /pv networth is no longer too low
 - Item Value: a new line under the lowest BIN shows the item's worth with all its upgrades, skin and dye
