@@ -97,7 +97,12 @@ public final class CustomScoreboard extends Feature {
          int w = mc.getWindow().getGuiScaledWidth();
          int h = mc.getWindow().getGuiScaledHeight();
          g.pose().pushMatrix();
-         int[] sz = size(lines);
+         // The text only changes with a new read, so it is measured once per read.
+         if (lines != sizedLines) {
+            sizedLines = lines;
+            liveSize = size(lines);
+         }
+         int[] sz = liveSize;
          migrate(c, w, sz[0]);
          int lx = liveX(c, w, sz[0]);
          if (c.rightAnchor && w > 0) {
@@ -183,6 +188,8 @@ public final class CustomScoreboard extends Feature {
    /** The sidebar is read once a tick, not every frame. */
    private static List<String> lines;
    private static long linesTick = -1L;
+   private static List<String> sizedLines;
+   private static int[] liveSize;
    private static Object linesLevel;
 
    private static List<String> read(Minecraft mc) {

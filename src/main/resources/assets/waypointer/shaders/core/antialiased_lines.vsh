@@ -1,20 +1,21 @@
 #version 330
+#extension GL_ARB_separate_shader_objects : require
 
-#moj_import <minecraft:globals.glsl>
-#moj_import <minecraft:dynamictransforms.glsl>
-#moj_import <minecraft:projection.glsl>
+#include <minecraft:globals.glsl>
+#include <minecraft:dynamictransforms.glsl>
+#include <minecraft:projection.glsl>
 
-in vec3 Position;
-in vec4 Color;
-in vec3 Normal;
-in float LineWidth;
+layout(location = 0) in vec3 Position;
+layout(location = 1) in vec4 Color;
+layout(location = 2) in vec3 Normal;
+layout(location = 3) in float LineWidth;
 
-out vec4 vertexColor;
-noperspective out float edgeDistance;
-noperspective out float halfWidth;
-noperspective out float alongDistance;
-noperspective out float lineLength;
-noperspective out float trimsJoint;
+layout(location = 0) out vec4 vertexColor;
+layout(location = 1) noperspective out float edgeDistance;
+layout(location = 2) noperspective out float halfWidth;
+layout(location = 3) noperspective out float alongDistance;
+layout(location = 4) noperspective out float lineLength;
+layout(location = 5) noperspective out float trimsJoint;
 
 const float NEAR = 0.05;
 
@@ -31,8 +32,8 @@ vec4 clipNear(vec4 point, vec4 other) {
 }
 
 void main() {
-    bool atEnd = gl_VertexID % 4 >= 2;
-    float side = gl_VertexID % 2 == 0 ? 1.0 : -1.0;
+    bool atEnd = gl_VertexIndex % 4 >= 2;
+    float side = gl_VertexIndex % 2 == 0 ? 1.0 : -1.0;
     float width = max(LineWidth, 0.0);
     vec4 here = project(Position);
     vec2 direction;

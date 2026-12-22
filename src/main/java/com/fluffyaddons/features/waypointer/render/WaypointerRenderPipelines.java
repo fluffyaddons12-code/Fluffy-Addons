@@ -6,6 +6,7 @@ import com.mojang.renderpearl.api.pipeline.DepthStencilState;
 import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import com.mojang.renderpearl.api.pipeline.CompareOp;
 import com.fluffyaddons.features.waypointer.Waypointer;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.blockentity.BeaconRenderer;
 import net.minecraft.client.renderer.rendertype.RenderSetup;
@@ -31,7 +32,11 @@ public final class WaypointerRenderPipelines {
     public static final Identifier LINE_FRAGMENT_SHADER =
             Identifier.fromNamespaceAndPath(Waypointer.MOD_ID, "core/lines");
 
+    private static final boolean[] throughWallsChecked = new boolean[2];
+    private static final boolean[] depthTestedChecked = new boolean[2];
     private static boolean shapedBoxEdges;
+    /** Our line shaders don't compile here, so vanilla's draw the lines. */
+    private static boolean vanillaLines;
 
     private WaypointerRenderPipelines() {}
 
@@ -95,6 +100,7 @@ public final class WaypointerRenderPipelines {
      * own, which only knows plain widths. Returns whether this changed.
      */
     public static boolean setShapedBoxEdges(boolean shaped) {
+        shaped &= !vanillaLines;
         boolean changed = shapedBoxEdges != shaped;
         shapedBoxEdges = shaped;
         return changed;
@@ -120,44 +126,51 @@ public final class WaypointerRenderPipelines {
     }
 
     public static RenderType linesThroughWalls(boolean smooth) {
-        int index = smooth ? 1 : 0;
-        if (linesThroughWalls[index] == null) {
-            linesThroughWalls[index] = buildLinesType("lines_through_walls", NO_DEPTH_TEST, smooth);
-        }
-        return linesThroughWalls[index];
+        return lines(linesThroughWalls, throughWallsChecked, "lines_through_walls", NO_DEPTH_TEST, smooth);
     }
 
     public static RenderType linesDepthTested(boolean smooth) {
-        int index = smooth ? 1 : 0;
-        if (linesDepthTested[index] == null) {
-            linesDepthTested[index] = buildLinesType("lines_depth_tested", DEPTH_TESTED, smooth);
-        }
-        return linesDepthTested[index];
+        return lines(linesDepthTested, depthTestedChecked, "lines_depth_tested", DEPTH_TESTED, smooth);
     }
 
-    private static RenderType buildLinesType(String path, DepthStencilState depth, boolean smooth) {
+    /**
+     * Some GPUs/drivers fail to compile our line shaders, which crashed the whole frame. So the
+     * shader is checked once and falls back: smooth, then plain, then vanilla lines. The first
+     * call comes while the game still starts, before anything can be compiled; the check waits.
+     */
+    private static RenderType lines(RenderType[] types, boolean[] checked, String path,
+                                    DepthStencilState depth, boolean smooth) {
+        int index = smooth ? 1 : 0;
+        if (types[index] != null && checked[index]) return types[index];
         String name = path + (smooth ? "_smooth" : "");
-        RenderPipeline pipeline = buildLinesPipeline(
-                Identifier.fromNamespaceAndPath(Waypointer.MOD_ID, name), depth, smooth);
-        // Some GPUs/drivers fail to compile our line shaders, which crashed the whole frame.
-        // Check now and fall back: smooth -> plain -> vanilla lines.
-        if (!compiles(pipeline)) {
-            pipeline = smooth ? buildLinesPipeline(
-                    Identifier.fromNamespaceAndPath(Waypointer.MOD_ID, path + "_fallback"), depth, false) : null;
-            if (pipeline == null || !compiles(pipeline)) {
-                pipeline = RenderPipeline.builder(RenderPipelines.LINES_SNIPPET)
-                        .withLocation(Identifier.fromNamespaceAndPath(Waypointer.MOD_ID, path + "_vanilla"))
-                        .withDepthStencilState(depth)
-                        .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
-                        .build();
-                shapedBoxEdges = false;
-            }
+        if (types[index] == null) {
+            types[index] = linesType(name, buildLinesPipeline(
+                    Identifier.fromNamespaceAndPath(Waypointer.MOD_ID, name), depth, smooth));
         }
+        if (Minecraft.getInstance().level == null) return types[index];
+        checked[index] = true;
+        if (compiles(types[index].pipeline())) return types[index];
+        RenderPipeline pipeline = smooth ? buildLinesPipeline(
+                Identifier.fromNamespaceAndPath(Waypointer.MOD_ID, path + "_fallback"), depth, false) : null;
+        if (pipeline == null || !compiles(pipeline)) {
+            pipeline = RenderPipeline.builder(RenderPipelines.LINES_SNIPPET)
+                    .withLocation(Identifier.fromNamespaceAndPath(Waypointer.MOD_ID, path + "_vanilla"))
+                    .withDepthStencilState(depth)
+                    .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
+                    .build();
+            vanillaLines = true;
+            shapedBoxEdges = false;
+        }
+        types[index] = linesType(name, pipeline);
+        return types[index];
+    }
+
+    private static RenderType linesType(String name, RenderPipeline pipeline) {
         return RenderType.create("waypointer_" + name,
                 RenderSetup.builder(pipeline).createRenderSetup());
     }
 
-    private static boolean compiles(RenderPipeline pipeline) {
+    static boolean compiles(RenderPipeline pipeline) {
         try {
             com.mojang.blaze3d.systems.RenderSystem.getCompiledPipeline(pipeline);
             return true;

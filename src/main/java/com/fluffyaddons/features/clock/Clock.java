@@ -34,7 +34,7 @@ public final class Clock extends Feature {
    /** Saved HUD position. */
    public static final class Cfg {
       private static Cfg instance;
-      public HudPos pos = new HudPos(0.90F, 0.01F);
+      public HudPos pos = new HudPos(0.90F, 0.08F);
 
       static Cfg get() {
          if (instance == null) instance = com.fluffyaddons.core.JsonConfig.load("clock", Cfg.class, Cfg::new);
@@ -48,7 +48,7 @@ public final class Clock extends Feature {
 
    @Override
    public void init() {
-      TextHud.register("Clock", "clock", () -> Cfg.get().pos, new HudPos(0.90F, 0.01F), this::isEnabled, () -> Cfg.get().save(), () -> true, () -> 60, preview -> {
+      TextHud.register("Clock", "clock", () -> Cfg.get().pos, new HudPos(0.90F, 0.08F), this::isEnabled, () -> Cfg.get().save(), () -> true, () -> 60, preview -> {
          LocalDateTime now = LocalDateTime.now();
          String t = (Opts.b("clock", "h24", true) ? (Opts.b("clock", "seconds", true) ? TIME : H24) : (Opts.b("clock", "seconds", true) ? H12S : H12)).format(now);
          return Opts.b("clock", "date", true) ? List.of("§b" + t, "§7" + DATE.format(now)) : List.of("§b" + t);

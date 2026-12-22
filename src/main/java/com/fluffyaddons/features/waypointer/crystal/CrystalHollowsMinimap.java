@@ -96,6 +96,7 @@ public final class CrystalHollowsMinimap implements HudElement {
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor g, DeltaTracker tick) {
+        if (!com.fluffyaddons.features.waypointer.WaypointsFeature.on()) return;
         Minecraft client = Minecraft.getInstance();
         var screen = MinecraftCompat.screen(client);
         if (!config.crystalHollowsEnabled() || !config.crystalHollowsMinimap() || !tracker.active()

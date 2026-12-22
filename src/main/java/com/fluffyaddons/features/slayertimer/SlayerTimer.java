@@ -154,14 +154,13 @@ public final class SlayerTimer extends Feature {
       String name = "";
       List<String> lines = Area.sidebarLines();
       for (String raw : lines) {
-         String xl = Skyblock.strip(raw).trim();
-         if (xl.endsWith("Combat XP") || xl.endsWith("Kills")) {
-            if (!xl.equals(this.xpLine)) {
+         String l = Skyblock.strip(raw).trim();
+         if (l.endsWith("Combat XP") || l.endsWith("Kills")) {
+            if (!l.equals(this.xpLine)) {
                if (!this.xpLine.isEmpty()) this.lastXpGain = System.currentTimeMillis();
-               this.xpLine = xl;
+               this.xpLine = l;
             }
          }
-         String l = Skyblock.strip(raw).trim();
          if (l.equalsIgnoreCase("Slayer Quest")) {
             quest = true;
          } else if (l.contains("Slay the boss")) {

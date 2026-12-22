@@ -1,5 +1,7 @@
 package com.fluffyaddons.core.hud;
 
+import java.util.function.IntSupplier;
+
 /** A saved HUD position as a fraction of the screen (so it survives resizing) plus a scale. */
 public final class HudPos {
    public float fx;
@@ -19,7 +21,48 @@ public final class HudPos {
    public float ew;
    public float eh;
 
+   /** The HUD's unscaled size, so a default place near the right or bottom edge can't leave it half off a small screen. */
+   private transient IntSupplier width;
+   private transient IntSupplier height;
+   private transient int fitW = -1;
+   private transient int fitH = -1;
+   private transient int maxX;
+   private transient int maxY;
+   private transient float fitScaleX;
+   private transient float fitScaleY;
+
    public HudPos() {
+   }
+
+   /** Tells this place how big its HUD is. */
+   void size(IntSupplier width, IntSupplier height) {
+      this.width = width;
+      this.height = height;
+   }
+
+   /** Furthest left edge that keeps the HUD on screen. Measured only when the window or scale changes. */
+   private int maxX(int w) {
+      if (this.width == null || this.fx < 0.5F) {
+         return Math.max(0, w - 1);
+      }
+      if (this.fitW != w || this.fitScaleX != this.scale) {
+         this.maxX = Math.max(0, w - 1 - (int)Math.ceil(this.width.getAsInt() * this.scale));
+         this.fitW = w;
+         this.fitScaleX = this.scale;
+      }
+      return this.maxX;
+   }
+
+   private int maxY(int h) {
+      if (this.height == null || this.fy < 0.5F) {
+         return Integer.MAX_VALUE;
+      }
+      if (this.fitH != h || this.fitScaleY != this.scale) {
+         this.maxY = Math.max(0, h - 1 - (int)Math.ceil(this.height.getAsInt() * this.scale));
+         this.fitH = h;
+         this.fitScaleY = this.scale;
+      }
+      return this.maxY;
    }
 
    public HudPos(float fx, float fy) {
@@ -41,7 +84,7 @@ public final class HudPos {
          return Math.max(0, Math.min(Math.max(0, w - 1), Math.round(x)));
       }
       float f = frame(w);
-      return Math.max(0, Math.min(Math.max(0, w - 1), Math.round(w / 2.0F + (this.fx - 0.5F) * f)));
+      return Math.max(0, Math.min(this.maxX(w), Math.round(w / 2.0F + (this.fx - 0.5F) * f)));
    }
 
    /** The fraction to store for a left edge at x. */
@@ -55,7 +98,7 @@ public final class HudPos {
          float y = this.ay == 0 ? this.oy : this.ay == 1 ? h / 2.0F + this.oy : h - this.oy - this.eh;
          return Math.max(0, Math.min(Math.max(0, h - 1), Math.round(y)));
       }
-      return Math.round(this.fy * h);
+      return Math.min(this.maxY(h), Math.round(this.fy * h));
    }
 
    public void set(int x, int y, float scale, int w, int h) {

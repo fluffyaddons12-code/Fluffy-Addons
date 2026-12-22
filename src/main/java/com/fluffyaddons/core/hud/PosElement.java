@@ -27,6 +27,7 @@ public final class PosElement implements Movable {
       this.preview = preview;
       this.save = save;
       this.visible = visible;
+      this.sized();
    }
 
    @Override
@@ -34,14 +35,22 @@ public final class PosElement implements Movable {
       return this.name;
    }
 
+   private HudPos sized() {
+      HudPos p = this.pos.get();
+      if (p != null) {
+         p.size(this.width, this.height);
+      }
+      return p;
+   }
+
    @Override
    public int x(int w, int h) {
-      return this.pos.get().x(w);
+      return this.sized().x(w);
    }
 
    @Override
    public int y(int w, int h) {
-      return this.pos.get().y(h);
+      return this.sized().y(h);
    }
 
    @Override

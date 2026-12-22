@@ -278,6 +278,7 @@ public final class TracerRenderer implements HudElement {
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor g, DeltaTracker tick) {
+        if (!com.fluffyaddons.features.waypointer.WaypointsFeature.on()) return;
         long started = RenderCost.start();
         try {
             extractTracers(g);

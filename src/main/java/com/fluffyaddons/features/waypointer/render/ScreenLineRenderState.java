@@ -19,6 +19,8 @@ record ScreenLineRenderState(Matrix3x2fc pose, float x1, float y1, float x2, flo
     static ScreenLineRenderState create(Matrix3x2fc pose, double x1, double y1,
                                          double x2, double y2, int argb, double thickness,
                                          double guiScale, boolean antialiasing) {
+        // A driver that can't compile the line shader gets no line instead of a crashed game.
+        if (!Pipelines.USABLE) return null;
         double length = Math.hypot(x2 - x1, y2 - y1);
         if (!Double.isFinite(length) || length < 1.0e-5 || !Double.isFinite(thickness)
                 || !Double.isFinite(guiScale) || guiScale <= 0 || (argb >>> 24) == 0) return null;
@@ -67,6 +69,7 @@ record ScreenLineRenderState(Matrix3x2fc pose, float x1, float y1, float x2, flo
     private static final class Pipelines {
         static final RenderPipeline SMOOTH = build(true);
         static final RenderPipeline CRISP = build(false);
+        static final boolean USABLE = WaypointerRenderPipelines.compiles(SMOOTH) && WaypointerRenderPipelines.compiles(CRISP);
 
         private static RenderPipeline build(boolean antialiasing) {
             RenderPipeline.Builder builder = RenderPipeline.builder(RenderPipelines.GUI_SNIPPET)

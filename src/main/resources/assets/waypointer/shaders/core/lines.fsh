@@ -1,17 +1,18 @@
 #version 330
+#extension GL_ARB_separate_shader_objects : require
 
-#moj_import <minecraft:dynamictransforms.glsl>
+#include <minecraft:dynamictransforms.glsl>
 
-in vec4 vertexColor;
+layout(location = 0) in vec4 vertexColor;
 #ifdef ANTIALIASING
-noperspective in float edgeDistance;
-noperspective in float halfWidth;
-noperspective in float alongDistance;
-noperspective in float lineLength;
-noperspective in float trimsJoint;
+layout(location = 1) noperspective in float edgeDistance;
+layout(location = 2) noperspective in float halfWidth;
+layout(location = 3) noperspective in float alongDistance;
+layout(location = 4) noperspective in float lineLength;
+layout(location = 5) noperspective in float trimsJoint;
 #endif
 
-out vec4 fragColor;
+layout(location = 0) out vec4 fragColor;
 
 void main() {
     vec4 color = vertexColor * ColorModulator;

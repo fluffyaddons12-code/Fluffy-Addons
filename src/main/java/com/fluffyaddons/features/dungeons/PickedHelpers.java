@@ -40,7 +40,7 @@ public final class PickedHelpers {
    /** Saved options and counts. */
    public static final class Cfg {
       private static Cfg instance;
-      public HudPos trophy = new HudPos(0.80F, 0.30F);
+      public HudPos trophy = new HudPos(0.01F, 0.62F);
       /** fish name -> [bronze, silver, gold, diamond]. */
       public Map<String, int[]> trophies = new TreeMap<>();
 
@@ -120,7 +120,7 @@ public final class PickedHelpers {
             Cfg.get().trophies.computeIfAbsent(m.group(1).trim(), k -> new int[4])[tier]++;
             Cfg.get().save();
          });
-         TextHud.register("Trophy Fish", "trophyfish", () -> Cfg.get().trophy, new HudPos(0.80F, 0.30F), () -> this.isEnabled() && (com.fluffyaddons.core.util.Skyblock.area().contains("Crimson")), () -> Cfg.get().save(), () -> true, () -> 140, preview -> {
+         TextHud.register("Trophy Fish", "trophyfish", () -> Cfg.get().trophy, new HudPos(0.01F, 0.62F), () -> this.isEnabled() && (com.fluffyaddons.core.util.Skyblock.area().contains("Crimson")), () -> Cfg.get().save(), () -> true, () -> 140, preview -> {
             Map<String, int[]> map = Cfg.get().trophies;
             if (preview && map.isEmpty()) {
                map = new LinkedHashMap<>();

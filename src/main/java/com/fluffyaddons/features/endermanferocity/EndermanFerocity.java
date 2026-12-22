@@ -16,6 +16,7 @@ import com.fluffyaddons.core.util.ItemData;
 import com.fluffyaddons.core.util.PlainText;
 import com.fluffyaddons.core.util.SoundLog;
 import com.fluffyaddons.core.util.Skyblock;
+import com.fluffyaddons.features.slayerbosses.SlayerBosses;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -53,7 +54,6 @@ import net.minecraft.world.item.ItemStack;
  */
 public final class EndermanFerocity extends Feature {
    public static final EndermanFerocity INSTANCE = new EndermanFerocity();
-   private static final Pattern OWNER_TAG = Pattern.compile("^(.{1,40}?)['’]s\\s+SLAYER BOSS", Pattern.CASE_INSENSITIVE);
    private static final long TEMPO_MS = 3000L;
    private static final int TEMPO_CAP = 200;
    static final List<String> DEFAULT_SOUNDS = List.of("minecraft:entity.zombie.break_wooden_door", "minecraft:entity.zombie.attack_wooden_door");
@@ -282,14 +282,9 @@ public final class EndermanFerocity extends Feature {
       if (this.boss != null) {
          this.endFight(this.boss.isRemoved() || !this.boss.isAlive());
       }
-      String self = mc.player.getName().getString();
-      for (Entity e : mc.level.entitiesForRendering()) {
-         String t = tagText(e);
-         if (t == null) {
-            continue;
-         }
-         Matcher m = OWNER_TAG.matcher(t);
-         if (!m.find() || !m.group(1).toLowerCase(Locale.ROOT).contains(self.toLowerCase(Locale.ROOT))) {
+      String self = mc.player.getGameProfile().name();
+      for (Entity e : SlayerBosses.owners(mc)) {
+         if (!self.equalsIgnoreCase(SlayerBosses.ownerOf(e))) {
             continue;
          }
          if (!voidgloomNear(mc, e)) {

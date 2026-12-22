@@ -22,6 +22,8 @@ public final class NameReplacer {
    /** Spots where a name without a rank would have one: line start, after a level "[312] ", "Party > ", "From ", "To ". */
    private static final Pattern RANK_SLOT = Pattern.compile("(?:^\\s*|\\] |> |^(?:From|To) )$");
    private static volatile Pattern pattern;
+   /** First letters of all names, both cases: most text is ruled out without running the pattern. */
+   private static volatile boolean[] firsts = new boolean[128];
 
    private NameReplacer() {
    }
@@ -29,6 +31,12 @@ public final class NameReplacer {
    /** Installs a new lowercase-username to name map. */
    static void setNames(Map<String, CustomNames.Entry> map) {
       Pattern p = null;
+      boolean[] f = new boolean[128];
+      for (String k : map.keySet()) {
+         if (k.isEmpty() || k.charAt(0) >= 128) continue;
+         f[Character.toLowerCase(k.charAt(0))] = true;
+         f[Character.toUpperCase(k.charAt(0))] = true;
+      }
       if (!map.isEmpty()) {
          StringBuilder sb = new StringBuilder("(?<![A-Za-z0-9_])(?:");
          map.keySet().stream().sorted((a, b) -> b.length() - a.length()).forEach(k -> sb.append(Pattern.quote(k)).append('|'));
@@ -38,6 +46,7 @@ public final class NameReplacer {
       }
       synchronized (CACHE) {
          names = map;
+         firsts = f;
          pattern = p;
          CACHE.clear();
       }
@@ -159,7 +168,15 @@ public final class NameReplacer {
    /** False when {@link #rewrite} would find nothing to replace in this text. */
    private static boolean mayMatch(CharSequence text) {
       Pattern p = pattern;
-      return p != null && text.length() > 0 && p.matcher(text).find();
+      if (p == null) return false;
+      boolean[] f = firsts;
+      boolean inWord = false;
+      for (int i = 0; i < text.length(); i++) {
+         char ch = text.charAt(i);
+         if (!inWord && ch < 128 && f[ch]) return p.matcher(text).find(i);
+         inWord = ch == '_' || ch >= '0' && ch <= '9' || ch >= 'a' && ch <= 'z' || ch >= 'A' && ch <= 'Z';
+      }
+      return false;
    }
 
    /** Replaces every username in place. Returns false if nothing matched. */

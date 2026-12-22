@@ -36,7 +36,7 @@ import net.minecraft.world.item.ItemStack;
  * and sprays. Read once for all of them, and only while one of them is on and you are on the Garden.
  * Tab, menu and chat formats from SkyHanni (LGPL-2.1).
  */
-final class Garden {
+public final class Garden {
    /** Garden plot ids, row by row from the north west corner; 0 is the barn. */
    static final int[][] PLOTS = {{21, 13, 9, 14, 22}, {15, 5, 1, 6, 16}, {10, 2, 0, 3, 11}, {17, 7, 4, 8, 18}, {23, 19, 12, 20, 24}};
    static final int GAINS = 10;
@@ -224,7 +224,8 @@ final class Garden {
       return mc.level.getOverworldClockTime() % 24000L >= 12000L;
    }
 
-   private static long counter(ItemStack s) {
+   /** A farming tool's crop counter from its item data, or -1. */
+   public static long counter(ItemStack s) {
       CompoundTag t = ItemData.tag(s);
       if (t == null) return -1L;
       for (String k : new String[]{"farmed_cultivating", "levelable_exp", "mined_crops"}) if (t.contains(k)) return (long)t.getDoubleOr(k, -1.0);

@@ -268,7 +268,7 @@ public final class MoreHelpers {
             Matcher m = COUNTER.matcher(Skyblock.strip(l));
             if (m.find()) return Long.parseLong(m.group(1).replace(",", ""));
          }
-         return -1;
+         return com.fluffyaddons.features.garden.Garden.counter(s);
       }
 
       @Override

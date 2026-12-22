@@ -108,9 +108,11 @@ public final class ScrollableTooltips extends Feature {
       }
       Slot h = ContainerHooks.hovered(s);
       ItemStack st = h == null ? ItemStack.EMPTY : h.getItem();
-      if (h != t.slot || st != t.stack) {
+      // SkyBlock menus resend their items every second or so; that's still the same item, so keep the scroll.
+      boolean same = h == t.slot && (st == t.stack || st.getHoverName().equals(t.stack.getHoverName()));
+      t.stack = st;
+      if (!same) {
          t.slot = h;
-         t.stack = st;
          t.target = 0;
          t.shown = 0;
       }

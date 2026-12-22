@@ -231,6 +231,7 @@ public final class WaypointRenderer implements HudElement {
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor g, DeltaTracker tick) {
+        if (!com.fluffyaddons.features.waypointer.WaypointsFeature.on()) return;
         HudCaching.hudExtracted();
         long started = RenderCost.start();
         try {
