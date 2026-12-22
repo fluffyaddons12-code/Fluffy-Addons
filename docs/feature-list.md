@@ -58,7 +58,7 @@ Every module in the mod, read from the code on Dec 21 2026 (main after v1.21.30,
 | Module | What it does |
 |---|---|
 | Blaze Slayer | Inferno Demonlord HUD with Hellion Shield attunements, the next attunement and a big switch-dagger popup |
-| Boss Health HUD | Shows your slayer boss's name tag (name, health, timer) as a movable HUD element |
+| Boss Health HUD | Shows your slayer boss's health as a bar, or the hits left in a hits phase, as a movable HUD element |
 | Ferocity Tracker | Counts Ferocity procs on every mob (per boss on Voidgloom) and shows your Fatal Tempo bonus |
 | Gummy Bear Timer | Reheated Gummy Polar Bear time left, with expiring, expired and renew reminders |
 | Carry Counter | Counts slayer carries per player with a HUD, kill times, history and trade offers (/carry) |

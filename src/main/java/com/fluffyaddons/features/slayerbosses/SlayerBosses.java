@@ -4,7 +4,12 @@ import com.fluffyaddons.core.util.ModSounds;
 import com.fluffyaddons.core.Category;
 import com.fluffyaddons.core.Feature;
 import com.fluffyaddons.core.JsonConfig;
+import com.fluffyaddons.FluffyAddons;
+import com.fluffyaddons.core.hud.HudEditorScreen;
+import com.fluffyaddons.core.hud.HudLayout;
 import com.fluffyaddons.core.hud.HudPos;
+import com.fluffyaddons.core.hud.HudStyle;
+import com.fluffyaddons.core.hud.PosElement;
 import com.fluffyaddons.core.hud.TextHud;
 import com.fluffyaddons.core.render.WorldBoxes;
 import com.fluffyaddons.core.ui.FluffyScreen;
@@ -22,7 +27,10 @@ import java.util.function.Consumer;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.protocol.game.ClientboundSoundPacket;
@@ -782,14 +790,23 @@ public final class SlayerBosses {
 
    // ---------------------------------------------------------------- Boss health HUD
 
-   /** Boss Health HUD: your slayer boss's name tag lines (name, health, timer, hits) as a movable HUD element. */
+   /** Boss Health HUD: your slayer boss's health as a bar, or the hits left while its hit shield is up. */
    public static final class HealthHud extends Feature {
       public static final HealthHud INSTANCE = new HealthHud();
-      private final List<String> lines = new ArrayList<>();
+      private static final int W = 112, BAR_H = 5, HEALTH = 0xFFFF5555, HITS = 0xFFFF55FF;
+      private static final Pattern HITS_LEFT = Pattern.compile("([\\d,]+) Hits?\\b", Pattern.CASE_INSENSITIVE);
+      private static final Pattern HP = Pattern.compile("([\\d,]+(?:\\.\\d+)?)([kMB]?)(?:/([\\d,]+(?:\\.\\d+)?)([kMB]?))?\\s*❤", Pattern.CASE_INSENSITIVE);
+      private static final Pattern NAME = Pattern.compile("Revenant Horror|Atoned Horror|Tarantula Broodfather|Conjoined Brood|Sven Packmaster|Voidgloom Seraph|Inferno Demonlord|Bloodfiend");
+      private String text = "";
+      private boolean hits;
+      private float fill;
       private long seen;
+      /** The boss the bar belongs to, and the most health and hits seen on it: the tag has no maximum. */
+      private int bossId = -1;
+      private double maxHealth, maxHits;
 
       private HealthHud() {
-         super("slayerhealthhud", "Boss Health HUD", "Shows your slayer boss's name tag (name, health, timer) as a movable HUD element", Category.SLAYERS, false);
+         super("slayerhealthhud", "Boss Health HUD", "Shows your slayer boss's health as a bar, or the hits left in a hits phase, as a movable HUD element", Category.SLAYERS, false);
       }
 
       @Override
@@ -807,13 +824,35 @@ public final class SlayerBosses {
             } catch (Throwable ignored) {
             }
          });
-         // No quest check: it only has lines while a boss of yours or your party's is in sight, and a party boss needs no quest of your own.
-         TextHud.register("Boss Health", "slayerhealthhud", () -> Cfg.get().healthPos, new HudPos(0.40F, 0.12F), this::isEnabled, () -> Cfg.get().save(),
-            () -> true, () -> 60, preview -> {
-               if (preview && this.lines.isEmpty()) return List.of("§c☠ §bVoidgloom Seraph IV §a15.2M§c❤", "§c03:41", "§d42 Hits");
-               if (System.currentTimeMillis() - this.seen > 1500L) return List.of();
-               return new ArrayList<>(this.lines);
-            });
+         // No quest check: a party boss needs no quest of your own, and Edit GUI should always show the sample.
+         HudLayout.register(new PosElement("Boss Health", () -> Cfg.get().healthPos, new HudPos(0.40F, 0.12F), () -> W, HealthHud::height,
+            g -> draw(g, "15.2M❤", 0.65F, HEALTH), () -> Cfg.get().save(), this::isEnabled));
+         Guard.hudAfter(VanillaHudElements.OVERLAY_MESSAGE, FluffyAddons.id("slayerhealthhud"), (g, delta) -> {
+            if (!this.isEnabled() || System.currentTimeMillis() - this.seen > 1500L) return;
+            Minecraft mc = Minecraft.getInstance();
+            if (mc.player == null || mc.gui.screen() instanceof HudEditorScreen) return;
+            HudPos p = Cfg.get().healthPos;
+            g.pose().pushMatrix();
+            g.pose().translate(p.x(mc.getWindow().getGuiScaledWidth()), p.y(mc.getWindow().getGuiScaledHeight()));
+            g.pose().scale(p.scale, p.scale);
+            draw(g, this.text, this.fill, this.hits ? HITS : HEALTH);
+            g.pose().popMatrix();
+         });
+      }
+
+      private static int height() {
+         return HudStyle.padY() * 2 + 8 + 3 + BAR_H;
+      }
+
+      private static void draw(GuiGraphicsExtractor g, String text, float fill, int color) {
+         Font f = Minecraft.getInstance().font;
+         int px = HudStyle.padX(), y = HudStyle.padY();
+         HudStyle.box(g, W, height(), 60, true);
+         g.text(f, text, (W - f.width(text)) / 2, y, color, HudStyle.shadow(true));
+         y += 11;
+         g.fill(px, y, W - px, y + BAR_H, 0xFF2A2233);
+         int w = Math.round((W - px * 2) * Math.max(0.0F, Math.min(1.0F, fill)));
+         if (w > 0) g.fill(px, y, px + w, y + BAR_H, color);
       }
 
       private void scan(Minecraft mc) {
@@ -822,35 +861,59 @@ public final class SlayerBosses {
             String who = ownerOf(e);
             if (who == null || !within(mc, e, 48)) continue;
             boolean ours = who.equalsIgnoreCase(me);
-            for (String m : new ArrayList<>(com.fluffyaddons.core.util.PartyTracker.MEMBERS)) {
+            for (String m : com.fluffyaddons.core.util.PartyTracker.MEMBERS) {
                if (who.equalsIgnoreCase(m)) ours = true;
             }
-            if (!ours) continue;
-            List<Entity> tags = new ArrayList<>(bossTags(mc, e));
-            LivingEntity mob = below(mc, e, 5.0);
-            if (mob != null && mob.hasCustomName() && !tags.contains(mob)) tags.add(mob);
-            tags.remove(e);
-            tags.sort((a, b) -> Double.compare(b.getY(), a.getY()));
-            List<String> out = new ArrayList<>();
-            for (Entity n : tags) {
-               String f = formatted(n);
-               if (f != null && !strip(f).isEmpty()) out.add(f);
-            }
-            if (out.isEmpty()) continue;
-            this.lines.clear();
-            this.lines.addAll(out);
-            this.seen = System.currentTimeMillis();
-            return;
+            if (ours && this.read(mc, e)) return;
          }
       }
 
-      private static String formatted(Entity e) {
-         try {
-            if (e instanceof Display.TextDisplay t && t.textRenderState() != null) return com.fluffyaddons.core.util.ItemData.formatted(t.textRenderState().text());
-            if (e.hasCustomName()) return com.fluffyaddons.core.util.ItemData.formatted(e.getCustomName());
-         } catch (Throwable ignored) {
+      /** The name tag comes two ids before the owner tag; otherwise take the nearest tag with a boss's name. */
+      private boolean read(Minecraft mc, Entity owner) {
+         Entity best = null;
+         double bestD = Double.MAX_VALUE;
+         for (Entity n : bossTags(mc, owner)) {
+            if (!NAME.matcher(tag(n)).find()) continue;
+            double d = n.getId() == owner.getId() - 2 ? -1.0 : n.distanceToSqr(owner);
+            if (d < bestD) {
+               bestD = d;
+               best = n;
+            }
          }
-         return null;
+         if (best == null) return false;
+         String t = tag(best);
+         Matcher h = HITS_LEFT.matcher(t);
+         boolean shield = h.find();
+         Matcher hp = HP.matcher(t);
+         if (!shield && !hp.find()) return false;
+         if (owner.getId() != this.bossId) {
+            this.bossId = owner.getId();
+            this.maxHealth = this.maxHits = 0.0;
+         }
+         if (shield) {
+            double left = number(h.group(1), "");
+            this.maxHits = Math.max(this.maxHits, left);
+            this.fill = (float) (left / Math.max(1.0, this.maxHits));
+            this.text = h.group(1) + (left == 1.0 ? " Hit" : " Hits");
+         } else {
+            double left = number(hp.group(1), hp.group(2));
+            this.maxHits = 0.0;
+            this.maxHealth = Math.max(this.maxHealth, hp.group(3) == null ? left : number(hp.group(3), hp.group(4)));
+            this.fill = (float) (left / Math.max(1.0, this.maxHealth));
+            this.text = hp.group(1) + hp.group(2) + "❤";
+         }
+         this.hits = shield;
+         this.seen = System.currentTimeMillis();
+         return true;
+      }
+
+      private static double number(String n, String unit) {
+         return Double.parseDouble(n.replace(",", "")) * switch (unit.toLowerCase(Locale.ROOT)) {
+            case "k" -> 1e3;
+            case "m" -> 1e6;
+            case "b" -> 1e9;
+            default -> 1.0;
+         };
       }
    }
 }
