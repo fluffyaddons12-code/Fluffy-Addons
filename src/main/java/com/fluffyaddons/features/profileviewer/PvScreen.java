@@ -230,6 +230,33 @@ final class PvScreen extends FluffyBaseScreen {
       return out;
    }
 
+   /** The tools stored in a farming or hunting toolkit; ones taken out are counted where they are now. */
+   private List<ItemStack> toolkit(String path) {
+      return this.items.computeIfAbsent(this.profile + ":" + path, k -> {
+         List<ItemStack> out = new ArrayList<>();
+         JsonObject kit = this.obj(path);
+         JsonObject used = kit.has("IN_USE") && kit.get("IN_USE").isJsonObject() ? kit.getAsJsonObject("IN_USE") : new JsonObject();
+         for (Map.Entry<String, JsonElement> e : kit.entrySet()) {
+            if (!e.getValue().isJsonArray()) {
+               continue;
+            }
+            JsonObject inUse = used.has(e.getKey()) && used.get(e.getKey()).isJsonObject() ? used.getAsJsonObject(e.getKey()) : new JsonObject();
+            int i = 0;
+            for (JsonElement tool : e.getValue().getAsJsonArray()) {
+               JsonElement taken = inUse.get(String.valueOf(i++));
+               JsonElement d = tool.isJsonObject() ? at(tool.getAsJsonObject(), "data") : null;
+               if (d != null && d.isJsonPrimitive() && (taken == null || !taken.isJsonPrimitive() || !taken.getAsBoolean())) {
+                  ItemStack s = PvItems.tool(d.getAsString());
+                  if (!s.isEmpty()) {
+                     out.add(s);
+                  }
+               }
+            }
+         }
+         return out;
+      });
+   }
+
    /** The networth page's switch, kept for the next profile that is opened. */
    private static boolean nonCosmetic;
    private int itemsStamp = -1;
@@ -584,10 +611,18 @@ final class PvScreen extends FluffyBaseScreen {
             n.items("Potion Bag", this.items("inventory.bag_contents.potion_bag.data"));
             n.items("Fishing Bag", this.items("inventory.bag_contents.fishing_bag.data"));
             n.items("Quiver", this.items("inventory.bag_contents.quiver.data"));
+            n.items("Carnival Masks", this.items("shared_inventory.carnival_mask_inventory_contents.data"));
+            n.items("Candy Bag", this.items("shared_inventory.candy_inventory_contents.data"));
+            n.items("Farming Toolkit", this.toolkit("garden_player_data.farming_toolkit"));
+            n.items("Hunting Toolkit", this.toolkit("foraging.hunting_toolkit"));
+            n.add("Purse", this.num("currencies.coin_purse"));
+            JsonElement bank = this.prof().get("bank");
+            n.add("Bank", bank != null && bank.isJsonPrimitive() ? bank.getAsDouble() : 0);
+            n.add("Personal Bank", this.num("profile.bank_account"));
             for (Sack s : this.sackList()) {
                n.add("Sacks", s.value());
             }
-            for (String es : ESSENCE) {
+            for (String es : this.obj("currencies.essence").keySet()) {
                n.add("Essence", this.num("currencies.essence." + es + ".current") * PvNetworth.price("ESSENCE_" + es));
             }
             JsonElement arr = at(this.member(), "pets_data.pets");
@@ -613,7 +648,6 @@ final class PvScreen extends FluffyBaseScreen {
                   }
                }
             }
-            // Purse and bank are left out: SkyCrypt's total (SkyHelper items only) does not count them.
          } catch (Exception ignored) {
          }
          n.done();
@@ -646,6 +680,9 @@ final class PvScreen extends FluffyBaseScreen {
       cats.sort((a, b) -> Double.compare(b.getValue(), a.getValue()));
       for (Map.Entry<String, Double> c : cats) {
          lines.add("§7" + c.getKey() + ": §6" + PvLevels.fmt(c.getValue()));
+      }
+      if (!this.prof().has("bank") || this.prof().get("bank").isJsonNull()) {
+         lines.add("§7Bank: §8API off");
       }
       lines.add("");
       lines.add("§8Prices from SkyCofl.");

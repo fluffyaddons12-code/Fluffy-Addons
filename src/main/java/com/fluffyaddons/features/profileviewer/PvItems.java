@@ -61,6 +61,44 @@ public final class PvItems {
       return out;
    }
 
+   /** The years of the cakes in a New Year Cake Bag, from its gzipped contents. */
+   static List<Integer> cakeYears(byte[] data) {
+      List<Integer> out = new ArrayList<>();
+      try {
+         ListTag list = NbtIo.readCompressed(new ByteArrayInputStream(data), NbtAccounter.unlimitedHeap()).getListOrEmpty("i");
+         for (int i = 0; i < list.size(); i++) {
+            if (list.get(i) instanceof CompoundTag c) {
+               int year = c.getCompoundOrEmpty("tag").getCompoundOrEmpty("ExtraAttributes").getIntOr("new_years_cake", 0);
+               if (year > 0) {
+                  out.add(year);
+               }
+            }
+         }
+      } catch (Exception ignored) {
+      }
+      return out;
+   }
+
+   /** A tool from a farming or hunting toolkit: Hypixel stores only its SkyBlock data there, no look or lore. */
+   static ItemStack tool(String b64) {
+      try {
+         CompoundTag extra = NbtIo.readCompressed(new ByteArrayInputStream(Base64.getDecoder().decode(b64)), NbtAccounter.unlimitedHeap());
+         String id = extra.getStringOr("id", "");
+         if (id.isEmpty()) {
+            return ItemStack.EMPTY;
+         }
+         ItemRepo.Entry repo = ItemRepo.get(id);
+         ItemStack s = repo != null ? repo.stack().copy() : SkyNetworth.look(id);
+         s.set(DataComponents.CUSTOM_DATA, net.minecraft.world.item.component.CustomData.of(extra));
+         if (repo == null) {
+            s.set(DataComponents.CUSTOM_NAME, Component.literal("§r§f" + SkyNetworth.name(id)));
+         }
+         return s;
+      } catch (Exception e) {
+         return ItemStack.EMPTY;
+      }
+   }
+
    /** A head's profile from its texture value. */
    static ResolvableProfile head(String texture) {
       return ResolvableProfile.createResolved(new GameProfile(UUID.nameUUIDFromBytes(texture.getBytes(StandardCharsets.UTF_8)), "FluffyPv",

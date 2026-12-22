@@ -63,6 +63,12 @@ public final class SkyNetworth {
       return o == null || !o.has("item_model") ? null : net.minecraft.resources.Identifier.tryParse(o.get("item_model").getAsString());
    }
 
+   /** The item's name in Hypixel's item list, else its id. */
+   static String name(String id) {
+      JsonObject o = items.get(id);
+      return o != null && o.has("name") ? o.get("name").getAsString() : id;
+   }
+
    /** An item as Hypixel's item list describes it (type, model, head), for ids the item repo doesn't have. */
    static ItemStack look(String id) {
       JsonObject o = items.get(id);
@@ -339,7 +345,7 @@ public final class SkyNetworth {
    static double petItem(JsonObject pet) {
       ItemStack st = PETS.computeIfAbsent(pet, p -> {
          JsonObject info = new JsonObject();
-         for (String f : new String[]{"type", "exp", "tier", "heldItem", "candyUsed", "skin"}) {
+         for (String f : new String[]{"type", "exp", "tier", "heldItem", "candyUsed", "skin", "extra"}) {
             if (p.has(f) && !p.get(f).isJsonNull()) {
                info.add(f, p.get(f));
             }
@@ -585,12 +591,29 @@ public final class SkyNetworth {
             price += p(part.toUpperCase(Locale.ROOT));
          }
       }
-      var boosters = ea.getListOrEmpty("boosters");
+      // Boosters by tier; items from before tiers only have the plain list.
+      CompoundTag tiers = ea.getCompoundOrEmpty("booster_tiers");
+      for (String k : tiers.keySet()) {
+         String b = k.toUpperCase(Locale.ROOT) + "_BOOSTER";
+         price += (p(b) > 0 ? p(b) : p(b + "_COMMON")) * aw("booster");
+         for (int i = 1; i < Math.min(num(tiers, k), TIERS.length); i++) {
+            price += p(b + "_" + TIERS[i]) * aw("booster");
+         }
+      }
+      var boosters = tiers.isEmpty() ? ea.getListOrEmpty("boosters") : new net.minecraft.nbt.ListTag();
       for (int i = 0; i < boosters.size(); i++) {
          price += p(boosters.get(i).asString().orElse("").toUpperCase(Locale.ROOT) + "_BOOSTER") * aw("booster");
       }
       price += num(ea, "levelable_overclocks") * p("OVERCLOCKER_3000") * aw("overclocker3000");
       track("Other", price);
+      // The cakes inside a New Year Cake Bag
+      byte[] cakes = ea.getByteArray("new_year_cake_bag_data").orElse(null);
+      if (cakes != null && cakes.length > 0) {
+         for (int year : PvItems.cakeYears(cakes)) {
+            price += p("NEW_YEAR_CAKE_" + year);
+         }
+         track("Cakes", price);
+      }
       return Math.max(0, base + price);
    }
 
@@ -749,6 +772,15 @@ public final class SkyNetworth {
       }
       if (skin != null && (SOULBOUND_PETS.contains(type) || p("LVL_1_" + petId) == 0 && p("LVL_100_" + petId) == 0 && p("LVL_200_" + petId) == 0)) {
          price += p("PET_SKIN_" + skin) * aw("soulboundPetSkins");
+      }
+      if (type.equals("PRECURSOR_DRONE") && pet.has("extra") && pet.get("extra").isJsonObject()) {
+         for (Map.Entry<String, JsonElement> e : pet.getAsJsonObject("extra").entrySet()) {
+            String k = e.getKey();
+            JsonElement on = e.getValue();
+            if (k.endsWith("_mod") && on.isJsonPrimitive() && !List.of("false", "0", "").contains(on.getAsString())) {
+               price += p(k.substring(0, k.length() - 4).toUpperCase(Locale.ROOT));
+            }
+         }
       }
       int candy = pet.has("candyUsed") ? pet.get("candyUsed").getAsInt() : 0;
       if (candy > 0 && !CANDY_BLOCKED.contains(type) && exp - candy * 1_000_000.0 < xpMax) {
