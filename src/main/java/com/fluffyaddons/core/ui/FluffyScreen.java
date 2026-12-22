@@ -453,7 +453,7 @@ public abstract class FluffyScreen extends FluffyBaseScreen {
             continue;
          }
          Draw.roundFill(g, first.x, first.y, first.w, bottom - first.y, r, card);
-         QuadBatch lines = QuadBatch.begin(g);
+         QuadBatch lines = QuadBatch.begin();
          for (int j = i; this.rows.get(j) != first; j--) {
             Row row = this.rows.get(j);
             if (row.y >= this.listTop && row.y <= this.listTop + this.listH) {
@@ -1524,7 +1524,7 @@ public abstract class FluffyScreen extends FluffyBaseScreen {
          int wy = this.wheelY();
          float rad = WHEEL / 2.0F;
          int[] wheel = this.wheelColors();
-         QuadBatch wb = QuadBatch.begin(g);
+         QuadBatch wb = QuadBatch.begin();
          for (int py = 0; py < WHEEL; py++) {
             for (int px = 0; px < WHEEL; px++) {
                int col = wheel[py * WHEEL + px];

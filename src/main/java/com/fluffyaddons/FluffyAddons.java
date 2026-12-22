@@ -376,6 +376,7 @@ public final class FluffyAddons implements ClientModInitializer {
       FluffyCommand.register();
       UpdatePopup.register();
       HudMessage.register();
+      com.fluffyaddons.core.hud.HudSpacing.register();
       Updater.checkAsync();
       // Right Shift opens the main menu by default.
       menuKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.fluffyaddons.menu", InputConstants.Type.KEYSYM, InputConstants.KEY_RSHIFT, KEY_CATEGORY));

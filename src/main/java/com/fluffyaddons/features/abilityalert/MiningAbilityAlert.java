@@ -125,7 +125,7 @@ public final class MiningAbilityAlert extends Feature {
       HudPos bdef = new HudPos();
       bdef.copy(new Config().bubblePos);
       HudLayout.register(new PosElement("Ability Ready Bubble", () -> c().bubblePos, bdef, () -> this.bubbleSize()[0], () -> this.bubbleSize()[1],
-         g -> this.drawBubble(g, "Mining Speed Boost", 1.0F), () -> c().save(), () -> this.isEnabled() && c().title && c().alertStyle == Config.BUBBLE));
+         g -> this.drawBubble(g, "Mining Speed Boost", 1.0F), () -> c().save(), () -> this.isEnabled() && c().title && c().alertStyle == Config.BUBBLE).asPopup());
       Guard.hudAfter(VanillaHudElements.OVERLAY_MESSAGE, FluffyAddons.id("ability_bubble"), (g, delta) -> {
          Minecraft mc = Minecraft.getInstance();
          if (this.bubbleAt < 0L || !this.isEnabled() || mc.player == null || mc.gui.screen() instanceof HudEditorScreen) {

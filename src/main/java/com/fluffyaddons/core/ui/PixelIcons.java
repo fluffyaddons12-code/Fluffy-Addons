@@ -176,7 +176,7 @@ public enum PixelIcons {
       if ((color >>> 24) == 0) {
          return;
       }
-      QuadBatch b = QuadBatch.begin(g);
+      QuadBatch b = QuadBatch.begin();
       for (int i = 0; i < this.runs.length; i += 3) {
          b.fill(x + this.runs[i], y + this.runs[i + 1], x + this.runs[i] + this.runs[i + 2], y + this.runs[i + 1] + 1, color);
       }

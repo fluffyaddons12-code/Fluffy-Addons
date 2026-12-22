@@ -1072,6 +1072,11 @@ public final class BlazeSlayer extends Feature {
       }
 
       @Override
+      public boolean popup() {
+         return true;
+      }
+
+      @Override
       public int x(int w, int h) {
          return popDefX(w, this.scale()) + c().popupOffsetX;
       }

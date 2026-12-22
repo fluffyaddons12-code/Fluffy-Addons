@@ -110,7 +110,27 @@ public final class FancyTabList extends Feature {
    private List<List<Component>> footer;
    private long readAt;
 
+   /** Height and width of the panels the last time they were drawn, to shrink a list that is bigger than the screen. */
+   private int usedW, usedH;
+
    private void draw(GuiGraphicsExtractor g, Minecraft mc) {
+      int sw = mc.getWindow().getGuiScaledWidth(), sh = mc.getWindow().getGuiScaledHeight();
+      float fit = Math.min(1.0F, Math.min((sw - 8.0F) / Math.max(1, this.usedW), (sh - 16.0F) / Math.max(1, this.usedH)));
+      if (fit >= 1.0F) {
+         this.drawPanels(g, mc, sw, sh);
+         return;
+      }
+      g.pose().pushMatrix();
+      g.pose().translate(sw / 2.0F * (1.0F - fit), 12.0F * (1.0F - fit));
+      g.pose().scale(fit, fit);
+      try {
+         this.drawPanels(g, mc, sw, sh);
+      } finally {
+         g.pose().popMatrix();
+      }
+   }
+
+   private void drawPanels(GuiGraphicsExtractor g, Minecraft mc, int sw, int sh) {
       Font f = mc.font;
       // Reading, sorting and sorting out the whole tab list every frame is wasted work: it changes a few times a second at most.
       long now = com.fluffyaddons.core.util.Ticks.now();
@@ -120,7 +140,6 @@ public final class FancyTabList extends Feature {
          this.readAt = now;
       }
       List<List<Component>> secs = this.secs;
-      int sw = mc.getWindow().getGuiScaledWidth(), sh = mc.getWindow().getGuiScaledHeight();
       final int gap = 4, line = 10;
       List<Component> players = null;
       List<List<Component>> blocks = new ArrayList<>();
@@ -195,5 +214,7 @@ public final class FancyTabList extends Feature {
          }
          colY[c] += h + gap;
       }
+      this.usedW = totalW;
+      this.usedH = java.util.Arrays.stream(colY).max().orElse(top) - gap - top;
    }
 }

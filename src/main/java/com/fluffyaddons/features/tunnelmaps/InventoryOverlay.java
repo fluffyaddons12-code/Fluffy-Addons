@@ -248,6 +248,12 @@ public final class InventoryOverlay {
 
    /** Edit GUI handle for the destination list. */
    static final class ListElement implements com.fluffyaddons.core.hud.Movable {
+      /** Only there while your inventory is open. */
+      @Override
+      public boolean popup() {
+         return true;
+      }
+
       private List<InventoryOverlay.Entry> sample() {
          return buildEntries(Minecraft.getInstance().font);
       }

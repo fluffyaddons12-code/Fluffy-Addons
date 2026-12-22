@@ -232,7 +232,7 @@ public final class PartySlayer extends Feature {
          // Owner tag: "<Name>'s SLAYER BOSS" (current Hypixel) or "Spawned by: <Name>" (older).
          String names;
          Matcher m;
-         if ((m = OWNER_TAG.matcher(text)).find()) {
+         if ((text.indexOf('\'') > 0 || text.indexOf('’') > 0) && (m = OWNER_TAG.matcher(text)).find()) {
             names = m.group(1);
          } else if (text.contains("pawned by")) {
             names = text.substring(text.indexOf("pawned by") + 9);

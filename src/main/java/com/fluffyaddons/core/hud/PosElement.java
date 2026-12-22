@@ -35,6 +35,36 @@ public final class PosElement implements Movable {
       return this.name;
    }
 
+   private boolean popup;
+
+   /** Marks a message that only shows for a moment: it may lie over other HUDs. */
+   public PosElement asPopup() {
+      this.popup = true;
+      return this;
+   }
+
+   @Override
+   public boolean popup() {
+      return this.popup;
+   }
+
+   private boolean panel;
+
+   /** Marks a box that makes room for the others while it is drawn. */
+   public PosElement asPanel() {
+      this.panel = true;
+      return this;
+   }
+
+   boolean panel() {
+      return this.panel;
+   }
+
+   /** Still at its default place, and not one of the left-hand panels, which make room for each other themselves. */
+   boolean canSettle() {
+      return this.defaults.ax != 0 && this.pos.get().same(this.defaults);
+   }
+
    private HudPos sized() {
       HudPos p = this.pos.get();
       if (p != null) {

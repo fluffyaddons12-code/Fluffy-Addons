@@ -104,6 +104,9 @@ public final class EnchantColors extends Feature {
             if (plain.isEmpty() || plain.contains("◆")) {
                continue;
             }
+            if (plain.indexOf('§') >= 0) {
+               plain = Skyblock.strip(plain); // "§lUltimate Wise V" would read as the enchant "lUltimate Wise"
+            }
             List<Segment> parsed = parseCached(data, plain);
             if (parsed != null) {
                lines.set(i, build(parsed, i));

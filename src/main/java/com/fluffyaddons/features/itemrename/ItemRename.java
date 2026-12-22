@@ -12,6 +12,7 @@ import com.mojang.authlib.properties.PropertyMap;
 import com.google.common.collect.ImmutableMultimap;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
@@ -190,6 +191,13 @@ public final class ItemRename extends Feature {
          restore(st, DataComponents.DYED_COLOR, o[1]);
          restore(st, DataComponents.ITEM_MODEL, o[2]);
          restore(st, DataComponents.PROFILE, o[3]);
+      }
+   }
+
+   @Override
+   protected void onToggle(boolean enabled) {
+      if (!enabled) {
+         for (String k : List.copyOf(ORIGINAL.keySet())) restoreNow(k);
       }
    }
 

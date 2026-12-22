@@ -19,7 +19,7 @@ public final class CommissionHudConfig {
    /** Keep the HUD drawn on top of the Royal Pigeon Commissions menu, so claims show as they happen. */
    public boolean showOverMenus = true;
    /** Only show in the Glacite areas (Base Camp, Tunnels, Lake, Mineshafts), like MiningQOL. Off = anywhere in SkyBlock. */
-   public boolean glaciteOnly = true;
+   public boolean glaciteOnly = false;
 
    // Text styles only.
    public boolean showHeader = true;
