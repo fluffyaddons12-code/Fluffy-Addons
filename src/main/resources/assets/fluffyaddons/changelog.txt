@@ -2,6 +2,17 @@
 # Each release starts with a line "##" + space + version. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top, BELOW these comment lines.
 
+## 1.21.44
+* Crash fixes: Diana Warp no longer closes the game
+- Diana Warp: fixed the crash when you came back to the Hub while a burrow was still active
+- All modules: an error in one module is now written to the log instead of closing the game
+* No more blinking boxes around dungeon zombies
+- Blood Camp Helper and the Tarantula egg sac boxes no longer blink
+- Left Click Etherwarp was removed
+* New: Held Item Name, and ultimate enchants get their own colours
+- Held Item Name: move and resize the item name above the hotbar
+- Enchant Colours: own colours, rainbow and formatting for ultimate enchants, and formatting for the other enchants
+
 ## 1.21.43
 - Smoother with many modules on: name tags, the scoreboard, the tab list and item text are now read once for all modules
 - Text HUDs, the Profit Tracker and Plot Borders cost less to draw
