@@ -52,6 +52,7 @@ public final class ScoreCalculator extends Feature {
    private int seconds;
    private boolean mimic;
    private boolean prince;
+   private boolean bat;
    private boolean bloodDone;
    private boolean said270;
    private boolean said300;
@@ -90,6 +91,11 @@ public final class ScoreCalculator extends Feature {
       return Skyblock.strip(c.getString()).trim();
    }
 
+   /** The Mimic died near you: counts even when nobody writes it in party chat. */
+   public void mimicKilled() {
+      this.mimic = true;
+   }
+
    private void reset() {
       this.secretsPct = 0;
       this.secretsFound = 0;
@@ -102,6 +108,7 @@ public final class ScoreCalculator extends Feature {
       this.seconds = 0;
       this.mimic = false;
       this.prince = false;
+      this.bat = false;
       this.bloodDone = false;
       this.said270 = false;
       this.said300 = false;
@@ -179,7 +186,7 @@ public final class ScoreCalculator extends Feature {
       int puzzlePenalty = Math.max(0, this.puzzles - this.puzzlesDone) * 10;
       int deathPenalty = Math.max(0, this.deaths * 2 - (c().spiritPet ? 1 : 0));
       int skill = Math.max(20, Math.min(100, 20 + (int)Math.floor(ratio * 80) - puzzlePenalty - deathPenalty));
-      int bonus = Math.min(5, this.crypts) + (this.mimic && floor >= 6 ? 2 : 0) + (this.prince ? 1 : 0) + (c().paul ? 10 : 0);
+      int bonus = Math.min(5, this.crypts) + (this.mimic && floor >= 6 ? 2 : 0) + (this.prince ? 1 : 0) + (this.bat ? 1 : 0) + (c().paul ? 10 : 0);
       return new Score(secrets, (int)Math.floor(ratio * 60), skill, speed(floor, master, this.seconds), bonus);
    }
 
@@ -270,6 +277,8 @@ public final class ScoreCalculator extends Feature {
             this.mimic = true;
          } else if (s.startsWith("A Prince falls. +1 Bonus Score")) {
             this.prince = true;
+         } else if (s.startsWith("A Bat has been slain. +1 Bonus Score")) {
+            this.bat = true;
          } else if (s.equals("[BOSS] The Watcher: You have proven yourself. You may pass.")) {
             this.bloodDone = true;
          }

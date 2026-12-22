@@ -102,7 +102,7 @@ public final class F7Helpers {
       public void init() {
          PacketHooks.register(p -> {
             if (!(p instanceof ClientboundLevelParticlesPacket pk) || !this.isEnabled()) return false;
-            if (pk.particle().getType() != ParticleTypes.FLAME) return false;
+            if (pk.particle().getType() != ParticleTypes.FLAME || !Dungeon.master() || F7.phase() != 5) return false;
             if (pk.y() < 13 || pk.y() > 23) return false;
             for (Drag d : Drag.values()) {
                if (Math.abs(pk.x() - d.x) < 6 && Math.abs(pk.z() - d.z) < 6) {
@@ -141,7 +141,7 @@ public final class F7Helpers {
          // wait a tick-ish so simultaneous dragons are both known, then pick by priority
          Drag best = null;
          int bestRank = 99;
-         String pri = Cfg.get().priority.toUpperCase();
+         String pri = Cfg.get().priority.toUpperCase(java.util.Locale.ROOT);
          synchronized (this.spawning) {
             for (Drag d : this.spawning.keySet()) {
                int r = pri.indexOf(d.letter);
@@ -153,7 +153,7 @@ public final class F7Helpers {
             }
          }
          if (best != null) {
-            HudMessage.show(best.color + "§l" + best.name.toUpperCase() + " DRAGON §fspawning!", 2500L);
+            HudMessage.show(best.color + "§l" + best.name.toUpperCase(java.util.Locale.ROOT) + " DRAGON §fspawning!", 2500L);
             ping("witherdragons");
          }
       }
@@ -274,7 +274,7 @@ public final class F7Helpers {
             if (!s.startsWith("Party >")) return;
             Minecraft mc = Minecraft.getInstance();
             if (mc.player != null && s.contains(mc.player.getGameProfile().name() + ":")) return;
-            if (s.toLowerCase().contains("melody")) {
+            if (s.toLowerCase(java.util.Locale.ROOT).contains("melody")) {
                HudMessage.show("§d§lMELODY! §f" + s.substring(7).split(":")[0].trim(), 2500L);
                ping("melodyalert");
             }
@@ -288,7 +288,7 @@ public final class F7Helpers {
       public static final Blessings INSTANCE = new Blessings();
       private static final Pattern P = Pattern.compile("Blessing of (Power|Life|Wisdom|Stone|Time) ([IVX]+)");
       private final Map<String, Integer> totals = new LinkedHashMap<>();
-      private String level;
+      private Object level;
 
       private Blessings() {
          super("blessings", "Blessing Display", "Shows the total Power, Life, Wisdom, Stone and Time blessings found this run", Category.DUNGEONS, false);
@@ -324,9 +324,8 @@ public final class F7Helpers {
             if (m.find()) this.totals.merge(m.group(1), roman(m.group(2)), Integer::sum);
          });
          Guard.endTick(mc -> {
-            String lvl = mc.level == null ? null : mc.level.toString() + System.identityHashCode(mc.level);
-            if (lvl == null || !lvl.equals(this.level)) this.totals.clear();
-            this.level = lvl;
+            if (mc.level == null || mc.level != this.level) this.totals.clear();
+            this.level = mc.level;
          });
          TextHud.register("Blessings", "blessings", () -> Cfg.get().blessings, new HudPos(0.01F, 0.30F), this::isEnabled, () -> Cfg.get().save(), () -> true, () -> 90, preview -> {
             List<String> out = new ArrayList<>();

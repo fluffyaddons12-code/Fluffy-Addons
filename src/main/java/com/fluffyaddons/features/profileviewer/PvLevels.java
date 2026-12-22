@@ -105,7 +105,8 @@ public final class PvLevels {
 
    static int slayerLevel(String boss, double xp) {
       long[] t = switch (boss) {
-         case "zombie", "spider" -> new long[]{5, 15, 200, 1000, 5000, 20000, 100000, 400000, 1000000};
+         case "spider" -> new long[]{5, 25, 200, 1000, 5000, 20000, 100000, 400000, 1000000};
+         case "zombie" -> new long[]{5, 15, 200, 1000, 5000, 20000, 100000, 400000, 1000000};
          case "vampire" -> new long[]{20, 75, 240, 840, 2400};
          default -> new long[]{10, 30, 250, 1500, 5000, 20000, 100000, 400000, 1000000};
       };

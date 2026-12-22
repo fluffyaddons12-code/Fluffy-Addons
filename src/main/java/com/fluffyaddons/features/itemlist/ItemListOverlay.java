@@ -431,6 +431,7 @@ final class ItemListOverlay {
    }
 
    private static ItemStack drawPanel(AbstractContainerScreen<?> s, GuiGraphicsExtractor g, Font font, Box b, List<ItemRepo.Entry> list, boolean fav, int mx, int my) {
+      if (!fav) mainPer = perPage(b, false);
       if (b.w() < 30) return null;
       int cell = cell(fav);
       int cols = Math.max(1, (b.w() - 8) / cell);
@@ -581,12 +582,13 @@ final class ItemListOverlay {
       if (fav) favPage = Math.max(0, favPage + d);
       else page = Math.max(0, page + d);
       if (!fav) {
-         int max = Math.max(0, (filtered().size() - 1) / Math.max(1, lastPer));
+         int max = Math.max(0, (filtered().size() - 1) / Math.max(1, mainPer));
          if (page > max) page = 0;
       }
    }
 
-   private static int lastPer = 1;
+   /** How many items the main list showed on a page when it was last drawn. */
+   private static int mainPer = 1;
 
    private static boolean scroll(AbstractContainerScreen<?> s, double mx, double my, double amount) {
       if (ItemListConfig.get().autoHide && inListArea(s, mx, my)) {
@@ -609,7 +611,6 @@ final class ItemListOverlay {
             return true;
          }
          if (c.scrollToNavigate) {
-            lastPer = perPage(b, fav);
             turn(fav, amount > 0 ? -1 : 1);
             return true;
          }

@@ -20,16 +20,19 @@ final class PvCollections {
 
    /** Category name to its collections, in Hypixel's order. Empty until loaded. */
    static final Map<String, List<Coll>> CATEGORIES = new LinkedHashMap<>();
-   private static boolean started;
+   private static volatile boolean started;
+   private static long tried;
 
    private PvCollections() {
    }
 
    static void load() {
-      if (started) {
+      long now = System.currentTimeMillis();
+      if (started || now - tried < 60_000L) {
          return;
       }
       started = true;
+      tried = now;
       HttpRequest req = HttpRequest.newBuilder(URI.create("https://api.hypixel.net/v2/resources/skyblock/collections")).timeout(Duration.ofSeconds(15)).GET().build();
       Http.CLIENT.sendAsync(req, HttpResponse.BodyHandlers.ofString()).whenComplete((res, err) -> {
          try {

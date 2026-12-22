@@ -318,8 +318,13 @@ final class PvScreen extends FluffyBaseScreen {
       g.item(new ItemStack(it), x, y);
    }
 
+   /** Where the page being drawn ends, so it can't be scrolled out of sight. */
+   private static int bottom;
+   private int maxScroll;
+
    /** A raised card for one group of things. */
    private static void section(GuiGraphicsExtractor g, int x, int y, int w, int h) {
+      bottom = Math.max(bottom, y + h);
       int r = Math.min(Theme.radius(), 6);
       Draw.roundFill(g, x, y, w, h, r, 0x12E4DCFF);
       Draw.roundOutline(g, x, y, w, h, r, 0x14E4DCFF);
@@ -430,6 +435,7 @@ final class PvScreen extends FluffyBaseScreen {
       int key = this.profile * 1000 + this.tab * 20 + this.sub;
       boolean textPage = page.equals("Bestiary/Kills") || page.equals("Bestiary/Deaths");
       this.zones.clear();
+      bottom = 0;
       this.contentH = ch;
       this.mobSearch.visible = page.equals("Bestiary/Bestiary");
       boolean cached = textPage && key == this.linesKey;
@@ -481,6 +487,14 @@ final class PvScreen extends FluffyBaseScreen {
             ly += 11;
          }
       }
+      for (Zone z : this.zones) {
+         bottom = Math.max(bottom, z.y() + z.h());
+      }
+      if (textPage) {
+         bottom = sy + 2 + this.lines.size() * 11;
+      }
+      this.maxScroll = Math.max(0, bottom - sy - ch);
+      this.scroll = Math.min(this.scroll, this.maxScroll);
       g.disableScissor();
       if (!hovered.isEmpty() && my >= cy && my < cy + ch) {
          g.setTooltipForNextFrame(this.font, hovered, mx, my);
@@ -1623,7 +1637,7 @@ final class PvScreen extends FluffyBaseScreen {
 
    @Override
    public boolean mouseScrolled(double mx, double my, double sx, double sy) {
-      this.scroll = Math.max(0, Math.min(3000, this.scroll - (int) (sy * 12)));
+      this.scroll = Math.max(0, Math.min(this.maxScroll, this.scroll - (int) (sy * 12)));
       return true;
    }
 

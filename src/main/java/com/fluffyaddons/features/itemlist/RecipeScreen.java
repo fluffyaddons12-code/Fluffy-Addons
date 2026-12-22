@@ -146,7 +146,7 @@ final class RecipeScreen extends Screen {
             }
          }
          if (r.type == ItemRepo.RecipeType.CRAFTING || r.type == ItemRepo.RecipeType.FORGE) {
-            this.craftHelper(g, r, x + W + 4, y);
+            this.craftHelper(g, r, Math.min(x + W + 4, this.width - 122), y);
          }
          for (Hit h : this.hits) {
             if (mx >= h.x() && mx < h.x() + 18 && my >= h.y() && my < h.y() + 18) {

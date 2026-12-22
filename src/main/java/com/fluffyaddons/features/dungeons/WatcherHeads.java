@@ -118,6 +118,11 @@ public final class WatcherHeads extends Feature {
       return (int) Opts.n("watcherheads", "ticks", 40);
    }
 
+   /** The Watcher himself, by his skins. */
+   static boolean isWatcher(Entity e) {
+      return e instanceof Zombie z && wears(z, WATCHER_SKINS);
+   }
+
    private static boolean wears(LivingEntity e, Set<String> skins) {
       ItemStack head = e.getItemBySlot(EquipmentSlot.HEAD);
       if (!head.is(Items.PLAYER_HEAD)) return false;
@@ -132,7 +137,7 @@ public final class WatcherHeads extends Feature {
       if (this.tick % 10 != 0) return false;
       AABB area = mc.player.getBoundingBox().inflate(64);
       for (Entity e : mc.level.getEntities(mc.player, area, x -> x instanceof Zombie && x.isAlive())) {
-         if (wears((Zombie) e, WATCHER_SKINS)) {
+         if (isWatcher(e)) {
             this.watcher = e;
             return true;
          }

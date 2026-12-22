@@ -19,7 +19,6 @@ import java.util.Map;
 public final class ItemListCalc {
    private static volatile Map<String, Double> bazaar = Map.of();
    private static volatile Map<String, Double> bazaarSell = Map.of();
-   private static volatile Map<String, Double> lowest = Map.of();
    private static volatile Map<String, Double> npc = Map.of();
    private static long fetched;
 
@@ -162,7 +161,7 @@ public final class ItemListCalc {
       Double v = switch (fn) {
          case "bz" -> bazaar.get(id);
          case "bzs" -> bazaarSell.get(id);
-         case "lb", "bin" -> lowest.get(id);
+         case "lb", "bin" -> com.fluffyaddons.features.itemvalue.ItemValue.lowestBin(id);
          case "npc" -> npc.get(id);
          default -> throw new IllegalArgumentException(fn);
       };
@@ -187,11 +186,6 @@ public final class ItemListCalc {
          }
          bazaar = m;
          bazaarSell = sell;
-      });
-      get("https://moulberry.codes/lowestbin.json", o -> {
-         Map<String, Double> m = new HashMap<>();
-         for (Map.Entry<String, JsonElement> e : o.entrySet()) m.put(e.getKey(), e.getValue().getAsDouble());
-         lowest = m;
       });
       get("https://api.hypixel.net/v2/resources/skyblock/items", o -> {
          Map<String, Double> m = new HashMap<>();

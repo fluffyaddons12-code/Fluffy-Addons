@@ -39,6 +39,8 @@ public final class SkyNetworth {
    private static volatile Map<String, JsonObject> items = Map.of();
    private static volatile long pricesAt;
    private static volatile boolean pricesBusy;
+   /** When each list was last asked for: a failed download waits a minute instead of retrying every frame. */
+   private static long pricesTried, itemsTried;
    private static volatile boolean itemsBusy;
    private static volatile int version;
 
@@ -79,7 +81,9 @@ public final class SkyNetworth {
    }
 
    static void load() {
-      if (!pricesBusy && System.currentTimeMillis() - pricesAt > 300_000L) {
+      long now = System.currentTimeMillis();
+      if (!pricesBusy && now - pricesAt > 300_000L && now - pricesTried > 60_000L) {
+         pricesTried = now;
          pricesBusy = true;
          get(PRICES, body -> {
             Map<String, Double> m = new HashMap<>();
@@ -93,7 +97,8 @@ public final class SkyNetworth {
             pricesAt = System.currentTimeMillis();
          }, () -> pricesBusy = false);
       }
-      if (!itemsBusy && items.isEmpty()) {
+      if (!itemsBusy && items.isEmpty() && now - itemsTried > 60_000L) {
+         itemsTried = now;
          itemsBusy = true;
          get(ITEMS, body -> {
             Map<String, JsonObject> m = new HashMap<>();

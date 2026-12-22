@@ -62,12 +62,15 @@ final class PvNetworth {
    // ---- star costs from Hypixel's public items resource ----
    private static final java.util.Map<String, com.google.gson.JsonArray> UPGRADE_COSTS = new java.util.concurrent.ConcurrentHashMap<>();
    private static volatile boolean costsStarted;
+   private static long costsTried;
 
    static void loadCosts() {
-      if (costsStarted) {
+      long now = System.currentTimeMillis();
+      if (costsStarted || now - costsTried < 60_000L) {
          return;
       }
       costsStarted = true;
+      costsTried = now;
       var req = java.net.http.HttpRequest.newBuilder(java.net.URI.create("https://api.hypixel.net/v2/resources/skyblock/items")).timeout(java.time.Duration.ofSeconds(20)).GET().build();
       com.fluffyaddons.core.util.Http.CLIENT.sendAsync(req, java.net.http.HttpResponse.BodyHandlers.ofString()).whenComplete((res, err) -> {
          try {

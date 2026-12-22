@@ -14,22 +14,25 @@ import com.fluffyaddons.core.util.Dungeon;
 import com.fluffyaddons.core.util.F7;
 import com.fluffyaddons.core.util.Guard;
 import com.fluffyaddons.core.util.ItemData;
+import com.fluffyaddons.core.util.PacketHooks;
 import com.fluffyaddons.core.util.PlainText;
 import com.fluffyaddons.core.util.Skyblock;
+import com.fluffyaddons.features.dungeons.qmap.QScan;
+import com.fluffyaddons.features.quoi.ScoreCalculator;
 import com.fluffyaddons.features.tunnelmaps.Area;
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BiConsumer;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.protocol.game.ClientboundEntityEventPacket;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityEvent;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.monster.zombie.Zombie;
 import net.minecraft.world.item.ItemStack;
@@ -70,8 +73,8 @@ public final class MoreHelpers {
    /** Mimic Detection: tells you (and your party) when the Mimic dies. */
    public static final class Mimic extends Feature {
       public static final Mimic INSTANCE = new Mimic();
-      private final Set<Integer> seen = new HashSet<>();
       private boolean done;
+      private Object level;
 
       private Mimic() {
          super("mimicdetect", "Mimic Detection", "Alerts when the Mimic is killed (and tells your party) for the +2 score", Category.DUNGEONS, false);
@@ -89,26 +92,28 @@ public final class MoreHelpers {
 
       @Override
       public void init() {
-         Guard.endTick(mc -> {
-            if (!this.isEnabled() || mc.level == null || mc.player == null || !Dungeon.inDungeon() || Dungeon.floor() < 6) {
-               this.seen.clear();
+         // The server's death event, not the zombie vanishing: walking away from it makes it vanish too.
+         PacketHooks.register(packet -> {
+            Minecraft mc = Minecraft.getInstance();
+            if (!(packet instanceof ClientboundEntityEventPacket p) || p.getEventId() != EntityEvent.DEATH || !this.isEnabled() || mc.level == null) return false;
+            if (mc.level != this.level) {
+               this.level = mc.level;
                this.done = false;
-               return;
             }
-            if (this.done || mc.player.tickCount % 2 != 0) return;
-            for (Entity e : mc.level.getEntities(mc.player, mc.player.getBoundingBox().inflate(48), x -> x instanceof Zombie z && z.isBaby())) {
-               this.seen.add(e.getId());
-            }
-            for (int id : this.seen) {
-               Entity e = mc.level.getEntity(id);
-               if (e == null || !e.isAlive()) {
-                  this.done = true;
-                  HudMessage.show("§c§lMIMIC KILLED!", 2500L);
-                  if (Cfg.get().mimicParty) Chat.command("pc Mimic Killed!");
-                  break;
-               }
-            }
+            if (this.done || Dungeon.floor() < 6 || Dungeon.inBoss() || !(p.getEntity(mc.level) instanceof Zombie z) || !isMimic(z)) return false;
+            this.done = true;
+            QScan.mimicKilled = true;
+            ScoreCalculator.INSTANCE.mimicKilled();
+            HudMessage.show("§c§lMIMIC KILLED!", 2500L);
+            if (Cfg.get().mimicParty) Chat.command("pc Mimic Killed!");
+            return false;
          });
+      }
+
+      /** The Mimic is the only baby zombie without armour. */
+      private static boolean isMimic(Zombie z) {
+         return z.isBaby() && z.getItemBySlot(EquipmentSlot.HEAD).isEmpty() && z.getItemBySlot(EquipmentSlot.CHEST).isEmpty()
+            && z.getItemBySlot(EquipmentSlot.LEGS).isEmpty() && z.getItemBySlot(EquipmentSlot.FEET).isEmpty();
       }
    }
 

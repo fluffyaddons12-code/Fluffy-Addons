@@ -144,6 +144,12 @@ public final class ItemValue extends Feature {
       return bz == null ? 0.0 : bz[1];
    }
 
+   /** Lowest BIN of a repo id (HYPERION, SHARPNESS;5), or null when unknown. */
+   public static Double lowestBin(String id) {
+      refresh(false);
+      return bins.get(id);
+   }
+
    /** What one costs on the Bazaar right now {instant buy, instant sell}, or null when it isn't sold there. */
    public static double[] bazaarPrice(String id) {
       refresh(false);

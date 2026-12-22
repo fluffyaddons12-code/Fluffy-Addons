@@ -14,19 +14,21 @@ import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.monster.zombie.Zombie;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Blood Camp helper: while clearing the blood mobs before the Blood Room, highlights the undead and draws a tracer to
- * the nearest one, so you can camp the spawn and kill them fast.
+ * Blood Camp helper: while the Watcher is alive, highlights the mobs around him and draws a tracer to the nearest one,
+ * so you can camp the spawn and kill them fast.
  */
 public final class BloodCampHelper extends Feature {
    public static final BloodCampHelper INSTANCE = new BloodCampHelper();
+   /** The blood room is one 32 block room; the Watcher floats near its middle. */
+   private static final double ROOM = 22;
    private final List<Integer> mobs = new ArrayList<>();
+   private Entity watcher;
+   private int looks;
 
    private BloodCampHelper() {
       super("bloodcamp", "Blood Camp Helper", "Highlights the blood mobs and tracers the nearest one while you camp the blood room", Category.DUNGEONS, false);
@@ -45,17 +47,23 @@ public final class BloodCampHelper extends Feature {
    @Override
    public void init() {
       Guard.endTick(mc -> {
-         if (!this.isEnabled() || mc.level == null || mc.player == null || !Dungeon.inDungeon()) {
+         if (!this.isEnabled() || mc.level == null || mc.player == null || !Dungeon.inClear()) {
+            this.watcher = null;
             this.mobs.clear();
             return;
          }
          // Between scans the last list stays up: clearing it here made the boxes and tracer blink.
          if (mc.player.tickCount % 3 != 0) return;
          this.mobs.clear();
-         AABB area = mc.player.getBoundingBox().inflate(40);
-         for (Entity e : mc.level.getEntities(mc.player, area, x -> x instanceof Zombie && x.isAlive())) {
-            // blood mobs are armoured zombies with no name tag
-            if (e instanceof LivingEntity && !(e instanceof ArmorStand)) this.mobs.add(e.getId());
+         if (this.watcher == null || this.watcher.isRemoved() || !this.watcher.isAlive() || this.watcher.level() != mc.level) {
+            this.watcher = null;
+            if (++this.looks % 4 != 0) return;
+            for (Entity e : mc.level.getEntities(mc.player, mc.player.getBoundingBox().inflate(64), WatcherHeads::isWatcher)) this.watcher = e;
+            if (this.watcher == null) return;
+         }
+         // Zombies in other rooms aren't blood mobs: only the ones around the Watcher count.
+         for (Entity e : mc.level.getEntities(this.watcher, this.watcher.getBoundingBox().inflate(ROOM), x -> x instanceof Zombie && x.isAlive())) {
+            this.mobs.add(e.getId());
          }
       });
       Guard.collectSubmits(ctx -> {

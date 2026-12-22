@@ -282,7 +282,8 @@ public final class ItemRepo {
          }
          String nbt = str(o, "nbttag");
          Matcher m = TEXTURE.matcher(nbt);
-         Kind kind = id.contains(";") && !id.startsWith("ENCHANTMENT") ? Kind.PET : Kind.ITEM;
+         // Runes, books and attribute shards have a ";" in their id too, only pets have a level.
+         Kind kind = id.contains(";") && str(o, "displayname").contains("[Lvl") ? Kind.PET : Kind.ITEM;
          if (id.endsWith("_MONSTER") || id.endsWith("_MINIBOSS") || id.endsWith("_BOSS") || id.endsWith("_SC") || id.endsWith("_ANIMAL")) {
             kind = Kind.MOB;
          } else if (id.endsWith("_NPC")) {
@@ -314,9 +315,13 @@ public final class ItemRepo {
          }
          if (o.get("recipes") instanceof JsonArray arr) {
             for (JsonElement el : arr) {
-               Recipe r = recipe(el.getAsJsonObject(), ent);
-               if (r != null) {
-                  ent.recipes.add(r);
+               try {
+                  Recipe r = recipe(el.getAsJsonObject(), ent);
+                  if (r != null) {
+                     ent.recipes.add(r);
+                  }
+               } catch (RuntimeException ex) {
+                  // One recipe we can't read must not cost the whole item list.
                }
             }
          }
