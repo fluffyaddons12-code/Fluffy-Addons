@@ -2,6 +2,20 @@
 # Each release starts with a line "##" + space + version. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top, BELOW these comment lines.
 
+## 1.21.48
+* Item tooltips show what an item is really worth, and /pv networth is no longer too low
+- Item Value: a new line under the lowest BIN shows the item's worth with all its upgrades, skin and dye
+- /pv networth, Storage Value and Trade Value: every upgrade, skin and dye counts again
+* New case openings and RNG Drop Totem effects
+- Dungeon and Vanguard gambling: a crate shakes and bursts open, and the winner flies out with its name and price
+- Dungeon and Vanguard gambling: rarer and pricier winners get a bigger show, and a Quality setting makes it lighter
+- RNG Drop Totem: rays, comets and shockwaves around the totem
+* A simpler Boss Health HUD, and easier moving of Held Item Name
+- Boss Health HUD: only a health bar, or the hits left during a hits phase, with a sample in Edit GUI
+- Held Item Name: always shown in Edit GUI, and moving it there turns the module on
+* Mogblock can be used without aura
+- Mogblock: a "Use aura" switch turns everything about aura off
+
 ## 1.21.47
 * Enter your license key once per Minecraft account, for all mod profiles on your computer
 - License key: a new or different profile no longer asks for your key again
