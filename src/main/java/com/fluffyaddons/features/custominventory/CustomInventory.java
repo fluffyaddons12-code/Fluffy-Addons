@@ -73,7 +73,8 @@ public final class CustomInventory extends Feature {
    /** Screens a module draws completely by itself (Leap Menu, Storage Overlay): no container panel or texture behind them. */
    public static boolean takenOver(Screen s) {
       return s instanceof AbstractContainerScreen<?> cs && (com.fluffyaddons.features.dungeons.LeapMenu.INSTANCE.takesOver(cs)
-         || com.fluffyaddons.features.storageoverlay.StorageOverlay.INSTANCE.takesOver(cs));
+         || com.fluffyaddons.features.storageoverlay.StorageOverlay.INSTANCE.takesOver(cs)
+         || com.fluffyaddons.features.partyfinder.PartyFinderHelper.INSTANCE.takesOver(cs));
    }
 
    public static void setInLabels(boolean v) {

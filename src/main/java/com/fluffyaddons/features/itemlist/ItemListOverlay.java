@@ -57,7 +57,7 @@ final class ItemListOverlay {
          if (!(screen instanceof AbstractContainerScreen<?> acs)) {
             return;
          }
-         ScreenMouseEvents.allowMouseClick(screen).register((s, e) -> !com.fluffyaddons.features.invbuttons.InventoryButtons.click(s, e.x(), e.y(), com.fluffyaddons.core.util.Keys.button(e)) && (!active() || !click(acs, e)));
+         ScreenMouseEvents.allowMouseClick(screen).register((s, e) -> com.fluffyaddons.features.partyfinder.PartyFinderHelper.INSTANCE.takesOver(s) || !com.fluffyaddons.features.invbuttons.InventoryButtons.click(s, e.x(), e.y(), com.fluffyaddons.core.util.Keys.button(e)) && (!active() || !click(acs, e)));
          ScreenMouseEvents.allowMouseScroll(screen).register((s, mx, my, sx, sy) -> !active() || !scroll(acs, mx, my, sy));
          ScreenKeyboardEvents.allowKeyPress(screen).register((s, e) -> !ItemList.INSTANCE.isEnabled() || !key(acs, e));
          ScreenKeyboardEvents.allowCharType(screen).register((s, e) -> !active() || !type(e));
@@ -90,7 +90,8 @@ final class ItemListOverlay {
 
    static boolean active() {
       ItemListConfig c = ItemListConfig.get();
-      return ItemList.INSTANCE.isEnabled() && !c.hidden && (c.showOutsideSkyblock || Skyblock.inSkyblock());
+      return ItemList.INSTANCE.isEnabled() && !c.hidden && (c.showOutsideSkyblock || Skyblock.inSkyblock())
+         && !com.fluffyaddons.features.partyfinder.PartyFinderHelper.INSTANCE.takesOver(Minecraft.getInstance().gui.screen()); // its overlay fills the space beside the chest
    }
 
    // ----- layout -----

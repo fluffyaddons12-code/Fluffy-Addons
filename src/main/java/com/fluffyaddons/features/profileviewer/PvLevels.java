@@ -10,7 +10,7 @@ public final class PvLevels {
       6200, 7800, 9800, 12200, 15300, 19050};
    static final long[] SOCIAL = {50, 100, 150, 250, 500, 750, 1000, 1250, 1500, 2000, 2500, 3000, 3750, 4500, 6000, 8000, 10000, 12500,
       15000, 20000, 25000, 30000, 35000, 40000, 50000};
-   static final long[] DUNGEON = {50, 75, 110, 160, 230, 330, 470, 670, 950, 1340, 1890, 2665, 3760, 5260, 7380, 10300, 14400, 20000,
+   public static final long[] DUNGEON = {50, 75, 110, 160, 230, 330, 470, 670, 950, 1340, 1890, 2665, 3760, 5260, 7380, 10300, 14400, 20000,
       27600, 38000, 52500, 71500, 97000, 132000, 180000, 243000, 328000, 445000, 600000, 800000, 1065000, 1410000, 1900000, 2500000,
       3300000, 4300000, 5600000, 7200000, 9200000, 12000000, 15000000, 19000000, 24000000, 30000000, 38000000, 48000000, 60000000,
       75000000, 93000000, 116250000};
@@ -23,7 +23,7 @@ public final class PvLevels {
       1191700, 1286700, 1386700, 1496700, 1616700, 1746700, 1886700};
 
    /** Level reached with xp, plus progress (0..1) into the next level. Past the table, extraPerLevel keeps counting if > 0. */
-   static double level(double xp, long[] table, int cap, long extraPerLevel) {
+   public static double level(double xp, long[] table, int cap, long extraPerLevel) {
       int lvl = 0;
       double left = xp;
       while (lvl < table.length && lvl < cap && left >= table[lvl]) {
