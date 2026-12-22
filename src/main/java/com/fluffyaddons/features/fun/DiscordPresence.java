@@ -14,6 +14,8 @@ import java.util.Objects;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.world.item.ItemStack;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * Shows what you're doing in SkyBlock on your Discord profile. Talks to the Discord app on this computer only, from its
@@ -27,6 +29,7 @@ public final class DiscordPresence extends Feature {
    private static final String[] LINES = {"Nothing", "Location", "Island", "Held item", "Purse", "Slayer quest", "Your own text"};
    /** Discord takes 5 updates in 20 seconds. */
    private static final long UPDATE_MS = 5_000L, RETRY_MS = 30_000L;
+   private static final Logger LOG = LoggerFactory.getLogger("fluffyaddons");
    private final long startedAt = System.currentTimeMillis();
    private int tick;
    private volatile JsonObject wanted;
@@ -148,50 +151,64 @@ public final class DiscordPresence extends Feature {
    private void run() {
       DiscordIpc ipc = null;
       JsonObject shown = null;
-      boolean ownName = true;
+      // 0 = everything, 1 = without our own title, 2 = without picture and button too.
+      int less = 0;
       try {
          while (true) {
             JsonObject want = this.wanted;
             if (want == null) break;
             try {
                if (ipc == null) {
-                  this.status = "Connecting...";
+                  if (this.status.equals("Off")) this.status("Connecting...", null);
                   ipc = DiscordIpc.open(CLIENT_ID);
                   shown = null;
                }
                if (!Objects.equals(want, shown)) {
                   JsonObject send = want.deepCopy();
-                  if (!ownName) send.remove("name");
-                  boolean ok = ipc.activity(send);
-                  if (!ok && ownName) {
-                     // An older Discord that doesn't let apps choose the title: go with the app's own name.
-                     ownName = false;
+                  if (less > 0) send.remove("name");
+                  if (less > 1) {
+                     send.remove("assets");
+                     send.remove("buttons");
+                  }
+                  String complaint = ipc.activity(send);
+                  if (complaint != null && less < 2) {
+                     // Discord doesn't take one of the extras: go on without it.
+                     LOG.warn("Discord presence: Discord didn't take the activity ({}), trying a simpler one", complaint);
+                     less++;
                      continue;
                   }
-                  this.status = ok ? "Showing" : "Discord said no";
+                  this.status(complaint == null ? "Connected" : "Discord refused: " + complaint, null);
                   shown = want;
                }
                Thread.sleep(UPDATE_MS);
             } catch (IOException e) {
                if (ipc != null) ipc.close();
                ipc = null;
-               this.status = "Discord isn't open";
+               this.status(e instanceof DiscordIpc.Problem ? e.getMessage() : "Lost the connection", e);
                for (long t = 0; t < RETRY_MS && this.wanted != null; t += 1000L) Thread.sleep(1000L);
             }
          }
          if (ipc != null) ipc.activity(null);
-      } catch (Exception ignored) {
+      } catch (Exception e) {
+         LOG.warn("Discord presence stopped", e);
       } finally {
          if (ipc != null) ipc.close();
          this.status = "Off";
       }
    }
 
+   /** Shown in the settings, and written to the game log when it changes. */
+   private void status(String text, Throwable why) {
+      if (text.equals(this.status)) return;
+      this.status = text;
+      LOG.info("Discord presence: {}{}", text, why == null || why.getCause() == null ? "" : " (" + why.getCause() + ")");
+   }
+
    @Override
    public Screen createSettingsScreen(Screen parent) {
       Cfg c = Cfg.get();
       return new OptsScreen(parent, this, s -> s
-         .button("Discord", () -> this.status, () -> {
+         .button("Status", () -> this.status, () -> {
          })
          .dropdown("First line", () -> LINES, () -> c.line1, v -> c.line1 = v)
          .dropdown("Second line", () -> LINES, () -> c.line2, v -> c.line2 = v)
