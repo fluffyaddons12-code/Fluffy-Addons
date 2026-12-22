@@ -2,6 +2,23 @@
 # Each release starts with a line "##" + space + version. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top, BELOW these comment lines.
 
+## 1.21.42
+* 8 new modules (Fun)
+- Player Animals: turns you, other players or everyone into one of 19 animals, with looks, babies, collars and size
+- Crop Fever Effects: jackpot sound, raining coins, music and a colour-cycling screen during a Crop Fever
+- Falling Cats: cats rain down when Sunny or Spot talks to you, or when someone meows in chat
+- Limbo Timer: your time in Limbo, personal best and total
+- Hub Map Picture: your own picture or GIF on the big map in the Hub
+- Discord Rich Presence: shows what you do in SkyBlock on your Discord profile, with two lines you pick
+- Chocolate Factory Party Mode: moving rainbow colours in the Chocolate Factory (epilepsy warning)
+- Crash on Tic Tac Toe Fail: really closes your own game when you lose the puzzle
+* Mogslayers is now Mogblock, with aura (Fun)
+- Mogblock: kills earn aura and dying costs some of it. Aura gives you a title, from NPC to Moggod
+- Mogblock: other Fluffy-Addons users see your aura above your name
+- Mogblock: you can set how long mog mode lasts
+* Custom Crosshair (Visual)
+- Custom Crosshair: seven shapes or draw your own, with size, color, outline, color on mobs and spread while moving
+
 ## 1.21.41
 * 19 new modules (Fishing)
 - Fishing Profit: what you fish up and what it is worth, minus bait, for this session and in total
