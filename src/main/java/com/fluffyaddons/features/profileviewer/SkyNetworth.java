@@ -2,6 +2,8 @@ package com.fluffyaddons.features.profileviewer;
 
 import com.fluffyaddons.core.util.Http;
 import com.fluffyaddons.core.util.ItemData;
+import com.fluffyaddons.features.itemlist.ItemRepo;
+import com.fluffyaddons.features.itemvalue.ItemValue;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -25,8 +27,9 @@ import net.minecraft.world.item.component.ItemLore;
 
 /**
  * Networth calculation ported from skyhelper-networth (https://github.com/Altpapier/SkyHelper-Networth, MIT License,
- * Copyright (c) 2022 Altpapier), the calculator used by SkyHelper and other SkyBlock bots. Prices come from the same
- * source it uses (SkyHelperBot/Prices pricesV2.json), item data (stars, gem slots, categories) from Hypixel's items
+ * Copyright (c) 2022 Altpapier), the calculator used by SkyHelper and other SkyBlock bots. Prices are SkyCofl's
+ * (its estimate for the exact item, else its price list), with SkyHelper's list (SkyHelperBot/Prices pricesV2.json) for ids
+ * SkyCofl has no price for or while it can't be reached. Item data (stars, gem slots, categories) from Hypixel's items
  * resource. Same rules: base price, then each applied upgrade at its "application worth" share.
  */
 public final class SkyNetworth {
@@ -37,6 +40,7 @@ public final class SkyNetworth {
    private static volatile long pricesAt;
    private static volatile boolean pricesBusy;
    private static volatile boolean itemsBusy;
+   private static volatile int version;
 
    private SkyNetworth() {
    }
@@ -44,7 +48,34 @@ public final class SkyNetworth {
    /** True once both price list and item data are loaded (starts loading them). */
    public static boolean ready() {
       load();
-      return !prices.isEmpty() && !items.isEmpty();
+      return !items.isEmpty() && (!prices.isEmpty() || ItemValue.coflPrice("RECOMBOBULATOR_3000") > 0);
+   }
+
+   static boolean itemsLoaded() {
+      return !items.isEmpty();
+   }
+
+   /** The item model Hypixel's item list names for this id, or null. */
+   static net.minecraft.resources.Identifier model(String id) {
+      JsonObject o = items.get(id);
+      return o == null || !o.has("item_model") ? null : net.minecraft.resources.Identifier.tryParse(o.get("item_model").getAsString());
+   }
+
+   /** An item as Hypixel's item list describes it (type, model, head), for ids the item repo doesn't have. */
+   static ItemStack look(String id) {
+      JsonObject o = items.get(id);
+      if (o == null || !o.has("material")) {
+         return new ItemStack(ItemRepo.vanilla(id));
+      }
+      ItemStack s = new ItemStack(ItemRepo.vanilla(o.get("material").getAsString() + ":" + (o.has("durability") ? o.get("durability").getAsInt() : 0)));
+      if (o.has("skin") && o.get("skin").isJsonObject() && o.getAsJsonObject("skin").has("value")) {
+         s.set(DataComponents.PROFILE, PvItems.head(o.getAsJsonObject("skin").get("value").getAsString()));
+      }
+      net.minecraft.resources.Identifier model = PvModels.find(id);
+      if (model != null) {
+         s.set(DataComponents.ITEM_MODEL, model);
+      }
+      return s;
    }
 
    static void load() {
@@ -58,6 +89,7 @@ public final class SkyNetworth {
                }
             }
             prices = m;
+            version++;
             pricesAt = System.currentTimeMillis();
          }, () -> pricesBusy = false);
       }
@@ -72,6 +104,7 @@ public final class SkyNetworth {
                }
             }
             items = m;
+            version++;
          }, () -> itemsBusy = false);
       }
    }
@@ -99,6 +132,10 @@ public final class SkyNetworth {
    }
 
    static double p(String id) {
+      double c = ItemValue.coflPrice(id);
+      if (c > 0) {
+         return c;
+      }
       Double v = id == null ? null : prices.get(id);
       return v == null ? 0 : v;
    }
@@ -216,7 +253,7 @@ public final class SkyNetworth {
       bdLast = 0;
       java.util.LinkedHashMap<String, Double> out = new java.util.LinkedHashMap<>();
       try {
-         double total = item(stack);
+         double total = calculate(stack);
          java.util.LinkedHashMap<String, Double> parts = bd;
          double sum = 0;
          for (double v : parts.values()) sum += v;
@@ -229,7 +266,81 @@ public final class SkyNetworth {
       return out;
    }
 
+   /** Changes whenever {@link #item} may give another value. */
+   public static int priceVersion() {
+      return version + ItemValue.priceVersion();
+   }
+
+   private record Known(double value, int version, int count, boolean nonCosmetic) {
+   }
+
+   private static final Map<ItemStack, Known> KNOWN = new java.util.WeakHashMap<>();
+   /** Data that says nothing about the price: an item with only these is priced from the list, without a lookup of its own. */
+   private static final Set<String> NEUTRAL = Set.of("id", "uuid", "uid", "timestamp", "originTag", "bossId", "spawnedFor");
+
+   /** Full worth of a stack: SkyCofl's estimate for the exact item, else its base price plus every upgrade. Client thread. */
    public static double item(ItemStack stack) {
+      if (stack == null || stack.isEmpty()) {
+         return 0;
+      }
+      int v = priceVersion();
+      Known k = KNOWN.get(stack);
+      if (k == null || k.version != v || k.count != stack.getCount() || k.nonCosmetic != nonCosmetic) {
+         long one = estimate(stack);
+         k = new Known(one > 0 ? (double) one * stack.getCount() : calculate(stack), v, stack.getCount(), nonCosmetic);
+         KNOWN.put(stack, k);
+      }
+      return k.value;
+   }
+
+   private static long estimate(ItemStack stack) {
+      CompoundTag ea = ItemData.tag(stack);
+      String id = str(ea, "id");
+      if (id.isEmpty() || NEUTRAL.containsAll(ea.keySet())) {
+         return -1;
+      }
+      // The estimate counts skins, dyes and runes, so "non-cosmetic" has to add the parts up itself.
+      if (nonCosmetic && (cosmetic(id, items.getOrDefault(id, new JsonObject())) || ea.contains("skin") || ea.contains("dye_item")
+         || ea.contains("runes") || str(ea, "petInfo").contains("\"skin\""))) {
+         return -1;
+      }
+      return ItemValue.worth(stack);
+   }
+
+   private static final Map<JsonObject, ItemStack> PETS = new java.util.WeakHashMap<>();
+
+   /** Worth of a pet from the profile's pet list, priced like the pet item it would be. */
+   static double petItem(JsonObject pet) {
+      ItemStack st = PETS.computeIfAbsent(pet, p -> {
+         JsonObject info = new JsonObject();
+         for (String f : new String[]{"type", "exp", "tier", "heldItem", "candyUsed", "skin"}) {
+            if (p.has(f) && !p.get(f).isJsonNull()) {
+               info.add(f, p.get(f));
+            }
+         }
+         CompoundTag tag = new CompoundTag();
+         tag.putString("id", "PET");
+         tag.putString("petInfo", info.toString());
+         ItemStack s = new ItemStack(net.minecraft.world.item.Items.BONE);
+         s.set(DataComponents.CUSTOM_DATA, net.minecraft.world.item.component.CustomData.of(tag));
+         s.set(DataComponents.LORE, new ItemLore(List.of(net.minecraft.network.chat.Component.literal(p.get("tier").getAsString()))));
+         return s;
+      });
+      return item(st);
+   }
+
+   /** Price of one item in a sack: the lists, else what an NPC pays. */
+   static double sackItem(String id) {
+      if (nonCosmetic && (id.equals("RUNE") || id.startsWith("RUNE_"))) {
+         return 0;
+      }
+      double v = p(id);
+      JsonObject o = v > 0 ? null : items.get(id);
+      return o != null && o.has("npc_sell_price") ? o.get("npc_sell_price").getAsDouble() : v;
+   }
+
+   /** Base price plus upgrades from the price lists. */
+   private static double calculate(ItemStack stack) {
       if (stack == null || stack.isEmpty()) {
          return 0;
       }

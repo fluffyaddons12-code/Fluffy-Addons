@@ -489,6 +489,136 @@ public final class ItemRepo {
 
    private static final String[] DYES_BANNER = {"white", "orange", "magenta", "light_blue", "yellow", "lime", "pink", "gray", "light_gray", "cyan", "purple", "blue", "brown", "green", "red", "black"};
 
+   /** Items of the first item of each 1.8 numeric id: blocks 1-197, items 256-425, records 2256-2267 ("" = not an item). */
+   private static final String[] BLOCK_IDS = ("stone grass dirt cobblestone planks sapling bedrock _ _ _ _ sand gravel gold_ore iron_ore coal_ore log leaves sponge glass lapis_ore "
+      + "lapis_block dispenser sandstone noteblock _ golden_rail detector_rail sticky_piston web tallgrass deadbush piston _ wool _ yellow_flower red_flower brown_mushroom "
+      + "red_mushroom gold_block iron_block stone_slab stone_slab brick_block tnt bookshelf mossy_cobblestone obsidian torch _ mob_spawner oak_stairs chest _ diamond_ore "
+      + "diamond_block crafting_table _ _ furnace _ _ _ ladder rail stone_stairs _ lever stone_pressure_plate _ wooden_pressure_plate redstone_ore _ _ redstone_torch "
+      + "stone_button snow_layer ice snow cactus clay _ jukebox fence pumpkin netherrack soul_sand glowstone _ lit_pumpkin _ _ _ stained_glass trapdoor monster_egg stonebrick "
+      + "brown_mushroom_block red_mushroom_block iron_bars glass_pane melon_block _ _ vine fence_gate brick_stairs stone_brick_stairs mycelium waterlily nether_brick "
+      + "nether_brick_fence nether_brick_stairs _ enchanting_table _ _ _ end_portal_frame end_stone dragon_egg redstone_lamp _ _ wooden_slab _ sandstone_stairs emerald_ore "
+      + "ender_chest tripwire_hook _ emerald_block spruce_stairs birch_stairs jungle_stairs command_block beacon cobblestone_wall _ _ _ wooden_button _ anvil trapped_chest "
+      + "light_weighted_pressure_plate heavy_weighted_pressure_plate _ _ daylight_detector redstone_block quartz_ore hopper quartz_block quartz_stairs activator_rail dropper "
+      + "stained_hardened_clay stained_glass_pane leaves2 log2 acacia_stairs dark_oak_stairs slime barrier iron_trapdoor prismarine sea_lantern hay_block carpet hardened_clay "
+      + "coal_block packed_ice double_plant _ _ _ red_sandstone red_sandstone_stairs _ stone_slab2 spruce_fence_gate birch_fence_gate jungle_fence_gate dark_oak_fence_gate "
+      + "acacia_fence_gate spruce_fence birch_fence jungle_fence dark_oak_fence acacia_fence").split(" ");
+   private static final String[] ITEM_IDS = ("iron_shovel iron_pickaxe iron_axe flint_and_steel apple bow arrow coal diamond iron_ingot gold_ingot iron_sword wooden_sword "
+      + "wooden_shovel wooden_pickaxe wooden_axe stone_sword stone_shovel stone_pickaxe stone_axe diamond_sword diamond_shovel diamond_pickaxe diamond_axe stick bowl "
+      + "mushroom_stew golden_sword golden_shovel golden_pickaxe golden_axe string feather gunpowder wooden_hoe stone_hoe iron_hoe diamond_hoe golden_hoe wheat_seeds wheat bread "
+      + "leather_helmet leather_chestplate leather_leggings leather_boots chainmail_helmet chainmail_chestplate chainmail_leggings chainmail_boots iron_helmet iron_chestplate "
+      + "iron_leggings iron_boots diamond_helmet diamond_chestplate diamond_leggings diamond_boots golden_helmet golden_chestplate golden_leggings golden_boots flint porkchop "
+      + "cooked_porkchop painting golden_apple sign wooden_door bucket water_bucket lava_bucket minecart saddle iron_door redstone snowball boat leather milk_bucket brick "
+      + "clay_ball reeds paper book slime_ball chest_minecart furnace_minecart egg compass fishing_rod clock glowstone_dust fish cooked_fish dye bone sugar cake bed repeater "
+      + "cookie filled_map shears melon pumpkin_seeds melon_seeds beef cooked_beef chicken cooked_chicken rotten_flesh ender_pearl blaze_rod ghast_tear gold_nugget nether_wart "
+      + "potion glass_bottle spider_eye fermented_spider_eye blaze_powder magma_cream brewing_stand cauldron ender_eye speckled_melon spawn_egg experience_bottle fire_charge "
+      + "writable_book written_book emerald item_frame flower_pot carrot potato baked_potato poisonous_potato map golden_carrot skull carrot_on_a_stick nether_star pumpkin_pie "
+      + "fireworks firework_charge enchanted_book comparator netherbrick quartz tnt_minecart hopper_minecart prismarine_shard prismarine_crystals rabbit cooked_rabbit "
+      + "rabbit_stew rabbit_foot rabbit_hide armor_stand iron_horse_armor golden_horse_armor diamond_horse_armor lead name_tag command_block_minecart mutton cooked_mutton "
+      + "banner").split(" ");
+   private static final String[] RECORD_IDS = "13 cat blocks chirp far mall mellohi stal strad ward 11 wait".split(" ");
+
+   /** The modern item for a 1.8 numeric id and damage (Hypixel's API still sends those), or null if there is none. */
+   public static Item legacy(int id, int damage) {
+      String n = id >= 1 && id <= BLOCK_IDS.length ? BLOCK_IDS[id - 1]
+         : id >= 256 && id < 256 + ITEM_IDS.length ? ITEM_IDS[id - 256] : id >= 2256 && id < 2256 + RECORD_IDS.length ? "record_" + RECORD_IDS[id - 2256] : "_";
+      return n.equals("_") ? null : item(n, damage);
+   }
+
+   /** The modern item for a Hypixel id like INK_SACK:4 or LOG:2, or paper when it isn't a vanilla item. */
+   public static Item vanilla(String sbId) {
+      String[] p = sbId.toLowerCase(Locale.ROOT).split("[:-]", 2);
+      int dmg = 0;
+      try {
+         dmg = p.length > 1 ? Integer.parseInt(p[1]) : 0;
+      } catch (NumberFormatException ignored) {
+      }
+      String n = switch (p[0]) {
+         case "ink_sack" -> "dye";
+         case "raw_fish" -> "fish";
+         case "log_2" -> "log2";
+         case "leaves_2" -> "leaves2";
+         case "ender_stone" -> "end_stone";
+         case "sulphur" -> "gunpowder";
+         case "seeds" -> "wheat_seeds";
+         case "watch" -> "clock";
+         case "stained_clay" -> "stained_hardened_clay";
+         case "hard_clay" -> "hardened_clay";
+         case "step" -> "stone_slab";
+         case "wood_step" -> "wooden_slab";
+         case "firework" -> "fireworks";
+         case "carrot_stick" -> "carrot_on_a_stick";
+         case "eye_of_ender" -> "ender_eye";
+         case "redstone_lamp_off" -> "redstone_lamp";
+         case "empty_map" -> "map";
+         case "map" -> "filled_map";
+         case "gold_barding" -> "golden_horse_armor";
+         case "iron_barding" -> "iron_horse_armor";
+         case "diamond_barding" -> "diamond_horse_armor";
+         case "book_and_quill" -> "writable_book";
+         case "nether_fence" -> "nether_brick_fence";
+         case "nether_brick_item" -> "netherbrick";
+         case "clay_brick" -> "brick";
+         case "mushroom_soup" -> "mushroom_stew";
+         case "fireball" -> "fire_charge";
+         case "flower_pot_item" -> "flower_pot";
+         case "cauldron_item" -> "cauldron";
+         case "brewing_stand_item" -> "brewing_stand";
+         case "redstone_torch_on" -> "redstone_torch";
+         case "redstone_comparator" -> "comparator";
+         case "storage_minecart" -> "chest_minecart";
+         case "smooth_brick" -> "stonebrick";
+         case "smooth_stairs" -> "stone_brick_stairs";
+         case "wood" -> "planks";
+         case "ender_portal_frame" -> "end_portal_frame";
+         case "piston_base" -> "piston";
+         case "thin_glass" -> "glass_pane";
+         case "iron_fence" -> "iron_bars";
+         case "mycel" -> "mycelium";
+         case "water_lily" -> "waterlily";
+         case "long_grass" -> "tallgrass";
+         case "huge_mushroom_1" -> "brown_mushroom_block";
+         case "huge_mushroom_2" -> "red_mushroom_block";
+         case "enchantment_table" -> "enchanting_table";
+         case "leash" -> "lead";
+         case "cobble_wall" -> "cobblestone_wall";
+         case "powered_rail" -> "golden_rail";
+         default -> p[0];
+      };
+      return item(n, dmg);
+   }
+
+   private static String egg(int damage) {
+      return switch (damage) {
+         case 50 -> "creeper";
+         case 51 -> "skeleton";
+         case 52 -> "spider";
+         case 54 -> "zombie";
+         case 55 -> "slime";
+         case 56 -> "ghast";
+         case 57 -> "zombified_piglin";
+         case 58 -> "enderman";
+         case 59 -> "cave_spider";
+         case 60 -> "silverfish";
+         case 61 -> "blaze";
+         case 62 -> "magma_cube";
+         case 65 -> "bat";
+         case 66 -> "witch";
+         case 67 -> "endermite";
+         case 68 -> "guardian";
+         case 91 -> "sheep";
+         case 92 -> "cow";
+         case 93 -> "chicken";
+         case 94 -> "squid";
+         case 95 -> "wolf";
+         case 96 -> "mooshroom";
+         case 98 -> "ocelot";
+         case 100 -> "horse";
+         case 101 -> "rabbit";
+         case 120 -> "villager";
+         default -> "pig";
+      };
+   }
+
    private static Item item(String itemId, int damage) {
       String n = itemId.startsWith("minecraft:") ? itemId.substring(10) : itemId;
       int d = Math.max(0, Math.min(15, damage));
@@ -515,13 +645,14 @@ public final class ItemRepo {
          case "sponge" -> d == 1 ? "wet_sponge" : "sponge";
          case "prismarine" -> new String[]{"prismarine", "prismarine_bricks", "dark_prismarine"}[Math.min(2, d)];
          case "stonebrick" -> new String[]{"stone_bricks", "mossy_stone_bricks", "cracked_stone_bricks", "chiseled_stone_bricks"}[d & 3];
-         case "spawn_egg" -> "pig_spawn_egg";
+         case "spawn_egg" -> egg(damage) + "_spawn_egg";
+         case "double_plant" -> new String[]{"sunflower", "lilac", "tall_grass", "large_fern", "rose_bush", "peony"}[Math.min(5, d)];
          case "banner" -> DYES_BANNER[15 - d] + "_banner";
          case "bed" -> "red_bed";
          case "stone_slab2" -> "red_sandstone_slab";
          case "trapdoor" -> "oak_trapdoor";
          case "skull" -> new String[]{"skeleton_skull", "wither_skeleton_skull", "zombie_head", "player_head", "creeper_head", "player_head"}[Math.min(5, d)];
-         case "potion" -> "potion";
+         case "potion" -> (damage & 0x4000) != 0 ? "splash_potion" : "potion";
          default -> null;
       };
       if (mod != null) {

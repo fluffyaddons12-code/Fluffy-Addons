@@ -3,9 +3,12 @@ package com.fluffyaddons.features.profileviewer;
 import com.fluffyaddons.core.ui.Draw;
 import com.fluffyaddons.core.ui.FluffyBaseScreen;
 import com.fluffyaddons.core.ui.Theme;
+import com.fluffyaddons.features.itemlist.ItemRepo;
+import com.fluffyaddons.features.itemvalue.ItemValue;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.mojang.blaze3d.platform.InputConstants;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -34,8 +37,8 @@ final class PvScreen extends FluffyBaseScreen {
       new Tab("Dungeons", Items.WITHER_SKELETON_SKULL, new String[]{"Dungeons"}, new Item[]{Items.WITHER_SKELETON_SKULL}),
       new Tab("Slayer", Items.ROTTEN_FLESH, new String[]{"Slayer"}, new Item[]{Items.ROTTEN_FLESH}),
       new Tab("Inventories", Items.CHEST,
-         new String[]{"Inventory", "Ender Chest", "Backpacks", "Wardrobe", "Accessories", "Potion Bag", "Fishing Bag", "Quiver"},
-         new Item[]{Items.CHEST, Items.ENDER_CHEST, Items.BUNDLE, Items.LEATHER_CHESTPLATE, Items.GOLD_NUGGET, Items.POTION, Items.FISHING_ROD, Items.ARROW}),
+         new String[]{"Inventory", "Ender Chest", "Backpacks", "Wardrobe", "Accessories", "Potion Bag", "Fishing Bag", "Quiver", "Sacks"},
+         new Item[]{Items.CHEST, Items.ENDER_CHEST, Items.BUNDLE, Items.LEATHER_CHESTPLATE, Items.GOLD_NUGGET, Items.POTION, Items.FISHING_ROD, Items.ARROW, Items.HAY_BLOCK}),
       new Tab("Loadouts", Items.ARMOR_STAND, new String[]{"Loadout"}, new Item[]{Items.ARMOR_STAND}),
       new Tab("Pets", Items.BONE, new String[]{"Pets"}, new Item[]{Items.BONE}),
       new Tab("Collections", Items.WHEAT, new String[]{"Collections"}, new Item[]{Items.WHEAT}),
@@ -226,6 +229,19 @@ final class PvScreen extends FluffyBaseScreen {
       return out;
    }
 
+   private int itemsStamp = -1;
+
+   /** Builds the items again once the item lists or packs that give them their look have loaded. */
+   private void refreshLooks() {
+      int stamp = PvModels.stamp() * 2 + (ItemRepo.ready() ? 1 : 0);
+      if (stamp != this.itemsStamp) {
+         this.itemsStamp = stamp;
+         this.items.clear();
+         this.petIcons.clear();
+         this.nw = null;
+      }
+   }
+
    private List<ItemStack> items(String path) {
       String key = this.profile + ":" + path;
       return this.items.computeIfAbsent(key, k -> {
@@ -365,6 +381,8 @@ final class PvScreen extends FluffyBaseScreen {
    @Override
    public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float pt) {
       Theme.refresh();
+      SkyNetworth.ready();
+      this.refreshLooks();
       Theme.dim(g, this.width, this.height);
       // MC 26.3 only delivers typed characters while text input is started.
       boolean typing = this.nameBox != null && this.nameBox.isFocused() || this.mobSearch != null && this.mobSearch.visible && this.mobSearch.isFocused();
@@ -427,6 +445,7 @@ final class PvScreen extends FluffyBaseScreen {
             case "Inventories/Potion Bag" -> hovered = this.invPage(g, cx, sy, cw, mx, my, this.items("inventory.bag_contents.potion_bag.data"), 9);
             case "Inventories/Fishing Bag" -> hovered = this.invPage(g, cx, sy, cw, mx, my, this.items("inventory.bag_contents.fishing_bag.data"), 9);
             case "Inventories/Quiver" -> hovered = this.invPage(g, cx, sy, cw, mx, my, this.items("inventory.bag_contents.quiver.data"), 9);
+            case "Inventories/Sacks" -> this.sacks(g, cx, sy, cw, cy, ch, mx, my);
             case "Loadouts/Loadout" -> hovered = this.gear(g, cx, sy, cw, mx, my);
             case "Bestiary/Bestiary" -> hovered = this.bestiary(g, cx, sy, cw, mx, my);
             case "Crimson Isle/Crimson Isle" -> this.crimson(g, cx, sy, cw);
@@ -472,7 +491,7 @@ final class PvScreen extends FluffyBaseScreen {
       g.text(this.font, this.pickerOpen ? "▼" : "▲", x + 90, by + 5, 0xFFAAAAAA, false);
       String pn = t.subs()[this.sub];
       g.text(this.font, pn, x + (w - this.font.width(pn)) / 2, by + 5, 0xFFCCCCCC, true);
-      String hint = "§8Enter to search";
+      String hint = ProfileViewer.loading ? "§eLoading..." : "§8Enter to search";
       g.text(this.font, hint, this.nameBox.getX() - this.font.width(hint) - 4, by + 5, 0xFFFFFFFF, false);
       super.extractRenderState(g, mx, my, pt);
       if (this.pickerOpen) {
@@ -518,11 +537,15 @@ final class PvScreen extends FluffyBaseScreen {
    private PvNetworth nw;
    private int nwProfile = -1;
    private long nwAt;
+   private int nwVersion;
 
-   /** Networth of the selected profile, recomputed when the profile changes or prices may have loaded (every 10s). */
+   /** Networth of the selected profile, recomputed when the profile changes or new prices arrived (at most once a second). */
    private PvNetworth networth() {
-      if (this.nw == null || this.nwProfile != this.profile || System.currentTimeMillis() - this.nwAt > 10_000L) {
+      if (this.nw == null || this.nwProfile != this.profile
+         || this.nwVersion != SkyNetworth.priceVersion() && System.currentTimeMillis() - this.nwAt > 1_000L) {
          PvNetworth n = new PvNetworth();
+         this.nwVersion = SkyNetworth.priceVersion();
+         SkyNetworth.ready();
          try {
             List<ItemStack> armor = this.items("inventory.inv_armor.data");
             n.items("Armor", armor);
@@ -544,10 +567,8 @@ final class PvScreen extends FluffyBaseScreen {
             n.items("Potion Bag", this.items("inventory.bag_contents.potion_bag.data"));
             n.items("Fishing Bag", this.items("inventory.bag_contents.fishing_bag.data"));
             n.items("Quiver", this.items("inventory.bag_contents.quiver.data"));
-            for (Map.Entry<String, JsonElement> e : this.obj("inventory.sacks_counts").entrySet()) {
-               if (e.getValue().isJsonPrimitive() && e.getValue().getAsJsonPrimitive().isNumber()) {
-                  n.add("Sacks", e.getValue().getAsDouble() * PvNetworth.price(e.getKey()));
-               }
+            for (Sack s : this.sackList()) {
+               n.add("Sacks", s.value());
             }
             for (String es : ESSENCE) {
                n.add("Essence", this.num("currencies.essence." + es + ".current") * PvNetworth.price("ESSENCE_" + es));
@@ -560,7 +581,7 @@ final class PvScreen extends FluffyBaseScreen {
                      int r = java.util.Arrays.asList(RARITIES).indexOf(p.get("tier").getAsString());
                      String ty = p.get("type").getAsString();
                      int lvl = p.has("exp") ? PvLevels.petLevel(p.get("exp").getAsDouble(), p.get("tier").getAsString(), ty.equals("GOLDEN_DRAGON") || ty.equals("JADE_DRAGON") ? 200 : 100) : 1;
-                     double v = SkyNetworth.ready() ? SkyNetworth.pet(p) : PvNetworth.pet(ty, Math.max(0, r), lvl);
+                     double v = SkyNetworth.ready() ? SkyNetworth.petItem(p) : PvNetworth.pet(ty, Math.max(0, r), lvl);
                      if (SkyNetworth.ready()) {
                         n.add("Pets", v);
                         continue;
@@ -586,10 +607,10 @@ final class PvScreen extends FluffyBaseScreen {
       return this.nw;
    }
 
-   /** SkyCrypt's networth when it loads, else our own estimate. */
+   /** The total, with a note while prices are still coming in. */
    private String networthLine() {
       double t = this.networth().total;
-      return "§7" + (SkyNetworth.nonCosmetic ? "Non-cosmetic " : "") + "Networth: §6" + String.format(Locale.ROOT, "%,.0f", t) + " §8(" + PvLevels.fmt(t) + (SkyNetworth.ready() ? ")" : ", loading prices...)");
+      return "§7" + (SkyNetworth.nonCosmetic ? "Non-cosmetic " : "") + "Networth: §6" + String.format(Locale.ROOT, "%,.0f", t) + " §8(" + PvLevels.fmt(t) + (SkyNetworth.ready() && !ItemValue.pricesLoading() ? ")" : ", loading prices...)");
    }
 
    private ItemStack networthPage(GuiGraphicsExtractor g, int x, int y, int w, int mx, int my) {
@@ -610,7 +631,7 @@ final class PvScreen extends FluffyBaseScreen {
          lines.add("§7" + c.getKey() + ": §6" + PvLevels.fmt(c.getValue()));
       }
       lines.add("");
-      lines.add("§8Same method as SkyHelper (skyhelper-networth).");
+      lines.add("§8Prices from SkyCofl.");
       this.textBox(g, "Networth", x, y, lw, lines);
       int gx = x + lw + 8, gw = w - lw - 8;
       int cols = Math.max(1, (gw - 8) / 22);
@@ -1101,6 +1122,75 @@ final class PvScreen extends FluffyBaseScreen {
       return this.invPage(g, x, y + 38, w, mx, my, acc, 9);
    }
 
+   private record Sack(String id, long count, double each, ItemStack icon, String name) {
+      double value() {
+         return this.count * this.each;
+      }
+   }
+
+   private List<Sack> sacks = List.of();
+   private String sacksKey = "";
+
+   /** Everything in the sacks, most valuable first; rebuilt only when the profile, the prices or the item repo change. */
+   private List<Sack> sackList() {
+      String key = this.profile + ":" + SkyNetworth.priceVersion() + ":" + ItemRepo.ready() + ":" + SkyNetworth.ready() + ":" + SkyNetworth.nonCosmetic;
+      if (!key.equals(this.sacksKey)) {
+         List<Sack> out = new ArrayList<>();
+         for (Map.Entry<String, JsonElement> e : this.obj("inventory.sacks_counts").entrySet()) {
+            if (!e.getValue().isJsonPrimitive() || !e.getValue().getAsJsonPrimitive().isNumber() || e.getValue().getAsLong() <= 0) {
+               continue;
+            }
+            String id = e.getKey();
+            int level = id.lastIndexOf('_');
+            ItemRepo.Entry r = ItemRepo.get(id.startsWith("RUNE_") && level > 5 ? id.substring(5, level) + "_RUNE;" + id.substring(level + 1) : id.replace(':', '-'));
+            double each = SkyNetworth.ready() ? SkyNetworth.sackItem(id) : PvNetworth.price(id);
+            out.add(new Sack(id, e.getValue().getAsLong(), each, r != null ? r.stack() : SkyNetworth.look(id), r != null ? r.name : "§f" + nice(id.replace(':', '_'))));
+         }
+         out.sort((a, b) -> a.value() != b.value() ? Double.compare(b.value(), a.value()) : Long.compare(b.count(), a.count()));
+         this.sacks = out;
+         this.sacksKey = key;
+      }
+      return this.sacks;
+   }
+
+   private void sacks(GuiGraphicsExtractor g, int x, int y, int w, int top, int h, int mx, int my) {
+      List<Sack> list = this.sackList();
+      if (list.isEmpty()) {
+         this.fit(g, "§8Nothing here, or the player has this API off.", x + 4, y + 4, w, false);
+         return;
+      }
+      double total = 0;
+      for (Sack s : list) {
+         total += s.value();
+      }
+      int cell = 24, step = cell + 2, cols = Math.max(1, (w - 10) / step), rows = (list.size() + cols - 1) / cols;
+      this.box(g, "Sacks §7(" + list.size() + " items) §6" + PvLevels.fmt(total) + " coins", x, y, w, 24 + rows * step);
+      int ox = x + (w - cols * step + 2) / 2;
+      for (int i = 0; i < list.size(); i++) {
+         int sx = ox + i % cols * step, sy = y + 20 + i / cols * step;
+         if (sy + cell < top || sy > top + h) {
+            continue; // scrolled out of view
+         }
+         Sack s = list.get(i);
+         boolean hov = my >= top && my < top + h && this.in(mx, my, sx, sy, cell, cell);
+         Draw.roundFill(g, sx, sy, cell, cell, 3, hov ? 0x40E4DCFF : 0x18E4DCFF);
+         g.item(s.icon(), sx + 4, sy + 1);
+         String n = ItemValue.shortNum(s.count());
+         float k = Math.min(0.75F, (cell - 2F) / this.font.width(n));
+         g.pose().pushMatrix();
+         g.pose().translate(sx + cell - 1 - this.font.width(n) * k, sy + cell - 8 * k);
+         g.pose().scale(k, k);
+         g.text(this.font, n, 0, 0, 0xFFFFFFFF, true);
+         g.pose().popMatrix();
+         if (hov) {
+            g.setTooltipForNextFrame(this.font, List.of(Component.literal(s.name()).getVisualOrderText(),
+               Component.literal("§7Amount: §f" + String.format(Locale.ROOT, "%,d", s.count())).getVisualOrderText(),
+               Component.literal("§7Price each: §6" + (s.each() > 0 ? ItemValue.shortNum(s.each()) : "unknown")).getVisualOrderText(),
+               Component.literal("§7Value: §6" + (s.each() > 0 ? String.format(Locale.ROOT, "%,.0f coins", s.value()) : "unknown")).getVisualOrderText()), mx, my);
+         }
+      }
+   }
+
    private void crimson(GuiGraphicsExtractor g, int x, int y, int w) {
       int bw = (w - 16) / 3;
       String[][] dojo = {{"mob_kb", "Force"}, {"wall_jump", "Stamina"}, {"archer", "Mastery"}, {"sword_swap", "Swiftness"}, {"snake", "Discipline"}, {"lock_head", "Tenacity"}, {"fireball", "Control"}};
@@ -1540,7 +1630,7 @@ final class PvScreen extends FluffyBaseScreen {
          this.onClose();
          return true;
       }
-      if (this.nameBox != null && this.nameBox.isFocused() && (e.key() == 257 || e.key() == 335)) {
+      if (this.nameBox != null && this.nameBox.isFocused() && (e.key() == InputConstants.KEY_RETURN || e.key() == InputConstants.KEY_NUMPADENTER)) {
          String n = this.nameBox.getValue().trim();
          if (n.matches("[A-Za-z0-9_]{1,16}")) {
             ProfileViewer.INSTANCE.open(n);

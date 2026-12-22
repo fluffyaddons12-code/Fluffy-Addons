@@ -47,6 +47,9 @@ public final class ItemValue extends Feature {
    /** id → {instant buy, instant sell}. */
    private static volatile Map<String, double[]> bazaar = Map.of();
    private static volatile Map<String, Double> bins = Map.of();
+   /** SkyCofl's own list, without the fallback source; Bazaar items are in it too. */
+   private static volatile Map<String, Double> cofl = Map.of();
+   private static volatile int listVersion;
    private static long bazaarAt;
    private static long binsAt;
    private static boolean bazaarBusy;
@@ -113,6 +116,45 @@ public final class ItemValue extends Feature {
       }
       Double bin = bins.get(key);
       return bin == null ? 0.0 : bin;
+   }
+
+   /**
+    * SkyCofl's price for a Hypixel item id (HYPERION, INK_SACK:4, ENCHANTMENT_SHARPNESS_6), else Hypixel's Bazaar sell
+    * price, else 0. One download covers every id.
+    */
+   public static double coflPrice(String id) {
+      refresh(false);
+      if (id == null || id.isEmpty()) {
+         return 0.0;
+      }
+      String k = id;
+      if (id.startsWith("ENCHANTMENT_")) {
+         int at = id.lastIndexOf('_');
+         k = at > 12 ? id.substring(12, at) + ";" + id.substring(at + 1) : id;
+      } else if (id.indexOf(':') > 0) {
+         k = id.replace(':', '-');
+      }
+      Double v = cofl.get(k);
+      if (v != null && v > 0.0) {
+         return v;
+      }
+      double[] bz = bazaar.get(id);
+      return bz == null ? 0.0 : bz[1];
+   }
+
+   /** SkyCofl's estimate for one of this exact item with its upgrades, or -1 when unknown, still loading or a plain Bazaar item. */
+   public static long worth(ItemStack stack) {
+      String tag = coflTag(stack);
+      return tag == null || !CoflPrices.tagsLoaded() || CoflPrices.onBazaar(tag) ? -1L : CoflPrices.worth(stack);
+   }
+
+   /** Changes whenever any price {@link #coflPrice} or {@link #worth} gives may have changed. */
+   public static int priceVersion() {
+      return listVersion + CoflPrices.worthVersion;
+   }
+
+   public static boolean pricesLoading() {
+      return cofl.isEmpty() || CoflPrices.worthLoading();
    }
 
    /** Price-list key of a stack, or null. */
@@ -198,6 +240,7 @@ public final class ItemValue extends Feature {
             }
          }
          bazaar = out;
+         listVersion++;
       } catch (Exception ignored) {
          bazaarAt = System.currentTimeMillis() - 45_000L; // retry soon
       }
@@ -216,6 +259,10 @@ public final class ItemValue extends Feature {
                if (e.getValue().isJsonPrimitive()) {
                   out.putIfAbsent(e.getKey(), e.getValue().getAsDouble());
                }
+            }
+            if (src == BIN_SOURCES[0] && !out.isEmpty()) {
+               cofl = Map.copyOf(out);
+               listVersion++;
             }
          } catch (Exception ignored) {
          }

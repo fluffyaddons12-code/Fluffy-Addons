@@ -62,11 +62,17 @@ public final class ProfileViewer extends Feature {
       }
    }
 
+   /** True while a profile is being fetched; the viewer's search bar shows it. */
+   static volatile boolean loading;
+   private static int lookup;
+
    public int open(String name) {
       if (!this.isEnabled()) {
          msg("Profile Viewer is off. Turn it on in /fluffy.");
          return 0;
       }
+      loading = true;
+      int mine = ++lookup;
       msg("Loading §f" + name + "§7's profile...");
       HttpRequest req = HttpRequest.newBuilder(Api.uri("/v1/pv?name=" + URLEncoder.encode(name, StandardCharsets.UTF_8)))
          .timeout(Duration.ofSeconds(20)).GET().build();
@@ -80,6 +86,10 @@ public final class ProfileViewer extends Feature {
          }
          JsonObject data = o;
          Minecraft.getInstance().execute(() -> {
+            if (mine != lookup) {
+               return; // a newer search is on its way
+            }
+            loading = false;
             if (data == null) {
                msg("§cCouldn't reach the Fluffy-Addons server.");
             } else if (!data.has("ok") || !data.get("ok").getAsBoolean()) {

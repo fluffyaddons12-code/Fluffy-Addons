@@ -12,6 +12,7 @@ import com.fluffyaddons.core.util.Guard;
 import com.fluffyaddons.core.util.Skyblock;
 import com.fluffyaddons.features.itemlist.ItemListCalc;
 import com.fluffyaddons.features.itemvalue.ItemValue;
+import com.fluffyaddons.features.profileviewer.SkyNetworth;
 import com.fluffyaddons.mixin.fancytab.TabOverlayAccessor;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -47,6 +48,7 @@ public final class TradingHelpers {
          Double d = ItemListCalc.eval("=" + m.group(1).replace(",", ""));
          return d == null ? 0 : d;
       }
+      if (SkyNetworth.ready()) return SkyNetworth.item(st);
       String key = ItemValue.priceKey(st);
       return key == null ? 0 : ItemValue.unitPrice(key, false) * st.getCount();
    }

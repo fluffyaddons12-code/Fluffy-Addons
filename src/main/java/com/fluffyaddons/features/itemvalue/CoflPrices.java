@@ -7,6 +7,7 @@ import com.google.gson.JsonNull;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonPrimitive;
 import com.fluffyaddons.core.util.ItemData;
+import java.lang.ref.WeakReference;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -17,10 +18,14 @@ import java.util.ArrayList;
 import java.util.Deque;
 import java.util.HashSet;
 import java.util.Iterator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.WeakHashMap;
+import java.util.regex.Pattern;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
@@ -43,7 +48,10 @@ final class CoflPrices {
    private static final long FAIL_TTL = 60_000L;
    private static final int BATCH = 16;
    private static final int MAX_PENDING = 64;
-   private static final Set<String> SKIP_KEYS = Set.of("uuid", "uid", "timestamp", "originTag", "bossId", "spawnedFor");
+   private static final Set<String> SKIP_KEYS = Set.of("uuid", "uid", "timestamp", "originTag", "bossId", "spawnedFor", "goal_name", "names_found");
+   /** Gifts, cakes, trophies and the like carry other players' names and ids; those never leave the game. */
+   private static final Pattern PERSONAL = Pattern.compile("(?i)player|recipient|sender|owner|initiator|uuid");
+   private static final Pattern RARITY = Pattern.compile("COMMON|RARE|EPIC|LEGENDARY|MYTHIC|DIVINE|SPECIAL|ULTIMATE|SUPREME|ADMIN");
 
    /** Auction House estimate: lowest matching BIN, median of similar sales, 24h volume, full craft cost (-1 = unknown). */
    record Ah(long lbin, long median, double volume, long craft) {
@@ -91,6 +99,11 @@ final class CoflPrices {
       AH.clear();
       BZ.clear();
       BZ_CRAFT.clear();
+      WORTH.clear();
+      synchronized (QUOTES) {
+         QUOTES.clear();
+      }
+      worthVersion++;
       tagsAt = 0L;
    }
 
@@ -140,6 +153,112 @@ final class CoflPrices {
       return craft == b.craft ? b : new Bz(b.buy, b.sell, b.buyWeek, b.sellWeek, craft);
    }
 
+   // ---- worth of exact items (networth, storage and trade values) ----
+
+   private static final long WORTH_TTL = 600_000L;
+   /** The endpoint answers for 90 items at most. */
+   private static final int WORTH_BATCH = 45;
+   private static final Map<String, Entry<Long>> WORTH = new ConcurrentHashMap<>();
+   private static final Map<ItemStack, Quote> QUOTES = new WeakHashMap<>();
+   private static final ConcurrentLinkedQueue<Quote> ASKED = new ConcurrentLinkedQueue<>();
+   private static volatile long worthPausedUntil;
+   /** Goes up whenever new estimates arrived. */
+   static volatile int worthVersion;
+
+   private static final class Quote {
+      final WeakReference<ItemStack> stack;
+      volatile long value = -1L;
+      volatile long at;
+      volatile boolean queued = true;
+
+      Quote(ItemStack stack) {
+         this.stack = new WeakReference<>(stack);
+      }
+   }
+
+   /** Cofl's estimate for one of this exact item (upgrades included), or -1 while unknown. Cheap: the work is on the worker. */
+   static long worth(ItemStack stack) {
+      synchronized (QUOTES) {
+         Quote q = QUOTES.get(stack);
+         if (q == null) {
+            QUOTES.put(stack, q = new Quote(stack));
+            ASKED.add(q);
+         } else if (!q.queued && System.currentTimeMillis() - q.at > WORTH_TTL) {
+            q.queued = true;
+            ASKED.add(q);
+         }
+         return q.value;
+      }
+   }
+
+   static boolean worthLoading() {
+      return !ASKED.isEmpty() && System.currentTimeMillis() > worthPausedUntil;
+   }
+
+   private static void answer(Quote q, Entry<Long> e) {
+      q.value = e.value;
+      q.at = e.at;
+      q.queued = false;
+   }
+
+   private static void flushWorth() {
+      long now = System.currentTimeMillis();
+      Map<String, List<Quote>> batch = new LinkedHashMap<>();
+      JsonArray slots = new JsonArray();
+      boolean news = false;
+      for (Quote q; slots.size() < WORTH_BATCH && (q = ASKED.poll()) != null; ) {
+         ItemStack st = q.stack.get();
+         if (st == null) {
+            continue; // the viewer or chest is closed already
+         }
+         CompoundTag extra = ItemData.tag(st);
+         String key = plain(extra, true).toString();
+         Entry<Long> known = WORTH.get(key);
+         if (known != null && now - known.at < WORTH_TTL) {
+            answer(q, known);
+            news = true;
+            continue;
+         }
+         List<Quote> same = batch.get(key);
+         if (same == null) {
+            batch.put(key, same = new ArrayList<>());
+            slots.add(slot(st, extra));
+         }
+         same.add(q);
+      }
+      if (!batch.isEmpty()) {
+         JsonArray est = null;
+         try {
+            JsonObject inv = new JsonObject();
+            inv.add("slots", slots);
+            JsonObject req = new JsonObject();
+            req.addProperty("jsonNbt", GSON.toJson(inv));
+            String body = post("/price/nbt", req);
+            est = body == null ? null : GSON.fromJson(body, JsonArray.class);
+         } catch (Exception ignored) {
+         }
+         if (est == null) {
+            // Cofl can't be reached: callers keep using the price lists, and this batch is asked again in a minute.
+            worthPausedUntil = now + FAIL_TTL;
+            batch.values().forEach(ASKED::addAll);
+         } else {
+            boolean matches = est.size() == batch.size();
+            int i = 0;
+            for (Map.Entry<String, List<Quote>> b : batch.entrySet()) {
+               JsonElement e = matches ? est.get(i++) : null;
+               long v = e != null && e.isJsonObject() ? (long) num(e.getAsJsonObject(), "median") : 0L;
+               Entry<Long> known = new Entry<>(v > 0L ? v : -1L, now);
+               WORTH.put(b.getKey(), known);
+               b.getValue().forEach(q -> answer(q, known));
+            }
+            news = true;
+         }
+      }
+      if (news) {
+         worthVersion++;
+      }
+   }
+
    // ---- worker ----
 
    private static void tick() {
@@ -153,6 +272,7 @@ final class CoflPrices {
             AH.values().removeIf(e -> now - e.at > 2 * AH_TTL);
             BZ.values().removeIf(e -> now - e.at > 10 * BZ_TTL);
             BZ_CRAFT.values().removeIf(e -> now - e.at > 2 * AH_TTL);
+            WORTH.values().removeIf(e -> now - e.at > WORTH_TTL);
          }
          if (now - tagsAt > 3_600_000L && allow()) {
             tagsAt = now;
@@ -172,6 +292,11 @@ final class CoflPrices {
          }
          if (!CRAFT_PENDING.isEmpty() && allow()) {
             flushCraft();
+            return;
+         }
+         // Last and with a smaller share of the limit, so a big profile never holds up tooltips.
+         if (!ASKED.isEmpty() && now > worthPausedUntil && allow(1, 10, 45)) {
+            flushWorth();
          }
       } catch (Throwable ignored) {
       }
@@ -182,7 +307,11 @@ final class CoflPrices {
    }
 
    /** Local rate limit: at most 15 requests per 10 seconds and 60 per minute. */
-   private static synchronized boolean allow(int n) {
+   private static boolean allow(int n) {
+      return allow(n, 15, 60);
+   }
+
+   private static synchronized boolean allow(int n, int per10s, int perMinute) {
       long now = System.currentTimeMillis();
       while (!SENT.isEmpty() && now - SENT.peekFirst() > 60_000L) {
          SENT.pollFirst();
@@ -193,7 +322,7 @@ final class CoflPrices {
             recent++;
          }
       }
-      if (recent + n > 15 || SENT.size() + n > 60) {
+      if (recent + n > per10s || SENT.size() + n > perMinute) {
          return false;
       }
       for (int i = 0; i < n; i++) {
@@ -238,6 +367,7 @@ final class CoflPrices {
             }
             if (!out.isEmpty()) {
                bazaarTags = out;
+               worthVersion++;
                return;
             }
          }
@@ -367,10 +497,14 @@ final class CoflPrices {
    /** The item as a mineflayer inventory slot, the format /api/price/nbt reads. */
    private static JsonObject slot(ItemStack stack, CompoundTag extra) {
       JsonObject display = new JsonObject();
-      display.add("Name", typed("string", new JsonPrimitive(ItemData.formatted(stack.getHoverName()))));
+      // Only the rarity line: prices don't depend on the rest, and names and lore can mention players.
       JsonArray lore = new JsonArray();
-      for (String l : ItemData.lore(stack)) {
-         lore.add(l);
+      List<String> lines = ItemData.lore(stack);
+      for (int i = lines.size() - 1; i >= 0; i--) {
+         if (RARITY.matcher(lines.get(i)).find()) {
+            lore.add(lines.get(i));
+            break;
+         }
       }
       JsonObject loreList = new JsonObject();
       loreList.addProperty("type", "string");
@@ -403,6 +537,25 @@ final class CoflPrices {
       return o;
    }
 
+   private static boolean personal(String key) {
+      return SKIP_KEYS.contains(key) || PERSONAL.matcher(key).find();
+   }
+
+   /** A string tag; pet data (JSON in a string) loses the pet's own ids, so equal pets also share one lookup. */
+   private static String text(Tag t) {
+      String s = t.asString().orElse("");
+      if (s.startsWith("{") && s.contains("\"type\"")) {
+         try {
+            JsonObject o = GSON.fromJson(s, JsonObject.class);
+            o.remove("uuid");
+            o.remove("uniqueId");
+            return GSON.toJson(o);
+         } catch (RuntimeException ignored) {
+         }
+      }
+      return s;
+   }
+
    private static JsonObject typed(String type, JsonElement value) {
       JsonObject o = new JsonObject();
       o.addProperty("type", type);
@@ -425,7 +578,7 @@ final class CoflPrices {
          }
          case Tag.TAG_FLOAT -> typed("float", new JsonPrimitive(t.asNumber().orElse(0).floatValue()));
          case Tag.TAG_DOUBLE -> typed("double", new JsonPrimitive(t.asNumber().orElse(0).doubleValue()));
-         case Tag.TAG_STRING -> typed("string", new JsonPrimitive(t.asString().orElse("")));
+         case Tag.TAG_STRING -> typed("string", new JsonPrimitive(text(t)));
          case Tag.TAG_LIST -> {
             String inner = "end";
             JsonArray a = new JsonArray();
@@ -448,7 +601,7 @@ final class CoflPrices {
             if (t instanceof CompoundTag c) {
                for (String k : c.keySet()) {
                   Tag el = c.get(k);
-                  if (el == null || top && SKIP_KEYS.contains(k)) {
+                  if (el == null || top && personal(k)) {
                      continue;
                   }
                   JsonObject te = typed(el, false);
@@ -469,7 +622,7 @@ final class CoflPrices {
       List<String> keys = new ArrayList<>(c.keySet());
       keys.sort(null);
       for (String k : keys) {
-         if (top && SKIP_KEYS.contains(k)) {
+         if (top && personal(k)) {
             continue;
          }
          JsonElement e = plain(c.get(k));
@@ -487,7 +640,7 @@ final class CoflPrices {
       return switch (t.getId()) {
          case Tag.TAG_BYTE, Tag.TAG_SHORT, Tag.TAG_INT, Tag.TAG_LONG -> new JsonPrimitive(t.asNumber().orElse(0).longValue());
          case Tag.TAG_FLOAT, Tag.TAG_DOUBLE -> new JsonPrimitive(t.asNumber().orElse(0).doubleValue());
-         case Tag.TAG_STRING -> new JsonPrimitive(t.asString().orElse(""));
+         case Tag.TAG_STRING -> new JsonPrimitive(text(t));
          case Tag.TAG_LIST -> {
             JsonArray a = new JsonArray();
             if (t instanceof ListTag l) {

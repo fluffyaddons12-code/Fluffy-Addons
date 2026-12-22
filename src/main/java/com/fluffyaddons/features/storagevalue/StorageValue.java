@@ -21,7 +21,8 @@ import net.minecraft.world.item.ItemStack;
 
 /**
  * Storage Value: beside chests, ender chest pages and backpacks, lists the items inside grouped and sorted by value,
- * with the total. "Trade values" switches to full item worth (enchants, gems, stars...) and shows a breakdown on hover.
+ * with the total. Items count with everything on them (enchants, gems, stars...), hover one for its parts; the setting switches
+ * back to plain lowest BIN prices.
  * The list is rebuilt at most twice a second and only when the contents change.
  */
 public final class StorageValue extends Feature {
@@ -44,6 +45,7 @@ public final class StorageValue extends Feature {
    private Object lastScreen;
    private long lastAt;
    private int lastHash;
+   private int lastVersion;
    private boolean lastTrade;
    private List<Entry> entries = List.of();
    private double total;
@@ -65,7 +67,7 @@ public final class StorageValue extends Feature {
    @Override
    public Screen createSettingsScreen(Screen parent) {
       return new OptsScreen(parent, this, s -> s
-         .toggle("trade", "Trade values (count full item worth in the list)", false)
+         .toggle("worth", "Actual item value (off = lowest BIN of the plain item)", true)
          .slider("rows", "Max rows", 5, 30, 1, 15, v -> String.valueOf((int) v))
          .toggle("left", "Show on the left side", false));
    }
@@ -82,7 +84,7 @@ public final class StorageValue extends Feature {
          if (!storageTitle(title)) return;
          int chest = s.getMenu().slots.size() - 36;
          if (chest <= 0) return;
-         boolean trade = Opts.b(this.id, "trade", false);
+         boolean trade = Opts.b(this.id, "worth", true);
          update(s, chest, trade);
          if (entries.isEmpty()) return;
          draw(s, g, mx, my, trade);
@@ -97,14 +99,16 @@ public final class StorageValue extends Feature {
          ItemStack st = s.getMenu().getSlot(i).getItem();
          hash = hash * 31 + (st.isEmpty() ? 0 : System.identityHashCode(st) * 7 + st.getCount());
       }
-      boolean loading = !SkyNetworth.ready();
-      if (s == lastScreen && trade == lastTrade && hash == lastHash && !loading && now - lastAt < 30_000) {
+      boolean ready = SkyNetworth.ready();
+      int version = SkyNetworth.priceVersion();
+      if (s == lastScreen && trade == lastTrade && hash == lastHash && version == lastVersion) {
          lastAt = now;
          return;
       }
       lastScreen = s;
       lastTrade = trade;
       lastHash = hash;
+      lastVersion = version;
       lastAt = now;
       Map<String, Entry> map = new HashMap<>();
       double sum = 0;
@@ -115,9 +119,9 @@ public final class StorageValue extends Feature {
          if (key == null) continue; // menu glass, buttons
          double v;
          LinkedHashMap<String, Double> parts = null;
-         if (SkyNetworth.ready()) parts = SkyNetworth.breakdown(st);
+         if (ready) parts = SkyNetworth.breakdown(st);
          if (trade && parts != null) {
-            v = parts.getOrDefault("Total", 0.0);
+            v = SkyNetworth.item(st);
          } else {
             v = ItemValue.unitPrice(key, false) * st.getCount();
          }
@@ -174,7 +178,10 @@ public final class StorageValue extends Feature {
          if (!p.getKey().equals("Total")) lines.add(new String[]{p.getKey(), fmt(p.getValue())});
       }
       String title = e.name;
-      String tot = "§6Total: §e" + fmt(e.parts.getOrDefault("Total", 0.0));
+      double sum = e.parts.getOrDefault("Total", 0.0);
+      // One upgraded item: its market value next to what its parts add up to, when they differ.
+      if (e.parts.size() > 2 && Math.abs(sum - e.value) > 0.01 * e.value) lines.add(new String[]{"Parts added up", fmt(sum)});
+      String tot = "§6Total: §e" + fmt(e.value);
       int w = Math.max(font.width(title), font.width(tot));
       for (String[] l : lines) w = Math.max(w, font.width(l[0]) + font.width(l[1]) + 12);
       w += 8;
