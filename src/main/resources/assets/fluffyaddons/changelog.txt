@@ -2,6 +2,14 @@
 # Each release starts with a line "##" + space + version. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top, BELOW these comment lines.
 
+## 1.21.50
+* Item tooltips always show above the mod's effects
+- Item tooltips: the lore box is no longer covered by the Experiment Solver, Item List, Equipment Display, Tunnel Maps list, Fossil Solver, Sack Value, Minion Helper or the update popup
+* The Item List can hide itself until you need it
+- Item List: a new "Auto-hide until mouse over" setting shows an arrow at the screen edge, opens on mouse over and hides after 10 seconds idle
+* Storage Value only counts the open page
+- Storage Value: in the Storage Overlay it shows the value of the open ender chest page or backpack, not everything
+
 ## 1.21.49
 * Storage Value works in the custom storage overlay
 - Storage Value: shows beside the Storage Overlay with the total of all your ender chest pages and backpacks
