@@ -2,6 +2,18 @@
 # Each release starts with a line "##" + space + version. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top, BELOW these comment lines.
 
+## 1.21.53
+* Auto sync and karaoke lyrics rebuilt, and HUDs no longer start on top of each other
+- Music Display: Auto sync listens to the whole song, only moves the lyrics on a clear match, and remembers each song for next time
+- Music Display: Auto sync handles sped-up, slowed and differently cut songs, and keeps working when you change headset or speakers
+- Music Display: karaoke follows the song's own singing speed, and lyrics no longer lag after a freeze, pause or small skip
+- HUDs: ones you haven't moved yet find a free spot by themselves; HUDs you placed stay where they are
+- Item Rename: turning the module off gives your items their own names back
+- Fancy Tab List: shrinks to fit when it is bigger than the screen
+- Enchant Colours: recognizes bold ultimate enchants
+- Commissions HUD: works in every mining area, not only the Glacite Tunnels, and no longer mistakes other lines for commissions
+- Less work each frame for HUD boxes, Corpse ESP, Lasso Alert and Party Slayer
+
 ## 1.21.52
 - Waypoints: showing a route no longer crashes the game, lines are smooth, and markers go away when you turn the module off
 - Modules no longer miss mobs that just appeared (for example Hide Falling Blocks in Render Optimiser)
