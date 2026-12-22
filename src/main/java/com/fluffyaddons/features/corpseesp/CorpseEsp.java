@@ -91,7 +91,7 @@ public final class CorpseEsp extends Feature {
          if (label == null || !INSTANCE.isEnabled() || !c().solidLabelBackground) {
             return false;
          }
-         String s = com.fluffyaddons.core.util.Skyblock.strip(label.getString());
+         String s = com.fluffyaddons.core.util.PlainText.of(label);
          for (Type t : CORPSES.values()) {
             if (s.equals(t.name()) || s.startsWith(t.name() + " [")) {
                return true;
