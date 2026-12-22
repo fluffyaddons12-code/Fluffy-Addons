@@ -1,5 +1,6 @@
 package com.fluffyaddons.features.dungeons;
 
+import com.fluffyaddons.core.util.PlainText;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonParser;
@@ -124,7 +125,7 @@ public final class PuzzleSolvers extends Feature {
             return;
          }
          try {
-            String s = Skyblock.strip(msg.getString());
+            String s = PlainText.of(msg);
             this.weirdosChat(s);
             this.quizChat(s);
             this.lividChat(s);
@@ -363,7 +364,7 @@ public final class PuzzleSolvers extends Feature {
          if (!(e instanceof ArmorStand s) || s.getCustomName() == null) {
             continue;
          }
-         Matcher m = BLAZE_HP.matcher(Skyblock.strip(s.getCustomName().getString()));
+         Matcher m = BLAZE_HP.matcher(PlainText.of(s.getCustomName()));
          if (!m.find()) {
             continue;
          }

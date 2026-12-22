@@ -13,6 +13,7 @@ import com.fluffyaddons.core.ui.Palette;
 import com.fluffyaddons.core.util.Chat;
 import com.fluffyaddons.core.util.ChatBus;
 import com.fluffyaddons.core.util.PartyTracker;
+import com.fluffyaddons.core.util.PlainText;
 import com.fluffyaddons.core.util.Skyblock;
 import com.fluffyaddons.features.slayerbosses.BossFinder;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
@@ -136,7 +137,7 @@ public final class CarryCounter extends Feature {
          preview -> preview && this.hud.isEmpty() ? List.of("§bCarries", "§fSteve §8[§7Void T4§8] §b3§7/§b10 §8(12s, 28/h)", "§fAlex §8[§7Blaze T3§8] §b0§7/§b5") : this.hud);
       ClientTickEvents.END_CLIENT_TICK.register(this::tick);
       ChatBus.listen((message, overlay) -> {
-         if (!overlay && this.isEnabled()) this.onChat(Skyblock.strip(message.getString()).trim());
+         if (!overlay && this.isEnabled()) this.onChat(PlainText.trimmed(message));
       });
       LevelRenderEvents.COLLECT_SUBMITS.register(ctx -> {
          if (!this.isEnabled() || carries().isEmpty()) return;

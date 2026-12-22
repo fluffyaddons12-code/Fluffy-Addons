@@ -8,6 +8,7 @@ import com.fluffyaddons.core.opts.OptsScreen;
 import com.fluffyaddons.core.util.ChatBus;
 import com.fluffyaddons.core.util.ContainerHooks;
 import com.fluffyaddons.core.util.Keys;
+import com.fluffyaddons.core.util.PlainText;
 import com.fluffyaddons.core.util.Skyblock;
 import com.mojang.blaze3d.platform.InputConstants;
 import java.util.ArrayList;
@@ -71,7 +72,7 @@ public final class FusionHelper extends Feature {
          this.fusions++;
       });
       ChatBus.listen((message, overlay) -> {
-         if (!overlay && this.isEnabled() && Skyblock.strip(message.getString()).startsWith("PURE REPTILE")) this.reptiles++;
+         if (!overlay && this.isEnabled() && PlainText.of(message).startsWith("PURE REPTILE")) this.reptiles++;
       });
       ContainerHooks.OVERLAYS.add((s, g, mx, my) -> {
          if (this.last == null || !this.isEnabled() || !Opts.b(ID, "display", true) || !isFusion(s.getTitle().getString())) return;

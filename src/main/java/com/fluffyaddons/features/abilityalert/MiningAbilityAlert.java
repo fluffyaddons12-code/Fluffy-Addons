@@ -16,6 +16,7 @@ import com.fluffyaddons.core.ui.Theme;
 import com.fluffyaddons.core.ui.Fonts;
 import com.fluffyaddons.core.ui.FluffyScreen;
 import com.fluffyaddons.core.util.ItemData;
+import com.fluffyaddons.core.util.PlainText;
 import com.fluffyaddons.core.util.Skyblock;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -186,7 +187,7 @@ public final class MiningAbilityAlert extends Feature {
    }
 
    private void onChat(Component message) {
-      String plain = Skyblock.strip(message.getString()).trim();
+      String plain = PlainText.trimmed(message);
       Matcher used = USED.matcher(plain);
       if (used.find()) {
          this.ability = used.group(1);

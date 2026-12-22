@@ -12,6 +12,7 @@ import com.fluffyaddons.core.hud.PosElement;
 import com.fluffyaddons.core.ui.Colors;
 import com.fluffyaddons.core.ui.FluffyScreen;
 import com.fluffyaddons.core.ui.Fonts;
+import com.fluffyaddons.core.util.PlainText;
 import com.fluffyaddons.core.util.Skyblock;
 import com.fluffyaddons.features.itemvalue.ItemValue;
 import com.fluffyaddons.features.profittracker.ProfitTracker;
@@ -334,7 +335,7 @@ public final class SlayerProfit extends Feature {
    }
 
    private void onChat(Component message) {
-      String plain = Skyblock.strip(message.getString()).trim();
+      String plain = PlainText.trimmed(message);
       if (plain.equals("SLAYER QUEST STARTED!")) {
          this.lastActivity = System.currentTimeMillis();
          this.chargePending = true;

@@ -6,6 +6,7 @@ import com.fluffyaddons.core.JsonConfig;
 import com.fluffyaddons.core.render.WorldBoxes;
 import com.fluffyaddons.core.ui.FluffyScreen;
 import com.fluffyaddons.core.util.PacketHooks;
+import com.fluffyaddons.core.util.PlainText;
 import com.fluffyaddons.core.util.Skyblock;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -264,7 +265,7 @@ public final class Dojo extends Feature {
    /** The mob's name tag: its own custom name, or the name of the armor stand floating over it. Stripped, or "". */
    private static String tag(LivingEntity e) {
       if (e.hasCustomName() && e.getCustomName() != null) {
-         return Skyblock.strip(e.getCustomName().getString());
+         return PlainText.of(e.getCustomName());
       }
       if (e.level() == null) {
          return "";
@@ -276,7 +277,7 @@ public final class Dojo extends Feature {
          double d = s.distanceToSqr(e);
          if (d < bestD && s.getCustomName() != null) {
             bestD = d;
-            best = Skyblock.strip(s.getCustomName().getString());
+            best = PlainText.of(s.getCustomName());
          }
       }
       return best;

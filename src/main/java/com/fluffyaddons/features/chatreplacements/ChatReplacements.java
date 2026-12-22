@@ -1,5 +1,6 @@
 package com.fluffyaddons.features.chatreplacements;
 
+import com.fluffyaddons.core.util.PlainText;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -141,7 +142,7 @@ public final class ChatReplacements extends Feature {
    private boolean handle(Component message) {
       load();
       Config c = c();
-      String plain = Skyblock.strip(message.getString());
+      String plain = PlainText.of(message);
       if (c.hideNonRankInvites) {
          Matcher m = NON_RANK_INVITE.matcher(plain);
          if (m.matches() && m.group(1).indexOf('[') < 0) {

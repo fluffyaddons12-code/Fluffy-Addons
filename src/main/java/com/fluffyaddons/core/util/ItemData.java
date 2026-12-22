@@ -54,12 +54,27 @@ public final class ItemData {
       return tag(s).getStringOr("uuid", "");
    }
 
-   /** Lore lines with legacy § codes. */
+   private record Lore(ItemLore of, List<String> lines) {
+   }
+
+   private static final int LORES = 512;
+   private static final Lore[] LORE = new Lore[LORES];
+
+   /** Lore lines with legacy § codes. Read only: worked out once per lore, since many modules read the same items. */
    public static List<String> lore(ItemStack s) {
       ItemLore l = s == null ? null : s.get(DataComponents.LORE);
       if (l == null) {
          return List.of();
       }
+      int at = System.identityHashCode(l) & LORES - 1;
+      Lore known = LORE[at];
+      if (known == null || known.of != l) {
+         LORE[at] = known = new Lore(l, java.util.Collections.unmodifiableList(readLore(l)));
+      }
+      return known.lines;
+   }
+
+   private static List<String> readLore(ItemLore l) {
       List<Component> lines = l.styledLines();
       List<String> out = new ArrayList<>(lines.size());
       for (Component c : lines) {

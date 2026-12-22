@@ -44,6 +44,11 @@ public final class Ticks {
       });
    }
 
+   /** Client ticks since the game started; one tick's shared readings are keyed by this. */
+   public static long now() {
+      return tick;
+   }
+
    public static void later(int ticks, Runnable r) {
       synchronized (DUE) {
          DUE.add(new long[]{tick + Math.max(0, ticks)});

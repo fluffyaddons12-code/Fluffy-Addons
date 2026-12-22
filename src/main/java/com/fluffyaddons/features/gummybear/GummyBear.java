@@ -14,6 +14,7 @@ import com.fluffyaddons.core.ui.Colors;
 import com.fluffyaddons.core.ui.Fonts;
 import com.fluffyaddons.core.ui.FluffyScreen;
 import com.fluffyaddons.core.util.ItemData;
+import com.fluffyaddons.core.util.PlainText;
 import com.fluffyaddons.core.util.Skyblock;
 import com.fluffyaddons.features.tunnelmaps.Area;
 import java.util.Locale;
@@ -112,7 +113,7 @@ public final class GummyBear extends Feature {
          if (overlay || !this.isEnabled()) {
             return;
          }
-         String plain = Skyblock.strip(message.getString());
+         String plain = PlainText.of(message);
          if (plain.contains("You ate a Re-heated Gummy Polar Bear") || plain.contains("You ate a Reheated Gummy Polar Bear")) {
             Config c = c();
             c.remaining = Math.max(0L, c.remaining) + HOUR;

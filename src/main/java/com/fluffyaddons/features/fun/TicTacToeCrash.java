@@ -3,6 +3,7 @@ package com.fluffyaddons.features.fun;
 import com.fluffyaddons.core.Category;
 import com.fluffyaddons.core.Feature;
 import com.fluffyaddons.core.util.ChatBus;
+import com.fluffyaddons.core.util.PlainText;
 import com.fluffyaddons.core.util.Skyblock;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -32,7 +33,7 @@ public final class TicTacToeCrash extends Feature {
    public void init() {
       ChatBus.listen((message, overlay) -> {
          if (overlay || !this.isEnabled()) return;
-         Matcher m = FAIL.matcher(Skyblock.strip(message.getString()).trim());
+         Matcher m = FAIL.matcher(PlainText.trimmed(message));
          Minecraft mc = Minecraft.getInstance();
          if (m.matches() && mc.player != null && m.group(1).equals(mc.player.getGameProfile().name()) && Skyblock.inSkyblock()) {
             mc.delayCrash(new CrashReport("You lost Tic Tac Toe (Fluffy-Addons: Crash on Tic Tac Toe Fail)",

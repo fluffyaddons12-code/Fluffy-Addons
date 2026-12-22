@@ -8,6 +8,7 @@ import com.fluffyaddons.core.hud.HudPos;
 import com.fluffyaddons.core.hud.TextHud;
 import com.fluffyaddons.core.ui.FluffyScreen;
 import com.fluffyaddons.core.util.ChatBus;
+import com.fluffyaddons.core.util.PlainText;
 import com.fluffyaddons.core.util.Skyblock;
 import java.util.List;
 import java.util.Locale;
@@ -78,7 +79,7 @@ public final class SkyblockKick extends Feature {
          if (overlay || !this.isEnabled()) {
             return;
          }
-         String s = Skyblock.strip(msg.getString()).trim();
+         String s = PlainText.trimmed(msg);
          for (String k : KICKS) {
             if (s.equals(k)) {
                this.rejoinAt = System.currentTimeMillis() + Math.round(c().kickSeconds * 1000);

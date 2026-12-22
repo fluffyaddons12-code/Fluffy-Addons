@@ -12,6 +12,7 @@ import com.fluffyaddons.core.hud.PosElement;
 import com.fluffyaddons.core.ui.Colors;
 import com.fluffyaddons.core.ui.FluffyScreen;
 import com.fluffyaddons.core.ui.Fonts;
+import com.fluffyaddons.core.util.PlainText;
 import com.fluffyaddons.core.util.Skyblock;
 import com.fluffyaddons.features.tunnelmaps.Area;
 import java.util.HashMap;
@@ -125,7 +126,7 @@ public final class SlayerTimer extends Feature {
    }
 
    private void onChat(Component message) {
-      String plain = Skyblock.strip(message.getString()).trim();
+      String plain = PlainText.trimmed(message);
       if (plain.equals("SLAYER QUEST STARTED!")) {
          this.questStart = System.currentTimeMillis();
          this.bossSpawn = 0L;
@@ -203,9 +204,9 @@ public final class SlayerTimer extends Feature {
       }
       if (this.bossDeath != 0L) return;
       String me = mc.player.getGameProfile().name();
-      for (net.minecraft.world.entity.Entity e : mc.level.getEntities(mc.player, mc.player.getBoundingBox().inflate(48),
-            x -> x instanceof net.minecraft.world.entity.decoration.ArmorStand || x instanceof net.minecraft.world.entity.Display.TextDisplay)) {
-         if (!me.equalsIgnoreCase(com.fluffyaddons.features.slayerbosses.SlayerBosses.owner(com.fluffyaddons.features.slayerbosses.SlayerBosses.tag(e)))) continue;
+      for (net.minecraft.world.entity.Entity e : com.fluffyaddons.features.slayerbosses.SlayerBosses.owners(mc)) {
+         if (!me.equalsIgnoreCase(com.fluffyaddons.features.slayerbosses.SlayerBosses.ownerOf(e))
+            || !com.fluffyaddons.features.slayerbosses.SlayerBosses.within(mc, e, 48)) continue;
          net.minecraft.world.entity.LivingEntity mob = com.fluffyaddons.features.slayerbosses.SlayerBosses.below(mc, e, 4.0);
          if (mob != null && mob.isAlive()) {
             this.bossMob = mob;

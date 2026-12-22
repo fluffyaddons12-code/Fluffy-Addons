@@ -8,6 +8,7 @@ import com.fluffyaddons.core.util.Chat;
 import com.fluffyaddons.core.util.ChatBus;
 import com.fluffyaddons.core.util.Dungeon;
 import com.fluffyaddons.core.util.PartyTracker;
+import com.fluffyaddons.core.util.PlainText;
 import com.fluffyaddons.core.util.Skyblock;
 import com.fluffyaddons.core.util.Ticks;
 import java.util.regex.Pattern;
@@ -39,7 +40,7 @@ public final class AutoRequeue extends Feature {
       PartyTracker.register();
       ChatBus.listen((message, overlay) -> {
          if (overlay || !this.isEnabled()) return;
-         String s = Skyblock.strip(message.getString());
+         String s = PlainText.of(message);
          if (DT.matcher(s).matches()) {
             this.downtime = true;
          } else if (s.startsWith("Party > ") && s.toLowerCase().matches(".*: ?[!.]?(cancel|stop) ?requeue.*")) {

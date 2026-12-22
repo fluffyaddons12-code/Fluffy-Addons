@@ -5,6 +5,7 @@ import com.fluffyaddons.core.Feature;
 import com.fluffyaddons.core.ui.HudMessage;
 import com.fluffyaddons.core.util.Chat;
 import com.fluffyaddons.core.util.PartyTracker;
+import com.fluffyaddons.core.util.PlainText;
 import com.fluffyaddons.core.util.ServerStats;
 import com.fluffyaddons.core.util.Skyblock;
 import com.fluffyaddons.core.util.Ticks;
@@ -99,7 +100,7 @@ public final class ChatCommands extends Feature {
          if (overlay) {
             return;
          }
-         String plain = Skyblock.strip(message.getString());
+         String plain = PlainText.of(message);
          if (this.isEnabled()) {
             this.onChat(plain);
          }

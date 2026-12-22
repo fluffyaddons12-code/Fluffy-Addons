@@ -34,9 +34,9 @@ public final class BossFinder {
    /** Bosses within range blocks whose owner passes the filter. */
    public static List<Found> scan(Minecraft mc, double range, Predicate<String> owners) {
       List<Found> out = new ArrayList<>();
-      for (Entity e : mc.level.getEntities(mc.player, mc.player.getBoundingBox().inflate(range), x -> x instanceof ArmorStand && x.hasCustomName())) {
-         String owner = SlayerBosses.owner(SlayerBosses.tag(e));
-         if (owner == null || !owners.test(owner)) continue;
+      for (Entity e : SlayerBosses.owners(mc)) {
+         String owner = SlayerBosses.ownerOf(e);
+         if (!(e instanceof ArmorStand) || owner == null || !owners.test(owner) || !SlayerBosses.within(mc, e, range)) continue;
          Found f = null;
          for (Entity n : SlayerBosses.bossTags(mc, e)) {
             String t = SlayerBosses.tag(n);

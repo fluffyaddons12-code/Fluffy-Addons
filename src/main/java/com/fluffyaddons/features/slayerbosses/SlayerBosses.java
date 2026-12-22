@@ -11,6 +11,7 @@ import com.fluffyaddons.core.ui.HudMessage;
 import com.fluffyaddons.core.ui.Palette;
 import com.fluffyaddons.core.util.ChatBus;
 import com.fluffyaddons.core.util.PacketHooks;
+import com.fluffyaddons.core.util.PlainText;
 import com.fluffyaddons.core.util.Skyblock;
 import java.util.ArrayList;
 import java.util.List;
@@ -53,8 +54,8 @@ public final class SlayerBosses {
 
    public static String tag(Entity e) {
       try {
-         if (e instanceof Display.TextDisplay t && t.textRenderState() != null) return strip(t.textRenderState().text().getString());
-         if (e.hasCustomName()) return strip(e.getCustomName().getString());
+         if (e instanceof Display.TextDisplay t && t.textRenderState() != null) return PlainText.trimmed(t.textRenderState().text());
+         if (e.hasCustomName()) return PlainText.trimmed(e.getCustomName());
       } catch (Throwable ignored) {
       }
       return null;
@@ -65,8 +66,74 @@ public final class SlayerBosses {
    /** Whose boss an owner tag names ("Steve's SLAYER BOSS", or the older "Spawned by: Steve"), or null for any other tag. */
    public static String owner(String tag) {
       if (tag == null || tag.length() < 12) return null;
+      // Most tags are health bars and names: neither form is possible without an apostrophe or that start.
+      if (tag.indexOf('\'') < 0 && tag.indexOf('’') < 0 && !tag.regionMatches(true, 0, "spawned by", 0, 10)) return null;
       Matcher m = OWNER.matcher(tag);
       return !m.find() ? null : m.group(1) != null ? m.group(1) : m.group(2);
+   }
+
+   private record Owned(String tag, String owner) {
+   }
+
+   private static final int OWNED = 1024;
+   private static final Owned[] OWNER_OF = new Owned[OWNED];
+   private static List<Entity> owners = List.of();
+   private static long ownersTick = -1L;
+   private static Object ownersLevel;
+
+   /** {@link #owner} of an entity's tag, matched once per tag text. */
+   public static String ownerOf(Entity e) {
+      String tag = tag(e);
+      if (tag == null || tag.length() < 12) return null;
+      int at = System.identityHashCode(tag) & OWNED - 1;
+      Owned o = OWNER_OF[at];
+      // tag() gives the same String until the server changes the tag.
+      if (o == null || o.tag != tag) OWNER_OF[at] = o = new Owned(tag, owner(tag));
+      return o.owner;
+   }
+
+   /** Beacons within 16 blocks (6 up and down). Whole chunk sections without one are skipped, so this is nearly free. */
+   private static void findBeacons(Minecraft mc, BlockPos c, java.util.Set<BlockPos> out) {
+      BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+      for (int cx = c.getX() - 16 >> 4; cx <= c.getX() + 16 >> 4; cx++) {
+         for (int cz = c.getZ() - 16 >> 4; cz <= c.getZ() + 16 >> 4; cz++) {
+            net.minecraft.world.level.chunk.LevelChunk chunk = mc.level.getChunkSource().getChunkNow(cx, cz);
+            if (chunk == null) continue;
+            for (int sy = c.getY() - 6 >> 4; sy <= c.getY() + 6 >> 4; sy++) {
+               int i = chunk.getSectionIndexFromSectionY(sy);
+               if (i < 0 || i >= chunk.getSectionsCount() || !chunk.getSection(i).maybeHas(s -> s.is(Blocks.BEACON))) continue;
+               for (int y = Math.max(sy << 4, c.getY() - 6); y <= Math.min((sy << 4) + 15, c.getY() + 6); y++) {
+                  for (int x = Math.max(cx << 4, c.getX() - 16); x <= Math.min((cx << 4) + 15, c.getX() + 16); x++) {
+                     for (int z = Math.max(cz << 4, c.getZ() - 16); z <= Math.min((cz << 4) + 15, c.getZ() + 16); z++) {
+                        if (chunk.getBlockState(p.set(x, y, z)).is(Blocks.BEACON)) out.add(p.immutable());
+                     }
+                  }
+               }
+            }
+         }
+      }
+   }
+
+   /** Every boss owner tag in sight, looked up at most once per tick for all slayer modules. */
+   public static List<Entity> owners(Minecraft mc) {
+      long tick = com.fluffyaddons.core.util.Ticks.now();
+      if (tick != ownersTick || mc.level != ownersLevel) {
+         ownersTick = tick;
+         ownersLevel = mc.level;
+         List<Entity> out = null;
+         for (Entity e : mc.level.entitiesForRendering()) {
+            if (!(e instanceof ArmorStand || e instanceof Display.TextDisplay) || ownerOf(e) == null) continue;
+            if (out == null) out = new ArrayList<>();
+            out.add(e);
+         }
+         owners = out == null ? List.of() : out;
+      }
+      return owners;
+   }
+
+   /** Inside a box reaching this far from the player on every side. */
+   public static boolean within(Minecraft mc, Entity e, double range) {
+      return mc.player.getBoundingBox().inflate(range).intersects(e.getBoundingBox());
    }
 
    static void ping() {
@@ -189,8 +256,8 @@ public final class SlayerBosses {
          this.nearbyTags.clear();
          LivingEntity found = null;
          Entity foundName = null;
-         for (Entity e : mc.level.getEntities(mc.player, mc.player.getBoundingBox().inflate(40), x -> x instanceof ArmorStand || x instanceof Display.TextDisplay)) {
-            if (!me.equalsIgnoreCase(owner(tag(e)))) continue;
+         for (Entity e : owners(mc)) {
+            if (!me.equalsIgnoreCase(ownerOf(e)) || !within(mc, e, 40)) continue;
             for (Entity n : bossTags(mc, e)) {
                String nt = tag(n);
                for (String b : this.names) {
@@ -551,10 +618,7 @@ public final class SlayerBosses {
          if (mc.player.tickCount % 4 == 0) {
             java.util.Set<BlockPos> now = new java.util.LinkedHashSet<>();
             for (Entity c0 : this.boss != null ? List.of(this.boss, (Entity) mc.player) : List.of((Entity) mc.player)) {
-               BlockPos c = c0.blockPosition();
-               for (BlockPos p : BlockPos.betweenClosed(c.offset(-16, -6, -16), c.offset(16, 6, 16))) {
-                  if (mc.level.getBlockState(p).is(Blocks.BEACON)) now.add(p.immutable());
-               }
+               findBeacons(mc, c0.blockPosition(), now);
             }
             this.beaconSince.keySet().retainAll(now);
             for (BlockPos p : now) this.beaconSince.putIfAbsent(p, nowMs);
@@ -749,9 +813,9 @@ public final class SlayerBosses {
 
       private void scan(Minecraft mc) {
          String me = mc.player.getGameProfile().name();
-         for (Entity e : mc.level.getEntities(mc.player, mc.player.getBoundingBox().inflate(48), x -> x instanceof ArmorStand || x instanceof Display.TextDisplay)) {
-            String who = owner(tag(e));
-            if (who == null) continue;
+         for (Entity e : owners(mc)) {
+            String who = ownerOf(e);
+            if (who == null || !within(mc, e, 48)) continue;
             boolean ours = who.equalsIgnoreCase(me);
             for (String m : new ArrayList<>(com.fluffyaddons.core.util.PartyTracker.MEMBERS)) {
                if (who.equalsIgnoreCase(m)) ours = true;

@@ -84,7 +84,7 @@ public final class Secrets {
          if (overlay || lastChest == null || System.currentTimeMillis() - lastChestAt > LOCKED_WINDOW_MS) {
             return;
          }
-         if (Skyblock.strip(msg.getString()).trim().equals("That chest is locked!")) {
+         if (PlainText.trimmed(msg).equals("That chest is locked!")) {
             BlockPos pos = lastChest;
             lastChest = null;
             CLICKED.remove(pos);

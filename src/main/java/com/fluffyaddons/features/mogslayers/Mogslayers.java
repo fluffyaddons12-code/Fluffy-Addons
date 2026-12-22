@@ -14,6 +14,7 @@ import com.fluffyaddons.core.opts.OptsScreen;
 import com.fluffyaddons.core.ui.Fonts;
 import com.fluffyaddons.core.util.ChatBus;
 import com.fluffyaddons.core.util.PacketHooks;
+import com.fluffyaddons.core.util.PlainText;
 import com.fluffyaddons.core.util.Skyblock;
 import com.fluffyaddons.features.gambling.GamblingPreview;
 import com.fluffyaddons.features.partyslayer.PartySlayer;
@@ -212,7 +213,7 @@ public final class Mogslayers extends Feature {
       });
       ChatBus.listen((message, overlay) -> {
          if (overlay || !this.isEnabled()) return;
-         String s = Skyblock.strip(message.getString()).trim();
+         String s = PlainText.trimmed(message);
          if (s.equals("SLAYER QUEST STARTED!")) {
             this.bossOwed = true;
          } else if ((s.equals("SLAYER QUEST COMPLETE!") || s.equals("NICE! SLAYER BOSS SLAIN!")) && this.bossOwed) {

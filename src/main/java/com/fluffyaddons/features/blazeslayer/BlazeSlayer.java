@@ -13,6 +13,7 @@ import com.fluffyaddons.core.hud.PosElement;
 import com.fluffyaddons.core.ui.Fonts;
 import com.fluffyaddons.core.ui.FluffyScreen;
 import com.fluffyaddons.core.util.ItemData;
+import com.fluffyaddons.core.util.PlainText;
 import com.fluffyaddons.core.util.Skyblock;
 import com.fluffyaddons.features.gummybear.GummyBear;
 import com.fluffyaddons.features.tunnelmaps.Area;
@@ -225,7 +226,7 @@ public final class BlazeSlayer extends Feature {
          if (overlay || !this.isEnabled() || this.demonWarning()) {
             return;
          }
-         Matcher m = STRIKE.matcher(Skyblock.strip(message.getString()));
+         Matcher m = STRIKE.matcher(PlainText.of(message));
          if (m.find()) {
             this.onStrikeWarning(Att.parse(m.group(1)));
          }
@@ -234,7 +235,7 @@ public final class BlazeSlayer extends Feature {
          if (overlay || !this.isEnabled() || !c().hideWarnings || this.demonWarning()) {
             return true;
          }
-         String plain = Skyblock.strip(message.getString());
+         String plain = PlainText.of(message);
          return !(STRIKE.matcher(plain).find() || plain.contains(REDUCED));
       });
       ClientTickEvents.END_CLIENT_TICK.register(mc -> {

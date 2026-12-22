@@ -6,6 +6,7 @@ import com.fluffyaddons.core.Feature;
 import com.fluffyaddons.core.opts.Opts;
 import com.fluffyaddons.core.opts.OptsScreen;
 import com.fluffyaddons.core.util.ChatBus;
+import com.fluffyaddons.core.util.PlainText;
 import com.fluffyaddons.features.diana.DianaDrops;
 import com.fluffyaddons.features.itemlist.ItemRepo;
 import com.fluffyaddons.core.util.ItemData;
@@ -233,7 +234,7 @@ public final class RngDropTotem extends Feature {
    }
 
    private void onChat(Component message) {
-      if (this.nucleusLine(Skyblock.strip(message.getString()))) return;
+      if (this.nucleusLine(PlainText.of(message))) return;
       String raw = legacy(message);
       StringBuilder plain = new StringBuilder();
       StringBuilder colors = new StringBuilder();

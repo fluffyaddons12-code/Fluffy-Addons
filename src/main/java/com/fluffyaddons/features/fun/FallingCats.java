@@ -6,6 +6,7 @@ import com.fluffyaddons.core.Feature;
 import com.fluffyaddons.core.opts.Opts;
 import com.fluffyaddons.core.opts.OptsScreen;
 import com.fluffyaddons.core.util.ChatBus;
+import com.fluffyaddons.core.util.PlainText;
 import com.fluffyaddons.core.util.Skyblock;
 import com.fluffyaddons.features.gambling.GamblingPreview;
 import java.util.regex.Pattern;
@@ -53,7 +54,7 @@ public final class FallingCats extends Feature {
       });
       ChatBus.listen((message, overlay) -> {
          if (overlay || !this.isEnabled()) return;
-         String s = Skyblock.strip(message.getString()).trim();
+         String s = PlainText.trimmed(message);
          if (Opts.b(ID, "npc", true) && NPC.matcher(s).find()) this.pour();
          else if (Opts.b(ID, "chat", true)) {
             // Only what was said, so a player whose name is a meow doesn't set it off with every message.

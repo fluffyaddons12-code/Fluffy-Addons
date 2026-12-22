@@ -1,6 +1,7 @@
 package com.fluffyaddons.core.hud;
 
 import com.fluffyaddons.FluffyAddons;
+import com.fluffyaddons.core.util.Ticks;
 import java.util.List;
 import java.util.function.BooleanSupplier;
 import java.util.function.Function;
@@ -20,6 +21,10 @@ public final class TextHud {
    private final Function<Boolean, List<String>> lines;
    private final BooleanSupplier boxed;
    private final IntSupplier opacity;
+   /** Lines and box size of the current tick: a fast PC draws many frames in between, and nothing changes there. */
+   private List<String> built = List.of();
+   private int[] builtSize = {};
+   private long builtTick = -1L;
 
    private TextHud(Supplier<HudPos> pos, Function<Boolean, List<String>> lines, BooleanSupplier boxed, IntSupplier opacity) {
       this.lines = lines;
@@ -82,13 +87,23 @@ public final class TextHud {
    }
 
    void draw(GuiGraphicsExtractor g, boolean preview) {
-      List<String> l = this.safe(preview);
+      long tick = Ticks.now();
+      if (preview) {
+         this.built = this.safe(true);
+         this.builtSize = this.size(this.built);
+         this.builtTick = -1L;
+      } else if (tick != this.builtTick) {
+         this.built = this.safe(false);
+         this.builtSize = this.built.isEmpty() ? null : this.size(this.built);
+         this.builtTick = tick;
+      }
+      List<String> l = this.built;
       if (l.isEmpty()) {
          return;
       }
       Font f = Minecraft.getInstance().font;
       boolean b = this.boxed.getAsBoolean();
-      int[] sz = this.size(l);
+      int[] sz = this.builtSize;
       int px = 0;
       int py = 0;
       if (b) {

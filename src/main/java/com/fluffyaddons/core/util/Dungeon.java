@@ -216,7 +216,7 @@ public final class Dungeon {
          String sample = null;
          for (net.minecraft.world.entity.Entity e : mc.level.entitiesForRendering()) {
             if (e.hasCustomName() && e.distanceToSqr(mc.player) < 40 * 40) {
-               String n = Skyblock.strip(e.getCustomName().getString());
+               String n = PlainText.of(e.getCustomName());
                if (n.contains("✯")) {
                   stars++;
                   if (sample == null) {

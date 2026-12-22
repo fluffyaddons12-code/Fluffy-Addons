@@ -14,6 +14,7 @@ import com.fluffyaddons.core.util.ChatBus;
 import com.fluffyaddons.core.util.Dungeon;
 import com.fluffyaddons.core.util.F7;
 import com.fluffyaddons.core.util.PacketHooks;
+import com.fluffyaddons.core.util.PlainText;
 import com.fluffyaddons.core.util.Skyblock;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -271,7 +272,7 @@ public final class F7Helpers {
          });
          ChatBus.listen((msg, overlay) -> {
             if (overlay || !this.isEnabled() || !Dungeon.inDungeon()) return;
-            String s = Skyblock.strip(msg.getString());
+            String s = PlainText.of(msg);
             if (!s.startsWith("Party >")) return;
             Minecraft mc = Minecraft.getInstance();
             if (mc.player != null && s.contains(mc.player.getGameProfile().name() + ":")) return;
@@ -319,7 +320,7 @@ public final class F7Helpers {
       public void init() {
          ChatBus.listen((msg, overlay) -> {
             if (overlay || !this.isEnabled()) return;
-            String s = Skyblock.strip(msg.getString());
+            String s = PlainText.of(msg);
             if (!s.contains("DUNGEON BUFF!")) return;
             Matcher m = P.matcher(s);
             if (m.find()) this.totals.merge(m.group(1), roman(m.group(2)), Integer::sum);

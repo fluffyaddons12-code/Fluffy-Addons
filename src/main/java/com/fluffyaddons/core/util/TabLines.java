@@ -15,6 +15,7 @@ public final class TabLines {
       .thenComparing(info -> info.getTeam() == null ? "" : info.getTeam().getName())
       .thenComparing(info -> info.getProfile().name(), String.CASE_INSENSITIVE_ORDER);
    private static List<String> cache = List.of();
+   private static List<String> plain = List.of();
    private static long at;
 
    private TabLines() {
@@ -38,8 +39,17 @@ public final class TabLines {
          }
       } catch (Throwable ignored) {
       }
+      List<String> bare = new ArrayList<>(out.size());
+      for (String s : out) bare.add(Skyblock.strip(s));
       cache = out;
+      plain = bare;
       return out;
+   }
+
+   /** The same lines without colour codes. */
+   public static List<String> plain() {
+      lines();
+      return plain;
    }
 
    /**
@@ -48,13 +58,13 @@ public final class TabLines {
     */
    public static List<String> widget(String header) {
       List<String> all = lines();
+      List<String> bare = plain;
       List<String> out = new ArrayList<>();
       for (int i = 0; i < all.size(); i++) {
-         String plain = Skyblock.strip(all.get(i));
-         if (!plain.trim().startsWith(header)) continue;
+         if (!bare.get(i).trim().startsWith(header)) continue;
          out.add(all.get(i).trim());
          for (int j = i + 1; j < all.size(); j++) {
-            String p = Skyblock.strip(all.get(j));
+            String p = bare.get(j);
             if (p.isBlank() || !p.startsWith(" ")) break;
             out.add(all.get(j).trim());
          }
@@ -65,8 +75,7 @@ public final class TabLines {
 
    /** First plain tab line containing text, or null. */
    public static String find(String text) {
-      for (String l : lines()) {
-         String p = Skyblock.strip(l);
+      for (String p : plain()) {
          if (p.contains(text)) return p.trim();
       }
       return null;

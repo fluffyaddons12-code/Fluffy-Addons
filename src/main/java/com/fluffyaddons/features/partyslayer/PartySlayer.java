@@ -10,6 +10,7 @@ import com.fluffyaddons.core.ui.Palette;
 import com.fluffyaddons.core.ui.FluffyScreen;
 import com.fluffyaddons.core.util.Chat;
 import com.fluffyaddons.core.util.PartyTracker;
+import com.fluffyaddons.core.util.PlainText;
 import com.fluffyaddons.core.util.Skyblock;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -157,7 +158,7 @@ public final class PartySlayer extends Feature {
       });
       com.fluffyaddons.core.util.ChatBus.listen((message, overlay) -> {
          if (!overlay && this.isEnabled() && c().readShared) {
-            String plain = Skyblock.strip(message.getString()).trim();
+            String plain = PlainText.trimmed(message);
             if (plain.startsWith("Party > ")) {
                this.onShared(plain);
             }
@@ -202,13 +203,13 @@ public final class PartySlayer extends Feature {
    private static String tagText(Entity e) {
       try {
          if (e instanceof ArmorStand s && s.hasCustomName()) {
-            return Skyblock.strip(s.getName().getString());
+            return PlainText.of(s.getCustomName());
          }
          if (e instanceof Display.TextDisplay t && t.textRenderState() != null) {
-            return Skyblock.strip(t.textRenderState().text().getString());
+            return PlainText.of(t.textRenderState().text());
          }
          if (e.hasCustomName() && e.isCustomNameVisible()) {
-            return Skyblock.strip(e.getCustomName().getString());
+            return PlainText.of(e.getCustomName());
          }
       } catch (Throwable ignored) {
       }
@@ -371,7 +372,7 @@ public final class PartySlayer extends Feature {
             continue;
          }
          String t = tagText(e);
-         String raw = e.hasCustomName() ? Skyblock.strip(e.getCustomName().getString()) : null;
+         String raw = e.hasCustomName() ? PlainText.of(e.getCustomName()) : null;
          if ((t == null || t.isEmpty()) && raw == null) {
             continue;
          }

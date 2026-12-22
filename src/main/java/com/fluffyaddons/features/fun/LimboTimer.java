@@ -8,6 +8,7 @@ import com.fluffyaddons.core.hud.TextHud;
 import com.fluffyaddons.core.opts.OptsScreen;
 import com.fluffyaddons.core.util.Chat;
 import com.fluffyaddons.core.util.ChatBus;
+import com.fluffyaddons.core.util.PlainText;
 import com.fluffyaddons.core.util.Skyblock;
 import com.fluffyaddons.features.floor7.F7Util;
 import java.util.ArrayList;
@@ -80,7 +81,7 @@ public final class LimboTimer extends Feature {
          });
       ChatBus.listen((message, overlay) -> {
          if (overlay || this.since != 0L || !this.isEnabled()) return;
-         if (!JOINED.contains(Skyblock.strip(message.getString()).trim())) return;
+         if (!JOINED.contains(PlainText.trimmed(message))) return;
          this.since = System.currentTimeMillis();
          this.level = Minecraft.getInstance().level;
          this.record = Cfg.get().best;

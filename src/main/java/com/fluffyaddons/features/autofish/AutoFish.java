@@ -6,6 +6,7 @@ import com.fluffyaddons.core.JsonConfig;
 import com.fluffyaddons.core.ui.FluffyScreen;
 import com.fluffyaddons.core.util.Dungeon;
 import com.fluffyaddons.core.util.ItemData;
+import com.fluffyaddons.core.util.PlainText;
 import com.fluffyaddons.core.util.Skyblock;
 import java.util.List;
 import java.util.Set;
@@ -137,7 +138,7 @@ public final class AutoFish extends Feature {
       }
       // The bite marker is an invisible "!!!" armor stand right over the bobber.
       List<ArmorStand> stands = mc.level.getEntitiesOfClass(ArmorStand.class, hook.getBoundingBox().inflate(1.0, 2.0, 1.0),
-         s -> s.isInvisible() && s.getCustomName() != null && "!!!".equals(Skyblock.strip(s.getCustomName().getString()).trim()));
+         s -> s.isInvisible() && s.getCustomName() != null && "!!!".equals(PlainText.trimmed(s.getCustomName())));
       for (ArmorStand s : stands) {
          if (s.getId() == this.lastBite || !this.ownBite(mc, s, hook)) {
             continue;

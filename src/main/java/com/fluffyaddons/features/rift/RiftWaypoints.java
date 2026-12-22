@@ -4,6 +4,7 @@ import com.fluffyaddons.core.Category;
 import com.fluffyaddons.core.Feature;
 import com.fluffyaddons.core.render.WorldBoxes;
 import com.fluffyaddons.core.util.ChatBus;
+import com.fluffyaddons.core.util.PlainText;
 import com.fluffyaddons.core.util.Skyblock;
 import com.fluffyaddons.features.tunnelmaps.Area;
 import com.google.gson.JsonElement;
@@ -80,7 +81,7 @@ public final class RiftWaypoints {
             }
          ChatBus.listen((msg, overlay) -> {
             if (overlay || !this.isEnabled()) return;
-            String t = Skyblock.strip(msg.getString());
+            String t = PlainText.of(msg);
             if (!t.contains("Enigma Soul")) return;
             var mc = Minecraft.getInstance();
             if (mc.player == null) return;

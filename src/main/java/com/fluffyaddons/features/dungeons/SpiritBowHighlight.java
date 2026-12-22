@@ -7,6 +7,7 @@ import com.fluffyaddons.core.opts.OptsScreen;
 import com.fluffyaddons.core.render.WorldBoxes;
 import com.fluffyaddons.core.ui.Palette;
 import com.fluffyaddons.core.util.Dungeon;
+import com.fluffyaddons.core.util.PlainText;
 import com.fluffyaddons.core.util.Skyblock;
 import java.util.ArrayList;
 import java.util.List;
@@ -83,7 +84,7 @@ public final class SpiritBowHighlight extends Feature {
       List<Vec3> out = null;
       for (Entity e : mc.level.entitiesForRendering()) {
          if (e instanceof ArmorStand && e.isAlive() && e.hasCustomName()
-            && Skyblock.strip(e.getCustomName().getString()).trim().equals("Spirit Bow")) {
+            && PlainText.trimmed(e.getCustomName()).equals("Spirit Bow")) {
             if (out == null) {
                out = new ArrayList<>(1);
             }

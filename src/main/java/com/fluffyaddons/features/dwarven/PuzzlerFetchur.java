@@ -5,6 +5,7 @@ import com.fluffyaddons.core.Feature;
 import com.fluffyaddons.core.render.WorldBoxes;
 import com.fluffyaddons.core.ui.FluffyScreen;
 import com.fluffyaddons.core.util.Chat;
+import com.fluffyaddons.core.util.PlainText;
 import com.fluffyaddons.core.util.Skyblock;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -68,7 +69,7 @@ public final class PuzzlerFetchur extends Feature {
    @Override
    public void init() {
       com.fluffyaddons.core.util.ChatBus.listen((message, overlay) -> {
-         if (!overlay && this.isEnabled()) this.onChat(Skyblock.strip(message.getString()).trim());
+         if (!overlay && this.isEnabled()) this.onChat(PlainText.trimmed(message));
       });
       LevelRenderEvents.COLLECT_SUBMITS.register(ctx -> {
          BlockTarget t = this.target;

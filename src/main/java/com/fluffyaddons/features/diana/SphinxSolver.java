@@ -3,6 +3,7 @@ package com.fluffyaddons.features.diana;
 import com.fluffyaddons.core.Category;
 import com.fluffyaddons.core.Feature;
 import com.fluffyaddons.core.opts.OptsScreen;
+import com.fluffyaddons.core.util.PlainText;
 import com.fluffyaddons.core.util.Skyblock;
 import java.util.HashSet;
 import java.util.Map;
@@ -71,7 +72,7 @@ public final class SphinxSolver extends Feature {
       });
       ClientReceiveMessageEvents.MODIFY_GAME.register((message, overlay) -> {
          if (overlay || !Diana.hub || !this.isEnabled()) return message;
-         String s = Skyblock.strip(message.getString());
+         String s = PlainText.of(message);
          if (s.length() > 60 || s.indexOf(") ") < 0) return message;
          Matcher m = ANSWER.matcher(s);
          if (!m.matches()) return message;

@@ -10,6 +10,7 @@ import com.fluffyaddons.core.hud.HudStyle;
 import com.fluffyaddons.core.hud.PosElement;
 import com.fluffyaddons.core.ui.Fonts;
 import com.fluffyaddons.core.util.ItemData;
+import com.fluffyaddons.core.util.PlainText;
 import com.fluffyaddons.core.util.Skyblock;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -194,7 +195,7 @@ public final class PetDisplay extends Feature {
    }
 
    private static void onChat(Component message) {
-      String plain = Skyblock.strip(message.getString()).trim();
+      String plain = PlainText.trimmed(message);
       Matcher m;
       if ((m = AUTOPET.matcher(plain)).find()) {
          chatChangeAt = System.currentTimeMillis();

@@ -8,6 +8,7 @@ import com.fluffyaddons.FluffyAddons;
 import com.fluffyaddons.core.ui.HudMessage;
 import com.fluffyaddons.core.util.Chat;
 import com.fluffyaddons.core.util.ChatBus;
+import com.fluffyaddons.core.util.PlainText;
 import com.fluffyaddons.core.util.Skyblock;
 import com.fluffyaddons.features.diana.PanelHud;
 import com.mojang.blaze3d.platform.InputConstants;
@@ -95,7 +96,7 @@ public final class PestPlots extends Feature {
       PanelHud hud = PanelHud.register(this, "Pest Plots", ID, 160, 150, ACCENT, () -> Garden.here && (Garden.pests > 0 || !plots().isEmpty() || !Opts.b(ID, "hide", true)), PestPlots::panel);
       ChatBus.listen((message, overlay) -> {
          if (overlay || !Garden.here || !this.isEnabled()) return;
-         String text = Skyblock.strip(message.getString()).trim();
+         String text = PlainText.trimmed(message);
          if (!text.contains("Pest")) return;
          Matcher m = SPAWN.matcher(text);
          if (!m.find()) return;

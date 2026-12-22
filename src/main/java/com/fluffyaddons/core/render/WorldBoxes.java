@@ -149,6 +149,32 @@ public final class WorldBoxes {
       });
    }
 
+   /** Many lines in one go (x0, y0, z0, x1, y1, z1 for each, in world positions). Much cheaper than one {@link #line} each. */
+   public static void lines(LevelRenderContext ctx, double[] at, int argb, float width, boolean throughWalls) {
+      Vec3 cam = ctx.levelState().cameraRenderState.pos;
+      ctx.submitNodeCollector().submitCustomGeometry(ctx.poseStack(), throughWalls ? LINES_XRAY : LINES, (p, buf) -> {
+         for (int i = 0; i + 5 < at.length; i += 6) {
+            float x0 = (float)(at[i] - cam.x);
+            float y0 = (float)(at[i + 1] - cam.y);
+            float z0 = (float)(at[i + 2] - cam.z);
+            float x1 = (float)(at[i + 3] - cam.x);
+            float y1 = (float)(at[i + 4] - cam.y);
+            float z1 = (float)(at[i + 5] - cam.z);
+            float nx = x1 - x0;
+            float ny = y1 - y0;
+            float nz = z1 - z0;
+            float len = (float)Math.sqrt(nx * nx + ny * ny + nz * nz);
+            if (len > 0.0F) {
+               nx /= len;
+               ny /= len;
+               nz /= len;
+            }
+            buf.addVertex(p, x0, y0, z0).setColor(argb).setNormal(p, nx, ny, nz).setLineWidth(width);
+            buf.addVertex(p, x1, y1, z1).setColor(argb).setNormal(p, nx, ny, nz).setLineWidth(width);
+         }
+      });
+   }
+
    private static void strip(Pose p, VertexConsumer b, float x0, float y0, float z0, float x1, float y1, float z1, float r, float g, float bl, float a) {
       float[][] v = {
          {x0, y0, z0}, {x0, y0, z0}, {x0, y0, z0}, {x0, y0, z1}, {x0, y1, z0}, {x0, y1, z1}, {x0, y1, z1}, {x0, y0, z1},

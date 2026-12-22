@@ -1,6 +1,7 @@
 package com.fluffyaddons.features.diana;
 
 import com.fluffyaddons.core.Feature;
+import com.fluffyaddons.core.util.PlainText;
 import com.fluffyaddons.core.util.Skyblock;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -233,7 +234,7 @@ final class RareMobs {
          } else if (e instanceof ArmorStand a && a.getCustomName() != null && CHECKED.get(a) != a.getCustomName()) {
             // Only read again when the text changed.
             CHECKED.put(a, a.getCustomName());
-            String t = Skyblock.strip(a.getCustomName().getString());
+            String t = PlainText.of(a.getCustomName());
             Diana.Mob mob = countsHits(t) ? Diana.Mob.KING : rare(t);
             if (mob != null) TAGS.put(a, mob);
             else if (!TAGS.isEmpty()) TAGS.remove(a);
@@ -275,7 +276,7 @@ final class RareMobs {
    }
 
    private static String text(ArmorStand tag) {
-      return tag.getCustomName() == null ? "" : Skyblock.strip(tag.getCustomName().getString());
+      return tag.getCustomName() == null ? "" : PlainText.of(tag.getCustomName());
    }
 
    private static boolean countsHits(String text) {

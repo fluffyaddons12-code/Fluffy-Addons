@@ -6,6 +6,7 @@ import com.fluffyaddons.core.Feature;
 import com.fluffyaddons.core.opts.Opts;
 import com.fluffyaddons.core.opts.OptsScreen;
 import com.fluffyaddons.core.util.ChatBus;
+import com.fluffyaddons.core.util.PlainText;
 import com.fluffyaddons.core.util.Skyblock;
 import com.fluffyaddons.features.gambling.FxTextures;
 import com.fluffyaddons.features.gambling.GamblingPreview;
@@ -77,7 +78,7 @@ public final class CropFever extends Feature {
       });
       ChatBus.listen((message, overlay) -> {
          if (overlay || !this.isEnabled()) return;
-         String s = Skyblock.strip(message.getString()).trim();
+         String s = PlainText.trimmed(message);
          if (START.matcher(s).matches()) {
             this.level = Minecraft.getInstance().level;
             this.begin(FEVER_MS);

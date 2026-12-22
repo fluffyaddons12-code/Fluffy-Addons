@@ -4,6 +4,7 @@ import com.fluffyaddons.core.Feature;
 import com.fluffyaddons.core.opts.Opts;
 import com.fluffyaddons.core.util.ChatBus;
 import com.fluffyaddons.core.util.ItemData;
+import com.fluffyaddons.core.util.PlainText;
 import com.fluffyaddons.core.util.Skyblock;
 import java.util.ArrayList;
 import java.util.List;
@@ -232,7 +233,7 @@ final class Diana {
 
    private static void onChat(Component message) {
       // One message can hold several lines; Diana's own are always single.
-      String s = Skyblock.strip(message.getString());
+      String s = PlainText.of(message);
       String t = s.trim();
       if (t.startsWith("LOOT SHARE") && t.contains(" for assisting ")) lootShared();
       for (Listener l : LISTENERS) l.chat(t, message);
@@ -296,7 +297,7 @@ final class Diana {
 
    /** Chat lines you turned off in the settings of the module they belong to. The modules still read them. */
    private static boolean hidden(Component message) {
-      String t = Skyblock.strip(message.getString()).trim();
+      String t = PlainText.trimmed(message);
       if (BurrowGuesser.INSTANCE.isEnabled()) {
          if (Opts.b("dianaburrows", "hideBurrows", false)
             && (t.startsWith("You dug out a Griffin Burrow!") || t.startsWith("You finished the Griffin burrow chain!") || t.startsWith("Defeat all the burrow defenders"))) return true;

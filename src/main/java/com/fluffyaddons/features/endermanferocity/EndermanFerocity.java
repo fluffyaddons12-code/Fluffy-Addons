@@ -12,6 +12,7 @@ import com.fluffyaddons.core.hud.PosElement;
 import com.fluffyaddons.core.ui.FluffyScreen;
 import com.fluffyaddons.core.util.Chat;
 import com.fluffyaddons.core.util.ItemData;
+import com.fluffyaddons.core.util.PlainText;
 import com.fluffyaddons.core.util.SoundLog;
 import com.fluffyaddons.core.util.Skyblock;
 import java.util.ArrayDeque;
@@ -264,10 +265,10 @@ public final class EndermanFerocity extends Feature {
    private static String tagText(Entity e) {
       try {
          if (e instanceof ArmorStand s && s.hasCustomName()) {
-            return Skyblock.strip(s.getName().getString());
+            return PlainText.of(s.getCustomName());
          }
          if (e instanceof Display.TextDisplay t && t.textRenderState() != null) {
-            return Skyblock.strip(t.textRenderState().text().getString());
+            return PlainText.of(t.textRenderState().text());
          }
       } catch (Throwable ignored) {
       }

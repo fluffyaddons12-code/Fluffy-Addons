@@ -6,6 +6,7 @@ import com.fluffyaddons.core.opts.Opts;
 import com.fluffyaddons.core.opts.OptsScreen;
 import com.fluffyaddons.core.JsonConfig;
 import com.fluffyaddons.core.util.ChatBus;
+import com.fluffyaddons.core.util.PlainText;
 import com.fluffyaddons.core.util.Skyblock;
 import com.fluffyaddons.features.diana.PanelHud;
 import com.fluffyaddons.features.itemvalue.ItemValue;
@@ -114,7 +115,7 @@ public final class PestProfit extends Feature {
       });
       ChatBus.listen((message, overlay) -> {
          if (overlay || !Garden.here || !this.isEnabled()) return;
-         String text = Skyblock.strip(message.getString()).trim();
+         String text = PlainText.trimmed(message);
          long now = System.currentTimeMillis();
          if (text.startsWith("You received ")) {
             Matcher m = KILL.matcher(text);

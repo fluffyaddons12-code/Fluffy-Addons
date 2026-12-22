@@ -1,5 +1,6 @@
 package com.fluffyaddons.features.dungeons.qmap;
 
+import com.fluffyaddons.core.util.PlainText;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -284,7 +285,7 @@ public final class QScan {
          }
       });
       com.fluffyaddons.core.util.ChatBus.listen((msg, overlay) -> {
-         String s = Skyblock.strip(msg.getString());
+         String s = PlainText.of(msg);
          if (overlay) {
             Room r = currentRoom;
             if (r != null && r.identified()) {

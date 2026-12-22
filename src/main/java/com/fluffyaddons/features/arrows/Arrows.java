@@ -15,6 +15,7 @@ import com.fluffyaddons.core.ui.Colors;
 import com.fluffyaddons.core.ui.Fonts;
 import com.fluffyaddons.core.ui.FluffyScreen;
 import com.fluffyaddons.core.util.ItemData;
+import com.fluffyaddons.core.util.PlainText;
 import com.fluffyaddons.core.util.Skyblock;
 import java.util.Locale;
 import java.util.regex.Matcher;
@@ -139,6 +140,9 @@ public final class Arrows extends Feature {
          return false;
       }
       for (String line : lore) {
+         if (!line.contains("Arrow")) {
+            continue;
+         }
          Matcher m = ACTIVE.matcher(Skyblock.strip(line));
          if (m.find()) {
             this.type = m.group(1).trim();
@@ -161,7 +165,7 @@ public final class Arrows extends Feature {
    }
 
    private void onChat(Component message) {
-      String plain = Skyblock.strip(message.getString());
+      String plain = PlainText.of(message);
       Matcher m = SELECT.matcher(plain);
       if (m.find()) {
          this.type = m.group(1).trim();

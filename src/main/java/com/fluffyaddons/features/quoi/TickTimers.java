@@ -8,6 +8,7 @@ import com.fluffyaddons.core.hud.TextHud;
 import com.fluffyaddons.core.ui.FluffyScreen;
 import com.fluffyaddons.core.util.ChatBus;
 import com.fluffyaddons.core.util.F7;
+import com.fluffyaddons.core.util.PlainText;
 import com.fluffyaddons.core.util.Skyblock;
 import java.util.List;
 import java.util.Locale;
@@ -118,14 +119,14 @@ public final class TickTimers extends Feature {
          if (overlay || !this.isEnabled()) {
             return;
          }
-         String line = Skyblock.strip(msg.getString()).trim();
+         String line = PlainText.trimmed(msg);
          if (line.startsWith("[NPC] Mort: Here, I found this map") && this.death < 0) {
             this.death = 39; // respawns happen on a 2 second (40 tick) cycle from the run start
          }
          if (!F7.inBoss()) {
             return;
          }
-         switch (Skyblock.strip(msg.getString()).trim()) {
+         switch (PlainText.trimmed(msg)) {
             case "[BOSS] Storm: Pathetic Maxor, just like expected." -> this.pad = 20;
             case "[BOSS] Storm: I should have known that I stood no chance." -> {
                this.pad = -1;

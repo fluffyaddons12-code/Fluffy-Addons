@@ -3,6 +3,7 @@ package com.fluffyaddons.features.garden;
 import com.fluffyaddons.core.Feature;
 import com.fluffyaddons.core.JsonConfig;
 import com.fluffyaddons.core.util.ItemData;
+import com.fluffyaddons.core.util.PlainText;
 import com.fluffyaddons.core.util.Skyblock;
 import com.fluffyaddons.core.util.TabLines;
 import com.fluffyaddons.features.floor7.F7Util;
@@ -114,7 +115,7 @@ final class Garden {
       ready = true;
       ClientTickEvents.END_CLIENT_TICK.register(Garden::onTick);
       com.fluffyaddons.core.util.ChatBus.listen((message, overlay) -> {
-         if (!overlay && here) onChat(Skyblock.strip(message.getString()).trim());
+         if (!overlay && here) onChat(PlainText.trimmed(message));
       });
       AttackBlockCallback.EVENT.register((player, level, hand, pos, dir) -> {
          if (here && crop != null && level.isClientSide()) clicked(level.getBlockState(pos).getBlock(), pos);

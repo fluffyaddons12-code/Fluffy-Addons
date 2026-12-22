@@ -3,6 +3,7 @@ package com.fluffyaddons.features.diana;
 import com.fluffyaddons.core.JsonConfig;
 import com.fluffyaddons.core.opts.Opts;
 import com.fluffyaddons.core.util.ItemData;
+import com.fluffyaddons.core.util.PlainText;
 import com.fluffyaddons.core.util.Skyblock;
 import com.fluffyaddons.features.tunnelmaps.Area;
 import java.util.ArrayList;
@@ -329,7 +330,7 @@ final class DianaStats {
             long hadShared = d.stats[2].shared.getOrDefault(id, 0L);
             add(id, 1);
             if (lootShare) for (Stats s : all()) s.shared.merge(id, 1L, Long::sum);
-            Matcher m = FIND.matcher(Skyblock.strip(message.getString()));
+            Matcher m = FIND.matcher(PlainText.of(message));
             int find = m.find() ? Integer.parseInt(m.group(1).replace(",", "")) : 0;
             if (find > 0) {
                d.lastFind = id;

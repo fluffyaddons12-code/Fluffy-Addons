@@ -8,6 +8,7 @@ import com.fluffyaddons.core.util.Chat;
 import com.fluffyaddons.core.util.ChatBus;
 import com.fluffyaddons.core.util.ItemData;
 import com.fluffyaddons.core.util.PartyTracker;
+import com.fluffyaddons.core.util.PlainText;
 import com.fluffyaddons.core.util.Skyblock;
 import com.fluffyaddons.features.diana.DianaSounds;
 import com.fluffyaddons.features.gambling.RngDropTotem;
@@ -82,7 +83,7 @@ public final class RareFishingDrops extends Feature {
    }
 
    private void onChat(Component message) {
-      String plain = Skyblock.strip(message.getString()).trim();
+      String plain = PlainText.trimmed(message);
       if (plain.startsWith("Party > ")) {
          if (!b("others", true)) return;
          FishingDrops.Shared s = FishingDrops.shared(plain);

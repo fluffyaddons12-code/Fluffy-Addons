@@ -1,5 +1,6 @@
 package com.fluffyaddons.features.fishing;
 
+import com.fluffyaddons.core.util.PlainText;
 import org.slf4j.LoggerFactory;
 import com.fluffyaddons.core.Feature;
 import com.fluffyaddons.core.JsonConfig;
@@ -144,7 +145,7 @@ public final class Fishing {
       ClientLifecycleEvents.CLIENT_STOPPING.register(mc -> save());
       ChatBus.listen((message, overlay) -> {
          if (overlay || !used || !Skyblock.inSkyblock()) return;
-         onChat(Skyblock.strip(message.getString()).trim());
+         onChat(PlainText.trimmed(message));
       });
       UseItemCallback.EVENT.register((player, lvl, hand) -> {
          Minecraft mc = Minecraft.getInstance();
@@ -389,7 +390,7 @@ public final class Fishing {
       FishingHook h = mc.player.fishing;
       if (h == null) return false;
       for (ArmorStand a : level.getEntitiesOfClass(ArmorStand.class, new AABB(h.blockPosition()).inflate(5.0), Entity::hasCustomName)) {
-         if (Skyblock.strip(a.getCustomName().getString()).trim().equals("HOTSPOT")) return true;
+         if (PlainText.trimmed(a.getCustomName()).equals("HOTSPOT")) return true;
       }
       return false;
    }

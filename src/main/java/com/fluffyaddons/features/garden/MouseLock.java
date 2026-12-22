@@ -7,6 +7,7 @@ import com.fluffyaddons.core.opts.OptsScreen;
 import com.fluffyaddons.FluffyAddons;
 import com.fluffyaddons.core.ui.HudMessage;
 import com.fluffyaddons.core.util.ChatBus;
+import com.fluffyaddons.core.util.PlainText;
 import com.fluffyaddons.core.util.Skyblock;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -76,7 +77,7 @@ public final class MouseLock extends Feature {
       });
       ChatBus.listen((message, overlay) -> {
          if (overlay || !this.isEnabled()) return;
-         String text = Skyblock.strip(message.getString()).trim();
+         String text = PlainText.trimmed(message);
          if (locked && (text.startsWith("Teleported you to ") || text.startsWith("Warping"))) set(false, true);
          else if (!locked && Opts.b(ID, "mousemat", false) && text.startsWith("Snapped to squeaky mousemat")) set(true, true);
       });

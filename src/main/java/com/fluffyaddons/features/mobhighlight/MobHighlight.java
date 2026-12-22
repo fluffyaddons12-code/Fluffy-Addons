@@ -6,6 +6,7 @@ import com.fluffyaddons.core.JsonConfig;
 import com.fluffyaddons.core.render.WorldBoxes;
 import com.fluffyaddons.core.ui.FluffyScreen;
 import com.fluffyaddons.core.ui.Palette;
+import com.fluffyaddons.core.util.PlainText;
 import com.fluffyaddons.core.util.Skyblock;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -84,10 +85,10 @@ public final class MobHighlight extends Feature {
    private static String tagText(Entity e) {
       try {
          if (e instanceof Display.TextDisplay t && t.textRenderState() != null) {
-            return Skyblock.strip(t.textRenderState().text().getString()).trim();
+            return PlainText.trimmed(t.textRenderState().text());
          }
          if (e.hasCustomName()) {
-            return Skyblock.strip(e.getCustomName().getString()).trim();
+            return PlainText.trimmed(e.getCustomName());
          }
       } catch (Throwable ignored) {
       }

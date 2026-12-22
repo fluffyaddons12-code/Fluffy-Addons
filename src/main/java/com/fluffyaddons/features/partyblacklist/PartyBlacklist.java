@@ -7,6 +7,7 @@ import com.fluffyaddons.core.opts.Opts;
 import com.fluffyaddons.core.opts.OptsScreen;
 import com.fluffyaddons.core.util.Chat;
 import com.fluffyaddons.core.util.ChatBus;
+import com.fluffyaddons.core.util.PlainText;
 import com.fluffyaddons.core.util.Skyblock;
 import com.fluffyaddons.core.util.Ticks;
 import com.mojang.brigadier.arguments.StringArgumentType;
@@ -60,7 +61,7 @@ public final class PartyBlacklist extends Feature {
    public void init() {
       ChatBus.listen((message, overlay) -> {
          if (overlay || !this.isEnabled()) return;
-         Matcher m = JOIN.matcher(Skyblock.strip(message.getString()).trim());
+         Matcher m = JOIN.matcher(PlainText.trimmed(message));
          if (!m.matches()) return;
          String name = m.group(1);
          if (!listed(name)) return;

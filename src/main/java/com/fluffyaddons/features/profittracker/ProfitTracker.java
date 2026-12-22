@@ -1,5 +1,6 @@
 package com.fluffyaddons.features.profittracker;
 
+import com.fluffyaddons.core.util.PlainText;
 import com.google.gson.Gson;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -220,7 +221,7 @@ public final class ProfitTracker extends Feature {
    // ---------------------------------------------------------------- sacks
 
    private void onChat(Component message) {
-      String plain = Skyblock.strip(message.getString());
+      String plain = PlainText.of(message);
       if (!plain.startsWith("[Sacks]")) {
          return;
       }
@@ -344,6 +345,9 @@ public final class ProfitTracker extends Feature {
       return s >= 3600 ? s / 3600 + "h " + s / 60 % 60 + "m" : s >= 60 ? s / 60 + "m " + s % 60 + "s" : s + "s";
    }
 
+   private List<Object[]> built;
+   private long builtTick;
+
    /** Lines as {label, value, colourIndex}. */
    private List<Object[]> lines(boolean preview) {
       Config c = c();
@@ -403,7 +407,18 @@ public final class ProfitTracker extends Feature {
       Config c = c();
       Font f = Minecraft.getInstance().font;
       // Lines are built once per draw (sorting and number formatting), not once for the size and again to draw.
-      List<Object[]> ls = this.lines(preview);
+      List<Object[]> ls;
+      if (preview) {
+         ls = this.lines(true);
+      } else {
+         // And only once per tick, however many frames are drawn in it.
+         long tick = com.fluffyaddons.core.util.Ticks.now();
+         if (this.built == null || tick != this.builtTick) {
+            this.built = this.lines(false);
+            this.builtTick = tick;
+         }
+         ls = this.built;
+      }
       int[] sz = size(ls);
       if (c.background || HudStyle.themed()) {
          HudStyle.box(g, sz[0], sz[1], c.background ? c.opacity : 0, c.outline);

@@ -6,6 +6,7 @@ import com.fluffyaddons.core.opts.Opts;
 import com.fluffyaddons.core.opts.OptsScreen;
 import com.fluffyaddons.core.render.WorldBoxes;
 import com.fluffyaddons.core.ui.Palette;
+import com.fluffyaddons.core.util.PlainText;
 import com.fluffyaddons.core.util.Skyblock;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -63,7 +64,7 @@ public final class LotumHelper extends Feature {
       List<ArmorStand> tags = new ArrayList<>();
       for (Entity e : mc.level.entitiesForRendering()) {
          if (e instanceof Frog f && f.isAlive()) frogs.add(f);
-         else if (e instanceof ArmorStand a && a.hasCustomName() && Skyblock.strip(a.getCustomName().getString()).contains("Lotum")) tags.add(a);
+         else if (e instanceof ArmorStand a && a.hasCustomName() && PlainText.of(a.getCustomName()).contains("Lotum")) tags.add(a);
       }
       Map<Integer, Integer> glow = new HashMap<>();
       int color = Palette.rgb(Opts.color(ID, "color", 10));

@@ -11,6 +11,7 @@ import com.fluffyaddons.core.util.Chat;
 import com.fluffyaddons.core.util.ContainerHooks;
 import com.fluffyaddons.core.util.Dungeon;
 import com.fluffyaddons.core.util.Keys;
+import com.fluffyaddons.core.util.PlainText;
 import com.fluffyaddons.core.util.Skyblock;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -89,7 +90,7 @@ public final class LeapMenu extends Feature {
          if (overlay || !this.isEnabled()) {
             return;
          }
-         String s = Skyblock.strip(message.getString()).trim();
+         String s = PlainText.trimmed(message);
          if (!s.startsWith("You have teleported to ") || !s.endsWith("!")) {
             return;
          }

@@ -8,6 +8,7 @@ import com.fluffyaddons.core.opts.OptsScreen;
 import com.fluffyaddons.core.render.WorldBoxes;
 import com.fluffyaddons.core.ui.Palette;
 import com.fluffyaddons.core.util.ChatBus;
+import com.fluffyaddons.core.util.PlainText;
 import com.fluffyaddons.core.util.Skyblock;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -113,7 +114,7 @@ public final class FairySouls extends Feature {
       }
       ChatBus.listen((msg, overlay) -> {
          if (overlay || !this.isEnabled()) return;
-         String t = Skyblock.strip(msg.getString());
+         String t = PlainText.of(msg);
          if (t.startsWith("SOUL! You found a Fairy Soul!") || t.startsWith("You have already found that Fairy Soul!")) this.markNearest();
       });
       LevelRenderEvents.COLLECT_SUBMITS.register(ctx -> {

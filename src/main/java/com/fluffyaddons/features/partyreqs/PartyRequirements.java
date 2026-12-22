@@ -10,6 +10,7 @@ import com.fluffyaddons.core.util.Dungeon;
 import com.fluffyaddons.core.util.Http;
 import com.fluffyaddons.core.util.ItemData;
 import com.fluffyaddons.core.util.PartyTracker;
+import com.fluffyaddons.core.util.PlainText;
 import com.fluffyaddons.core.util.Skyblock;
 import com.fluffyaddons.features.profileviewer.PvItems;
 import com.google.gson.JsonElement;
@@ -105,7 +106,7 @@ public final class PartyRequirements extends Feature {
          if (overlay || !this.isEnabled()) {
             return;
          }
-         Matcher m = DUNGEON_JOIN.matcher(Skyblock.strip(message.getString()).trim());
+         Matcher m = DUNGEON_JOIN.matcher(PlainText.trimmed(message));
          if (!m.find()) {
             return;
          }

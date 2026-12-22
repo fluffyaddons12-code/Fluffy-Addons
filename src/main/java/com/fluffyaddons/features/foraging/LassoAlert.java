@@ -4,6 +4,7 @@ import com.fluffyaddons.core.Category;
 import com.fluffyaddons.core.Feature;
 import com.fluffyaddons.core.opts.Opts;
 import com.fluffyaddons.core.opts.OptsScreen;
+import com.fluffyaddons.core.util.PlainText;
 import com.fluffyaddons.core.util.Skyblock;
 import java.util.List;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -51,7 +52,7 @@ public final class LassoAlert extends Feature {
       for (Leashable l : this.held) {
          if (!(l instanceof Entity e) || !e.isAlive()) continue;
          for (ArmorStand a : mc.level.getEntitiesOfClass(ArmorStand.class, e.getBoundingBox().inflate(2.0, 4.0, 2.0), x -> x.hasCustomName())) {
-            if (Skyblock.strip(a.getCustomName().getString()).trim().equals("REEL")) {
+            if (PlainText.trimmed(a.getCustomName()).equals("REEL")) {
                reel = true;
                break;
             }

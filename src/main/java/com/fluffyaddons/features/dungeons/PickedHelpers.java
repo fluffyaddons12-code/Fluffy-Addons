@@ -12,6 +12,7 @@ import com.fluffyaddons.core.ui.Theme;
 import com.fluffyaddons.core.util.ChatBus;
 import com.fluffyaddons.core.util.Dungeon;
 import com.fluffyaddons.core.util.ItemData;
+import com.fluffyaddons.core.util.PlainText;
 import com.fluffyaddons.core.util.Skyblock;
 import com.fluffyaddons.features.itemvalue.ItemValue;
 import java.util.ArrayList;
@@ -113,7 +114,7 @@ public final class PickedHelpers {
       public void init() {
          ChatBus.listen((msg, overlay) -> {
             if (overlay || !this.isEnabled()) return;
-            Matcher m = P.matcher(Skyblock.strip(msg.getString()));
+            Matcher m = P.matcher(PlainText.of(msg));
             if (!m.find()) return;
             int tier = List.of(TIERS).indexOf(m.group(2));
             Cfg.get().trophies.computeIfAbsent(m.group(1).trim(), k -> new int[4])[tier]++;

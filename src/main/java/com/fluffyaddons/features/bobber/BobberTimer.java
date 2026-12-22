@@ -2,6 +2,7 @@ package com.fluffyaddons.features.bobber;
 
 import com.fluffyaddons.core.opts.Opts;
 import com.fluffyaddons.core.opts.OptsScreen;
+import com.fluffyaddons.core.util.PlainText;
 import net.minecraft.client.gui.screens.Screen;
 
 import com.fluffyaddons.core.Category;
@@ -49,7 +50,7 @@ public final class BobberTimer extends Feature {
             Vec3 p = hook.getPosition(pt);
             boolean bite = false;
             for (Entity e : mc.level.getEntities(hook, hook.getBoundingBox().inflate(1.5, 3, 1.5), x -> x.hasCustomName())) {
-               if (Skyblock.strip(e.getCustomName().getString()).contains("!!!")) {
+               if (PlainText.of(e.getCustomName()).contains("!!!")) {
                   bite = true;
                   break;
                }

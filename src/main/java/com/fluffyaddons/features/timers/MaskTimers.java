@@ -8,6 +8,7 @@ import com.fluffyaddons.core.hud.HudPos;
 import com.fluffyaddons.core.hud.TextHud;
 import com.fluffyaddons.core.ui.FluffyScreen;
 import com.fluffyaddons.core.util.ChatBus;
+import com.fluffyaddons.core.util.PlainText;
 import com.fluffyaddons.core.util.Skyblock;
 import java.util.ArrayList;
 import java.util.List;
@@ -110,7 +111,7 @@ public final class MaskTimers extends Feature {
          if (overlay || !this.isEnabled()) {
             return;
          }
-         String s = Skyblock.strip(msg.getString()).trim();
+         String s = PlainText.trimmed(msg);
          if (RX_BONZO_SAVED.matcher(s).matches()) {
             this.proc(0, s.contains("⚚") ? c().bonzoStarCd : c().bonzoCd, 3);
          } else if (s.equals("Second Wind Activated! Your Spirit Mask saved your life!")) {

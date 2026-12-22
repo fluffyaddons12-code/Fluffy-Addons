@@ -103,8 +103,16 @@ public final class Aura {
       return COLORS[rank(aura)];
    }
 
+   private static long lastNumber = -1L;
+   private static String lastText = "";
+
+   /** The meter asks for the same number every frame. */
    static String number(long n) {
-      return String.format(Locale.ROOT, "%,d", n);
+      if (n != lastNumber) {
+         lastText = String.format(Locale.ROOT, "%,d", n);
+         lastNumber = n;
+      }
+      return lastText;
    }
 
    private static Component tag(long aura) {

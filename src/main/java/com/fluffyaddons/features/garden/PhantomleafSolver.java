@@ -6,6 +6,7 @@ import com.fluffyaddons.core.opts.OptsScreen;
 import com.fluffyaddons.core.render.WorldBoxes;
 import com.fluffyaddons.core.util.ChatBus;
 import com.fluffyaddons.core.util.PacketHooks;
+import com.fluffyaddons.core.util.PlainText;
 import com.fluffyaddons.core.util.Skyblock;
 import com.fluffyaddons.features.diana.BurrowGuesser;
 import java.util.ArrayList;
@@ -65,7 +66,7 @@ public final class PhantomleafSolver extends Feature {
       Garden.use(this);
       ChatBus.listen((message, overlay) -> {
          if (overlay || !Garden.here || !this.isEnabled()) return;
-         String text = Skyblock.strip(message.getString());
+         String text = PlainText.of(message);
          if (!text.contains("Phantomleaf: ")) return;
          clear();
          if (text.contains("Try and find me")) startedAt = System.currentTimeMillis();

@@ -11,6 +11,22 @@ public final class Opts {
    public Map<String, Double> nums = new HashMap<>();
    public Map<String, Integer> colors = new HashMap<>();
 
+   private record Name(String id, String key, String full) {
+   }
+
+   private static final int NAMES = 4096;
+   private static final Name[] NAME = new Name[NAMES];
+
+   /** "id.key". Settings are read every frame with the same few hundred names, so they are put together only once. */
+   private static String name(String id, String key) {
+      int at = id.hashCode() * 31 + key.hashCode() & NAMES - 1;
+      Name n = NAME[at];
+      if (n == null || !n.key.equals(key) || !n.id.equals(id)) {
+         NAME[at] = n = new Name(id, key, id + "." + key);
+      }
+      return n.full;
+   }
+
    static Opts get() {
       if (instance == null) {
          instance = JsonConfig.load("modopts", Opts.class, Opts::new);
@@ -26,12 +42,12 @@ public final class Opts {
    }
 
    public static boolean b(String id, String key, boolean def) {
-      Boolean v = get().bools.get(id + "." + key);
+      Boolean v = get().bools.get(name(id, key));
       return v == null ? def : v;
    }
 
    public static double n(String id, String key, double def) {
-      Double v = get().nums.get(id + "." + key);
+      Double v = get().nums.get(name(id, key));
       return v == null ? def : v;
    }
 
@@ -40,7 +56,7 @@ public final class Opts {
    }
 
    public static int color(String id, String key, int def) {
-      Integer v = get().colors.get(id + "." + key);
+      Integer v = get().colors.get(name(id, key));
       return v == null ? def : v;
    }
 

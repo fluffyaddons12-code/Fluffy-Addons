@@ -12,6 +12,7 @@ import com.fluffyaddons.core.ui.HudMessage;
 import com.fluffyaddons.core.ui.Palette;
 import com.fluffyaddons.core.util.ChatBus;
 import com.fluffyaddons.core.util.PacketHooks;
+import com.fluffyaddons.core.util.PlainText;
 import com.fluffyaddons.core.util.Skyblock;
 import com.fluffyaddons.features.tunnelmaps.Area;
 import java.util.ArrayList;
@@ -83,7 +84,7 @@ public final class Rift {
       ticking = true;
       ChatBus.listen((msg, overlay) -> {
          if (!overlay) return;
-         Matcher m = TIME.matcher(Skyblock.strip(msg.getString()));
+         Matcher m = TIME.matcher(PlainText.of(msg));
          if (m.find()) {
             secondsLeft = (m.group(1) == null ? 0 : Integer.parseInt(m.group(1))) * 60 + Integer.parseInt(m.group(2));
             timeSeenAt = System.currentTimeMillis();
@@ -252,7 +253,7 @@ public final class Rift {
             return false;
          });
          ClientTickEvents.END_CLIENT_TICK.register(mc -> {
-            if (!this.isEnabled() || mc.player == null || mc.level == null || mc.player.tickCount % 5 != 0) return;
+            if (!this.isEnabled() || mc.player == null || mc.level == null || mc.player.tickCount % 5 != 0 || !inRift()) return;
             for (Entity e : mc.level.getEntities(mc.player, mc.player.getBoundingBox().inflate(20), x -> x.hasCustomName())) {
                String n = e.getCustomName().getString();
                if (n.contains("Bloodfiend") && n.contains("҉") && System.currentTimeMillis() - this.lastStake > 3000L) {
@@ -291,7 +292,7 @@ public final class Rift {
             if (!this.isEnabled() || mc.player == null || mc.level == null || !inRift()) return;
             try {
                for (Entity e : mc.level.getEntities(mc.player, mc.player.getBoundingBox().inflate(48), x -> x.hasCustomName())) {
-                  String n = Skyblock.strip(e.getCustomName().getString());
+                  String n = PlainText.of(e.getCustomName());
                   for (String k : NAMES) {
                      if (n.contains(k)) {
                         WorldBoxes.outline(ctx, e.getBoundingBox().inflate(0.3, 0, 0.3).expandTowards(0, -2, 0), Palette.argb(Opts.color("riftmobhighlight", "color", 0xFFFF55FF)), 2.0F, true);

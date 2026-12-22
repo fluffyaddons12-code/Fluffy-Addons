@@ -7,6 +7,7 @@ import com.fluffyaddons.core.render.WorldBoxes;
 import com.fluffyaddons.core.ui.Palette;
 import com.fluffyaddons.core.ui.FluffyScreen;
 import com.fluffyaddons.core.util.Dungeon;
+import com.fluffyaddons.core.util.PlainText;
 import com.fluffyaddons.core.util.Skyblock;
 import java.util.ArrayList;
 import java.util.List;
@@ -71,7 +72,7 @@ public final class DoorEsp extends Feature {
       ClientTickEvents.END_CLIENT_TICK.register(this::onTick);
       com.fluffyaddons.core.util.ChatBus.listen((message, overlay) -> {
          if (!overlay) {
-            this.onChat(Skyblock.strip(message.getString()).trim());
+            this.onChat(PlainText.trimmed(message));
          }
       });
       LevelRenderEvents.COLLECT_SUBMITS.register(ctx -> {
@@ -137,7 +138,7 @@ public final class DoorEsp extends Feature {
       if (c.witherKey || c.bloodKey) {
          for (Entity e : mc.level.entitiesForRendering()) {
             if (e instanceof ArmorStand s && s.hasCustomName()) {
-               String n = Skyblock.strip(s.getCustomName().getString());
+               String n = PlainText.of(s.getCustomName());
                if (c.witherKey && n.equals("Wither Key") || c.bloodKey && n.equals("Blood Key")) {
                   this.key = e;
                   this.keyIsBlood = n.startsWith("Blood");

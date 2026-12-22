@@ -6,6 +6,7 @@ import com.fluffyaddons.core.opts.Opts;
 import com.fluffyaddons.core.opts.OptsScreen;
 import com.fluffyaddons.core.util.Chat;
 import com.fluffyaddons.core.util.PartyTracker;
+import com.fluffyaddons.core.util.PlainText;
 import com.fluffyaddons.core.util.Skyblock;
 import java.util.Locale;
 import java.util.concurrent.CompletableFuture;
@@ -42,7 +43,7 @@ public final class FishingChat {
       public void init() {
          Fishing.use(this, false);
          // Runs after every module has read the message.
-         ClientReceiveMessageEvents.ALLOW_GAME.register((message, overlay) -> overlay || !this.isEnabled() || !Fishing.here() || this.keep(Skyblock.strip(message.getString()).trim()));
+         ClientReceiveMessageEvents.ALLOW_GAME.register((message, overlay) -> overlay || !this.isEnabled() || !Fishing.here() || this.keep(PlainText.trimmed(message)));
       }
 
       private boolean keep(String s) {

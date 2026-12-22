@@ -5,6 +5,7 @@ import com.fluffyaddons.core.Feature;
 import com.fluffyaddons.core.opts.Opts;
 import com.fluffyaddons.core.opts.OptsScreen;
 import com.fluffyaddons.core.util.ItemData;
+import com.fluffyaddons.core.util.PlainText;
 import com.fluffyaddons.core.util.Skyblock;
 import java.util.ArrayList;
 import java.util.List;
@@ -69,7 +70,7 @@ public final class TreeProgress extends Feature {
       List<Object[]> trees = new ArrayList<>();
       for (Entity e : mc.level.entitiesForRendering()) {
          if (!(e instanceof ArmorStand a) || !a.hasCustomName() || a.distanceToSqr(mc.player) > RANGE_SQ) continue;
-         String name = Skyblock.strip(a.getCustomName().getString());
+         String name = PlainText.of(a.getCustomName());
          Matcher m = TREE.matcher(name);
          if (m.find()) trees.add(new Object[]{a, m.group(1), m.group(2)});
          else if (own && (name.contains(me) || name.contains(" players"))) cutters.add(a);

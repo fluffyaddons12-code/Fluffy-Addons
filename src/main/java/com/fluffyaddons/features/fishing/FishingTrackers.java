@@ -5,6 +5,7 @@ import com.fluffyaddons.core.Feature;
 import com.fluffyaddons.core.opts.Opts;
 import com.fluffyaddons.core.opts.OptsScreen;
 import com.fluffyaddons.core.util.Chat;
+import com.fluffyaddons.core.util.PlainText;
 import com.fluffyaddons.core.util.Skyblock;
 import com.fluffyaddons.features.diana.DianaSounds;
 import com.fluffyaddons.features.diana.PanelHud;
@@ -679,7 +680,7 @@ public final class FishingTrackers {
          // Dice are rolled anywhere, so this one listens on its own.
          com.fluffyaddons.core.util.ChatBus.listen((msg, overlay) -> {
             if (overlay || !this.isEnabled() || !Skyblock.inSkyblock()) return;
-            String s = Skyblock.strip(msg.getString()).trim();
+            String s = PlainText.trimmed(msg);
             if (!s.startsWith("Your ") || !s.contains("Archfiend Dice rolled")) return;
             Matcher m = ROLL.matcher(s);
             if (m.matches()) roll(m.group(1) == null ? 0 : 1, Integer.parseInt(m.group(2)));

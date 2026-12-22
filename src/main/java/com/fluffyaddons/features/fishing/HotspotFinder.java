@@ -8,6 +8,7 @@ import com.fluffyaddons.core.render.WorldBoxes;
 import com.fluffyaddons.core.util.Chat;
 import com.fluffyaddons.core.util.ItemData;
 import com.fluffyaddons.core.util.PacketHooks;
+import com.fluffyaddons.core.util.PlainText;
 import com.fluffyaddons.core.util.Skyblock;
 import com.fluffyaddons.features.diana.BurrowGuesser;
 import com.fluffyaddons.features.diana.DianaSounds;
@@ -153,7 +154,7 @@ public final class HotspotFinder extends Feature {
       List<ArmorStand> stands = null;
       for (Entity e : mc.level.entitiesForRendering()) {
          if (!(e instanceof ArmorStand a) || !a.hasCustomName()) continue;
-         if (!Skyblock.strip(a.getCustomName().getString()).trim().equals("HOTSPOT")) continue;
+         if (!PlainText.trimmed(a.getCustomName()).equals("HOTSPOT")) continue;
          if (stands == null) stands = new ArrayList<>();
          stands.add(a);
       }

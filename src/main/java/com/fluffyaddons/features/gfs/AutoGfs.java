@@ -7,6 +7,7 @@ import com.fluffyaddons.core.ui.FluffyScreen;
 import com.fluffyaddons.core.util.ChatBus;
 import com.fluffyaddons.core.util.Dungeon;
 import com.fluffyaddons.core.util.ItemData;
+import com.fluffyaddons.core.util.PlainText;
 import com.fluffyaddons.core.util.Skyblock;
 import java.util.ArrayDeque;
 import java.util.LinkedHashMap;
@@ -44,7 +45,7 @@ public final class AutoGfs extends Feature {
       Cfg.get();
       ChatBus.listen((message, overlay) -> {
          if (overlay || !this.isEnabled()) return;
-         String s = Skyblock.strip(message.getString()).trim();
+         String s = PlainText.trimmed(message);
          Cfg c = Cfg.get();
          if (c.onStart && s.startsWith("[NPC] Mort: Here, I found this map")) startDelay = 20;
          else if (c.onEnd && s.contains("> EXTRA STATS <")) startDelay = 40;

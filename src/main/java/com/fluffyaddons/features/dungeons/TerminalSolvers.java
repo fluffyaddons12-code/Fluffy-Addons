@@ -1,5 +1,6 @@
 package com.fluffyaddons.features.dungeons;
 
+import com.fluffyaddons.core.util.PlainText;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.fluffyaddons.core.Category;
 import com.fluffyaddons.core.Feature;
@@ -211,7 +212,7 @@ public final class TerminalSolvers extends Feature {
          if (overlay || !this.isEnabled() || !c().sounds) {
             return;
          }
-         Matcher m = TERMINAL_DONE.matcher(Skyblock.strip(msg.getString()).trim());
+         Matcher m = TERMINAL_DONE.matcher(PlainText.trimmed(msg));
          Minecraft mc = Minecraft.getInstance();
          if (m.matches() && mc.player != null && m.group(1).equals(mc.player.getName().getString())) {
             cancelSound = true;

@@ -1,6 +1,7 @@
 package com.fluffyaddons.features.dungeons.map;
 
 import com.fluffyaddons.core.util.Dungeon;
+import com.fluffyaddons.core.util.PlainText;
 import com.fluffyaddons.core.util.Skyblock;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -257,7 +258,7 @@ public final class DungeonScan {
             return;
          }
          // The action bar shows "3/5 Secrets" for the room you're in.
-         Matcher m = ROOM_SECRETS.matcher(Skyblock.strip(msg.getString()));
+         Matcher m = ROOM_SECRETS.matcher(PlainText.of(msg));
          if (m.find()) {
             currentRoom.foundSecrets = Integer.parseInt(m.group(1));
          }

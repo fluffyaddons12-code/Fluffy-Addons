@@ -5,6 +5,7 @@ import com.fluffyaddons.core.Feature;
 import com.fluffyaddons.core.JsonConfig;
 import com.fluffyaddons.core.ui.FluffyScreen;
 import com.fluffyaddons.core.util.Chat;
+import com.fluffyaddons.core.util.PlainText;
 import com.fluffyaddons.core.util.Skyblock;
 import com.fluffyaddons.features.dungeons.map.RoomDb;
 import java.util.ArrayList;
@@ -62,7 +63,7 @@ public final class ChatTweaks extends Feature {
          if (overlay || !this.isEnabled()) {
             return true;
          }
-         String s = Skyblock.strip(message.getString());
+         String s = PlainText.of(message);
          Config c = c();
          if (s.isBlank()) {
             if (c.collapseBlank && this.lastBlank) {
@@ -108,7 +109,7 @@ public final class ChatTweaks extends Feature {
          if (overlay || !this.isEnabled() || !c().explosiveShot) {
             return;
          }
-         Matcher m = EXPLOSIVE.matcher(Skyblock.strip(message.getString()).trim());
+         Matcher m = EXPLOSIVE.matcher(PlainText.trimmed(message));
          if (m.find()) {
             int hits = Integer.parseInt(m.group(1));
             double dmg = Double.parseDouble(m.group(2).replace(",", ""));

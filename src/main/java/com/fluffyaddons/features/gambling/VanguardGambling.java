@@ -5,6 +5,7 @@ import com.fluffyaddons.core.Feature;
 import com.fluffyaddons.core.opts.Opts;
 import com.fluffyaddons.core.opts.OptsScreen;
 import com.fluffyaddons.core.util.ChatBus;
+import com.fluffyaddons.core.util.PlainText;
 import com.fluffyaddons.core.util.Skyblock;
 import com.fluffyaddons.features.itemlist.ItemRepo;
 import com.fluffyaddons.features.itemvalue.ItemValue;
@@ -56,7 +57,7 @@ public final class VanguardGambling extends Feature {
    public void init() {
       ChatBus.listen((message, overlay) -> {
          if (overlay || !this.isEnabled()) return;
-         String s = Skyblock.strip(message.getString());
+         String s = PlainText.of(message);
          if (START.matcher(s).matches()) {
             this.parsing = true;
             this.loot.clear();

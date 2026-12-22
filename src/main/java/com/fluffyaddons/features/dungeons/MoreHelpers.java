@@ -13,6 +13,7 @@ import com.fluffyaddons.core.util.ChatBus;
 import com.fluffyaddons.core.util.Dungeon;
 import com.fluffyaddons.core.util.F7;
 import com.fluffyaddons.core.util.ItemData;
+import com.fluffyaddons.core.util.PlainText;
 import com.fluffyaddons.core.util.Skyblock;
 import com.fluffyaddons.features.tunnelmaps.Area;
 import java.util.ArrayList;
@@ -208,7 +209,7 @@ public final class MoreHelpers {
       public void init() {
          ChatBus.listen((msg, overlay) -> {
             if (overlay || !this.isEnabled() || Dungeon.floor() != 3) return;
-            String s = Skyblock.strip(msg.getString());
+            String s = PlainText.of(msg);
             if (s.startsWith("[BOSS] The Professor: Oh? You found my Guardians' one weakness?")) {
                this.useAt = System.currentTimeMillis() + 5000L;
                this.told = false;

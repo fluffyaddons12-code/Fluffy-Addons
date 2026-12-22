@@ -5,6 +5,7 @@ import com.fluffyaddons.core.Feature;
 import com.fluffyaddons.core.opts.Opts;
 import com.fluffyaddons.core.opts.OptsScreen;
 import com.fluffyaddons.core.util.PacketHooks;
+import com.fluffyaddons.core.util.PlainText;
 import com.fluffyaddons.core.util.Skyblock;
 import java.util.HashMap;
 import java.util.Map;
@@ -99,7 +100,7 @@ public final class FishingView {
       public static boolean hides(Entity e) {
          if (!HIDDEN.isEmpty() && e instanceof Player) return HIDDEN.containsKey(e.getUUID());
          if (!tadgang || !(e instanceof ArmorStand) || !e.hasCustomName()) return false;
-         String n = Skyblock.strip(e.getCustomName().getString());
+         String n = PlainText.of(e.getCustomName());
          return n.startsWith("[Lv1]") && n.contains("Tadgang");
       }
 

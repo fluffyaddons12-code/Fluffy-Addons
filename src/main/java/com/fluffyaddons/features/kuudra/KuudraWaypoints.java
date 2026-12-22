@@ -4,6 +4,7 @@ import com.fluffyaddons.core.Category;
 import com.fluffyaddons.core.Feature;
 import com.fluffyaddons.core.render.WorldBoxes;
 import com.fluffyaddons.core.ui.FluffyScreen;
+import com.fluffyaddons.core.util.PlainText;
 import com.fluffyaddons.core.util.Skyblock;
 import java.util.ArrayList;
 import java.util.List;
@@ -55,6 +56,12 @@ public final class KuudraWaypoints extends Feature {
    public void init() {
       ClientTickEvents.END_CLIENT_TICK.register(mc -> {
          if (!this.isEnabled() || mc.level == null || mc.player == null || mc.player.tickCount % 5 != 0) return;
+         // Giants and chests elsewhere (Sadan's, for one) aren't supplies.
+         if (!Skyblock.area().contains("Kuudra")) {
+            this.supplies = List.of();
+            this.dropSpots = List.of();
+            return;
+         }
          List<Vec3> sup = new ArrayList<>(), drop = new ArrayList<>();
          AABB area = mc.player.getBoundingBox().inflate(160);
          for (Entity e : mc.level.getEntities(mc.player, area, x -> true)) {
@@ -63,7 +70,7 @@ public final class KuudraWaypoints extends Feature {
                double yaw = Math.toRadians(e.getYRot() + 130);
                sup.add(new Vec3(e.getX() + 3.7 * Math.cos(yaw), 75, e.getZ() + 3.7 * Math.sin(yaw)));
             } else if (e.hasCustomName()) {
-               String n = Skyblock.strip(e.getCustomName().getString());
+               String n = PlainText.of(e.getCustomName());
                if (n.contains("BRING SUPPLY CHEST HERE") || n.contains("SUPPLIES NEEDED")) drop.add(e.position());
             }
          }

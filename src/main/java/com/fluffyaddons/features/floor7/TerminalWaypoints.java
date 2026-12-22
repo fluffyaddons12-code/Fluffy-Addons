@@ -7,6 +7,7 @@ import com.fluffyaddons.core.render.WorldBoxes;
 import com.fluffyaddons.core.ui.Palette;
 import com.fluffyaddons.core.ui.FluffyScreen;
 import com.fluffyaddons.core.util.F7;
+import com.fluffyaddons.core.util.PlainText;
 import com.fluffyaddons.core.util.Skyblock;
 import java.util.HashMap;
 import java.util.Map;
@@ -76,7 +77,7 @@ public final class TerminalWaypoints extends Feature {
             return;
          }
          for (ArmorStand a : mc.level.getEntitiesOfClass(ArmorStand.class, mc.player.getBoundingBox().inflate(80.0), a -> a.hasCustomName())) {
-            if (!Skyblock.strip(a.getCustomName().getString()).equals("Inactive Terminal")) {
+            if (!PlainText.of(a.getCustomName()).equals("Inactive Terminal")) {
                continue;
             }
             for (int s = 0; s < TERMINALS.length; s++) {

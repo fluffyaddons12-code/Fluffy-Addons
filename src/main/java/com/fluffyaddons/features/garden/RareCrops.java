@@ -4,6 +4,7 @@ import com.fluffyaddons.core.Category;
 import com.fluffyaddons.core.Feature;
 import com.fluffyaddons.core.opts.Opts;
 import com.fluffyaddons.core.opts.OptsScreen;
+import com.fluffyaddons.core.util.PlainText;
 import com.fluffyaddons.core.util.Skyblock;
 import com.fluffyaddons.features.diana.PanelHud;
 import com.fluffyaddons.features.itemvalue.ItemValue;
@@ -95,7 +96,7 @@ public final class RareCrops extends Feature {
          });
       ChatBus.listen((message, overlay) -> {
          if (overlay || !Garden.here || !this.isEnabled()) return;
-         String text = Skyblock.strip(message.getString()).trim();
+         String text = PlainText.trimmed(message);
          if (!text.contains("RARE CROP!") && !text.contains("DROP! You dropped")) return;
          Matcher m = CROP.matcher(text);
          if (m.find()) {

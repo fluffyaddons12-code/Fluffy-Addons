@@ -2,6 +2,7 @@
 // (https://github.com/hannibal002/SkyHanni); flare textures are read at runtime from SkyHanni-REPO constants/Skulls.json.
 package com.fluffyaddons.features.deployables;
 
+import com.fluffyaddons.core.util.PlainText;
 import com.google.gson.Gson;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -174,6 +175,16 @@ public final class DeployableTimer extends Feature {
 
    // ---------------------------------------------------------------- detection
 
+   private static final Type[] NO_TYPES = {};
+
+   /** Every deployable's tag has a number of seconds in it; most other tags don't, and skip the patterns. */
+   private static boolean timed(String name) {
+      for (int i = name.indexOf('s', 1); i > 0; i = name.indexOf('s', i + 1)) {
+         if (Character.isDigit(name.charAt(i - 1))) return true;
+      }
+      return false;
+   }
+
    private void scan(Minecraft mc) {
       Map<String, Type> hashes = flareHashes();
       List<Active> found = new ArrayList<>();
@@ -187,8 +198,8 @@ public final class DeployableTimer extends Feature {
          }
          Active a = null;
          if (stand.hasCustomName()) {
-            String name = Skyblock.strip(stand.getName().getString());
-            for (Type t : Type.values()) {
+            String name = PlainText.of(stand.getCustomName());
+            for (Type t : timed(name) ? Type.values() : NO_TYPES) {
                if (t.pattern == null) {
                   continue;
                }

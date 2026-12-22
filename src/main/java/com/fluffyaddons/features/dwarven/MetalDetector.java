@@ -2,6 +2,7 @@ package com.fluffyaddons.features.dwarven;
 
 import com.fluffyaddons.core.opts.Opts;
 import com.fluffyaddons.core.opts.OptsScreen;
+import com.fluffyaddons.core.util.PlainText;
 import net.minecraft.client.gui.screens.Screen;
 
 import com.fluffyaddons.core.Category;
@@ -46,10 +47,10 @@ public final class MetalDetector extends Feature {
    @Override
    public void init() {
       com.fluffyaddons.core.util.ChatBus.listen((message, overlay) -> {
-         if (overlay && this.isEnabled()) this.onBar(Skyblock.strip(message.getString()));
+         if (overlay && this.isEnabled()) this.onBar(PlainText.of(message));
       });
       com.fluffyaddons.core.util.ChatBus.listen((message, overlay) -> {
-         if (!overlay && Skyblock.strip(message.getString()).contains("You found") && Skyblock.strip(message.getString()).contains("Metal Detector")) this.clear();
+         if (!overlay && PlainText.of(message).contains("You found") && PlainText.of(message).contains("Metal Detector")) this.clear();
       });
       LevelRenderEvents.COLLECT_SUBMITS.register(ctx -> {
          BlockPos g = this.guess;

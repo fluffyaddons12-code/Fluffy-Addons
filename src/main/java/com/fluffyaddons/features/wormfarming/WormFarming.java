@@ -8,6 +8,7 @@ import com.fluffyaddons.core.opts.OptsScreen;
 import com.fluffyaddons.core.util.Chat;
 import com.fluffyaddons.core.util.ChatBus;
 import com.fluffyaddons.core.util.ItemData;
+import com.fluffyaddons.core.util.PlainText;
 import com.fluffyaddons.core.util.Skyblock;
 import com.fluffyaddons.features.diana.PanelHud;
 import com.fluffyaddons.features.floor7.F7Util;
@@ -224,7 +225,7 @@ public final class WormFarming extends Feature {
    }
 
    private static void onChat(Component message) {
-      String text = Skyblock.strip(message.getString()).trim();
+      String text = PlainText.trimmed(message);
       if (text.startsWith("You hear the sound of something approaching")) {
          long now = System.currentTimeMillis();
          heardAt = now;
@@ -245,7 +246,7 @@ public final class WormFarming extends Feature {
    private static void scan(Minecraft mc, long now) {
       for (ArmorStand a : mc.level.getEntitiesOfClass(ArmorStand.class, mc.player.getBoundingBox().inflate(RANGE), ArmorStand::hasCustomName)) {
          if (known(a)) continue;
-         String text = Skyblock.strip(a.getCustomName().getString());
+         String text = PlainText.of(a.getCustomName());
          if (!text.contains("orm") && !text.contains("Scatha")) continue;
          Matcher m = TAG.matcher(text);
          if (!m.find() || OTHER_WORM.matcher(text).find()) continue;

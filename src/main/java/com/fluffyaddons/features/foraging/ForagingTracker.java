@@ -6,6 +6,7 @@ import com.fluffyaddons.core.JsonConfig;
 import com.fluffyaddons.core.opts.Opts;
 import com.fluffyaddons.core.opts.OptsScreen;
 import com.fluffyaddons.core.util.ChatBus;
+import com.fluffyaddons.core.util.PlainText;
 import com.fluffyaddons.core.util.Skyblock;
 import com.fluffyaddons.features.itemvalue.ItemValue;
 import com.fluffyaddons.features.profittracker.ProfitTracker;
@@ -120,7 +121,7 @@ public final class ForagingTracker extends Feature {
    }
 
    private void onChat(Component message) {
-      String l = Skyblock.strip(message.getString()).trim();
+      String l = PlainText.trimmed(message);
       if (l.isEmpty()) return;
       long now = System.currentTimeMillis();
       if (l.equals("TREE GIFT")) {

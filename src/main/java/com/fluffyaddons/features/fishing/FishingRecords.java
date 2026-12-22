@@ -10,6 +10,7 @@ import com.fluffyaddons.core.opts.OptsScreen;
 import com.fluffyaddons.core.ui.HudMessage;
 import com.fluffyaddons.core.util.Chat;
 import com.fluffyaddons.core.util.ChatBus;
+import com.fluffyaddons.core.util.PlainText;
 import com.fluffyaddons.core.util.Skyblock;
 import java.util.List;
 import java.util.Locale;
@@ -241,7 +242,7 @@ public final class FishingRecords {
          // One listener for both modules.
          ChatBus.listen((msg, overlay) -> {
             if (overlay || !active() || !Skyblock.inSkyblock()) return;
-            onChat(Skyblock.strip(msg.getString()).trim());
+            onChat(PlainText.trimmed(msg));
          });
          // Fallback for when the end message was missed (server switch, offline).
          ClientTickEvents.END_CLIENT_TICK.register(mc -> {

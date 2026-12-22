@@ -13,6 +13,7 @@ import com.fluffyaddons.core.ui.Palette;
 import com.fluffyaddons.core.util.Chat;
 import com.fluffyaddons.core.util.ChatBus;
 import com.fluffyaddons.core.util.PacketHooks;
+import com.fluffyaddons.core.util.PlainText;
 import com.fluffyaddons.core.util.Skyblock;
 import com.fluffyaddons.core.util.TabLines;
 import com.fluffyaddons.core.util.Ticks;
@@ -174,7 +175,7 @@ public final class GolemHelper extends Feature {
       });
       ChatBus.listen((msg, overlay) -> {
          if (overlay || !this.inEnd || !this.isEnabled()) return;
-         this.onChat(Skyblock.strip(msg.getString()).trim());
+         this.onChat(PlainText.trimmed(msg));
       });
       TextHud.register("End Stone Protector", ID, () -> Cfg.get().pos, new Cfg().pos, () -> this.isEnabled() && on("hud"), () -> Cfg.get().save(), () -> true, () -> 60, this::lines);
       LevelRenderEvents.COLLECT_SUBMITS.register(ctx -> {

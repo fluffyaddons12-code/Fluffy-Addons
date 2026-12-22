@@ -9,6 +9,7 @@ import com.fluffyaddons.core.ui.Palette;
 import com.fluffyaddons.core.util.ChatBus;
 import com.fluffyaddons.core.util.ItemData;
 import com.fluffyaddons.core.util.PacketHooks;
+import com.fluffyaddons.core.util.PlainText;
 import com.fluffyaddons.core.util.Skyblock;
 import com.fluffyaddons.features.diana.BurrowGuesser;
 import com.fluffyaddons.features.diana.DianaSounds;
@@ -91,7 +92,7 @@ public final class WormholeLocator extends Feature {
       }
       ClientTickEvents.END_CLIENT_TICK.register(this::onTick);
       ChatBus.listen((message, overlay) -> {
-         if (!overlay && this.isEnabled() && Skyblock.strip(message.getString()).trim().equals("Your Wormhole closed up...")) this.closed();
+         if (!overlay && this.isEnabled() && PlainText.trimmed(message).equals("Your Wormhole closed up...")) this.closed();
       });
       PacketHooks.register(this::onPacket);
       LevelRenderEvents.COLLECT_SUBMITS.register(ctx -> {

@@ -58,7 +58,23 @@ public final class Area {
       return RX_SPACES.matcher(b.toString()).replaceAll(" ").trim();
    }
 
+   private static List<String> sidebar = List.of();
+   private static long sidebarTick = -1L;
+   private static Object sidebarLevel;
+
+   /** The sidebar's lines, read at most once per tick for all modules. Read only. */
    public static List<String> sidebarLines() {
+      Object level = Minecraft.getInstance().level;
+      long tick = com.fluffyaddons.core.util.Ticks.now();
+      if (tick != sidebarTick || level != sidebarLevel) {
+         sidebar = java.util.Collections.unmodifiableList(readSidebar());
+         sidebarTick = tick;
+         sidebarLevel = level;
+      }
+      return sidebar;
+   }
+
+   private static List<String> readSidebar() {
       List<String> out = new ArrayList<>();
       Minecraft mc = Minecraft.getInstance();
       if (mc.level == null) {

@@ -9,6 +9,7 @@ import com.fluffyaddons.core.hud.TextHud;
 import com.fluffyaddons.core.ui.FluffyScreen;
 import com.fluffyaddons.core.util.ChatBus;
 import com.fluffyaddons.core.util.ItemData;
+import com.fluffyaddons.core.util.PlainText;
 import com.fluffyaddons.core.util.Skyblock;
 import java.util.List;
 import java.util.Locale;
@@ -121,7 +122,7 @@ public final class RagAxeTimer extends Feature {
          if (overlay || !this.isEnabled()) {
             return;
          }
-         String s = Skyblock.strip(msg.getString()).trim();
+         String s = PlainText.trimmed(msg);
          if (s.startsWith("Ragnarock was cancelled due to")) {
             this.castAt = 0;
             if (c().cancelBubble) {

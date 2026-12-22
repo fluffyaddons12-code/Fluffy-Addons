@@ -7,8 +7,6 @@ import net.minecraft.world.scores.Objective;
 
 /** Location checks from the vanilla scoreboard, so no other mod is needed. */
 public final class Skyblock {
-   /** Same as {@code replaceAll("§.", "")}, compiled once instead of on every call. */
-   private static final java.util.regex.Pattern CODES = java.util.regex.Pattern.compile("§.");
    private static long checkedAt;
    private static boolean inSkyblock;
    private static String area = "";
@@ -17,12 +15,30 @@ public final class Skyblock {
    private Skyblock() {
    }
 
+   /** Same as {@code replaceAll("§.", "")}, by hand: this runs for every tag, tab and sidebar line. */
    public static String strip(String s) {
       if (s == null) {
          return "";
       }
-      // Most strings have no codes: skip the regex entirely.
-      return s.indexOf('§') < 0 ? s : CODES.matcher(s).replaceAll("");
+      int at = s.indexOf('§');
+      if (at < 0) {
+         return s;
+      }
+      int n = s.length();
+      StringBuilder b = new StringBuilder(n);
+      int from = 0;
+      while (at >= 0 && at + 1 < n) {
+         char c = s.charAt(at + 1);
+         // A line end isn't a code, so that § stays (the regex's "." doesn't match one either).
+         if (c == '\n' || c == '\r' || c == '\u0085' || c == '\u2028' || c == '\u2029') {
+            at = s.indexOf('§', at + 1);
+            continue;
+         }
+         b.append(s, from, at);
+         from = at + (Character.isHighSurrogate(c) && at + 2 < n && Character.isLowSurrogate(s.charAt(at + 2)) ? 3 : 2);
+         at = s.indexOf('§', from);
+      }
+      return b.append(s, from, n).toString();
    }
 
    private static void refresh() {
