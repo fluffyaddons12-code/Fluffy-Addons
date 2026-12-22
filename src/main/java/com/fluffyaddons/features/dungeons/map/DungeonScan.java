@@ -471,26 +471,21 @@ public final class DungeonScan {
    // ---------------------------------------------------------------- rotation & secrets
 
    /**
-    * The blue terracotta marking a room's corner: at the room's roof height, or on top of the corner column itself
-    * (puzzle rooms often have a core column taller or shorter than the corner, which hid their rotation).
+    * The blue terracotta marking a room's corner: at the room's roof height, else on top of the corner column itself
+    * (puzzle rooms often have a core column taller or shorter than the corner), else anywhere in that column. All
+    * corners are tried one way before the next way, so blue terracotta built into another corner can't be taken for it.
     */
-   private static BlockPos blueCorner(ClientLevel lvl, int x, int z, int roof) {
-      if (!lvl.hasChunk(x >> 4, z >> 4)) {
-         return null;
-      }
+   private static BlockPos blueCorner(ClientLevel lvl, int x, int z, int roof, int way) {
       Block blue = Blocks.DYED_TERRACOTTA.blue();
-      BlockPos at = new BlockPos(x, roof, z);
-      if (lvl.getBlockState(at).is(blue)) {
-         return at;
+      if (way == 0) {
+         BlockPos at = new BlockPos(x, roof, z);
+         return lvl.getBlockState(at).is(blue) ? at : null;
       }
       int top = highestY(lvl, x, z);
-      if (top > 0) {
-         at = new BlockPos(x, top, z);
-         if (lvl.getBlockState(at).is(blue)) {
-            return at;
-         }
+      if (way == 1) {
+         BlockPos at = new BlockPos(x, top, z);
+         return top > 0 && lvl.getBlockState(at).is(blue) ? at : null;
       }
-      // Last resort: anywhere in the corner column between the floor and the roof.
       BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
       for (int y = Math.max(roof, top) + 2; y >= 60; y--) {
          if (lvl.getBlockState(m.set(x, y, z)).is(blue)) {
@@ -523,6 +518,8 @@ public final class DungeonScan {
             return;
          }
       }
+      // Possible corners: x, z, rotation index.
+      List<int[]> corners = new ArrayList<>();
       if (!"L".equals(u.data.shape())) {
          int minX = Integer.MAX_VALUE;
          int maxX = Integer.MIN_VALUE;
@@ -537,24 +534,25 @@ public final class DungeonScan {
          int[] cx = {minX - HALF, maxX + HALF, maxX + HALF, minX - HALF};
          int[] cz = {minZ - HALF, minZ - HALF, maxZ + HALF, maxZ + HALF};
          for (int i = 0; i < 4; i++) {
-            BlockPos hit = blueCorner(lvl, cx[i], cz[i], u.highest);
-            if (hit != null) {
-               setRotation(u, i, hit);
-               return;
+            corners.add(new int[]{cx[i], cz[i], i});
+         }
+      } else {
+         for (Tile t : rooms) {
+            for (int i = 0; i < 4; i++) {
+               corners.add(new int[]{t.x + CLAY_CORNERS[i][0], t.z + CLAY_CORNERS[i][1], i});
             }
          }
-         return;
       }
-      for (Tile t : rooms) {
-         for (int i = 0; i < 4; i++) {
-            int x = t.x + CLAY_CORNERS[i][0];
-            int z = t.z + CLAY_CORNERS[i][1];
-            if (!lvl.hasChunk(x >> 4, z >> 4)) {
-               return;
-            }
-            BlockPos hit = blueCorner(lvl, x, z, u.highest);
+      boolean loaded = true;
+      for (int[] c : corners) {
+         loaded &= lvl.hasChunk(c[0] >> 4, c[1] >> 4);
+      }
+      // The exact spot can be trusted at once; the looser ways only when every corner can be compared.
+      for (int way = 0; way < (loaded ? 3 : 1); way++) {
+         for (int[] c : corners) {
+            BlockPos hit = lvl.hasChunk(c[0] >> 4, c[1] >> 4) ? blueCorner(lvl, c[0], c[1], u.highest, way) : null;
             if (hit != null) {
-               setRotation(u, i, hit);
+               setRotation(u, c[2], hit);
                return;
             }
          }

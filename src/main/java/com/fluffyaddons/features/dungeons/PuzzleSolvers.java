@@ -19,8 +19,8 @@ import com.fluffyaddons.core.ui.Palette;
 import com.fluffyaddons.core.ui.FluffyScreen;
 import com.fluffyaddons.core.util.Chat;
 import com.fluffyaddons.core.util.Dungeon;
+import com.fluffyaddons.core.util.F7;
 import com.fluffyaddons.core.util.PacketHooks;
-import com.fluffyaddons.core.util.Skyblock;
 import com.fluffyaddons.features.dungeons.map.DungeonScan;
 import com.fluffyaddons.features.dungeons.map.RoomDb;
 import java.util.ArrayDeque;
@@ -84,6 +84,9 @@ public final class PuzzleSolvers extends Feature {
    private int rotation;
    private boolean entered;
    private ClientLevel level;
+   /** The puzzle room the progress below belongs to: kept while you step out, dropped once you enter another puzzle. */
+   private String stateName = "";
+   private int retry;
 
    private PuzzleSolvers() {
       super("puzzlesolvers", "Puzzle Solvers", "Solves every dungeon puzzle: Blaze, Weirdos, Beams, Boulder, Quiz, Teleport Maze, Water, Tic Tac Toe, Ice", Category.DUNGEONS, false);
@@ -195,6 +198,8 @@ public final class PuzzleSolvers extends Feature {
       if (mc.level != this.level) {
          this.level = mc.level;
          this.exitRoom();
+         this.clearState();
+         this.quizReset();
          this.lividId = null;
          this.lividTimer = -1;
       }
@@ -218,8 +223,12 @@ public final class PuzzleSolvers extends Feature {
          this.rotation = this.room.rotation;
          this.enterRoom(mc);
       }
-      if (!this.entered) {
+      if (!this.active()) {
          return;
+      }
+      if (--this.retry <= 0) {
+         this.retry = 10;
+         this.solveRoom(mc);
       }
       if (this.roomName.contains("Blaze")) {
          this.tickBlaze(mc);
@@ -230,73 +239,114 @@ public final class PuzzleSolvers extends Feature {
       if (this.in("Tic Tac Toe") && ((this.tttDirty > 0 && --this.tttDirty == 0) || mc.player.tickCount % 10 == 0)) {
          this.solveTtt(mc);
       }
-      if (this.in("Water Board") && this.waterPattern < 0 && mc.player.tickCount % 10 == 0) {
-         this.solveWater(mc.level);
-      }
-      // A cleared room needs no more help.
-      if (this.room.main.state == DungeonScan.State.GREEN && !this.roomName.contains("Blaze")) {
-         this.beams.clear();
-         this.boulder.clear();
-      }
+   }
+
+   private static boolean isPuzzle(String name) {
+      return switch (name) {
+         case "Creeper Beams", "Boulder", "Quiz", "Teleport Maze", "Tic Tac Toe", "Ice Fill", "Ice Path", "Water Board", "Three Weirdos" -> true;
+         default -> name.contains("Blaze");
+      };
+   }
+
+   /** In a puzzle room this module solves. */
+   private boolean active() {
+      return this.entered && this.roomName.equals(this.stateName);
    }
 
    private void enterRoom(Minecraft mc) {
-      Config c = c();
-      ClientLevel lvl = mc.level;
-      switch (this.roomName) {
-         case "Creeper Beams" -> {
-            if (c.beams) {
-               this.solveBeams(lvl);
-            }
-         }
-         case "Boulder" -> {
-            if (c.boulder) {
-               this.solveBoulder(lvl);
-            }
-         }
-         case "Quiz" -> this.enterQuiz();
-         case "Teleport Maze" -> {
-            if (c.maze) {
-               this.scanMaze(lvl);
-            }
-         }
-         case "Tic Tac Toe" -> this.tttDirty = 3;
-         case "Ice Fill" -> {
-            if (c.iceFill) {
-               this.solveIceFill(lvl);
-            }
-         }
-         case "Ice Path" -> this.iceGrid = null;
-         default -> {
-         }
+      if (!isPuzzle(this.roomName)) {
+         return;
       }
-      if (this.roomName.contains("Blaze")) {
+      if (!this.roomName.equals(this.stateName)) {
+         this.clearState();
+         this.stateName = this.roomName;
+      }
+      this.retry = 0;
+      if (this.roomName.equals("Quiz")) {
+         this.enterQuiz();
+      } else if (this.roomName.equals("Tic Tac Toe")) {
+         this.tttDirty = 3;
+      } else if (this.roomName.contains("Blaze")) {
          this.blazeReversed = this.roomName.equalsIgnoreCase("Lower Blaze");
          this.blazeLast = 10;
       }
    }
 
+   /**
+    * The puzzles read from the room's blocks. Tried twice a second until solved: when you walk in, the far side of the
+    * room or the solution data may not have arrived yet.
+    */
+   private void solveRoom(Minecraft mc) {
+      Config c = c();
+      ClientLevel lvl = mc.level;
+      boolean cleared = this.room.main.state == DungeonScan.State.GREEN;
+      switch (this.roomName) {
+         case "Creeper Beams" -> {
+            if (cleared) {
+               this.beams.clear();
+            } else if (c.beams) {
+               this.solveBeams(lvl);
+            }
+         }
+         case "Boulder" -> {
+            if (cleared) {
+               this.boulder.clear();
+            } else if (c.boulder && !this.boulderSolved) {
+               this.solveBoulder(lvl);
+            }
+         }
+         case "Teleport Maze" -> {
+            if (c.maze && !this.mazeUsed && (this.mazePads == null || this.mazePads.size() < MAZE_PADS)) {
+               this.scanMaze(lvl);
+            }
+         }
+         case "Ice Fill" -> {
+            if (c.iceFill && !cleared && !this.iceSolving && this.iceFill.size() < 3 && this.iceTries < 8) {
+               this.solveIceFill(lvl);
+            }
+         }
+         case "Water Board" -> {
+            if (this.waterPattern < 0) {
+               this.solveWater(lvl);
+            }
+         }
+         default -> {
+         }
+      }
+   }
+
+   /** Stepping out keeps the progress: a half done puzzle can't be read from its blocks again. */
    private void exitRoom() {
       this.entered = false;
       this.room = null;
       this.roomName = "";
       this.blazes.clear();
+      this.iceFish = null;
+      this.iceLast = null;
+      this.icePath.clear();
+      this.tttBest.clear();
+   }
+
+   private void clearState() {
+      this.stateName = "";
+      this.blazes.clear();
       this.weirdoCorrect = null;
       this.weirdoWrong.clear();
       this.beams.clear();
       this.boulder.clear();
-      this.quizPos = null;
-      this.quizCorrect = -1;
+      this.boulderSolved = false;
       this.mazePads = null;
+      this.mazeUsed = false;
       this.waterPattern = -1;
       this.waterSolution.clear();
       this.waterClicks.clear();
       this.waterStart = -1;
       this.tttBest.clear();
       this.icePath.clear();
-      this.iceGrid = null;
       this.iceFish = null;
+      this.iceLast = null;
       this.iceFill.clear();
+      this.iceTries = 0;
    }
 
    private InteractionResult interact(BlockState state, BlockPos pos) {
@@ -321,11 +371,14 @@ public final class PuzzleSolvers extends Feature {
             }
          }
       }
-      if (this.in("Water Board") && this.waterPattern >= 0) {
+      Minecraft mc = Minecraft.getInstance();
+      // Sneaking with something in your hand doesn't flick the lever.
+      boolean flicks = !mc.player.isSecondaryUseActive() || mc.player.getMainHandItem().isEmpty() && mc.player.getOffhandItem().isEmpty();
+      if (this.in("Water Board") && this.waterPattern >= 0 && flicks) {
          for (Lever l : Lever.values()) {
             if (this.leverPos(l).equals(pos)) {
                if (l == Lever.WATER && this.waterStart < 0) {
-                  this.waterStart = System.currentTimeMillis();
+                  this.waterStart = F7.serverTicks();
                }
                this.waterClicks.merge(l, 1, Integer::sum);
             }
@@ -341,14 +394,22 @@ public final class PuzzleSolvers extends Feature {
       return DungeonScan.realCoord(rel, center, rotation);
    }
 
+   private static final Map<String, JsonElement> DATA = new HashMap<>();
+
    private static JsonElement data(String name) {
-      String s = RoomDb.dataFile(name);
-      return s == null ? null : JsonParser.parseString(s);
+      JsonElement d = DATA.get(name);
+      if (d == null) {
+         String s = RoomDb.dataFile(name);
+         if (s != null) {
+            DATA.put(name, d = JsonParser.parseString(s));
+         }
+      }
+      return d;
    }
 
    // ---------------------------------------------------------------- Blaze
 
-   private static final Pattern BLAZE_HP = Pattern.compile("^\\[Lv\\d+].+Blaze [\\d,]+/([\\d,]+)❤$");
+   private static final Pattern BLAZE_HP = Pattern.compile("^\\[Lv\\d+].*Blaze [\\d.,]+[kKmMbB]?/([\\d.,]+)([kKmMbB]?)[^\\d/]*$");
    private final List<Blaze> blazes = new ArrayList<>();
    private boolean blazeReversed;
    private int blazeLast = 10;
@@ -357,7 +418,7 @@ public final class PuzzleSolvers extends Feature {
       if (!c().blaze) {
          return;
       }
-      Map<Integer, Integer> hp = new HashMap<>();
+      Map<Integer, Double> hp = new HashMap<>();
       List<Blaze> found = new ArrayList<>();
       for (Entity e : mc.level.entitiesForRendering()) {
          if (!(e instanceof ArmorStand s) || s.getCustomName() == null) {
@@ -367,16 +428,13 @@ public final class PuzzleSolvers extends Feature {
          if (!m.find()) {
             continue;
          }
-         int health = Integer.parseInt(m.group(1).replace(",", ""));
-         for (Blaze b : mc.level.getEntitiesOfClass(Blaze.class, s.getBoundingBox().expandTowards(0, -2, 0))) {
-            if (!hp.containsKey(b.getId())) {
-               hp.put(b.getId(), health);
-               found.add(b);
-               break;
-            }
+         Blaze b = blazeOf(mc.level, s, hp);
+         if (b != null) {
+            hp.put(b.getId(), health(m.group(1), m.group(2)));
+            found.add(b);
          }
       }
-      found.sort(Comparator.comparingInt(b -> hp.get(b.getId())));
+      found.sort(Comparator.comparingDouble(b -> hp.get(b.getId())));
       if (this.blazeReversed) {
          java.util.Collections.reverse(found);
       }
@@ -386,6 +444,35 @@ public final class PuzzleSolvers extends Feature {
          Chat.command("pc Blaze Done!");
       }
       this.blazeLast = found.size();
+   }
+
+   private static double health(String number, String unit) {
+      double v = Double.parseDouble(number.replace(",", ""));
+      return switch (unit.toLowerCase(java.util.Locale.ROOT)) {
+         case "k" -> v * 1e3;
+         case "m" -> v * 1e6;
+         case "b" -> v * 1e9;
+         default -> v;
+      };
+   }
+
+   /** The living blaze under a name tag: the one spawned right before the tag, else the closest one below it. */
+   private static Blaze blazeOf(ClientLevel lvl, ArmorStand tag, Map<Integer, Double> used) {
+      if (lvl.getEntity(tag.getId() - 1) instanceof Blaze b && b.distanceToSqr(tag) < 9.0) {
+         return b.isAlive() && !used.containsKey(b.getId()) ? b : null;
+      }
+      Blaze best = null;
+      double bestD = Double.MAX_VALUE;
+      for (Blaze b : lvl.getEntitiesOfClass(Blaze.class, tag.getBoundingBox().expandTowards(0, -2, 0))) {
+         double dx = b.getX() - tag.getX();
+         double dz = b.getZ() - tag.getZ();
+         double d = dx * dx + dz * dz;
+         if (b.isAlive() && !used.containsKey(b.getId()) && d < bestD) {
+            bestD = d;
+            best = b;
+         }
+      }
+      return best;
    }
 
    // ---------------------------------------------------------------- Three Weirdos
@@ -398,6 +485,20 @@ public final class PuzzleSolvers extends Feature {
       Pattern.compile("My chest has the reward and I'm telling the truth!"),
       Pattern.compile("The reward isn't in any of our chests.?"),
       Pattern.compile("Both of them are telling the truth. Also, .+ has the reward in their chest.?")
+   };
+   private static final Pattern[] WEIRDO_WRONG = {
+      Pattern.compile("One of us is telling the truth[.!]?"),
+      Pattern.compile("They are both telling the truth\\. The reward isn't in .+'s chest[.!]?"),
+      Pattern.compile("We are all telling the truth[.!]?"),
+      Pattern.compile("\\w+ is telling the truth and the reward is in (?:his|her|their) chest[.!]?"),
+      Pattern.compile("My chest doesn't have the reward\\. At least one of the others is telling the truth[.!]?"),
+      Pattern.compile("One of the others is lying[.!]?"),
+      Pattern.compile("They are both telling the truth, the reward is in .+'s chest[.!]?"),
+      Pattern.compile("They are both lying, the reward is in my chest[.!]?"),
+      Pattern.compile("The reward is in my chest[.!]?"),
+      Pattern.compile("The reward is not in my chest\\. They are both lying[.!]?"),
+      Pattern.compile("\\w+ is telling the truth[.!]?"),
+      Pattern.compile("My chest has the reward[.!]?")
    };
    private BlockPos weirdoCorrect;
    private final Set<BlockPos> weirdoWrong = new HashSet<>();
@@ -412,13 +513,15 @@ public final class PuzzleSolvers extends Feature {
       }
       String npc = m.group(1);
       String text = m.group(2);
-      boolean right = false;
-      for (Pattern p : WEIRDO_RIGHT) {
-         right |= p.matcher(text).matches();
+      boolean right = says(WEIRDO_RIGHT, text);
+      // Anything else they say is small talk, not a clue.
+      if (!right && !says(WEIRDO_WRONG, text)) {
+         return;
       }
       Minecraft mc = Minecraft.getInstance();
       for (Entity e : mc.level.entitiesForRendering()) {
-         if (e instanceof ArmorStand && Skyblock.strip(e.getName().getString()).contains(npc)) {
+         if (e instanceof ArmorStand && Math.abs(e.getX() - this.center.getX()) < 16 && Math.abs(e.getZ() - this.center.getZ()) < 16
+            && PlainText.trimmed(e.getName()).equals(npc)) {
             BlockPos npcPos = new BlockPos((int)Math.floor(e.getX()), 69, (int)Math.floor(e.getZ()));
             BlockPos chest = npcPos.offset(DungeonScan.rotate(new BlockPos(1, 0, 0), 360 - this.rotation));
             if (right) {
@@ -430,6 +533,15 @@ public final class PuzzleSolvers extends Feature {
             return;
          }
       }
+   }
+
+   private static boolean says(Pattern[] lines, String text) {
+      for (Pattern p : lines) {
+         if (p.matcher(text).matches()) {
+            return true;
+         }
+      }
+      return false;
    }
 
    // ---------------------------------------------------------------- Creeper Beams
@@ -451,7 +563,9 @@ public final class PuzzleSolvers extends Feature {
          JsonArray b = pair.getAsJsonArray().get(1).getAsJsonArray();
          BlockPos s = real(new BlockPos(a.get(0).getAsInt(), a.get(1).getAsInt(), a.get(2).getAsInt()), this.center, rot);
          BlockPos e = real(new BlockPos(b.get(0).getAsInt(), b.get(1).getAsInt(), b.get(2).getAsInt()), this.center, rot);
-         if (beamBlock(lvl.getBlockState(s)) && beamBlock(lvl.getBlockState(e))) {
+         // The table lists one pair twice; drawing it twice would mix two colours.
+         boolean seen = this.beams.stream().anyMatch(o -> s.equals(o[0]) && e.equals(o[1]) || s.equals(o[1]) && e.equals(o[0]));
+         if (!seen && beamBlock(lvl.getBlockState(s)) && beamBlock(lvl.getBlockState(e))) {
             this.beams.add(new Object[]{s, e, BEAM_COLORS[ci++ % BEAM_COLORS.length]});
          }
       }
@@ -465,6 +579,7 @@ public final class PuzzleSolvers extends Feature {
 
    /** box, click, render. */
    private final List<BlockPos[]> boulder = new ArrayList<>();
+   private boolean boulderSolved;
 
    private void solveBoulder(ClientLevel lvl) {
       this.boulder.clear();
@@ -484,6 +599,7 @@ public final class PuzzleSolvers extends Feature {
       if (sol == null) {
          return;
       }
+      this.boulderSolved = true;
       for (JsonElement el : sol.getAsJsonArray()) {
          JsonArray a = el.getAsJsonArray();
          BlockPos box = real(new BlockPos(a.get(0).getAsInt(), 65, a.get(1).getAsInt()), this.center, rot);
@@ -506,10 +622,28 @@ public final class PuzzleSolvers extends Feature {
          real(new BlockPos(-5, 70, -9), this.center, rot)};
    }
 
-   private void quizChat(String message) {
+   private void quizReset() {
+      this.quizPos = null;
+      this.quizStage = 0;
+      this.quizUntil = 0L;
+      this.quizCorrect = -1;
+      this.quizAnswers = null;
+   }
+
+   private void quizChat(String text) {
       if (!c().quiz) {
          return;
       }
+      if (text.indexOf('\n') < 0) {
+         this.quizLine(text);
+         return;
+      }
+      for (String line : text.split("\n")) {
+         this.quizLine(line);
+      }
+   }
+
+   private void quizLine(String message) {
       String t = message.trim();
       if (message.contains("I am Oruo the Omniscient. I have lived many lives.")) {
          this.quizNext(1, 11000L);
@@ -523,7 +657,8 @@ public final class PuzzleSolvers extends Feature {
          this.quizNext(3, 5000L);
          return;
       }
-      if (message.startsWith("[STATUE] Oruo the Omniscient: ") && message.contains("answered the final question")) {
+      if (message.startsWith("[STATUE] Oruo the Omniscient: ") 
+         && (message.contains("answered the final question") || message.contains("chose the wrong answer"))) {
          this.quizStage = 0;
          this.quizCorrect = -1;
          return;
@@ -532,8 +667,10 @@ public final class PuzzleSolvers extends Feature {
          if (this.quizAnswers == null) {
             return;
          }
+         // The whole option has to match: "15 Fairy Souls" also ends with "5 Fairy Souls".
+         String option = t.substring(1).trim();
          for (String a : this.quizAnswers) {
-            if (message.endsWith(a)) {
+            if (option.equalsIgnoreCase(a)) {
                this.quizCorrect = t.charAt(0) - 'ⓐ';
                Chat.mod("§dQuiz §f> §aAnswer: §b" + t.charAt(0) + " " + a);
                return;
@@ -583,7 +720,9 @@ public final class PuzzleSolvers extends Feature {
       }
    }
 
+   private static final int MAZE_PADS = 30;
    private List<Pad> mazePads;
+   private boolean mazeUsed;
    private int mazeMinX;
    private int mazeMinZ;
 
@@ -616,8 +755,8 @@ public final class PuzzleSolvers extends Feature {
    }
 
    private int mazeCell(double x, double z) {
-      int xi = (int)x;
-      int zi = (int)z;
+      int xi = (int)Math.floor(x);
+      int zi = (int)Math.floor(z);
       if (xi < this.mazeMinX || xi > this.mazeMinX + 23 || zi < this.mazeMinZ || zi > this.mazeMinZ + 23) {
          return -1;
       }
@@ -661,10 +800,14 @@ public final class PuzzleSolvers extends Feature {
       Minecraft mc = Minecraft.getInstance();
       Pad from = this.padNear(mc.player.getX(), mc.player.getZ());
       Pad to = this.padNear(pos.x, pos.z);
-      if (from == null || to == null || this.startOrEnd(to)) {
+      if (from == null || to == null || from == to || to.cell == 4) {
          return;
       }
+      this.mazeUsed = true;
       from.bad = true;
+      if (this.startOrEnd(to)) {
+         return; // back at the start: only the pad you took was wrong
+      }
       to.bad = true;
       double yaw = Math.toRadians(packet.change().yRot());
       double lx = -Math.sin(yaw);
@@ -813,56 +956,22 @@ public final class PuzzleSolvers extends Feature {
          return; // board full, or the other side's turn
       }
       char[] board = "         ".toCharArray();
-      BlockPos leftmost = null;
-      boolean zFacing = false;
-      int sign = 1;
+      int rot = 360 - this.rotation;
       for (ItemFrame f : frames) {
          MapId id = f.getItem().get(DataComponents.MAP_ID);
          MapItemSavedData md = id == null ? null : mc.level.getMapData(id);
-         if (md == null) {
-            continue;
+         BlockPos rel = DungeonScan.rotate(f.blockPosition().offset(-this.center.getX(), 0, -this.center.getZ()), -rot);
+         int row = 72 - rel.getY();
+         int col = 2 - rel.getZ();
+         int color = md == null ? 0 : md.colors[8256] & 0xFF;
+         // A tile that can't be read yet would make the advice wrong: wait for it.
+         if (row < 0 || row > 2 || col < 0 || col > 2 || color != 114 && color != 33) {
+            return;
          }
-         Direction dir = f.getDirection();
-         sign = dir == Direction.SOUTH || dir == Direction.WEST ? -1 : 1;
-         BlockPos fp = f.blockPosition();
-         int row = 0;
-         for (int i = 2; i >= 0; i--) {
-            int ri = i * sign;
-            BlockPos bp;
-            if (f.getX() % 0.5 == 0.0) {
-               bp = fp.offset(ri, 0, 0);
-            } else {
-               zFacing = true;
-               bp = fp.offset(0, 0, ri);
-            }
-            Block b = mc.level.getBlockState(bp).getBlock();
-            if (b == Blocks.STONE_BUTTON || b == Blocks.AIR) {
-               leftmost = bp;
-               row = i;
-               break;
-            }
-         }
-         int column = 72 - (int)f.getY();
-         if (column < 0 || column > 2) {
-            continue;
-         }
-         int color = md.colors[8256] & 0xFF;
-         int idx = column * 3 + row;
-         if (color == 114) {
-            board[idx] = 'X';
-         } else if (color == 33) {
-            board[idx] = 'O';
-         }
-      }
-      if (leftmost == null) {
-         return;
+         board[row * 3 + col] = color == 114 ? 'X' : 'O';
       }
       for (int idx : TicTacToe.bestMoves(board, 'O', 'X')) {
-         int row = idx % 3;
-         int col = idx / 3;
-         int x = !zFacing ? leftmost.getX() - sign * row : leftmost.getX();
-         int z = zFacing ? leftmost.getZ() - sign * row : leftmost.getZ();
-         this.tttBest.add(new BlockPos(x, 72 - col, z));
+         this.tttBest.add(real(new BlockPos(-7, 72 - idx / 3, 2 - idx % 3), this.center, rot));
       }
    }
 
@@ -929,7 +1038,7 @@ public final class PuzzleSolvers extends Feature {
 
    private static final int GRID = 19;
    private static final int MIN_OFF = -8;
-   private int[][] iceGrid;
+   private final int[][] iceGrid = new int[GRID][GRID];
    private Silverfish iceFish;
    private int[] iceLast;
    private final List<Vec3[]> icePath = new ArrayList<>();
@@ -939,15 +1048,6 @@ public final class PuzzleSolvers extends Feature {
          return;
       }
       int rot = 360 - this.rotation;
-      if (this.iceGrid == null) {
-         this.iceGrid = new int[GRID][GRID];
-         for (int z = 0; z < GRID; z++) {
-            for (int x = 0; x < GRID; x++) {
-               BlockPos p = real(new BlockPos(MIN_OFF + x, 67, MIN_OFF + z), this.center, rot);
-               this.iceGrid[z][x] = mc.level.getBlockState(p).isAir() ? 0 : 1;
-            }
-         }
-      }
       if (this.iceFish == null || this.iceFish.isRemoved()) {
          AABB box = new AABB(this.center.getX() - 10, 67, this.center.getZ() - 10, this.center.getX() + 10, 68, this.center.getZ() + 10);
          List<Silverfish> fish = mc.level.getEntitiesOfClass(Silverfish.class, box);
@@ -984,11 +1084,17 @@ public final class PuzzleSolvers extends Feature {
             return;
          }
       }
+      for (int z = 0; z < GRID; z++) {
+         for (int x = 0; x < GRID; x++) {
+            BlockPos p = real(new BlockPos(MIN_OFF + x, 67, MIN_OFF + z), this.center, rot);
+            this.iceGrid[z][x] = mc.level.getBlockState(p).isAir() ? 0 : 1;
+         }
+      }
       List<int[]> path = this.iceBfs(now);
+      this.icePath.clear();
       if (path.size() < 2) {
          return;
       }
-      this.icePath.clear();
       for (int i = 0; i + 1 < path.size(); i++) {
          this.icePath.add(new Vec3[]{this.iceWorld(path.get(i), rot), this.iceWorld(path.get(i + 1), rot)});
       }
@@ -1027,7 +1133,8 @@ public final class PuzzleSolvers extends Feature {
             }
             parent[next[1]][next[0]] = cur;
             q.add(next);
-            if (next[0] == 7 && next[1] == 18) {
+            // The way out is three blocks wide.
+            if (next[1] == GRID - 1 && next[0] >= 7 && next[0] <= 9) {
                ArrayDeque<int[]> path = new ArrayDeque<>();
                int[] t = next;
                while (t != start) {
@@ -1045,9 +1152,10 @@ public final class PuzzleSolvers extends Feature {
    // ---------------------------------------------------------------- Ice Fill
 
    private final List<List<BlockPos>> iceFill = new ArrayList<>();
+   private boolean iceSolving;
+   private int iceTries;
 
    private void solveIceFill(ClientLevel lvl) {
-      this.iceFill.clear();
       int rot = 360 - this.rotation;
       BlockPos[] checkpoints = {real(new BlockPos(0, 69, -8), this.center, rot), real(new BlockPos(0, 70, -3), this.center, rot),
          real(new BlockPos(0, 71, 4), this.center, rot), real(new BlockPos(0, 71, 11), this.center, rot)};
@@ -1091,6 +1199,8 @@ public final class PuzzleSolvers extends Feature {
       clusters.sort(Comparator.comparingDouble(cl -> cl.stream().mapToDouble(p -> p.distSqr(checkpoints[0])).min().orElse(0)));
       List<Set<BlockPos>> boards = clusters.subList(0, Math.min(3, clusters.size()));
       List<Set<BlockPos>> copy = new ArrayList<>(boards);
+      this.iceTries++;
+      this.iceSolving = true;
       Thread t = new Thread(() -> {
          List<List<BlockPos>> out = new ArrayList<>();
          for (int i = 0; i < copy.size(); i++) {
@@ -1105,7 +1215,8 @@ public final class PuzzleSolvers extends Feature {
             }
          }
          Minecraft.getInstance().execute(() -> {
-            if (this.in("Ice Fill")) {
+            this.iceSolving = false;
+            if (lvl == this.level && this.stateName.equals("Ice Fill")) {
                this.iceFill.clear();
                this.iceFill.addAll(out);
             }
@@ -1263,7 +1374,7 @@ public final class PuzzleSolvers extends Feature {
             if (this.waterStart < 0) {
                when = t == 0 ? "§a§lCLICK" : String.format(java.util.Locale.ROOT, "§e%.1fs", t);
             } else {
-               double left = t - (now - this.waterStart) / 1000.0;
+               double left = t - (F7.serverTicks() - this.waterStart) / 20.0;
                when = left <= 0 ? "§a§lCLICK" : String.format(java.util.Locale.ROOT, "%s%.1fs", left < 2 ? "§c" : left < 6 ? "§e" : "§a", left);
             }
             out.add((i == 0 ? "§b» " : "§7  ") + "§f" + l.nice() + " §7" + when);
@@ -1290,7 +1401,7 @@ public final class PuzzleSolvers extends Feature {
          WorldBoxes.outline(ctx, b, 0xFF000000 | Palette.rgb(c.lividColor, 0), 2.5F, true);
          WorldBoxes.line(ctx, eye, b.getCenter(), 0xFF000000 | Palette.rgb(c.lividColor, 0), 2.0F, true);
       }
-      if (!this.entered) {
+      if (!this.active()) {
          return;
       }
       if (c.blaze && !this.blazes.isEmpty()) {
@@ -1399,6 +1510,8 @@ public final class PuzzleSolvers extends Feature {
          RoomDb.ensureLoaded();
       } else {
          this.exitRoom();
+         this.clearState();
+         this.quizReset();
       }
    }
 

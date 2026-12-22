@@ -8,7 +8,7 @@ import com.fluffyaddons.core.ui.Palette;
 import com.fluffyaddons.core.ui.FluffyScreen;
 import com.fluffyaddons.core.util.Dungeon;
 import com.fluffyaddons.core.util.Guard;
-import com.fluffyaddons.core.util.PacketHooks;
+import com.fluffyaddons.core.util.Secrets;
 import com.fluffyaddons.features.dungeons.map.DungeonScan;
 import com.fluffyaddons.features.dungeons.map.RoomDb;
 import com.fluffyaddons.features.dungeons.map.RoomDb.Secret;
@@ -16,15 +16,9 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.protocol.game.ClientboundSoundPacket;
-import net.minecraft.network.protocol.game.ClientboundTakeItemEntityPacket;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.world.InteractionResult;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
@@ -68,37 +62,18 @@ public final class SecretWaypoints extends Feature {
    @Override
    public void init() {
       Config.get();
-      UseBlockCallback.EVENT.register((player, world, hand, hit) -> {
-         if (world.isClientSide() && this.isEnabled() && Dungeon.inClear()) {
-            BlockPos pos = hit.getBlockPos();
-            Block b = world.getBlockState(pos).getBlock();
-            Secret type = b == Blocks.CHEST || b == Blocks.TRAPPED_CHEST ? Secret.CHEST : b == Blocks.LEVER ? Secret.LEVER
-               : b == Blocks.PLAYER_HEAD || b == Blocks.PLAYER_WALL_HEAD ? Secret.WITHER : null;
-            if (type == Secret.WITHER) {
-               this.found(Secret.WITHER, pos, 0);
-               this.found(Secret.REDSTONE_KEY, pos, 0);
-            } else if (type != null) {
-               this.found(type, pos, 0);
-            }
+      Secrets.register(this::isEnabled, f -> {
+         switch (f.type()) {
+            case CHEST -> this.found(Secret.CHEST, f.pos(), 0);
+            case LEVER -> this.found(Secret.LEVER, f.pos(), 0);
+            case ESSENCE -> this.found(Secret.WITHER, f.pos(), 0);
+            case KEY -> this.found(Secret.REDSTONE_KEY, f.pos(), 0);
+            case ITEM -> this.found(Secret.ITEM, f.pos(), 25);
+            case BAT -> this.found(Secret.BAT, f.pos(), 144);
          }
-         return InteractionResult.PASS;
       });
-      PacketHooks.register(packet -> {
-         if (!this.isEnabled() || !Dungeon.inClear()) {
-            return false;
-         }
-         Minecraft mc = Minecraft.getInstance();
-         if (packet instanceof ClientboundSoundPacket s && s.getSound().value() == SoundEvents.BAT_DEATH) {
-            this.found(Secret.BAT, BlockPos.containing(s.getX(), s.getY(), s.getZ()), 144);
-         } else if (packet instanceof ClientboundTakeItemEntityPacket t && mc.player != null && t.getPlayerId() == mc.player.getId()
-            && mc.level != null) {
-            Entity item = mc.level.getEntity(t.getItemId());
-            if (item != null) {
-               this.found(Secret.ITEM, item.blockPosition(), 25);
-            }
-         }
-         return false;
-      });
+      // Nothing was collected from a locked chest: show it again.
+      Secrets.onLocked(this.done::remove);
       Guard.collectSubmits(ctx -> {
          try {
             this.render(ctx);
@@ -107,7 +82,7 @@ public final class SecretWaypoints extends Feature {
       });
    }
 
-   /** Marks the secret of this type at pos (or the closest within maxDist², for bats and items) as done. */
+   /** Marks the secret of this type at pos (or the closest one left within maxDist², for bats and items) as done. */
    private void found(Secret type, BlockPos pos, int maxDist) {
       DungeonScan.Unique room = DungeonScan.currentRoom;
       if (room == null) {
@@ -121,7 +96,7 @@ public final class SecretWaypoints extends Feature {
       double bestD = Double.MAX_VALUE;
       for (BlockPos p : list) {
          double d = p.distSqr(pos);
-         if (d < bestD) {
+         if (d < bestD && !this.done.contains(p)) {
             bestD = d;
             best = p;
          }
