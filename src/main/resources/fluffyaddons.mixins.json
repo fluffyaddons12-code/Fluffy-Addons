@@ -64,6 +64,7 @@
 		"core.GameModeContainerMixin",
 		"itemrarity.HudSlotMixin",
 		"darkmode.HudDarkModeMixin",
+		"crosshair.CrosshairMixin",
 		"protectitem.KeyboardHandlerMixin",
 		"playeresp.PlayerEspMixin",
 		"customnames.FontNamesMixin",

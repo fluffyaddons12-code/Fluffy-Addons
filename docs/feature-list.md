@@ -289,11 +289,12 @@ Every module in the mod, read from the code on Dec 21 2026 (main after v1.21.30,
 | Skill Overflow | Shows overflow levels and XP past the skill cap in the SkyBlock Your Skills menu |
 | Storage Preview | Hover an Ender Chest page or backpack in /storage to see what's inside (open each once first) |
 
-### Visual (23)
+### Visual (24)
 
 | Module | What it does |
 |---|---|
 | Armor Hider | Hide your armor, specific pieces, or other players' armor |
+| Custom Crosshair | Pick a crosshair shape, size and color, or draw your own. Outline, color on mobs, spread while moving, third person |
 | Custom Inventory | Dark rounded look for your inventory and every menu: chests, Pets, Storage, crafting |
 | Custom Names | Custom names and a prefix that replaces your Hypixel rank, shown to every Fluffy-Addons user. |
 | Custom Scoreboard | A cleaner sidebar: rounded dark panel, centred title, no red numbers, movable |

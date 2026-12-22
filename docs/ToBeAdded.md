@@ -4,7 +4,7 @@ Every SkyBlock feature from the mods we track, by category, and whether Fluffy-A
 
 **Fluffy column:** ✅ = added, ◐ = partly added, ✖ = Akame passed on it or had it removed, empty = not added yet. ● = that mod has it, # = how many mods have it. "Other mods" names mods outside the 12 columns (licenses in the mod tables at the bottom; *idea only* = never copy the code).
 
-**Totals:** 341 features. Added 201, partly 4, passed / removed 10, not added yet 126.
+**Totals:** 342 features. Added 202, partly 4, passed / removed 10, not added yet 126.
 
 ## Mining
 
@@ -383,6 +383,7 @@ Every SkyBlock feature from the mods we track, by category, and whether Fluffy-A
 | Crimson fog radius |  |  |  |  |  |  | ● |  |  |  |  |  |  | 1 |  |
 | No Render options, viewmodel / item scale |  |  |  |  |  |  |  |  |  |  |  |  | NoFrills | 1 |  |
 | No loading screen, no confirm screen, instant sneak, legacy textures |  |  |  |  |  |  |  |  |  |  |  |  | NoFrills | 1 | ✅ |
+| Custom crosshair (shapes, colors, or draw your own) |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 | ✅ |
 | Disable vignette, water and suffocation overlays |  |  |  |  |  |  |  |  |  |  |  |  | Devonian | 1 |  |
 | No hurt camera, no death animation |  |  |  |  |  |  |  |  |  |  |  |  | Devonian, Zen | 2 |  |
 | Accurate absorption, crouch height |  |  |  |  |  |  |  |  |  |  |  |  | Devonian | 1 |  |
