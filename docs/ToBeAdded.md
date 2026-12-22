@@ -4,7 +4,7 @@ Every SkyBlock feature from the mods we track, by category, and whether Fluffy-A
 
 **Fluffy column:** ✅ = added, ◐ = partly added, ✖ = Akame passed on it or had it removed, empty = not added yet. ● = that mod has it, # = how many mods have it. "Other mods" names mods outside the 12 columns (licenses in the mod tables at the bottom; *idea only* = never copy the code).
 
-**Totals:** 350 features. Added 211, partly 4, passed / removed 9, not added yet 126.
+**Totals:** 351 features. Added 212, partly 4, passed / removed 9, not added yet 126.
 
 ## Mining
 
@@ -423,6 +423,7 @@ Every SkyBlock feature from the mods we track, by category, and whether Fluffy-A
 | Toggle sprint |  | ● | ● |  |  |  |  |  |  |  |  | ● |  | 3 | ✅ |
 | Profile viewer |  |  |  |  |  |  | ● |  | ● |  |  |  |  | 2 | ✅ |
 | Warp menu / quicknav |  |  |  | ● |  |  | ● |  |  |  |  |  |  | 2 | ✖ |
+| Bazaar sell orders: best / not best, items sold cheaper, total coins |  |  |  | ● |  |  |  |  |  |  |  |  | SkyCofl (*idea only*) | 1 | ✅ |
 | Bazaar helpers / order tracker |  |  |  | ● |  |  | ● |  |  |  |  | ● |  | 3 | ✖ |
 | Pack disabler |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 | ✅ |
 | Minion helper |  |  |  | ● |  |  |  |  |  |  |  |  |  | 1 | ✅ |
