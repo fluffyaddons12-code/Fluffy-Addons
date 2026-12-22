@@ -43,7 +43,7 @@ public final class LassoAlert extends Feature {
          this.held = List.of();
          return;
       }
-      if (++this.tick % 4 == 0) this.held = Leashable.leashableLeashedTo(mc.player);
+      if (++this.tick % 10 == 0) this.held = Leashable.leashableLeashedTo(mc.player);
       if (this.held.isEmpty()) {
          this.told = false;
          return;

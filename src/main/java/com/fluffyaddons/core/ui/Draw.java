@@ -116,6 +116,30 @@ public final class Draw {
       return r - (float)Math.sqrt(Math.max(0.0F, r * r - dy * dy));
    }
 
+   /** What a finished shape looks like. {@code scale} is 0 for shapes without smooth edges. */
+   private record Shape(boolean outline, int x, int y, int w, int h, int r, int top, int bottom, float scale) {
+   }
+
+   private static final int SHAPES_KEPT = 512;
+   /** Shapes are the same from frame to frame, so their rows are worked out once. Render thread only. */
+   private static final java.util.Map<Shape, QuadBatch> SHAPES = new java.util.HashMap<>();
+
+   private static QuadBatch keep(Shape key, QuadBatch q) {
+      if (SHAPES.size() >= SHAPES_KEPT) {
+         SHAPES.clear();
+      }
+      SHAPES.put(key, q);
+      return q;
+   }
+
+   /** Draws a smooth shape, whose rows are in physical pixels. */
+   private static void submitScaled(GuiGraphicsExtractor g, QuadBatch q, float s) {
+      g.pose().pushMatrix();
+      g.pose().scale(1.0F / s, 1.0F / s);
+      q.submit(g);
+      g.pose().popMatrix();
+   }
+
    public static void roundFill(GuiGraphicsExtractor g, int x, int y, int w, int h, int r, int color) {
       roundGradient(g, x, y, w, h, r, color, color);
    }
@@ -126,31 +150,43 @@ public final class Draw {
          return;
       }
       r = Math.min(r, Math.min(w, h) / 2);
-      if (!smooth() || r <= 0) {
-         if (top == bottom) {
-            QuadBatch b = QuadBatch.begin(g);
-            for (int i = 0; i < r; i++) {
-               int in = inset(r, i);
-               b.fill(x + in, y + i, x + w - in, y + i + 1, top);
-               b.fill(x + in, y + h - 1 - i, x + w - in, y + h - i, top);
-            }
-            b.fill(x, y + r, x + w, y + h - r, top);
-            b.submit(g);
-         } else {
-            g.fillGradient(x, y, x + w, y + h, top, bottom);
-         }
+      boolean smooth = smooth() && r > 0;
+      if (!smooth && top != bottom) {
+         g.fillGradient(x, y, x + w, y + h, top, bottom);
          return;
       }
-      float s = scale();
+      float s = smooth ? scale() : 0.0F;
+      Shape key = new Shape(false, x, y, w, h, r, top, bottom, s);
+      QuadBatch q = SHAPES.get(key);
+      if (q == null) {
+         q = keep(key, smooth ? smoothFill(x, y, w, h, r, top, bottom, s) : plainFill(x, y, w, h, r, top));
+      }
+      if (smooth) {
+         submitScaled(g, q, s);
+      } else {
+         q.submit(g);
+      }
+   }
+
+   private static QuadBatch plainFill(int x, int y, int w, int h, int r, int color) {
+      QuadBatch b = QuadBatch.begin();
+      for (int i = 0; i < r; i++) {
+         int in = inset(r, i);
+         b.fill(x + in, y + i, x + w - in, y + i + 1, color);
+         b.fill(x + in, y + h - 1 - i, x + w - in, y + h - i, color);
+      }
+      b.fill(x, y + r, x + w, y + h - r, color);
+      return b;
+   }
+
+   private static QuadBatch smoothFill(int x, int y, int w, int h, int r, int top, int bottom, float s) {
       int X = Math.round(x * s);
       int Y = Math.round(y * s);
       int W = Math.round(w * s);
       int H = Math.round(h * s);
       float R = r * s;
       int band = (int)Math.ceil(R);
-      g.pose().pushMatrix();
-      g.pose().scale(1.0F / s, 1.0F / s);
-      QuadBatch q = QuadBatch.begin(g);
+      QuadBatch q = QuadBatch.begin();
       if (top == bottom) {
          // Solid colour: merge runs of rows whose edge is (nearly) the same into one quad each.
          int lim = Math.min(band, H / 2);
@@ -168,9 +204,7 @@ public final class Draw {
          if (H - 2 * lim > 0) {
             q.fill(X, Y + lim, X + W, Y + H - lim, top);
          }
-         q.submit(g);
-         g.pose().popMatrix();
-         return;
+         return q;
       }
       for (int j = 0; j < band && j < H / 2 + 1; j++) {
          float e = edge(R, j + 0.5F);
@@ -190,8 +224,7 @@ public final class Draw {
             q.gradient(X, Y + band, X + W, Y + H - band, ct, cb);
          }
       }
-      q.submit(g);
-      g.pose().popMatrix();
+      return q;
    }
 
    public static void roundOutline(GuiGraphicsExtractor g, int x, int y, int w, int h, int r, int color) {
@@ -199,28 +232,42 @@ public final class Draw {
          return;
       }
       r = Math.min(r, Math.min(w, h) / 2);
-      if (!smooth() || r <= 0) {
-         QuadBatch b = QuadBatch.begin(g);
-         for (int i = 0; i < r; i++) {
-            int in = inset(r, i);
-            int next = i + 1 < r ? inset(r, i + 1) : 0;
-            int len = Math.max(1, in - next);
-            if (i == 0) {
-               b.fill(x + in, y, x + w - in, y + 1, color);
-               b.fill(x + in, y + h - 1, x + w - in, y + h, color);
-            } else {
-               b.fill(x + in, y + i, x + in + len, y + i + 1, color);
-               b.fill(x + w - in - len, y + i, x + w - in, y + i + 1, color);
-               b.fill(x + in, y + h - 1 - i, x + in + len, y + h - i, color);
-               b.fill(x + w - in - len, y + h - 1 - i, x + w - in, y + h - i, color);
-            }
-         }
-         b.fill(x, y + r, x + 1, y + h - r, color);
-         b.fill(x + w - 1, y + r, x + w, y + h - r, color);
-         b.submit(g);
-         return;
+      boolean smooth = smooth() && r > 0;
+      float s = smooth ? scale() : 0.0F;
+      Shape key = new Shape(true, x, y, w, h, r, color, color, s);
+      QuadBatch q = SHAPES.get(key);
+      if (q == null) {
+         q = keep(key, smooth ? smoothOutline(x, y, w, h, r, color, s) : plainOutline(x, y, w, h, r, color));
       }
-      float s = scale();
+      if (smooth) {
+         submitScaled(g, q, s);
+      } else {
+         q.submit(g);
+      }
+   }
+
+   private static QuadBatch plainOutline(int x, int y, int w, int h, int r, int color) {
+      QuadBatch b = QuadBatch.begin();
+      for (int i = 0; i < r; i++) {
+         int in = inset(r, i);
+         int next = i + 1 < r ? inset(r, i + 1) : 0;
+         int len = Math.max(1, in - next);
+         if (i == 0) {
+            b.fill(x + in, y, x + w - in, y + 1, color);
+            b.fill(x + in, y + h - 1, x + w - in, y + h, color);
+         } else {
+            b.fill(x + in, y + i, x + in + len, y + i + 1, color);
+            b.fill(x + w - in - len, y + i, x + w - in, y + i + 1, color);
+            b.fill(x + in, y + h - 1 - i, x + in + len, y + h - i, color);
+            b.fill(x + w - in - len, y + h - 1 - i, x + w - in, y + h - i, color);
+         }
+      }
+      b.fill(x, y + r, x + 1, y + h - r, color);
+      b.fill(x + w - 1, y + r, x + w, y + h - r, color);
+      return b;
+   }
+
+   private static QuadBatch smoothOutline(int x, int y, int w, int h, int r, int color, float s) {
       int X = Math.round(x * s);
       int Y = Math.round(y * s);
       int W = Math.round(w * s);
@@ -230,9 +277,7 @@ public final class Draw {
       float t = Math.max(1.0F, s);
       float Ri = Math.max(0.0F, R - t);
       int band = (int)Math.ceil(R);
-      g.pose().pushMatrix();
-      g.pose().scale(1.0F / s, 1.0F / s);
-      QuadBatch q = QuadBatch.begin(g);
+      QuadBatch q = QuadBatch.begin();
       for (int j = 0; j < band && j < H / 2 + 1; j++) {
          float c = j + 0.5F;
          float eo = edge(R, c);
@@ -255,7 +300,6 @@ public final class Draw {
          q.fill(X, Y + band, X + it, Y + H - band, color);
          q.fill(X + W - it, Y + band, X + W, Y + H - band, color);
       }
-      q.submit(g);
-      g.pose().popMatrix();
+      return q;
    }
 }

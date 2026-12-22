@@ -22,7 +22,7 @@ final class QuadBatch implements GuiElementRenderState {
    private final Matrix3x2f pose;
    private final ScreenRectangle scissor;
    /** x0, y0, x1, y1, col1, col2 per quad. */
-   private int[] q = new int[96];
+   private int[] q;
    private int n;
    private int minX = Integer.MAX_VALUE;
    private int minY = Integer.MAX_VALUE;
@@ -30,14 +30,15 @@ final class QuadBatch implements GuiElementRenderState {
    private int maxY = Integer.MIN_VALUE;
    private ScreenRectangle bounds;
 
-   private QuadBatch(GuiGraphicsExtractor g) {
-      this.pose = new Matrix3x2f(g.pose());
-      this.scissor = g.scissorStack.peek();
+   private QuadBatch(Matrix3x2f pose, ScreenRectangle scissor, int[] q) {
+      this.pose = pose;
+      this.scissor = scissor;
+      this.q = q;
    }
 
-   /** Captures the current pose and scissor, like each {@code g.fill} would. */
-   static QuadBatch begin(GuiGraphicsExtractor g) {
-      return new QuadBatch(g);
+   /** An empty shape. It is only drawn by {@link #submit}, and can be submitted again as long as nothing is added. */
+   static QuadBatch begin() {
+      return new QuadBatch(null, null, new int[96]);
    }
 
    /** Same as {@code g.fill(x0, y0, x1, y1, color)}. */
@@ -80,14 +81,19 @@ final class QuadBatch implements GuiElementRenderState {
       this.maxY = Math.max(this.maxY, Math.max(y0, y1));
    }
 
-   /** Hands the batch to the GUI renderer. Nothing is drawn if it holds no quads. */
+   /**
+    * Hands the shape to the GUI renderer with the current pose and scissor, like each {@code g.fill} would. Nothing is
+    * drawn if it holds no quads.
+    */
    void submit(GuiGraphicsExtractor g) {
       if (this.n == 0) {
          return;
       }
-      ScreenRectangle r = new ScreenRectangle(this.minX, this.minY, this.maxX - this.minX, this.maxY - this.minY).transformMaxBounds(this.pose);
-      this.bounds = this.scissor != null ? this.scissor.intersection(r) : r;
-      g.guiRenderState.addGuiElement(this);
+      QuadBatch e = new QuadBatch(new Matrix3x2f(g.pose()), g.scissorStack.peek(), this.q);
+      e.n = this.n;
+      ScreenRectangle r = new ScreenRectangle(this.minX, this.minY, this.maxX - this.minX, this.maxY - this.minY).transformMaxBounds(e.pose);
+      e.bounds = e.scissor != null ? e.scissor.intersection(r) : r;
+      g.guiRenderState.addGuiElement(e);
    }
 
    @Override
