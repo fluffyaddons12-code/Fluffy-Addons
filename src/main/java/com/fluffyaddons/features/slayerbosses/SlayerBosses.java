@@ -498,7 +498,7 @@ public final class SlayerBosses {
       @Override
       public void init() {
          super.init();
-         TextHud.register("Bloodfrenzy", "svenfrenzy", () -> Cfg.get().svenFrenzyPos, new HudPos(0.45F, 0.30F), () -> this.isEnabled() && Cfg.get().svenFrenzyHud && com.fluffyaddons.core.util.Skyblock.slayerActive(),
+         TextHud.register("Bloodfrenzy", "svenfrenzy", () -> Cfg.get().svenFrenzyPos, new HudPos(0.45F, 0.30F), () -> this.isEnabled() && Cfg.get().svenFrenzyHud,
             () -> Cfg.get().save(), () -> true, () -> 60, preview -> {
                int s = preview ? 3 : this.frenzy;
                return s < 0 || (!preview && this.boss == null) ? List.of() : List.of("§cBloodfrenzy: §4" + s);
@@ -583,7 +583,7 @@ public final class SlayerBosses {
       @Override
       public void init() {
          super.init();
-         TextHud.register("Voidgloom Phase", "voidphase", () -> Cfg.get().voidPhasePos, new HudPos(0.45F, 0.34F), () -> this.isEnabled() && Cfg.get().voidPhase && com.fluffyaddons.core.util.Skyblock.slayerActive(),
+         TextHud.register("Voidgloom Phase", "voidphase", () -> Cfg.get().voidPhasePos, new HudPos(0.45F, 0.34F), () -> this.isEnabled() && Cfg.get().voidPhase,
             () -> Cfg.get().save(), () -> true, () -> 60, preview -> {
                String p = preview ? "§d42 Hits" : this.phase;
                return p.isEmpty() || (!preview && this.boss == null) ? List.of() : List.of("§5Voidgloom: " + p);
@@ -807,7 +807,8 @@ public final class SlayerBosses {
             } catch (Throwable ignored) {
             }
          });
-         TextHud.register("Boss Health", "slayerhealthhud", () -> Cfg.get().healthPos, new HudPos(0.40F, 0.12F), () -> this.isEnabled() && com.fluffyaddons.core.util.Skyblock.slayerActive(), () -> Cfg.get().save(),
+         // No quest check: it only has lines while a boss of yours or your party's is in sight, and a party boss needs no quest of your own.
+         TextHud.register("Boss Health", "slayerhealthhud", () -> Cfg.get().healthPos, new HudPos(0.40F, 0.12F), this::isEnabled, () -> Cfg.get().save(),
             () -> true, () -> 60, preview -> {
                if (preview && this.lines.isEmpty()) return List.of("§c☠ §bVoidgloom Seraph IV §a15.2M§c❤", "§c03:41", "§d42 Hits");
                if (System.currentTimeMillis() - this.seen > 1500L) return List.of();

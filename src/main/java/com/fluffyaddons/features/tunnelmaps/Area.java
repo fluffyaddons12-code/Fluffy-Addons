@@ -74,6 +74,15 @@ public final class Area {
       return sidebar;
    }
 
+   /**
+    * Hypixel tells its sidebar lines apart with an invisible icon (like a chocolate bar emoji) as the entry's name, between the
+    * team's prefix and suffix. Left in, "Slayer Quest" would never equal the line, and longer lines would be cut in two.
+    */
+   private static boolean filler(String name) {
+      String s = com.fluffyaddons.core.util.Skyblock.strip(name);
+      return s.indexOf('⏣') < 0 && s.indexOf('\uE067') < 0 && s.codePoints().noneMatch(Character::isLetterOrDigit);
+   }
+
    private static List<String> readSidebar() {
       List<String> out = new ArrayList<>();
       Minecraft mc = Minecraft.getInstance();
@@ -91,7 +100,12 @@ public final class Area {
          }
          PlayerTeam team = sb.getPlayersTeam(e.owner());
          // ownerName() is the entry's display text if the server set one, else its name; the team adds prefix/suffix.
-         out.add(PlayerTeam.formatNameForTeam(team, e.ownerName()).getString());
+         String name = e.ownerName().getString();
+         if (team != null && filler(name)) {
+            out.add(team.getPlayerPrefix().getString() + team.getPlayerSuffix().getString());
+         } else {
+            out.add(PlayerTeam.formatNameForTeam(team, e.ownerName()).getString());
+         }
          if (e.display() != null) {
             out.add(e.display().getString());
          }
