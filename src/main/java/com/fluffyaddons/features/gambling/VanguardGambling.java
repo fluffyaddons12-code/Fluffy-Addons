@@ -92,7 +92,7 @@ public final class VanguardGambling extends Feature {
       this.loot.clear();
       String w = winner;
       Minecraft mc = Minecraft.getInstance();
-      mc.execute(() -> mc.gui.setScreen(new CaseScreen(w, Opts.n(ID, "time", 3), Opts.b(ID, "hideChat", true))));
+      mc.execute(() -> mc.gui.setScreen(new CaseScreen(w, Opts.n(ID, "time", 5), Opts.b(ID, "hideChat", true))));
    }
 
    /** CS-style case opening over the whole screen. */
@@ -105,7 +105,8 @@ public final class VanguardGambling extends Feature {
          super(Component.literal("Vanguard Case"));
          this.dim = hide;
          List<GamblingData.Weighted> pool = GamblingData.vanguard();
-         this.spin = new CaseSpin(ID, () -> GamblingData.stack(GamblingData.random(pool)), winner == null ? null : GamblingData.stack(winner), seconds);
+         this.spin = new CaseSpin(ID, CaseSpin.Theme.VANGUARD, () -> GamblingData.stack(GamblingData.random(pool)), winner == null ? null : GamblingData.stack(winner),
+            seconds, Opts.i(ID, "quality", 0) == 0);
       }
 
       @Override
@@ -114,7 +115,6 @@ public final class VanguardGambling extends Feature {
          long elapsed = System.currentTimeMillis() - this.start;
          if (e.key() == GLFW.GLFW_KEY_ESCAPE && elapsed < this.spin.revealAt()) {
             this.start = System.currentTimeMillis() - this.spin.revealAt();
-            this.spin.skip();
             return true;
          }
          return super.keyPressed(e);
@@ -129,8 +129,6 @@ public final class VanguardGambling extends Feature {
       public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float dt) {
          long elapsed = Math.max(0, System.currentTimeMillis() - this.start);
          this.spin.draw(g, this.font, this.width, this.height, elapsed, this.dim);
-         String title = "§lVANGUARD §d§lCASE";
-         g.centeredText(this.font, title, this.width / 2, 20, 0xFFFFFFFF);
          super.extractRenderState(g, mx, my, dt);
       }
    }
@@ -139,12 +137,10 @@ public final class VanguardGambling extends Feature {
    private void test(Screen parent) {
       List<GamblingData.Weighted> pool = GamblingData.vanguard();
       if (pool.isEmpty()) return;
-      CaseSpin spin = new CaseSpin(ID, () -> GamblingData.stack(GamblingData.random(pool)), GamblingData.stack(GamblingData.random(pool)), Opts.n(ID, "time", 5));
+      CaseSpin spin = new CaseSpin(ID, CaseSpin.Theme.VANGUARD, () -> GamblingData.stack(GamblingData.random(pool)), GamblingData.stack(GamblingData.random(pool)),
+         Opts.n(ID, "time", 5), Opts.i(ID, "quality", 0) == 0);
       boolean dim = Opts.b(ID, "hideChat", true);
-      Minecraft.getInstance().gui.setScreen(new GamblingPreview(parent, (long) (spin.duration() * 1.2) + 3000, spin.revealAt(), (g, font, w, h, t) -> {
-         spin.draw(g, font, w, h, t, dim);
-         g.centeredText(font, "§lVANGUARD §d§lCASE", w / 2, 20, 0xFFFFFFFF);
-      }));
+      Minecraft.getInstance().gui.setScreen(new GamblingPreview(parent, spin.length() + 1500, spin.revealAt(), (g, font, w, h, t) -> spin.draw(g, font, w, h, t, dim)));
    }
 
    @Override
@@ -153,6 +149,7 @@ public final class VanguardGambling extends Feature {
       OptsScreen[] self = new OptsScreen[1];
       self[0] = new OptsScreen(parent, this, s -> s
          .button("Test", "▶ Play", () -> this.test(self[0]))
+         .dropdown("quality", "Quality", new String[]{"High (lots of effects)", "Low (no particles or effects)"}, 0)
          .dropdown("mode", "Winner", new String[]{"Rare drops only", "Most expensive"}, 0)
          .toggle("hideChat", "Darken screen (hides chat)", true)
          .slider("time", "Spin time", 1, 10, 1, 5, v -> (int) v + "s"));

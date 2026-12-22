@@ -1,6 +1,7 @@
 package com.fluffyaddons.features.gambling;
 
 import com.fluffyaddons.core.util.ModSounds;
+import com.fluffyaddons.features.gambling.FxBatch.Shape;
 import com.mojang.blaze3d.platform.NativeImage;
 import java.io.InputStream;
 import java.util.Random;
@@ -14,10 +15,12 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import org.joml.Matrix3x2f;
 
 /**
  * The RNG drop animation. A totem pops up the way Minecraft's totem of undying does, charges up, then its own pixels split
- * into two halves that tumble away while the drop bursts out of the middle with its name in giant text.
+ * into two halves that tumble away while the drop bursts out of the middle with its name in giant text. A circle of light turns
+ * behind it, pulls sparks in while it charges and is blown apart by the snap.
  *
  * <p>The totem is drawn pixel by pixel from the totem texture of the active resource packs, so a retextured totem splits too.
  */
@@ -33,9 +36,8 @@ final class TotemSnap {
       END_DEPTH = 10F - 9F * Mth.sin(f3 * Mth.PI);
    }
    /** After the snap: when the drop starts coming out (the halves are apart by then), how long it flies up, and when its name shows. */
-   static final long DROP_AT = 230, DROP_LEN = 650, TEXT_AT = 650;
+   static final long DROP_AT = 320, DROP_LEN = 600, TEXT_AT = 850;
    private static final Identifier TOTEM_TEX = Identifier.withDefaultNamespace("textures/item/totem_of_undying.png");
-   private static final int[] GOLD = {0xFFF2D04A, 0xFFFFE680, 0xFFFFF4C0, 0xFF9BE05A};
    private static final long[] CHIMES = {RISE, RISE + 200, RISE + 380, RISE + 500};
    private static final float[] CHIME_PITCH = {0.7F, 0.95F, 1.25F, 1.6F};
    private static final ItemStack TOTEM = new ItemStack(Items.TOTEM_OF_UNDYING);
@@ -65,8 +67,8 @@ final class TotemSnap {
    private boolean[] chip;
    private final float[] pivotL = new float[2], pivotR = new float[2];
    private float[][] debris = new float[0][];
-   // Particles: {angle/x, speed/y, colour, life ms, size, start ms, extra}.
-   private final float[][] inward, sparks, confetti, stars, embers;
+   private final float[][] inward, sparks, arrival, confetti, stars, embers;
+   private final FxBatch back = new FxBatch(), middle = new FxBatch(), front = new FxBatch(), text = new FxBatch(), lines = new FxBatch();
    private int soundStep;
 
    TotemSnap(ItemStack drop, String title, String subtitle, String dropText, int dropColor, RngDropTotem.Rarity rarity,
@@ -90,33 +92,12 @@ final class TotemSnap {
       int r = Math.min(rarity.ordinal(), 6);
       // High quality is particle dense; low quality has none of these.
       int q = high ? 1 : 0;
-      this.inward = new float[q * (60 + r * 4)][];
-      for (int i = 0; i < this.inward.length; i++) {
-         this.inward[i] = new float[]{this.rnd.nextFloat() * Mth.TWO_PI, 0.55F + this.rnd.nextFloat() * 0.5F, this.pick(), 380 + this.rnd.nextInt(220),
-            1 + this.rnd.nextInt(2), RISE - 250 + this.rnd.nextInt((int) (SNAP - RISE)), 0};
-      }
-      this.sparks = new float[q * (150 + r * 12)][];
-      for (int i = 0; i < this.sparks.length; i++) {
-         // Two bursts: when the totem snaps, and when the drop arrives.
-         boolean second = i % 3 == 0;
-         this.sparks[i] = new float[]{this.rnd.nextFloat() * Mth.TWO_PI, (second ? 0.35F : 0.5F) + this.rnd.nextFloat() * 1.3F, this.pick(), 500 + this.rnd.nextInt(900),
-            1 + this.rnd.nextInt(2), (second ? DROP_AT + DROP_LEN - 60 : 0) + this.rnd.nextInt(60), 0};
-      }
-      this.confetti = new float[q * (110 + r * 8)][];
-      for (int i = 0; i < this.confetti.length; i++) {
-         this.confetti[i] = new float[]{this.rnd.nextFloat(), 0.18F + this.rnd.nextFloat() * 0.25F, this.pick(), this.rnd.nextFloat() * Mth.TWO_PI,
-            2 + this.rnd.nextInt(3), 100 + this.rnd.nextInt(1600), 2 + this.rnd.nextFloat() * 5};
-      }
-      this.embers = new float[q * 50][];
-      for (int i = 0; i < this.embers.length; i++) {
-         this.embers[i] = new float[]{this.rnd.nextFloat(), 0.08F + this.rnd.nextFloat() * 0.12F, this.pick(), this.rnd.nextFloat(), 1 + this.rnd.nextInt(2),
-            this.rnd.nextFloat() * Mth.TWO_PI, 0};
-      }
-      this.stars = new float[q * (16 + r * 2)][];
-      for (int i = 0; i < this.stars.length; i++) {
-         this.stars[i] = new float[]{this.rnd.nextFloat() * Mth.TWO_PI, 0.6F + this.rnd.nextFloat() * 0.9F, this.rnd.nextBoolean() ? 0xFFFFFFFF : rarity.color,
-            700 + this.rnd.nextInt(700), 0, 250 + this.rnd.nextInt(1500), 0};
-      }
+      this.inward = Fx.makeInward(this.rnd, q * (70 + r * 5), this::pick, RISE - 200, SNAP - 120);
+      this.sparks = Fx.makeSparks(this.rnd, q * (110 + r * 10), this::pick, 60);
+      this.arrival = Fx.makeSparks(this.rnd, q * (50 + r * 6), this::pick, 60);
+      this.confetti = Fx.makeConfetti(this.rnd, q * (100 + r * 8), this::pick);
+      this.embers = Fx.makeEmbers(this.rnd, q * 60, this::pick);
+      this.stars = Fx.makeStars(this.rnd, q * (14 + r * 2), rarity.color);
    }
 
    private String price;
@@ -150,10 +131,7 @@ final class TotemSnap {
    void setTitle(String title, String subtitle) {
       this.title = title;
       this.subtitle = subtitle;
-      String plain = RX_FMT.matcher(title).replaceAll("");
-      String[] l = new String[plain.length()];
-      for (int i = 0; i < l.length; i++) l[i] = "§l" + plain.charAt(i);
-      this.letters = l;
+      this.letters = Fx.letters(RX_FMT.matcher(title).replaceAll(""));
    }
 
    long duration() {
@@ -164,7 +142,7 @@ final class TotemSnap {
       int k = this.rnd.nextInt(5);
       if (k < 2) return this.rarity.color;
       if (k == 2) return 0xFFFFFFFF;
-      return GOLD[this.rnd.nextInt(GOLD.length)];
+      return Fx.GOLD[this.rnd.nextInt(Fx.GOLD.length)];
    }
 
    /** Reads the totem texture from the active resource packs (first frame of an animated one). */
@@ -223,7 +201,7 @@ final class TotemSnap {
             this.chip[y * this.tw + x] = true;
             float ang = (side == 0 ? Mth.PI : 0) + (this.rnd.nextFloat() - 0.5F) * 2.2F;
             d[count++] = new float[]{x, y, (float) Math.cos(ang) * (0.4F + this.rnd.nextFloat()), -0.6F - this.rnd.nextFloat() * 0.9F,
-               this.tex[y * this.tw + x], (this.rnd.nextFloat() - 0.5F) * 14F, 800 + this.rnd.nextInt(700)};
+               this.tex[y * this.tw + x] & 0xFFFFFF, (this.rnd.nextFloat() - 0.5F) * 14F, 800 + this.rnd.nextInt(700)};
          }
       }
       this.debris = java.util.Arrays.copyOf(d, count);
@@ -254,24 +232,9 @@ final class TotemSnap {
       return argb >>> 24;
    }
 
-   private static int withAlpha(int argb, float a) {
-      int al = (int) (alpha(argb) * Mth.clamp(a, 0F, 1F));
-      return al << 24 | (argb & 0xFFFFFF);
-   }
-
-   private static int mix(int a, int b, float t) {
-      t = Mth.clamp(t, 0F, 1F);
-      int r = (int) Mth.lerp(t, a >> 16 & 255, b >> 16 & 255), g = (int) Mth.lerp(t, a >> 8 & 255, b >> 8 & 255), bl = (int) Mth.lerp(t, a & 255, b & 255);
-      return (a & 0xFF000000) | r << 16 | g << 8 | bl;
-   }
-
-   private static float easeOutBack(float x) {
-      float c1 = 1.70158F, c3 = c1 + 1;
-      return 1 + c3 * (float) Math.pow(x - 1, 3) + c1 * (float) Math.pow(x - 1, 2);
-   }
-
-   private static float easeOutCubic(float x) {
-      return 1 - (float) Math.pow(1 - Mth.clamp(x, 0F, 1F), 3);
+   /** Time for the flying halves: they hang in the air for a moment after the snap, then shoot away. */
+   private static float slowed(long s) {
+      return s < 200 ? s * 0.4F : 80 + (s - 200) * 1.05F;
    }
 
    // ---------------------------------------------------------------- sound and world particles
@@ -307,7 +270,7 @@ final class TotemSnap {
             }
          }
       }
-      if (this.soundStep == 6 && t >= SNAP + DROP_AT + DROP_LEN - 80) {
+      if (this.soundStep == 6 && t >= SNAP + DROP_AT + DROP_LEN - 260) {
          this.soundStep = 7;
          this.sound(this.rarity.ordinal() >= RngDropTotem.Rarity.EPIC.ordinal() ? SoundEvents.UI_TOAST_CHALLENGE_COMPLETE : SoundEvents.PLAYER_LEVELUP, 1F, 1F);
       }
@@ -324,51 +287,56 @@ final class TotemSnap {
       float cx = w / 2F, cy = h * 0.36F;
       float texel = h * 0.36F / this.th; // size of one totem pixel when it is closest to you
       long s = t - SNAP;
-      float in = easeOutCubic(t / 300F);
+      float in = Fx.outCubic(t / 300F);
       float out = s > 0 ? Mth.clamp((this.show - s) / 450F, 0F, 1F) : 1F;
       float fade = in * out;
 
       // Dim the world and darken the edges, tinted with the rarity once the totem snaps.
-      g.fill(0, 0, w, h, withAlpha(0xFF000000, 0.45F * fade));
-      int edge = s > 0 ? mix(0xFF000000, this.rarity.color, 0.35F + 0.15F * (float) Math.sin(s / 220.0)) : 0xFF000000;
-      if (this.high) this.vignette(g, w, h, edge, 0.85F * fade);
-
-      // Screen shake: builds while the totem charges, a big hit when it snaps.
-      float shake = 0;
-      if (t > RISE && t < SNAP) shake = (float) Math.pow((t - RISE) / (float) (SNAP - RISE), 2) * texel * 0.35F;
-      if (s >= 0) shake = (6F + 2F * this.rarity.ordinal()) * (float) Math.exp(-s / 170.0);
-      float sx = (float) Math.sin(t * 0.083) * shake, sy = (float) Math.cos(t * 0.117) * shake;
-      g.pose().pushMatrix();
-      g.pose().translate(sx, sy);
-
-      if (s < 0) {
-         this.rising(g, w, h, cx, cy, texel, t);
-      } else {
-         this.burst(g, font, w, h, cx, cy, texel, s, out);
+      g.fill(0, 0, w, h, Fx.withAlpha(0xFF04020A, 0.68F * fade));
+      if (this.high) {
+         int edge = s > 0 ? Fx.mix(Fx.BLACK, this.rarity.color, 0.35F + 0.15F * Mth.sin(s / 220F)) : Fx.BLACK;
+         FxTextures.draw(g, FxTextures.VIGNETTE, FxTextures.VIG_SIZE, FxTextures.VIG_SIZE, 0, 0, w, h, Fx.withAlpha(edge, 0.85F * fade));
       }
+
+      // Screen shake: builds while the totem charges, a big hit when it snaps, a small one when the drop arrives.
+      float shake = 0;
+      if (t > RISE && s < 0) shake = (float) Math.pow((t - RISE) / (float) (SNAP - RISE), 2) * texel * 0.35F;
+      if (s >= 0) shake = (6F + 2F * this.rarity.ordinal()) * (float) Math.exp(-s / 170.0);
+      if (s >= DROP_AT + DROP_LEN - 260) shake += 4F * (float) Math.exp(-(s - DROP_AT - DROP_LEN + 260) / 110.0);
+      g.pose().pushMatrix();
+      if (shake > 0.05F) g.pose().translate(Mth.sin(t * 0.083F) * shake, Mth.cos(t * 0.117F) * shake);
+      if (s < 0) this.rising(g, w, h, cx, cy, texel, t);
+      else this.burst(g, font, w, h, cx, cy, texel, s, out);
       g.pose().popMatrix();
 
       // Flash: white, then the rarity colour.
-      if (s >= 0 && s < 300) {
-         float a = s < 40 ? 0.7F : 0.7F * (float) Math.pow(1 - (s - 40) / 260F, 2);
-         g.fill(0, 0, w, h, withAlpha(mix(0xFFFFFFFF, this.rarity.color, s / 160F), a));
+      if (s >= 0 && s < 320) {
+         float a = s < 40 ? 0.75F : 0.75F * (float) Math.pow(1 - (s - 40) / 280F, 2);
+         g.fill(0, 0, w, h, Fx.withAlpha(Fx.mix(Fx.WHITE, this.rarity.color, s / 160F), a));
       }
       // Cinematic bars.
       int bar = (int) (h * 0.085F * fade);
       if (bar > 0) {
-         g.fill(0, 0, w, bar, 0xFF000000);
-         g.fill(0, h - bar, w, h, 0xFF000000);
+         g.fill(0, 0, w, bar, Fx.BLACK);
+         g.fill(0, h - bar, w, h, Fx.BLACK);
          if (s > 0) {
-            int line = withAlpha(this.rarity.color, 0.8F * out);
+            int line = Fx.withAlpha(this.rarity.color, 0.8F * out);
             g.fill(0, bar, w, bar + 1, line);
             g.fill(0, h - bar - 1, w, h - bar, line);
          }
       }
    }
 
+   /** The turning circle of light behind the totem and the drop. */
+   private void circle(FxBatch b, float x, float y, float size, float turn, float alpha) {
+      int pale = Fx.mix(this.rarity.color, Fx.WHITE, 0.35F);
+      b.light(Shape.RUNE, x, y, size, size, turn, Fx.withAlpha(pale, alpha));
+      b.light(Shape.RUNE, x, y, size * 0.62F, size * 0.62F, -turn * 1.6F, Fx.withAlpha(this.rarity.color, alpha * 0.7F));
+   }
+
    private void rising(GuiGraphicsExtractor g, int w, int h, float cx, float cy, float texel, long t) {
       float scale, squash = 1, rot;
-      float px = cx, py = cy;
+      float px = cx, py = cy, k = 0;
       if (t < RISE) {
          // Same path as Minecraft's totem animation, stopped where the totem is closest to the camera.
          float p = t / (float) RISE;
@@ -377,8 +345,7 @@ final class TotemSnap {
          float f3 = 10.25F * f2 * f1 - 24.95F * f1 * f1 + 25.5F * f2 - 13.8F * f1 + 4.0F * f;
          float f4 = f3 * Mth.PI;
          // Minecraft's path, eased into the centre, facing forward and upright by the end so it flows on without a jump.
-         float settle = p < 0.55F ? 0 : (p - 0.55F) / 0.45F;
-         settle = settle * settle * (3 - 2 * settle);
+         float settle = Fx.smooth((p - 0.55F) / 0.45F);
          scale = texel * END_DEPTH / (10F - 9F * Mth.sin(f4));
          float drift = Math.abs(Mth.sin(f4 * 2F)) * (1 - settle);
          px += this.offX * (w / 4F) * drift;
@@ -388,91 +355,107 @@ final class TotemSnap {
          squash = Mth.cos(spin * Mth.DEG_TO_RAD);
          rot = 6F * Mth.cos(f * 8F) * Mth.DEG_TO_RAD * (1 - settle);
       } else {
-         float k = (t - RISE) / (float) (SNAP - RISE);
+         k = (t - RISE) / (float) (SNAP - RISE);
          scale = texel * (1 + 0.04F * k);
-         py += (float) Math.sin((t - RISE) / 160.0) * texel * 0.3F * Mth.sin(k * Mth.PI);
-         rot = (float) Math.sin(t * 0.06) * 0.05F * k;
-         // Glow gathering behind it and energy pulled in from all around.
-         if (this.high) {
-            this.glow(g, cx, cy, texel * this.th * (0.6F + 0.9F * k), this.rarity.color, 0.35F + 0.55F * k);
-            this.inwardParticles(g, cx, cy, Math.min(w, h), t);
+         py += Mth.sin((t - RISE) / 160F) * texel * 0.3F * Mth.sin(k * Mth.PI);
+         rot = Mth.sin(t * 0.06F) * 0.05F * k;
+      }
+      if (this.high) {
+         float big = Math.min(w, h);
+         this.back.begin(g);
+         this.back.glow(px, py, scale * this.th * 0.8F, Fx.withAlpha(Fx.GOLD[0], 0.35F));
+         float show = Fx.smooth(Fx.at(t, RISE - 260, 420));
+         if (show > 0) {
+            // The circle spins up and closes in just before the snap, while light pours out from behind the totem.
+            float close = 1 - 0.45F * k * k * k;
+            this.circle(this.back, cx, cy, big * 0.92F * (1.35F - 0.35F * show) * close, t / 900F + k * k * 2.4F, 0.65F * show);
+            this.back.glow(cx, cy, texel * this.th * (0.6F + 0.9F * k), Fx.withAlpha(this.rarity.color, 0.4F * show + 0.5F * k));
+            Fx.rays(this.back, cx, cy, big * (0.25F + 0.4F * k) * show, 9, Fx.mix(this.rarity.color, Fx.WHITE, 0.3F), t * 2, k);
+            Fx.inward(this.back, this.inward, cx, cy, big * 1.25F, t);
          }
+         this.back.end(g);
       }
-      if (this.high) this.glow(g, px, py, scale * this.th * 0.7F, GOLD[0], 0.25F);
       float sq = Math.max(0.06F, Math.abs(squash));
-      g.pose().pushMatrix();
-      g.pose().translate(px, py);
-      g.pose().rotate(rot);
-      g.pose().scale(scale * sq, scale);
       if (this.tex != null) {
-         g.pose().translate(-this.tw / 2F, -this.th / 2F);
-         float heat = t > RISE ? (t - RISE) / (float) (SNAP - RISE) : 0;
-         heat = heat * heat * (0.55F + 0.25F * (float) Math.sin(t / 45.0));
-         this.texels(g, 0, false, 1F, heat);
+         float heat = k * k * (0.6F + 0.25F * Mth.sin(t / 45F));
+         this.middle.begin(g);
+         this.middle.pose().translate(px, py).rotate(rot).scale(scale * sq, scale).translate(-this.tw / 2F, -this.th / 2F);
+         this.texels(0, false, 1F, heat);
+         this.middle.end(g);
       } else {
-         g.pose().scale(this.th / 16F, this.th / 16F);
+         g.pose().pushMatrix();
+         g.pose().translate(px, py);
+         g.pose().rotate(rot);
+         g.pose().scale(scale * sq * this.th / 16F, scale * this.th / 16F);
          g.item(TOTEM, -8, -8);
+         g.pose().popMatrix();
       }
-      g.pose().popMatrix();
+      if (this.high && k > 0) {
+         this.front.begin(g);
+         this.front.glow(cx, cy, texel * this.th * 0.75F, Fx.withAlpha(Fx.mix(this.rarity.color, Fx.WHITE, 0.5F), 0.7F * k * k * k));
+         this.front.end(g);
+      }
    }
 
    private void burst(GuiGraphicsExtractor g, Font font, int w, int h, float cx, float cy, float texel, long s, float out) {
-      float big = Math.min(w, h);
+      float big = Math.min(w, h), body = texel * this.th;
       // The drop starts tiny deep inside the opened totem and flies up at the screen, ending big.
-      float fly = Mth.clamp((s - DROP_AT) / (float) DROP_LEN, 0F, 1F);
+      float fly = Fx.at(s, DROP_AT, DROP_LEN);
       float near = 1 - (float) Math.pow(1 - fly, 4);
-      float appear = s < DROP_AT ? 0 : near;
+      long arrive = s - DROP_AT - DROP_LEN + 260; // it is as good as there by then
+      int pale = Fx.mix(this.rarity.color, Fx.WHITE, 0.25F);
+      float gap = slowed(s);
       if (this.high) {
-         // Shockwaves.
-         this.ring(g, cx, cy, big * 0.9F * easeOutCubic(s / 700F), 6F * (1 - s / 700F) + 1, withAlpha(0xFFFFFFFF, 1 - s / 700F));
-         if (s > 110) this.ring(g, cx, cy, big * 0.7F * easeOutCubic((s - 110) / 800F), 4F * (1 - (s - 110) / 800F) + 1, withAlpha(this.rarity.color, 1 - (s - 110) / 800F));
-         long arrive = s - DROP_AT - DROP_LEN;
-         if (arrive > 0 && arrive < 700) this.ring(g, cx, cy, big * 0.55F * easeOutCubic(arrive / 700F), 3F * (1 - arrive / 700F) + 1, withAlpha(mix(this.rarity.color, 0xFFFFFFFF, 0.5F), 1 - arrive / 700F));
-         // Light behind the drop.
-         this.rays(g, cx, cy, big * 0.62F * appear, s, out);
-         this.glow(g, cx, cy, texel * 11 * appear, this.rarity.color, 0.5F * out);
-         this.glow(g, cx, cy, texel * 5 * Math.max(appear, s < DROP_AT ? 0.6F : 0), 0xFFFFFFFF, 0.4F * out);
-         this.embers(g, w, h, s, out);
+         this.back.begin(g);
+         // The snap blows the circle apart; it comes back slowly turning behind the drop.
+         if (s < 420) this.circle(this.back, cx, cy, big * (0.5F + 2.2F * Fx.outCubic(s / 420F)), 3F + s / 700F, 0.8F * (1 - s / 420F));
+         if (arrive > 0) this.circle(this.back, cx, cy, big * 0.98F * Fx.outBack(arrive / 500F), s / 2400F, 0.42F * Fx.at(arrive, 0, 300) * out);
+         Fx.rays(this.back, cx, cy, big * 0.66F * near, 10 + Math.min(this.rarity.ordinal(), 6), pale, s, out);
+         this.back.glow(cx, cy, body * 0.85F * near, Fx.withAlpha(this.rarity.color, 0.75F * out));
+         this.back.glow(cx, cy, body * 0.45F * Math.max(near, s < DROP_AT ? 1 : 0), Fx.withAlpha(Fx.WHITE, 0.45F * out));
+         Fx.wave(this.back, cx, cy, big * 0.95F, s, 700, Fx.WHITE);
+         Fx.wave(this.back, cx, cy, big * 0.75F, s - 110, 800, pale);
+         Fx.wave(this.back, cx, cy, big * 0.6F, arrive, 700, pale);
+         Fx.impact(this.back, cx, cy, big * 1.5F, s, this.rarity.color);
+         Fx.impact(this.back, cx, cy, big * 0.95F, arrive, this.rarity.color);
+         Fx.embers(this.back, this.embers, w, h, s, out);
+         this.back.end(g);
       }
+      this.middle.begin(g);
       // The two halves tumble away, with loose pixels flying off the break.
       if (this.tex != null) {
-         this.halves(g, cx, cy, texel, s, w, h);
-         if (this.high) this.debris(g, cx, cy, texel, s, h);
-      } else {
-         this.fallbackHalves(g, cx, cy, texel, s, w);
+         this.halves(cx, cy, texel, gap, w, h);
+         if (this.high) this.debris(cx, cy, texel, gap, h);
       }
       if (this.high) {
-         this.sparks(g, cx, cy, big, s);
-         this.confetti(g, w, h, s, out);
+         Fx.sparks(this.middle, this.sparks, cx, cy, big * 1.1F, s);
+         Fx.sparks(this.middle, this.arrival, cx, cy, big * 0.85F, arrive);
+         Fx.confetti(this.middle, this.confetti, w, h, s - 100, out);
       }
+      this.middle.end(g);
+      if (this.tex == null) this.fallbackHalves(g, cx, cy, texel, s, w);
       if (s >= DROP_AT) {
-         float itemScale = texel * this.th / 16F * Mth.lerp(near, 0.1F, 1.3F) * (0.3F + 0.7F * out);
-         float bob = fly >= 1 ? (float) Math.sin((s - DROP_AT - DROP_LEN) / 300.0) * texel * 0.5F : 0;
-         float rise = (1 - near) * texel * 3;
+         float itemScale = body / 16F * Mth.lerp(near, 0.1F, 1.14F) * (0.3F + 0.7F * out);
+         float bob = fly >= 1 ? Mth.sin((s - DROP_AT - DROP_LEN) / 300F) * texel * 0.5F : 0;
          g.pose().pushMatrix();
-         g.pose().translate(cx, cy + bob + rise);
-         g.pose().rotate((float) Math.sin(s / 520.0) * 0.1F + (1 - near) * 2.5F);
+         g.pose().translate(cx, cy + bob + (1 - near) * texel * 3);
+         g.pose().rotate(Mth.sin(s / 520F) * 0.08F + (1 - near) * 3.2F);
          g.pose().scale(itemScale, itemScale);
          g.item(this.drop, -8, -8);
          g.pose().popMatrix();
-         if (this.high) this.stars(g, font, cx, cy + bob, texel * this.th * 0.6F, s - DROP_AT - DROP_LEN, out);
+         if (this.high) {
+            this.front.begin(g);
+            // It comes out white-hot and cools down.
+            this.front.glow(cx, cy + bob, body * 0.8F * Math.max(0.25F, near), Fx.withAlpha(Fx.mix(Fx.WHITE, this.rarity.color, near * 0.4F), 0.95F * (1 - Fx.at(s, DROP_AT, DROP_LEN * 0.75F))));
+            Fx.stars(this.front, this.stars, cx, cy + bob, body * 0.62F, arrive, out);
+            this.front.end(g);
+         }
       }
-      this.text(g, font, w, cx, cy + texel * this.th * 0.72F + 12, s - TEXT_AT, out);
+      this.text(g, font, w, cx, cy + body * 0.75F + 14, s - TEXT_AT, out);
    }
 
-   private void embers(GuiGraphicsExtractor g, int w, int h, long s, float out) {
-      float sec = s / 1000F;
-      for (float[] p : this.embers) {
-         float y = h * 1.1F - ((sec * p[1] + p[3]) % 1.2F) * h;
-         float x = p[0] * w + (float) Math.sin(sec * 1.7F + p[5]) * w * 0.02F;
-         float flicker = 0.5F + 0.5F * (float) Math.sin(sec * 9 + p[5] * 3);
-         int size = (int) p[4] + 1;
-         g.fill((int) x, (int) y, (int) x + size, (int) y + size, withAlpha((int) p[2], out * (0.35F + 0.5F * flicker) * Math.min(1, sec * 2)));
-      }
-   }
-
-   /** The totem's texels (run-merged per row): side 0 = all, -1 = left half, 1 = right half, skipping debris. */
-   private void texels(GuiGraphicsExtractor g, int side, boolean skipChips, float alpha, float white) {
+   /** The totem's texels (run-merged per row) into the middle layer: side 0 = all, -1 = left half, 1 = right half, skipping debris. */
+   private void texels(int side, boolean skipChips, float alpha, float white) {
       for (int y = 0; y < this.th; y++) {
          int from = side > 0 ? this.split[y] : 0, to = side < 0 ? this.split[y] : this.tw;
          int runStart = -1, runColor = 0;
@@ -483,8 +466,7 @@ final class TotemSnap {
                if (alpha(c) <= 20 || (skipChips && this.chip[y * this.tw + x])) c = 0;
             }
             if (runStart >= 0 && c != runColor) {
-               int col = white > 0.01F ? mix(runColor, 0xFFFFFFFF, white) : runColor;
-               g.fill(runStart, y, x, y + 1, alpha >= 1 ? col : withAlpha(col, alpha));
+               this.middle.rect(runStart, y, x, y + 1, Fx.withAlpha(white > 0.01F ? Fx.mix(runColor, Fx.WHITE, white) : runColor, alpha));
                runStart = -1;
             }
             if (runStart < 0 && c != 0) {
@@ -495,40 +477,30 @@ final class TotemSnap {
       }
    }
 
-   private void halves(GuiGraphicsExtractor g, float cx, float cy, float texel, long s, int w, int h) {
-      if (s > 1300) return;
-      float sec = s / 1000F;
+   private void halves(float cx, float cy, float texel, float gap, int w, int h) {
+      if (gap > 1300) return;
+      float sec = gap / 1000F;
+      Matrix3x2f pose = this.middle.pose(), keep = new Matrix3x2f(pose);
       for (int side = -1; side <= 1; side += 2) {
          float[] pv = side < 0 ? this.pivotL : this.pivotR;
          // A quick pop apart, then flung out and up, tumbling, pulled down by gravity.
-         float pop = easeOutCubic(s / 90F) * 1.5F;
-         float x = cx + (pv[0] - this.tw / 2F) * texel + side * (pop * texel + sec * w * 0.55F);
+         float pop = Fx.outCubic(gap / 45F) * 1.5F;
+         float x = cx + (pv[0] - this.tw / 2F) * texel + side * (pop * texel + sec * w * 0.6F);
          float y = cy + (pv[1] - this.th / 2F) * texel - sec * h * 0.45F + 0.5F * h * 1.6F * sec * sec;
-         float ang = side * (sec * 4.2F + sec * sec * 2F);
-         float sc = texel * (1.04F + sec * 0.25F);
-         g.pose().pushMatrix();
-         g.pose().translate(x, y);
-         g.pose().rotate(ang);
-         g.pose().scale(sc, sc);
-         g.pose().translate(-pv[0], -pv[1]);
-         this.texels(g, side, true, Mth.clamp((1300 - s) / 500F, 0F, 1F), Math.max(0, 0.6F - s / 300F));
-         g.pose().popMatrix();
+         float sc = texel * (1.04F + sec * 0.35F);
+         pose.translate(x, y).rotate(side * (sec * 4.2F + sec * sec * 2F)).scale(sc, sc).translate(-pv[0], -pv[1]);
+         this.texels(side, true, Mth.clamp((1300 - gap) / 500F, 0F, 1F), Math.max(0, 0.75F - gap / 220F));
+         pose.set(keep);
       }
    }
 
-   private void debris(GuiGraphicsExtractor g, float cx, float cy, float texel, long s, int h) {
-      float sec = s / 1000F;
+   private void debris(float cx, float cy, float texel, float gap, int h) {
+      float sec = gap / 1000F;
       for (float[] d : this.debris) {
-         if (s > d[6]) continue;
+         if (gap > d[6]) continue;
          float x = cx + (d[0] + 0.5F - this.tw / 2F) * texel + d[2] * h * 0.6F * sec;
          float y = cy + (d[1] + 0.5F - this.th / 2F) * texel + d[3] * h * 0.6F * sec + 0.5F * h * 2.2F * sec * sec;
-         float a = 1 - s / d[6];
-         g.pose().pushMatrix();
-         g.pose().translate(x, y);
-         g.pose().rotate(d[5] * sec);
-         g.pose().scale(texel, texel);
-         g.fill(0, 0, 1, 1, withAlpha((int) d[4], a));
-         g.pose().popMatrix();
+         this.middle.solid(Shape.SOLID, x, y, texel, texel, d[5] * sec, Fx.withAlpha(Fx.BLACK | (int) d[4], 1 - gap / d[6]));
       }
    }
 
@@ -554,193 +526,27 @@ final class TotemSnap {
       }
    }
 
-   private void vignette(GuiGraphicsExtractor g, int w, int h, int color, float strength) {
-      FxTextures.draw(g, FxTextures.VIGNETTE, FxTextures.VIG_SIZE, FxTextures.VIG_SIZE, 0, 0, w, h, withAlpha(color, strength));
-   }
-
-   /** Soft round glow. */
-   private void glow(GuiGraphicsExtractor g, float x, float y, float r, int color, float alpha) {
-      if (r < 1 || alpha <= 0.01F) return;
-      FxTextures.draw(g, FxTextures.GLOW, FxTextures.GLOW_SIZE, FxTextures.GLOW_SIZE, x - r, y - r, 2 * r, 2 * r, withAlpha(color, alpha));
-   }
-
-   private void ring(GuiGraphicsExtractor g, float cx, float cy, float r, float thick, int color) {
-      if (r < 2 || alpha(color) < 4) return;
-      int segs = 48;
-      float len = Mth.TWO_PI * r / segs + 1.5F;
-      for (int i = 0; i < segs; i++) {
-         g.pose().pushMatrix();
-         g.pose().translate(cx, cy);
-         g.pose().rotate(i * Mth.TWO_PI / segs);
-         g.pose().translate(r, -len / 2F);
-         g.pose().scale(Math.max(1, thick), len);
-         g.fill(0, 0, 1, 1, color);
-         g.pose().popMatrix();
-      }
-   }
-
-   private void rays(GuiGraphicsExtractor g, float cx, float cy, float len, long s, float out) {
-      if (len < 1) return;
-      int rays = 10 + Math.min(this.rarity.ordinal(), 6);
-      for (int layer = 0; layer < 2; layer++) {
-         int col = layer == 0 ? this.rarity.color : mix(this.rarity.color, 0xFFFFFFFF, 0.65F);
-         float dir = layer == 0 ? 1 : -1.6F;
-         float l = len * (layer == 0 ? 1F : 0.65F);
-         g.pose().pushMatrix();
-         g.pose().translate(cx, cy);
-         g.pose().rotate(dir * s / 3000F + layer * 0.2F);
-         for (int i = 0; i < rays; i++) {
-            float li = l * (0.75F + 0.25F * (float) Math.sin(s / 240.0 + i * 1.7));
-            g.pose().pushMatrix();
-            g.pose().rotate(i * Mth.TWO_PI / rays);
-            FxTextures.draw(g, FxTextures.RAY, FxTextures.RAY_W, FxTextures.RAY_H, 0, -li * 0.07F, li, li * 0.14F, withAlpha(col, (layer == 0 ? 0.55F : 0.45F) * out));
-            g.pose().popMatrix();
-         }
-         g.pose().popMatrix();
-      }
-   }
-
-   private void inwardParticles(GuiGraphicsExtractor g, float cx, float cy, float big, long t) {
-      for (float[] p : this.inward) {
-         float k = (t - p[5]) / p[3];
-         if (k < 0 || k > 1) continue;
-         for (int trail = 0; trail < 3; trail++) {
-            float kk = Math.max(0, k - trail * 0.05F);
-            float r = big * 0.5F * p[1] * (1 - kk) * (1 - kk);
-            float x = cx + (float) Math.cos(p[0]) * r, y = cy + (float) Math.sin(p[0]) * r;
-            int size = (int) p[4] + (trail == 0 ? 1 : 0);
-            g.fill((int) x, (int) y, (int) x + size, (int) y + size, withAlpha((int) p[2], (0.9F - trail * 0.3F) * Math.min(1, k * 4)));
-         }
-      }
-   }
-
-   private void sparks(GuiGraphicsExtractor g, float cx, float cy, float big, long s) {
-      for (float[] p : this.sparks) {
-         float life = s - p[5];
-         if (life < 0 || life > p[3]) continue;
-         float a = 1 - life / p[3];
-         for (int trail = 0; trail < 3; trail++) {
-            float tt = Math.max(0, life - trail * 22) / 1000F;
-            float dist = big * 0.5F * p[1] * (1 - (float) Math.exp(-tt * 3.2F));
-            float x = cx + (float) Math.cos(p[0]) * dist, y = cy + (float) Math.sin(p[0]) * dist + 0.5F * big * 0.5F * tt * tt;
-            int size = Math.max(1, (int) p[4] + (trail == 0 ? 1 : 0) - trail / 2);
-            g.fill((int) x, (int) y, (int) x + size, (int) y + size, withAlpha((int) p[2], a * (1 - trail * 0.22F)));
-         }
-      }
-   }
-
-   private void confetti(GuiGraphicsExtractor g, int w, int h, long s, float out) {
-      for (float[] p : this.confetti) {
-         float life = (s - p[5]) / 1000F;
-         if (life < 0) continue;
-         float y = -10 + life * h * p[1];
-         if (y > h + 10) continue;
-         float x = p[0] * w + (float) Math.sin(life * 2.4F + p[3]) * w * 0.03F;
-         float flip = Math.abs((float) Math.cos(life * p[6] + p[3]));
-         g.pose().pushMatrix();
-         g.pose().translate(x, y);
-         g.pose().rotate(p[3] + life * 2F);
-         g.pose().scale(Math.max(0.15F, flip) * p[4], p[4] * 0.6F);
-         g.fill(-1, -1, 1, 1, withAlpha(flip > 0.5F ? (int) p[2] : mix((int) p[2], 0xFF000000, 0.35F), out));
-         g.pose().popMatrix();
-      }
-   }
-
-   private void stars(GuiGraphicsExtractor g, Font font, float cx, float cy, float r, long s, float out) {
-      if (s < 0) return;
-      for (float[] p : this.stars) {
-         if (s < p[5] - 250) continue;
-         float life = (s - p[5] + 250) % (p[3] + 400);
-         if (life > p[3]) continue;
-         float tw = Mth.sin(life / p[3] * Mth.PI);
-         float x = cx + (float) Math.cos(p[0] + s / 4000F) * r * p[1], y = cy + (float) Math.sin(p[0] + s / 4000F) * r * p[1] * 0.8F;
-         g.pose().pushMatrix();
-         g.pose().translate(x, y);
-         g.pose().scale(0.6F + tw * 1.4F, 0.6F + tw * 1.4F);
-         g.text(font, "✦", -font.width("✦") / 2, -4, withAlpha((int) p[2], tw * out), false);
-         g.pose().popMatrix();
-      }
-   }
-
    private void text(GuiGraphicsExtractor g, Font font, int w, float cx, float y, long s, float out) {
-      if (s < 150) return;
-      String[] letters = this.letters;
-      if (letters.length == 0) return;
-      // The drop's name in giant letters that drop in one by one and settle, glowing in the rarity's colour.
-      float target = this.textSize * (0.75F + 0.08F * Math.min(this.rarity.ordinal(), 6));
-      int full = 0;
-      for (String l : letters) full += font.width(l);
-      target = Math.min(target, w * 0.9F / Math.max(1, full));
-      float leave = 1 - out;
-      float left = cx - full * target / 2F;
-      float pen = 0;
-      long now = System.currentTimeMillis();
-      float sweep = ((s - 900 + 18000) % 1800) / 1800F * (letters.length + 6) - 3;
-      for (int i = 0; i < letters.length; i++) {
-         String ch = letters[i];
-         float cw = font.width(ch);
-         float k = Mth.clamp((s - 150 - i * 32) / 230F, 0F, 1F);
-         if (k <= 0) break;
-         float land = easeOutBack(k);
-         float ls = target * (1 + (1 - k) * 0.7F) * (1 + leave * 0.25F);
-         float wave = k >= 1 ? (float) Math.sin(s / 260.0 + i * 0.55) * target * 0.6F : 0;
-         float lx = cx + (left - cx + (pen + cw / 2F) * target) * (1 + leave * 0.25F);
-         float ly = y - (1 - land) * target * 10 + wave - leave * target * 4;
-         int col = this.rarity.rainbow ? 0xFF000000 | Mth.hsvToRgb(((now % 2400) / 2400F + i * 0.05F) % 1F, 0.6F, 1F) : this.rarity.color;
-         float shine = Math.max(0, 1 - Math.abs(i - sweep) / 2.2F);
-         col = mix(col, 0xFFFFFFFF, shine * 0.6F + (1 - k) * 0.5F);
-         float a = Math.min(1, k * 1.8F) * out;
-         if (a >= 0.03F) {
-            int glowCol = withAlpha(mix(this.rarity.color, 0xFF000000, 0.25F), a * 0.55F);
-            g.pose().pushMatrix();
-            g.pose().translate(lx, ly);
-            g.pose().scale(ls, ls);
-            for (int o = 0; o < 4; o++) {
-               int ox = o == 0 ? -1 : o == 1 ? 1 : 0, oy = o == 2 ? -1 : o == 3 ? 1 : 0;
-               g.text(font, ch, (int) (-cw / 2) + ox, oy, glowCol, false);
-            }
-            g.text(font, ch, (int) (-cw / 2), 0, withAlpha(col, a), true);
-            g.pose().popMatrix();
-         }
-         pen += cw;
-      }
+      if (s < 0 || this.letters.length == 0) return;
+      // The drop's name in giant letters, glowing in the rarity's colour.
+      float target = Fx.fit(font, this.letters, this.textSize * (0.75F + 0.08F * Math.min(this.rarity.ordinal(), 6)), w);
+      Fx.giant(g, this.high ? this.text : null, font, this.letters, cx, y, target, this.rarity.color, this.rarity.rainbow, s, out);
       // What kind of drop, above, spaced out, with lines growing out of it.
-      float k2 = Mth.clamp((s - 400) / 350F, 0F, 1F);
+      float k2 = Fx.at(s, 250, 350);
       if (k2 > 0) {
          float sc = Math.max(1.4F, target * 0.38F);
-         String kind = this.kindText;
-         float kw = font.width(kind) * sc;
-         float ky = y - 13 * sc - 6;
-         float a = k2 * out * (0.85F + 0.15F * (float) Math.sin(s / 150.0));
-         g.pose().pushMatrix();
-         g.pose().translate(cx, ky);
-         g.pose().scale(sc, sc);
-         int kx = -font.width(kind) / 2;
-         int dark = withAlpha(0xFF000000, a * 0.6F);
-         g.text(font, kind, kx - 1, 0, dark, false);
-         g.text(font, kind, kx + 1, 0, dark, false);
-         g.text(font, kind, kx, -1, dark, false);
-         g.text(font, kind, kx, 1, dark, false);
-         g.text(font, kind, kx, 0, withAlpha(mix(this.dropColor, 0xFFFFFFFF, 0.15F), a), false);
-         g.pose().popMatrix();
-         float line = easeOutCubic(k2) * w * 0.16F;
-         int lc = withAlpha(this.dropColor, a * 0.8F);
-         int ly = (int) (ky + 4 * sc);
-         g.fill((int) (cx - kw / 2 - 8 - line), ly, (int) (cx - kw / 2 - 8), ly + 1, lc);
-         g.fill((int) (cx + kw / 2 + 8), ly, (int) (cx + kw / 2 + 8 + line), ly + 1, lc);
+         float ky = y - 13 * sc - 6, a = k2 * out * (0.85F + 0.15F * Mth.sin(s / 150F));
+         Fx.outlined(g, font, this.kindText, cx, ky, sc, Fx.mix(this.dropColor, Fx.WHITE, 0.15F), a);
+         float half = font.width(this.kindText) * sc / 2 + 8, line = Fx.outCubic(k2) * w * 0.16F, ly = ky + 4 * sc;
+         int lc = Fx.withAlpha(this.dropColor, a * 0.8F), none = this.dropColor & 0xFFFFFF;
+         this.lines.begin(g);
+         this.lines.across(cx - half - line, ly, cx - half, ly + 1, none, lc);
+         this.lines.across(cx + half, ly, cx + half + line, ly + 1, lc, none);
+         this.lines.end(g);
       }
       // A line under the name: the book (for an enchant) and what the drop is worth.
       String under = this.underLine();
-      if (under != null) {
-         float k3 = Mth.clamp((s - 600) / 300F, 0F, 1F);
-         if (k3 > 0) {
-            float sc = Math.max(1.2F, target * 0.34F);
-            g.pose().pushMatrix();
-            g.pose().translate(cx, y + 11 * target + 4 - (1 - easeOutCubic(k3)) * 4);
-            g.pose().scale(sc, sc);
-            g.text(font, under, -font.width(under) / 2, 0, withAlpha(0xFFFFFFFF, k3 * out), true);
-            g.pose().popMatrix();
-         }
-      }
+      float k3 = Fx.at(s, 450, 300);
+      if (under != null && k3 > 0) Fx.line(g, font, under, cx, y + 11 * target + 4 - (1 - Fx.outCubic(k3)) * 4, Math.max(1.2F, target * 0.34F), Fx.WHITE, k3 * out);
    }
 }

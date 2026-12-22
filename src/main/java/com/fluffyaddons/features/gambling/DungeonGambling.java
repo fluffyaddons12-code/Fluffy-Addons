@@ -137,7 +137,8 @@ public final class DungeonGambling extends Feature {
       }
       this.menu = id;
       ThreadLocalRandom r = ThreadLocalRandom.current();
-      this.slots = new CaseSpin(ID, () -> pool.get(r.nextInt(pool.size())), winner == null ? null : winner.copy(), Opts.n(ID, "time", 5));
+      this.slots = new CaseSpin(ID, type.equals("kuudra") ? CaseSpin.Theme.KUUDRA : CaseSpin.Theme.DUNGEON, () -> pool.get(r.nextInt(pool.size())),
+         winner == null ? null : winner.copy(), Opts.n(ID, "time", 5), Opts.i(ID, "quality", 0) == 0);
       this.start = System.currentTimeMillis();
    }
 
@@ -148,7 +149,7 @@ public final class DungeonGambling extends Feature {
    private boolean draw(AbstractContainerScreen<?> s, GuiGraphicsExtractor g) {
       if (this.slots == null || s.getMenu().containerId != this.menu) return false;
       long elapsed = System.currentTimeMillis() - this.start;
-      if (elapsed > this.slots.duration() * 1.3) {
+      if (elapsed > this.slots.length()) {
          this.stop();
          return false;
       }
@@ -175,7 +176,6 @@ public final class DungeonGambling extends Feature {
             // Esc skips to the result; a second Esc shows the chest.
             if (System.currentTimeMillis() - this.start < this.slots.revealAt()) {
                this.start = System.currentTimeMillis() - this.slots.revealAt();
-               this.slots.skip();
                return true;
             }
             this.stop();
@@ -219,10 +219,8 @@ public final class DungeonGambling extends Feature {
    private void test(Screen parent, boolean kuudra) {
       ThreadLocalRandom r = ThreadLocalRandom.current();
       List<ItemStack> pool = new ArrayList<>();
-      String title;
       if (kuudra) {
          for (String k : KUUDRA) pool.add(GamblingData.stack(k));
-         title = "§6§lKUUDRA §d§lSLOTS";
       } else {
          List<GamblingData.Weighted> weighted = null;
          for (int i = 0; i < 10 && (weighted == null || weighted.isEmpty()); i++) {
@@ -232,16 +230,11 @@ public final class DungeonGambling extends Feature {
          }
          if (weighted == null || weighted.isEmpty()) return;
          for (int i = 0; i < 60; i++) pool.add(GamblingData.stack(GamblingData.random(weighted)));
-         title = "§c§lDUNGEON §d§lSLOTS";
       }
       ItemStack winner = pool.get(r.nextInt(pool.size())).copy();
-      CaseSpin m = new CaseSpin(ID, () -> pool.get(r.nextInt(pool.size())), winner, Opts.n(ID, "time", 5));
-      String head = title.replace("SLOTS", "CASE");
-      Minecraft.getInstance().gui.setScreen(new GamblingPreview(parent, (long) (m.duration() * 1.3), m.revealAt(),
-         (g, font, w, h, t) -> {
-            m.draw(g, font, w, h, t, true);
-            g.centeredText(font, head, w / 2, 20, 0xFFFFFFFF);
-         }));
+      CaseSpin m = new CaseSpin(ID, kuudra ? CaseSpin.Theme.KUUDRA : CaseSpin.Theme.DUNGEON, () -> pool.get(r.nextInt(pool.size())), winner,
+         Opts.n(ID, "time", 5), Opts.i(ID, "quality", 0) == 0);
+      Minecraft.getInstance().gui.setScreen(new GamblingPreview(parent, m.length(), m.revealAt(), (g, font, w, h, t) -> m.draw(g, font, w, h, t, true)));
    }
 
    @Override
@@ -251,6 +244,7 @@ public final class DungeonGambling extends Feature {
       self[0] = new OptsScreen(parent, this, s -> s
          .button("Test dungeon chest", "▶ Play", () -> this.test(self[0], false))
          .button("Test Kuudra chest", "▶ Play", () -> this.test(self[0], true))
+         .dropdown("quality", "Quality", new String[]{"High (lots of effects)", "Low (no particles or effects)"}, 0)
          .toggle("croesus", "Also at Croesus (hides chest contents)", true)
          .toggle("kuudra", "Kuudra Paid / Free chests", true)
          .slider("time", "Spin time", 1, 10, 1, 5, v -> (int) v + "s"));
