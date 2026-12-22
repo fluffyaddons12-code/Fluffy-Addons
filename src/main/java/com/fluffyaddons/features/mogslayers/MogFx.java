@@ -44,26 +44,52 @@ final class MogFx {
    private float spawnDue;
    private long boltBeat = -1;
    private float boltX;
+   private String over = "", overSub = "";
+   private int overStage;
+   private long overAt;
 
    private static Identifier tex(String name) {
       return FluffyAddons.id("textures/mogslayers/" + name + ".png");
    }
 
-   static int rainbow(float offset, float alpha) {
-      float hue = (System.currentTimeMillis() % 1500L) / 1500F + offset;
-      return (int) (alpha * 255) << 24 | Color.HSBtoRGB(hue, 0.85F, 1F) & 0xFFFFFF;
+   /** A stage's colour, moving over time: toxic green, then blue to purple, red to gold, and the whole rainbow. */
+   static int hue(int stage, float offset) {
+      float t = (System.currentTimeMillis() % 1500L) / 1500F + offset;
+      if (stage != 1 && stage != 2 && stage != 3) return Color.HSBtoRGB(t, 0.85F, 1F) & 0xFFFFFF;
+      float wave = 0.5F + 0.5F * (float) Math.sin(t * Math.PI * 2);
+      float h = stage == 1 ? 0.24F + 0.14F * wave : stage == 2 ? 0.52F + 0.28F * wave : 0.97F + 0.16F * wave;
+      return Color.HSBtoRGB(h, 0.85F, 1F) & 0xFFFFFF;
+   }
+
+   private static int hue(int stage, float offset, float alpha) {
+      return alpha(alpha) | hue(stage, offset);
    }
 
    void clear() {
       this.bits.clear();
       this.popup = "";
-      this.hitAt = this.popupAt = 0L;
+      this.hitAt = this.popupAt = this.overAt = 0L;
    }
 
    void popup(String text, int color) {
       this.popup = text;
       this.popupColor = color;
       this.popupAt = System.currentTimeMillis();
+   }
+
+   /** A new stage: its own title takes over from whatever was up. */
+   void stage() {
+      this.popupAt = this.overAt = 0L;
+      this.boltBeat = -1;
+   }
+
+   /** Shown for a moment when mog mode ends. */
+   void result(String title, String line, int stage) {
+      this.over = title;
+      this.overSub = line;
+      this.overStage = stage;
+      this.overAt = System.currentTimeMillis();
+      this.popupAt = 0L;
    }
 
    /** Hitmarker on the crosshair, more of them and flying cans the fuller the meter is. gain = the aura earned, or null. */
@@ -157,21 +183,24 @@ final class MogFx {
    }
 
    /**
-    * @param fill meter 0-1; mog: mog mode is on; mogAge: ms since it began; bpm: speed of the song playing
+    * @param fill meter 0-1; stage: of mog mode, 0 = off; age: ms since the stage began; left: of its time, 0-1; bpm: speed of the song playing
     */
-   void draw(GuiGraphicsExtractor g, Font f, int w, int h, float fill, boolean mog, long mogAge, long beatStart, float bpm, boolean crazy, boolean flashes, float intensity) {
+   void draw(GuiGraphicsExtractor g, Font f, int w, int h, float fill, int stage, long age, float left, long beatStart, float bpm, boolean crazy, boolean flashes, float intensity) {
       long now = System.currentTimeMillis();
       float dt = Math.min(0.05F, (now - this.last) / 1000F);
       this.last = now;
+      boolean mog = stage > 0;
       boolean hit = now - this.hitAt < 250L;
       boolean pop = now - this.popupAt < 1400L;
-      if (!mog && fill < 0.35F && this.bits.isEmpty() && !hit && !pop) return;
+      boolean over = !mog && now - this.overAt < 3500L;
+      if (!mog && fill < 0.35F && this.bits.isEmpty() && !hit && !pop && !over) return;
       float beats = (now - beatStart) / 60000F * bpm;
       long beat = (long) Math.floor(beats);
       float pulse = (float) Math.exp(-(beats - beat) * 4);
       if (mog) {
-         this.backdrop(g, w, h, beat, beats - beat, pulse, mogAge, crazy, flashes, intensity);
-         this.spawnDue += dt * (crazy ? 26 : 6);
+         this.backdrop(g, f, w, h, stage, beat, beats - beat, pulse, age, crazy, flashes, intensity);
+         // Every stage throws more around.
+         this.spawnDue += dt * (crazy ? 8 + stage * 7 : 3 + stage);
          while (this.spawnDue >= 1) {
             this.spawnDue--;
             int r = this.rnd.nextInt(10);
@@ -181,37 +210,48 @@ final class MogFx {
             else this.hitmarker(w, h, crazy);
          }
       } else if (fill >= 0.35F) {
-         // The edges light up more and more as the meter fills.
+         // The edges light up more and more as the meter fills, in the colour of what's coming.
          float a = (fill - 0.35F) / 0.65F * 0.55F * (0.75F + 0.25F * (float) Math.sin(now / 220.0)) * intensity;
-         FxTextures.draw(g, FxTextures.VIGNETTE, FxTextures.VIG_SIZE, FxTextures.VIG_SIZE, 0, 0, w, h, rainbow(0, a));
+         FxTextures.draw(g, FxTextures.VIGNETTE, FxTextures.VIG_SIZE, FxTextures.VIG_SIZE, 0, 0, w, h, hue(1, 0, a));
       }
       this.bits(g, f, h, dt);
       if (hit) {
          float t = (now - this.hitAt) / 250F;
          float s = 1.6F - 0.5F * Math.min(1, t * 3);
-         sprite(g, TEX[HIT], 15, 15, w / 2F, h / 2F, s, 0, alpha(1 - t * t) | (mog ? rainbow(0, 0) : 0xFFFFFF));
+         sprite(g, TEX[HIT], 15, 15, w / 2F, h / 2F, s, 0, alpha(1 - t * t) | (mog ? hue(stage, 0) : 0xFFFFFF));
       }
-      if (mog) this.stars(g, f, w, h, pulse, mogAge);
+      if (mog) this.stars(g, f, w, h, stage, pulse, age, left);
       if (pop) {
          float t = (now - this.popupAt) / 1400F;
          float s = 2.4F + 1.8F * (float) Math.exp(-t * 14);
-         big(g, f, this.popup, w / 2F, h * 0.33F, s, alpha(Math.min(1, (1 - t) * 4)), this.popupColor, 1);
+         big(g, f, this.popup, w / 2F, over ? h * 0.24F + 46 : h * 0.33F, s, alpha(Math.min(1, (1 - t) * 4)), this.popupColor, 1);
+      }
+      if (over) {
+         float t = (now - this.overAt) / 3500F;
+         int a = alpha(Math.min(1, (1 - t) * 5));
+         float slam = (float) Math.exp(-t * 30);
+         big(g, f, this.over, w / 2F, h * 0.24F, 2.6F + 2 * slam, a, hue(this.overStage, 0), 1);
+         big(g, f, this.overSub, w / 2F, h * 0.24F + 22, 1.5F, a, 0xFFFFFF, 0);
       }
    }
 
-   private void backdrop(GuiGraphicsExtractor g, int w, int h, long beat, float phase, float pulse, long age, boolean crazy, boolean flashes, float k) {
-      if (crazy) {
+   private void backdrop(GuiGraphicsExtractor g, Font f, int w, int h, int stage, long beat, float phase, float pulse, long age, boolean crazy, boolean flashes, float k) {
+      if (crazy && stage >= 2) {
          // Slow turning light rays that start well away from the crosshair.
          float turn = (System.currentTimeMillis() % 24000L) / 24000F * 360;
          float len = (float) Math.hypot(w, h) / 2;
-         for (int i = 0; i < 10; i++) {
+         int rays = 6 + stage * 2;
+         for (int i = 0; i < rays; i++) {
             g.pose().pushMatrix();
             g.pose().translate(w / 2F, h / 2F);
-            g.pose().rotate((float) Math.toRadians(turn + i * 36));
-            FxTextures.draw(g, FxTextures.RAY, FxTextures.RAY_W, FxTextures.RAY_H, 55, -26, len, 52, rainbow(i * 0.1F, (0.16F + 0.16F * pulse) * k));
+            g.pose().rotate((float) Math.toRadians(turn + i * 360F / rays));
+            FxTextures.draw(g, FxTextures.RAY, FxTextures.RAY_W, FxTextures.RAY_H, 55, -26, len, 52, hue(stage, i / (float) rays, (0.12F + 0.04F * stage + 0.16F * pulse) * k));
             g.pose().popMatrix();
          }
-         if (beat % 4 == 0 && beat != this.boltBeat) {
+      }
+      if (crazy && stage >= 3) {
+         int every = stage == Mogslayers.STAGES ? 2 : 4;
+         if (beat % every == 0 && beat != this.boltBeat) {
             this.boltBeat = beat;
             this.boltX = this.sideX(w);
          }
@@ -223,15 +263,63 @@ final class MogFx {
             g.pose().popMatrix();
          }
       }
-      FxTextures.draw(g, FxTextures.VIGNETTE, FxTextures.VIG_SIZE, FxTextures.VIG_SIZE, 0, 0, w, h, rainbow(0, (0.55F + 0.4F * pulse) * k));
+      FxTextures.draw(g, FxTextures.VIGNETTE, FxTextures.VIG_SIZE, FxTextures.VIG_SIZE, 0, 0, w, h, hue(stage, 0, (0.4F + 0.05F * stage + 0.4F * pulse) * k));
       if (flashes) {
-         // One bright frame on entry, then a faint colour every second beat (under 2 a second).
+         // One bright frame on every new stage, then a faint colour every second beat (under 2 a second).
          if (age < 220L) g.fill(0, 0, w, h, alpha((1 - age / 220F) * 0.85F * k) | 0xFFFFFF);
-         else if (beat % 2 == 0) g.fill(0, 0, w, h, rainbow(0.5F, 0.16F * pulse * k));
+         else if (stage >= 2 && beat % 2 == 0) g.fill(0, 0, w, h, hue(stage, 0.5F, 0.05F * stage * pulse * k));
       }
-      int bar = Math.round(h * 0.055F * Math.min(1, age / 250F));
-      g.fill(0, 0, w, bar, 0xE0000000);
-      g.fill(0, h - bar, w, h, 0xE0000000);
+      int bar = Math.round(h * 0.06F * (stage > 1 ? 1 : Math.min(1, age / 250F)));
+      if (crazy) this.bars(g, w, h, bar, stage, beat, phase, k);
+      g.fill(0, 0, w, bar, 0xE8000000);
+      g.fill(0, h - bar, w, h, 0xE8000000);
+      if (bar > 7) this.tape(g, f, w, h, bar, stage);
+   }
+
+   /** Sound bars standing on the black strips, tallest on the beat. They only look like the song. */
+   private void bars(GuiGraphicsExtractor g, int w, int h, int bar, int stage, long beat, float phase, float k) {
+      int n = 32;
+      float bw = w / (float) n, tall = h * (0.03F + 0.02F * stage);
+      float drop = (float) Math.exp(-phase * 3);
+      for (int i = 0; i < n; i++) {
+         // Another height for every bar on every beat, lower towards the middle of the screen.
+         int noise = (int) ((i * 73856093L ^ beat * 19349663L) >>> 3 & 255);
+         float side = Math.abs(i - n / 2F + 0.5F) / (n / 2F);
+         int up = Math.round(tall * (0.15F + 0.85F * noise / 255F * drop) * (0.35F + 0.65F * side));
+         int x0 = Math.round(i * bw) + 1, x1 = Math.round((i + 1) * bw) - 1;
+         int c = hue(stage, i / (float) n, 0.75F * k);
+         g.fill(x0, bar, x1, bar + up, c);
+         g.fill(x0, h - bar - up, x1, h - bar, c);
+      }
+   }
+
+   private int tapeStage = -1;
+   private boolean tapeAura;
+   private String tape = "";
+
+   /** Words running along the black strips, one way above and the other below. */
+   private void tape(GuiGraphicsExtractor g, Font f, int w, int h, int bar, int stage) {
+      boolean aura = Aura.on();
+      if (stage != this.tapeStage || aura != this.tapeAura) {
+         this.tapeStage = stage;
+         this.tapeAura = aura;
+         this.tape = Mogslayers.STAGE[stage] + "  +  " + (aura ? "x" + (stage + 1) + " AURA  +  " : "") + "GET MOGGED  +  ";
+      }
+      float s = Math.min(1.5F, bar / 11F);
+      float one = Fonts.width(f, this.tape) * s;
+      if (one < 20) return;
+      float move = System.currentTimeMillis() % 100000L / 1000F * (30 + 20 * stage) % one;
+      int c = hue(stage, 0, 1);
+      for (int side = 0; side < 2; side++) {
+         float y = side == 0 ? bar / 2F : h - bar / 2F;
+         for (float x = side == 0 ? -move : move - one; x < w; x += one) {
+            g.pose().pushMatrix();
+            g.pose().translate(x, y - 4 * s);
+            g.pose().scale(s, s);
+            Fonts.text(g, f, this.tape, 0, 0, c, false);
+            g.pose().popMatrix();
+         }
+      }
    }
 
    private void bits(GuiGraphicsExtractor g, Font f, int h, float dt) {
@@ -261,19 +349,31 @@ final class MogFx {
       }
    }
 
-   /** The title, and your own face on both sides with the sunglasses dropping onto it. */
-   private void stars(GuiGraphicsExtractor g, Font f, int w, int h, float pulse, long age) {
+   /** The stage's title with its time under it, and your own face on both sides with the sunglasses dropping onto it. */
+   private void stars(GuiGraphicsExtractor g, Font f, int w, int h, int stage, float pulse, long age, float left) {
+      // Slams in big, then makes room for the fight.
       float in = Math.min(1, age / 350F);
-      big(g, f, "MOG MODE", w / 2F, h * 0.19F, (3.2F + 0.5F * pulse) * (2 - in), 0xFF000000, rainbow(0, 0), 1.5F + pulse);
+      float calm = Math.clamp((age - 1200F) / 400F, 0F, 1F);
+      float y = h * (0.24F - 0.09F * calm);
+      big(g, f, Mogslayers.STAGE[stage], w / 2F, y, (4.4F - 2.2F * calm + 0.4F * pulse) * (2.5F - 1.5F * in), alpha(in), hue(stage, 0), 1.5F + pulse);
+      if (calm > 0) {
+         int half = Math.round(w * 0.11F * Math.clamp(left, 0F, 1F)), by = Math.round(y + 14);
+         g.fill(w / 2 - half - 1, by - 1, w / 2 + half + 1, by + 3, alpha(0.6F * calm));
+         g.fill(w / 2 - half, by, w / 2 + half, by + 2, hue(stage, 0, calm));
+      }
       Minecraft mc = Minecraft.getInstance();
       if (mc.player == null) return;
-      float size = Math.min(w, h) / 5.2F;
-      float drop = Math.min(1, Math.max(0, (age - 300L) / 900F));
+      // The faces only come in once, a little bigger each stage. Each new stage spins them round.
+      float slide = stage > 1 ? 1 : in;
+      float size = Math.min(w, h) / 6F * (0.9F + 0.12F * stage);
+      float drop = stage > 1 ? 1 : Math.clamp((age - 300F) / 900F, 0F, 1F);
+      float spin = stage > 1 && age < 500L ? 360 * (1 - age / 500F) * (1 - age / 500F) : 0;
       for (int side = -1; side <= 1; side += 2) {
          g.pose().pushMatrix();
-         g.pose().translate(w / 2F + side * w * 0.37F, h * 0.56F - pulse * 5);
-         g.pose().rotate((float) Math.toRadians(side * (4 + pulse * 6)));
-         g.pose().scale(size / 32 * in, size / 32 * in);
+         g.pose().translate(w / 2F + side * w * (0.37F + 0.3F * (1 - slide)), h * 0.56F - pulse * 5);
+         g.pose().rotate((float) Math.toRadians(side * (4 + pulse * (3 + 2 * stage) + spin)));
+         g.pose().scale(size / 32, size / 32);
+         g.fill(-18, -18, 18, 18, hue(stage, side * 0.25F, 1));
          PlayerFaceExtractor.extractRenderState(g, mc.player.getSkin(), -16, -16, 32);
          g.pose().translate(0, -3 - (1 - drop) * 60);
          g.pose().scale(1.1F, 1.1F);

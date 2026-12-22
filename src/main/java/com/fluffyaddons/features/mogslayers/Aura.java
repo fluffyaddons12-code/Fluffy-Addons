@@ -29,9 +29,13 @@ public final class Aura {
    private static final String ID = "mogslayers";
    private static final long SYNC_MS = 120_000L;
    private static final long MAX = 1_000_000_000L;
-   private static final String[] TITLES = {"NPC", "Normie", "Sigma", "Chad", "Gigachad", "Mog Lord", "Moggod"};
-   private static final long[] FROM = {0, 500, 2_500, 10_000, 50_000, 250_000, 1_000_000};
-   private static final int[] COLORS = {0xAAAAAA, 0x55FF55, 0x55AAFF, 0xAA66FF, 0xFFAA00, 0xFF5555, 0xFF77FF};
+   /** Ranks and the aura each one starts at. Only shown, never saved, so they can change freely. */
+   static final String[] TITLES = {"NPC", "Bot", "Normie", "Side Character", "Sigma", "Aura Farmer", "Chad", "Main Character", "Gigachad", "Terachad",
+      "Mogger", "Mog Lord", "Mog King", "Moggod", "Mogfather", "Final Boss", "Mog Titan", "Universal Mogger", "Aura Incarnate", "Infinite Aura"};
+   static final long[] FROM = {0, 100, 500, 1_000, 2_500, 5_000, 10_000, 25_000, 50_000, 100_000,
+      150_000, 250_000, 500_000, 1_000_000, 2_500_000, 5_000_000, 10_000_000, 25_000_000, 50_000_000, 100_000_000};
+   static final int[] COLORS = {0xAAAAAA, 0xD0D0D0, 0x55FF55, 0x3FD98B, 0x55AAFF, 0x4FE3F0, 0xAA66FF, 0xD17BFF, 0xFFAA00, 0xFFC94D,
+      0xFF8A4D, 0xFF5555, 0xFF3D7F, 0xFF77FF, 0xE8B04A, 0xFF2B2B, 0x7CFF5A, 0x66E0FF, 0xFFE066, 0xFFFFFF};
 
    private static volatile Map<UUID, Component> others = Map.of();
    private static long nextSync;
@@ -103,15 +107,15 @@ public final class Aura {
       set(own() + amount);
    }
 
-   /** Dying: a tenth of your aura, at least 100. Returns what was lost. */
+   /** Dying: a twentieth of your aura, at least 50 and at most 25,000. Returns what was lost. */
    static long lose() {
       long have = own();
-      long lost = Math.min(have, Math.max(100L, have / 10));
+      long lost = Math.min(have, Math.clamp(have / 20, 50L, 25_000L));
       if (lost > 0) set(have - lost);
       return lost;
    }
 
-   private static int rank(long aura) {
+   static int rank(long aura) {
       int i = FROM.length - 1;
       while (i > 0 && aura < FROM[i]) i--;
       return i;
@@ -125,16 +129,27 @@ public final class Aura {
       return COLORS[rank(aura)];
    }
 
-   private static long lastNumber = -1L;
-   private static String lastText = "";
+   /** How far from this rank to the next, 0-1. */
+   static float toNext(long aura) {
+      int i = rank(aura);
+      return i == FROM.length - 1 ? 1F : (aura - FROM[i]) / (float) (FROM[i + 1] - FROM[i]);
+   }
 
-   /** The meter asks for the same number every frame. */
    static String number(long n) {
-      if (n != lastNumber) {
-         lastText = String.format(Locale.ROOT, "%,d", n);
-         lastNumber = n;
+      return String.format(Locale.ROOT, "%,d", n);
+   }
+
+   private static long lastProgress = -1L;
+   private static String progressText = "";
+
+   /** "12,340 / 25,000 aura". The meter asks for the same one every frame. */
+   static String progress(long aura) {
+      if (aura != lastProgress) {
+         int i = rank(aura);
+         progressText = number(aura) + (i == FROM.length - 1 ? "" : " / " + number(FROM[i + 1])) + " aura";
+         lastProgress = aura;
       }
-      return lastText;
+      return progressText;
    }
 
    private static Component tag(long aura) {
