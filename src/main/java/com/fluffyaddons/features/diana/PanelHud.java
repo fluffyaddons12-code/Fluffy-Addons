@@ -6,6 +6,7 @@ import com.fluffyaddons.core.JsonConfig;
 import com.fluffyaddons.core.hud.HudEditorScreen;
 import com.fluffyaddons.core.hud.HudLayout;
 import com.fluffyaddons.core.hud.HudPos;
+import com.fluffyaddons.core.hud.HudSpacing;
 import com.fluffyaddons.core.hud.HudStyle;
 import com.fluffyaddons.core.hud.PosElement;
 import com.fluffyaddons.core.opts.Opts;
@@ -89,6 +90,11 @@ public final class PanelHud {
    private static boolean ready;
 
    private final String id;
+   /** The names of its settings, read every frame. */
+   private final String hudKey;
+   private final String boxKey;
+   private final String opacityKey;
+   private final String accentKey;
    private final Feature feature;
    private final HudPos defaults;
    private final Function<Boolean, Panel> build;
@@ -105,6 +111,9 @@ public final class PanelHud {
    private int drawnW;
    private int drawnH;
    private long drawnAt;
+   /** The spot found when the usual place was full, or null; and which rebuild it was found for. */
+   private int[] spot;
+   private long spotAt;
    private int[] badgeBox;
    private int[] resetBox;
    /** Asks once more before a reset wipes the numbers. */
@@ -113,6 +122,10 @@ public final class PanelHud {
    private PanelHud(Feature feature, String id, HudPos defaults, int accent, BooleanSupplier shown, Function<Boolean, Panel> build) {
       this.feature = feature;
       this.id = id;
+      this.hudKey = id + "Hud";
+      this.boxKey = id + "Box";
+      this.opacityKey = id + "Opacity";
+      this.accentKey = id + "Accent";
       this.defaults = defaults;
       this.accent = accent;
       this.shown = shown;
@@ -134,7 +147,7 @@ public final class PanelHud {
       PanelHud h = new PanelHud(feature, id, def, accent, shown, build);
       ALL.add(h);
       HudLayout.register(new PosElement(name, h::pos, def, () -> fit(h.pos(), h.size(h.preview()))[0], () -> fit(h.pos(), h.size(h.preview()))[1],
-         g -> h.draw(g, h.preview(), false, -1, -1), PanelHud::savePositions, h::on));
+         g -> h.draw(g, h.preview(), false, -1, -1), PanelHud::savePositions, h::on).asPanel());
       Guard.hudAfter(VanillaHudElements.OVERLAY_MESSAGE, FluffyAddons.id(id), (g, delta) -> {
          Minecraft mc = Minecraft.getInstance();
          if (!h.on() || !h.shown.getAsBoolean() || mc.player == null) return;
@@ -175,7 +188,7 @@ public final class PanelHud {
    }
 
    private boolean on() {
-      return this.feature.isEnabled() && Opts.b(this.feature.id, this.id + "Hud", true);
+      return this.feature.isEnabled() && Opts.b(this.feature.id, this.hudKey, true);
    }
 
    HudPos pos() {
@@ -252,7 +265,12 @@ public final class PanelHud {
       this.drawnY = pos.y(h);
       this.drawnW = Math.round(sz[0] * pos.scale);
       this.drawnH = Math.round(sz[1] * pos.scale);
-      if (this.unmoved(pos)) this.stepAside(w, h);
+      if (this.unmoved(pos)) {
+         this.stepAside(w, h);
+         // The default place is for a box of usual size on a usual screen.
+         this.drawnX = Math.max(0, Math.min(this.drawnX, w - this.drawnW - 4));
+         this.drawnY = Math.max(0, Math.min(this.drawnY, h - this.drawnH - 4));
+      }
       this.drawnAt = System.currentTimeMillis();
       int x = this.drawnX;
       int y = this.drawnY;
@@ -271,29 +289,70 @@ public final class PanelHud {
    /** A box nobody has moved yet makes room for the ones above and left of it, however big they get. */
    private void stepAside(int w, int h) {
       if (this.defaults.ax != 0) return;
-      PanelHud left = null;
       for (int round = 0; round < 3; round++) {
          for (PanelHud o : ALL) {
-            if (!this.covers(o) || o.defaults.ax != 0) continue;
+            if (o.spot != null || o.defaults.ax != 0 || !this.covers(o)) continue;
             if (o.defaults.ox < this.defaults.ox) {
                this.drawnX = o.drawnX + o.drawnW + 4;
-               left = o;
             } else if (o.defaults.ox == this.defaults.ox && o.defaults.oy < this.defaults.oy) {
                this.drawnY = o.drawnY + o.drawnH + 4;
             }
          }
       }
-      boolean full = this.drawnX + this.drawnW > w;
+      boolean full = this.drawnX + this.drawnW > w || this.drawnY + this.drawnH > h;
       for (PanelHud o : ALL) full |= o.defaults.ax != 0 && this.covers(o);
-      if (!full) return;
-      // No room left on this row: go under the box next to it, or into the bottom right corner.
-      if (left != null && left.drawnY + left.drawnH + 4 + this.drawnH <= h) {
-         this.drawnX = left.drawnX;
-         this.drawnY = left.drawnY + left.drawnH + 4;
-      } else {
-         this.drawnX = w - this.drawnW - 4;
-         this.drawnY = h - this.drawnH - 4;
+      if (!full) {
+         this.spot = null;
+         return;
       }
+      // No room left there: take the nearest free spot. It is looked for again only when the box is rebuilt.
+      if (this.spot == null || this.spotAt != this.cachedAt) {
+         this.spotAt = this.cachedAt;
+         this.spot = this.freeSpot(w, h);
+      }
+      this.drawnX = this.spot[0];
+      this.drawnY = this.spot[1];
+   }
+
+   /** The free spot nearest to where the box would be, next to or under another box; the bottom right corner when there is none. */
+   private int[] freeSpot(int w, int h) {
+      int fromX = this.drawnX;
+      int fromY = this.drawnY;
+      List<PanelHud> others = new ArrayList<>();
+      int me = ALL.indexOf(this);
+      long now = System.currentTimeMillis();
+      for (int i = 0; i < ALL.size(); i++) {
+         PanelHud o = ALL.get(i);
+         // Boxes without a place of their own give way to the ones before them, so two never chase each other.
+         if (i != me && now - o.drawnAt < 250L && (o.spot == null || i < me)) others.add(o);
+      }
+      int[] best = null;
+      boolean bestClear = false;
+      int far = Integer.MAX_VALUE;
+      for (PanelHud a : others) {
+         for (int c = 0; c < others.size() + 2; c++) {
+            for (int side = 0; side < 2; side++) {
+               PanelHud b = c < others.size() ? others.get(c) : null;
+               int x = side == 0 ? a.drawnX + a.drawnW + 4 : a.drawnX;
+               int y = b != null ? b.drawnY + b.drawnH + 4 : c == others.size() ? 8 : a.drawnY;
+               int d = Math.abs(x - fromX) + Math.abs(y - fromY);
+               if (bestClear && d >= far || x + this.drawnW > w || y + this.drawnH > h) continue;
+               this.drawnX = x;
+               this.drawnY = y;
+               boolean free = true;
+               for (PanelHud o : others) free &= !this.covers(o);
+               if (!free) continue;
+               // A spot that covers none of the other HUDs either beats a nearer one that does.
+               boolean clear = !HudSpacing.covered(this.feature, x, y, this.drawnW, this.drawnH);
+               if (clear && !bestClear || clear == bestClear && d < far) {
+                  best = new int[]{x, y};
+                  bestClear = clear;
+                  far = d;
+               }
+            }
+         }
+      }
+      return best != null ? best : new int[]{w - this.drawnW - 4, h - this.drawnH - 4};
    }
 
    /** Whether the two boxes are on screen and closer than two pixels. */
@@ -369,9 +428,9 @@ public final class PanelHud {
       Font f = Minecraft.getInstance().font;
       int[] sz = this.sizeOf(p);
       String fid = this.feature.id;
-      boolean box = Opts.b(fid, this.id + "Box", true);
-      if (box || HudStyle.themed()) HudStyle.box(g, sz[0], sz[1], box ? Opts.i(fid, this.id + "Opacity", 60) : 0, box);
-      int accent = Palette.argb(Opts.color(fid, this.id + "Accent", this.accent));
+      boolean box = Opts.b(fid, this.boxKey, true);
+      if (box || HudStyle.themed()) HudStyle.box(g, sz[0], sz[1], box ? Opts.i(fid, this.opacityKey, 60) : 0, box);
+      int accent = Palette.argb(Opts.color(fid, this.accentKey, this.accent));
       int px = HudStyle.padX();
       int right = sz[0] - px;
       int y = HudStyle.padY();

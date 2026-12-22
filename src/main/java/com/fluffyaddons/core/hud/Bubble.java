@@ -59,7 +59,7 @@ public final class Bubble {
    /** Adds the Edit GUI entry and the HUD layer. */
    public void register(String name, String id, BooleanSupplier enabled, Runnable save, String sampleTop, String sampleSub, HudPos defaults) {
       HudLayout.register(new PosElement(name, this.pos, defaults, () -> size(this.style.get(), sampleTop, sampleSub)[0],
-         () -> size(this.style.get(), sampleTop, sampleSub)[1], g -> draw(g, this.style.get(), this.icon, sampleTop, sampleSub, 1.0F), save, enabled));
+         () -> size(this.style.get(), sampleTop, sampleSub)[1], g -> draw(g, this.style.get(), this.icon, sampleTop, sampleSub, 1.0F), save, enabled).asPopup());
       Guard.hudAfter(VanillaHudElements.OVERLAY_MESSAGE, FluffyAddons.id(id), (g, delta) -> {
          Minecraft mc = Minecraft.getInstance();
          if (this.at < 0L || !enabled.getAsBoolean() || mc.player == null || mc.gui.screen() instanceof HudEditorScreen) {

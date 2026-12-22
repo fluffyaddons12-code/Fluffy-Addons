@@ -28,6 +28,11 @@ public interface Movable {
 
    void save();
 
+   /** A message that only shows for a moment: it may lie over other HUDs. */
+   default boolean popup() {
+      return false;
+   }
+
    /** Hidden elements (module off, HUD toggled off) are left out of Edit GUI. */
    default boolean visible() {
       return true;

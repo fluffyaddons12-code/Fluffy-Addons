@@ -94,6 +94,11 @@ public final class HudMessage {
       }
 
       @Override
+      public boolean popup() {
+         return true;
+      }
+
+      @Override
       public int x(int w, int h) {
          return defaultX(w, this.baseWidth(), this.scale()) + HudConfig.get().messageOffsetX;
       }

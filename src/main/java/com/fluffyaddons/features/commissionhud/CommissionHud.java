@@ -321,8 +321,8 @@ public final class CommissionHud extends Feature {
          label = label.substring(0, label.length() - 2);
       }
       int color = progressColor(entry.progress());
-      glowText(g, font, label, textX, y, 1.0F, 0xFFF3F4F6, 0.16F);
-      glowText(g, font, progressLabel(entry.progress()), textX, y + 11, 8.0F / 9.0F, color, 0.22F);
+      glowText(g, font, label, textX, y, 1.0F, 0xFFF3F4F6, 0.28F);
+      glowText(g, font, progressLabel(entry.progress()), textX, y + 11, 8.0F / 9.0F, color, 0.38F);
 
       int barY = y + 22;
       float animated = animatedProgress(entry);
@@ -339,10 +339,10 @@ public final class CommissionHud extends Feature {
       g.pose().pushMatrix();
       g.pose().translate(x, y);
       g.pose().scale(size, size);
-      float[][] offsets = {{-o, 0}, {o, 0}, {0, -o}, {0, o}};
-      for (float[] d : offsets) {
+      // Two passes are enough for a soft edge; every pass lays the whole text out again.
+      for (int side = -1; side <= 1; side += 2) {
          g.pose().pushMatrix();
-         g.pose().translate(d[0], d[1]);
+         g.pose().translate(o * side, o * side * 0.5F);
          Fonts.text(g, font, text, 0, 0, glow, false);
          g.pose().popMatrix();
       }
@@ -549,6 +549,9 @@ public final class CommissionHud extends Feature {
          lines = widget;
       } else {
          // No "Commissions:" header: fall back to any tab line that reads like a commission.
+         if (!Skyblock.inMining()) {
+            return; // elsewhere "Zombie Slayer 7: 43%" would pass for one
+         }
          lines = new ArrayList<>();
          for (String raw : tab) {
             lines.add(FORMATTING.matcher(raw).replaceAll("").trim());

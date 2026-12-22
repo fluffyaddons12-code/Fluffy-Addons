@@ -48,6 +48,11 @@ public final class FeatureConfig {
       return this.enabled.getOrDefault(id, false);
    }
 
+   /** Goes up whenever a module is turned on or off. */
+   public static int version() {
+      return changes;
+   }
+
    /**
     * Fresh installs start with every module off. Configs written before that change get each
     * unsaved module pinned to its old default once, so existing users see no change.

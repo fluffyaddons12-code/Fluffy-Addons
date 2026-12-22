@@ -122,6 +122,10 @@ public final class HudPos {
       this.oy = this.ay == 0 ? y : this.ay == 1 ? y - h / 2.0F : h - y - eh;
    }
 
+   boolean same(HudPos o) {
+      return this.fx == o.fx && this.fy == o.fy && this.scale == o.scale && this.ax == o.ax && this.ay == o.ay && this.ox == o.ox && this.oy == o.oy;
+   }
+
    public void copy(HudPos o) {
       this.fx = o.fx;
       this.fy = o.fy;
