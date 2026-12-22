@@ -435,7 +435,10 @@ final class CoflPrices {
             continue;
          }
          JsonObject o = e.getAsJsonObject();
-         AH.put(p.key, new Entry<>(new Ah((long) num(o, "lbin"), (long) num(o, "median"), num(o, "volume"), craftCost), now));
+         long median = (long) num(o, "median");
+         AH.put(p.key, new Entry<>(new Ah((long) num(o, "lbin"), median, num(o, "volume"), craftCost), now));
+         // Same question as the item's worth, so it needs no request of its own.
+         WORTH.put(p.key.substring(p.key.indexOf('{')), new Entry<>(median > 0L ? median : -1L, now));
       }
    }
 

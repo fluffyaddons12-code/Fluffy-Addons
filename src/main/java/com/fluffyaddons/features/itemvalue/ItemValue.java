@@ -9,6 +9,7 @@ import com.fluffyaddons.core.JsonConfig;
 import com.fluffyaddons.core.ui.FluffyScreen;
 import com.fluffyaddons.core.util.ItemData;
 import com.fluffyaddons.core.util.Skyblock;
+import com.fluffyaddons.features.profileviewer.SkyNetworth;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -28,7 +29,8 @@ import net.minecraft.world.item.ItemStack;
 
 /**
  * Item Value: adds the item's price to the bottom of its tooltip, using SkyCofl (sky.coflnet.com) data.
- * Auction House items show the lowest matching BIN, Cofl's estimate from similar sales (median), its sell volume and the
+ * Auction House items show the lowest matching BIN, the item's worth with all its upgrades, Cofl's estimate from similar
+ * sales (median), its sell volume and the
  * full craft cost (base craft plus every modifier). Bazaar items show instant buy / sell for the stack, weekly buy / sell
  * volume and craft cost. See {@link CoflPrices} for fetching, caching and rate limits.
  *
@@ -61,7 +63,7 @@ public final class ItemValue extends Feature {
    private static boolean motesBusy;
 
    private ItemValue() {
-      super("itemvalue", "Item Value", "Adds SkyCofl prices to item tooltips: lowest BIN, value of similar auctions, volume and full craft cost, or Bazaar buy / sell", Category.MISC, false);
+      super("itemvalue", "Item Value", "Adds SkyCofl prices to item tooltips: lowest BIN, item value with upgrades, value of similar auctions, volume and full craft cost, or Bazaar buy / sell", Category.MISC, false);
    }
 
    @Override
@@ -386,10 +388,15 @@ public final class ItemValue extends Feature {
          }
       } else {
          CoflPrices.Ah ah = CoflPrices.ah(stack, tag);
-         if (ah == null) {
-            return;
-         }
          int n = c.multiplyStack ? count : 1;
+         String value = c.showValue ? worthLine(stack, count, n) : "";
+         if (ah == null) {
+            if (value.isEmpty()) {
+               return;
+            }
+            ah = new CoflPrices.Ah(0L, 0L, 0.0, -1L);
+         }
+         boolean known = ah.lbin() > 0 || ah.median() > 0;
          // Raw lbin: lowest BIN of the item id, ignoring its modifiers (bulk SkyCofl lowest-BIN list).
          refresh(false);
          String rawKey = key(stack);
@@ -399,8 +406,11 @@ public final class ItemValue extends Feature {
          if (!lb.isEmpty() || !rl.isEmpty()) {
             out.add(Component.literal(lb + (lb.isEmpty() || rl.isEmpty() ? "" : " ") + rl));
          }
+         if (!value.isEmpty()) {
+            out.add(Component.literal(value));
+         }
          String med = c.showMedian && ah.median() > 0 ? L + "Med: " + V + big(ah.median() * (double) n) : "";
-         String vol = c.showVolume ? L + "Vol: " + V + volume(ah.volume()) : "";
+         String vol = c.showVolume && known ? L + "Vol: " + V + volume(ah.volume()) : "";
          if (!med.isEmpty() || !vol.isEmpty()) {
             out.add(Component.literal(med + (med.isEmpty() || vol.isEmpty() ? "" : " ") + vol));
          }
@@ -415,6 +425,12 @@ public final class ItemValue extends Feature {
          lines.add(Component.empty());
       }
       lines.addAll(out);
+   }
+
+   /** What the item is worth with all its upgrades, skin and dye (as in the profile viewer's networth), or "" while unknown. */
+   private static String worthLine(ItemStack stack, int count, int n) {
+      double v = SkyNetworth.ready() ? SkyNetworth.item(stack) / count * n : 0.0;
+      return v > 0.0 ? L + "Item Value: " + V + big(v) : "";
    }
 
    private static final String L = "§e";
@@ -458,6 +474,8 @@ public final class ItemValue extends Feature {
       public boolean showSell = true;
       public boolean showLbin = true;
       public boolean showRawLbin = true;
+      /** Worth of the item with its upgrades, skin and dye. */
+      public boolean showValue = true;
       public boolean showMedian = true;
       public boolean showVolume = true;
       public boolean showCraft = true;
@@ -491,6 +509,7 @@ public final class ItemValue extends Feature {
          this.rows.add(new Toggle("Enabled", INSTANCE::isEnabled, INSTANCE::setEnabled));
          this.rows.add(new Toggle("Lowest BIN (lbin)", () -> c.showLbin, v -> c.showLbin = v));
          this.rows.add(new Toggle("Raw lbin (lowest BIN of the base item)", () -> c.showRawLbin, v -> c.showRawLbin = v));
+         this.rows.add(new Toggle("Item Value (with upgrades, skin and dye)", () -> c.showValue, v -> c.showValue = v));
          this.rows.add(new Toggle("Value of similar auctions (Med)", () -> c.showMedian, v -> c.showMedian = v));
          this.rows.add(new Toggle("Volume", () -> c.showVolume, v -> c.showVolume = v));
          this.rows.add(new Toggle("Full craft cost", () -> c.showCraft, v -> c.showCraft = v));

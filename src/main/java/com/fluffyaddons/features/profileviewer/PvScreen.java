@@ -93,6 +93,7 @@ final class PvScreen extends FluffyBaseScreen {
 
    @Override
    protected void init() {
+      SkyNetworth.nonCosmetic = nonCosmetic;
       super.init();
       int bw = 130;
       this.nameBox = new EditBox(this.font, this.px() + this.pw() - bw - 4, this.barY() + 2, bw, 14, Component.literal("Player"));
@@ -229,6 +230,8 @@ final class PvScreen extends FluffyBaseScreen {
       return out;
    }
 
+   /** The networth page's switch, kept for the next profile that is opened. */
+   private static boolean nonCosmetic;
    private int itemsStamp = -1;
 
    /** Builds the items again once the item lists or packs that give them their look have loaded. */
@@ -620,7 +623,7 @@ final class PvScreen extends FluffyBaseScreen {
       lines.add(this.networthLine().replace("§7Networth: ", "").replace("§7Non-cosmetic Networth: ", ""));
       lines.add((SkyNetworth.nonCosmetic ? "§a[✔] " : "§7[ ] ") + "Non-cosmetic §8(click)");
       this.zones.add(new Zone(x, y + 27, lw, 10, () -> {
-         SkyNetworth.nonCosmetic = !SkyNetworth.nonCosmetic;
+         SkyNetworth.nonCosmetic = nonCosmetic = !nonCosmetic;
          this.nw = null;
       }));
 
@@ -1642,6 +1645,7 @@ final class PvScreen extends FluffyBaseScreen {
 
    @Override
    public void removed() {
+      SkyNetworth.nonCosmetic = false; // item values outside this screen always count skins and dyes
       if (this.textOn) {
          this.textOn = false;
          Minecraft.getInstance().textInputManager().stopTextInput(this);
