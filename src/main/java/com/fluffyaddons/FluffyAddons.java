@@ -296,6 +296,7 @@ public final class FluffyAddons implements ClientModInitializer {
       FeatureManager.register(com.fluffyaddons.features.gambling.DungeonGambling.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.gambling.VanguardGambling.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.gambling.RngDropTotem.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.mogslayers.Mogslayers.INSTANCE);
       com.fluffyaddons.features.lore.LoreModifications.registerAll();
       com.fluffyaddons.features.trading.TradingHelpers.registerAll();
       com.fluffyaddons.core.util.PartyTracker.register();

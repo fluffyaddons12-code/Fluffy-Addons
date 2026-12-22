@@ -56,7 +56,7 @@ public final class PartySlayer extends Feature {
       "Inferno Demonlord", "Riftstalker Bloodfiend", "Bloodfiend"
    };
    /** Slayer minibosses for every slayer, all tiers. */
-   private static final String[] MINIBOSSES = {
+   public static final String[] MINIBOSSES = {
       "Revenant Sycophant", "Revenant Champion", "Deformed Revenant", "Atoned Champion", "Atoned Revenant",
       "Tarantula Vermin", "Tarantula Beast", "Mutant Tarantula",
       "Pack Enforcer", "Sven Follower", "Sven Alpha",

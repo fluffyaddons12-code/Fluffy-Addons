@@ -9,11 +9,11 @@ import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.Identifier;
 
 /** Soft white shapes for the gambling effects, made once and tinted when drawn: a round glow, a light ray and a vignette. */
-final class FxTextures {
-   static final Identifier GLOW = FluffyAddons.id("gambling/glow");
-   static final Identifier RAY = FluffyAddons.id("gambling/ray");
-   static final Identifier VIGNETTE = FluffyAddons.id("gambling/vignette");
-   static final int GLOW_SIZE = 128, RAY_W = 256, RAY_H = 32, VIG_SIZE = 128;
+public final class FxTextures {
+   public static final Identifier GLOW = FluffyAddons.id("gambling/glow");
+   public static final Identifier RAY = FluffyAddons.id("gambling/ray");
+   public static final Identifier VIGNETTE = FluffyAddons.id("gambling/vignette");
+   public static final int GLOW_SIZE = 128, RAY_W = 256, RAY_H = 32, VIG_SIZE = 128;
    private static boolean made;
 
    private FxTextures() {
@@ -56,7 +56,7 @@ final class FxTextures {
    }
 
    /** Draws one of the shapes stretched over (x, y, w, h), tinted with an ARGB colour. */
-   static void draw(GuiGraphicsExtractor g, Identifier id, int tw, int th, float x, float y, float w, float h, int color) {
+   public static void draw(GuiGraphicsExtractor g, Identifier id, int tw, int th, float x, float y, float w, float h, int color) {
       if ((color >>> 24) < 2 || w <= 0 || h <= 0) return;
       ensure();
       g.pose().pushMatrix();

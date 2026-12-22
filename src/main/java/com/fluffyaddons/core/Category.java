@@ -13,6 +13,7 @@ public enum Category {
    RIFT("Rift", 0xFFD66BD6, "☯"),
    EVENTS("Events", 0xFFFF9D3C, "★"),
    GAMBLING("Gambling", 0xFFFFC94D, "♦"),
+   FUN("Fun", 0xFF7CFF5A, "☺"),
    LORE("Lore", 0xFF7FD4FF, "✎"),
    CHAT("Chat", 0xFF77DD77, "✉"),
    VISUAL("Visual", 0xFFFF77FF, "✦"),

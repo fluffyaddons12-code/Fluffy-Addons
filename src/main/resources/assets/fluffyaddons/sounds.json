@@ -6,5 +6,11 @@
       { "name": "fluffyaddons:break/creamy", "volume": 0.2, "pitch": 1.05, "stream": false },
       { "name": "fluffyaddons:break/creamy", "volume": 0.2, "pitch": 1.1, "stream": false }
     ]
-  }
+  },
+  "mog.hitmarker": { "sounds": [{ "name": "fluffyaddons:mog/hitmarker", "stream": false }] },
+  "mog.airhorn": { "sounds": [{ "name": "fluffyaddons:mog/airhorn", "stream": false }] },
+  "mog.boom": { "sounds": [{ "name": "fluffyaddons:mog/boom", "stream": false }] },
+  "mog.can": { "sounds": [{ "name": "fluffyaddons:mog/can", "stream": false }] },
+  "mog.phonk": { "sounds": [{ "name": "fluffyaddons:mog/phonk", "stream": true }] },
+  "mog.nightcore": { "sounds": [{ "name": "fluffyaddons:mog/nightcore", "stream": true }] }
 }
