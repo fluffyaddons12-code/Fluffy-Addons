@@ -22,8 +22,8 @@ public final class UpdatePopup {
    }
 
    public static void register() {
+      com.fluffyaddons.core.util.ScreenLayer.LAYERS.add(UpdatePopup::draw);
       ScreenEvents.AFTER_INIT.register((mc, screen, w, h) -> {
-         ScreenEvents.afterExtract(screen).register(UpdatePopup::draw);
          ScreenMouseEvents.allowMouseClick(screen).register((s, e) -> {
             if (buttonVisible && e.x() >= bx && e.x() < bx + bw && e.y() >= by && e.y() < by + bh) {
                if (Updater.state() == Updater.State.READY) {
@@ -41,7 +41,7 @@ public final class UpdatePopup {
       });
    }
 
-   private static void draw(Screen screen, GuiGraphicsExtractor g, int mx, int my, float pt) {
+   private static void draw(Screen screen, GuiGraphicsExtractor g, int mx, int my) {
       Updater.State st = Updater.state();
       if (st != lastState) {
          if (st == Updater.State.AVAILABLE

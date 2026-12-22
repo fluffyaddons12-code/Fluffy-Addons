@@ -57,11 +57,6 @@ final class ItemListOverlay {
          if (!(screen instanceof AbstractContainerScreen<?> acs)) {
             return;
          }
-         ScreenEvents.afterExtract(screen).register((s, g, mx, my, pt) -> {
-            if (active()) {
-               draw(acs, g, mx, my);
-            }
-         });
          ScreenMouseEvents.allowMouseClick(screen).register((s, e) -> !com.fluffyaddons.features.invbuttons.InventoryButtons.click(s, e.x(), e.y(), com.fluffyaddons.core.util.Keys.button(e)) && (!active() || !click(acs, e)));
          ScreenMouseEvents.allowMouseScroll(screen).register((s, mx, my, sx, sy) -> !active() || !scroll(acs, mx, my, sy));
          ScreenKeyboardEvents.allowKeyPress(screen).register((s, e) -> !ItemList.INSTANCE.isEnabled() || !key(acs, e));
@@ -75,6 +70,9 @@ final class ItemListOverlay {
                c.save();
             }
          });
+      });
+      com.fluffyaddons.core.util.ScreenLayer.LAYERS.add((s, g, mx, my) -> {
+         if (s instanceof AbstractContainerScreen<?> acs && active()) draw(acs, g, mx, my);
       });
       ContainerHooks.SLOT_POST.add(ItemListOverlay::slotHighlight);
    }

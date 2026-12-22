@@ -85,6 +85,30 @@ public final class EquipmentDisplay extends Feature {
 
    @Override
    public void init() {
+      com.fluffyaddons.core.util.ScreenLayer.LAYERS.add((screen, g, mx, my) -> {
+         if (!(screen instanceof InventoryScreen inv) || !this.isEnabled()) return;
+         load();
+         int x = inv.leftPos - 24;
+         int y = inv.topPos + 6;
+         Theme.panel(g, x, y, 22, 4 * 18 + 4);
+         ItemStack hover = null;
+         for (int i = 0; i < 4; i++) {
+            int sx = x + 3, sy = y + 2 + i * 18;
+            g.fill(sx, sy, sx + 16, sy + 16, 0x55000000);
+            if (!items[i].isEmpty()) {
+               g.item(items[i], sx, sy);
+               if (mx >= sx && mx < sx + 16 && my >= sy && my < sy + 16) hover = items[i];
+            }
+         }
+         if (hover != null) {
+            List<ClientTooltipComponent> lines = new ArrayList<>();
+            for (Component line : net.minecraft.client.gui.screens.Screen.getTooltipFromItem(Minecraft.getInstance(), hover)) {
+               lines.add(ClientTooltipComponent.create(line.getVisualOrderText()));
+            }
+            g.nextStratum();
+            g.tooltip(Minecraft.getInstance().font, lines, mx, my, DefaultTooltipPositioner.INSTANCE, null, true);
+         }
+      });
       ScreenEvents.AFTER_INIT.register((mc, screen, w, h) -> {
          if (!(screen instanceof AbstractContainerScreen<?> cs)) return;
          if (screen instanceof InventoryScreen inv) {
@@ -94,30 +118,6 @@ public final class EquipmentDisplay extends Feature {
                if (e.x() < x || e.x() >= x + 22 || e.y() < y || e.y() >= y + 76) return true;
                if (mc.getConnection() != null) mc.getConnection().sendCommand("equipment");
                return false;
-            });
-            ScreenEvents.afterExtract(screen).register((s, g, mx, my, d) -> {
-               if (!this.isEnabled()) return;
-               load();
-               int x = inv.leftPos - 24;
-               int y = inv.topPos + 6;
-               Theme.panel(g, x, y, 22, 4 * 18 + 4);
-               ItemStack hover = null;
-               for (int i = 0; i < 4; i++) {
-                  int sx = x + 3, sy = y + 2 + i * 18;
-                  g.fill(sx, sy, sx + 16, sy + 16, 0x55000000);
-                  if (!items[i].isEmpty()) {
-                     g.item(items[i], sx, sy);
-                     if (mx >= sx && mx < sx + 16 && my >= sy && my < sy + 16) hover = items[i];
-                  }
-               }
-               if (hover != null) {
-                  List<ClientTooltipComponent> lines = new ArrayList<>();
-                  for (Component line : net.minecraft.client.gui.screens.Screen.getTooltipFromItem(Minecraft.getInstance(), hover)) {
-                     lines.add(ClientTooltipComponent.create(line.getVisualOrderText()));
-                  }
-                  g.nextStratum();
-                  g.tooltip(mc.font, lines, mx, my, DefaultTooltipPositioner.INSTANCE, null, true);
-               }
             });
             return;
          }

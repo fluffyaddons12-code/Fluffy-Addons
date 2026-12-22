@@ -257,12 +257,10 @@ public final class ExperimentSolver extends Feature {
          this.recolor(screen);
          return false;
       });
-      net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.AFTER_INIT.register((mc, screen, w, h) -> {
+      com.fluffyaddons.core.util.ScreenLayer.LAYERS.add((screen, g, mx, my) -> {
          if (screen instanceof AbstractContainerScreen<?> acs) {
-            net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.afterExtract(screen).register((sc, g, mx, my, pt) -> {
-               this.drawOverlay(acs, g);
-               this.drawPanel(acs, g);
-            });
+            this.drawOverlay(acs, g);
+            this.drawPanel(acs, g);
          }
       });
       ContainerHooks.SLOT_POST.add((screen, g, slot) -> {
@@ -278,7 +276,6 @@ public final class ExperimentSolver extends Feature {
       Config c = c();
       var font = Minecraft.getInstance().font;
       int ox = ContainerHooks.left(s), oy = ContainerHooks.top(s);
-      g.nextStratum();
       for (Slot slot : s.getMenu().slots) {
          if (!top(slot)) continue;
          int x = ox + slot.x, y = oy + slot.y;

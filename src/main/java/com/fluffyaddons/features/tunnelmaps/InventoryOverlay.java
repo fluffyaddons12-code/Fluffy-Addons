@@ -34,9 +34,11 @@ public final class InventoryOverlay {
    }
 
    public static void register() {
+      com.fluffyaddons.core.util.ScreenLayer.LAYERS.add((s, g, mx, my) -> {
+         if (s instanceof InventoryScreen) draw(s, g, mx, my);
+      });
       ScreenEvents.AFTER_INIT.register((AfterInit)(mc, screen, w, h) -> {
          if (screen instanceof InventoryScreen) {
-            ScreenEvents.afterExtract(screen).register(InventoryOverlay::draw);
             ScreenMouseEvents.allowMouseClick(screen).register((AllowMouseClick)(s, e) -> {
                if (!TunnelMaps.isEnabled()) {
                   return true;
@@ -334,7 +336,7 @@ public final class InventoryOverlay {
       return new int[]{c.listX, c.listY, Math.round(w * c.listScale), Math.round(h * c.listScale)};
    }
 
-   private static void draw(Screen screen, GuiGraphicsExtractor g, int mx, int my, float pt) {
+   private static void draw(Screen screen, GuiGraphicsExtractor g, int mx, int my) {
       Font font = Minecraft.getInstance().font;
       if (!TunnelMaps.isEnabled()) {
          entries = List.of();

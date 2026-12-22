@@ -24,7 +24,6 @@ import java.util.Map;
 import java.util.TreeMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.world.entity.player.Player;
@@ -162,31 +161,29 @@ public final class PickedHelpers {
 
       @Override
       public void init() {
-         ScreenEvents.AFTER_INIT.register((mc, screen, w, h) -> {
+         com.fluffyaddons.core.util.ScreenLayer.LAYERS.add((screen, g, mx, my) -> {
             if (!(screen instanceof AbstractContainerScreen<?> cs)) return;
-            ScreenEvents.afterExtract(screen).register((s, g, mx, my, d) -> {
-               if (!this.isEnabled() || !cs.getTitle().getString().contains("Sack")) return;
-               double total = 0;
-               for (Slot slot : cs.getMenu().slots) {
-                  if (slot.container instanceof net.minecraft.world.entity.player.Inventory) continue;
-                  ItemStack st = slot.getItem();
-                  if (st.isEmpty()) continue;
-                  for (String l : ItemData.lore(st)) {
-                     Matcher m = STORED.matcher(Skyblock.strip(l));
-                     if (m.find()) {
-                        long n = Long.parseLong(m.group(1).replace(",", ""));
-                        total += n * ItemValue.unitPrice(ItemValue.priceKey(st), false);
-                        break;
-                     }
+            if (!this.isEnabled() || !cs.getTitle().getString().contains("Sack")) return;
+            double total = 0;
+            for (Slot slot : cs.getMenu().slots) {
+               if (slot.container instanceof net.minecraft.world.entity.player.Inventory) continue;
+               ItemStack st = slot.getItem();
+               if (st.isEmpty()) continue;
+               for (String l : ItemData.lore(st)) {
+                  Matcher m = STORED.matcher(Skyblock.strip(l));
+                  if (m.find()) {
+                     long n = Long.parseLong(m.group(1).replace(",", ""));
+                     total += n * ItemValue.unitPrice(ItemValue.priceKey(st), false);
+                     break;
                   }
                }
-               if (total <= 0) return;
-               String t = "§6Sack value: §e" + coins(total) + " coins";
-               int tw = Minecraft.getInstance().font.width(t) + 12;
-               int x = (w - tw) / 2;
-               Theme.panel(g, x, 4, tw, 16);
-               g.text(Minecraft.getInstance().font, t, x + 6, 8, 0xFFFFFFFF, true);
-            });
+            }
+            if (total <= 0) return;
+            String t = "§6Sack value: §e" + coins(total) + " coins";
+            int tw = Minecraft.getInstance().font.width(t) + 12;
+            int x = (screen.width - tw) / 2;
+            Theme.panel(g, x, 4, tw, 16);
+            g.text(Minecraft.getInstance().font, t, x + 6, 8, 0xFFFFFFFF, true);
          });
       }
    }

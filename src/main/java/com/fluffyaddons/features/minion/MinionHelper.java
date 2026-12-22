@@ -7,7 +7,6 @@ import com.fluffyaddons.core.util.ItemData;
 import com.fluffyaddons.core.util.Skyblock;
 import com.fluffyaddons.features.itemvalue.ItemValue;
 import java.util.Locale;
-import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.world.entity.player.Inventory;
@@ -35,33 +34,31 @@ public final class MinionHelper extends Feature {
 
    @Override
    public void init() {
-      ScreenEvents.AFTER_INIT.register((mc, screen, w, h) -> {
+      com.fluffyaddons.core.util.ScreenLayer.LAYERS.add((screen, g, mx, my) -> {
          if (!(screen instanceof AbstractContainerScreen<?> cs)) return;
-         ScreenEvents.afterExtract(screen).register((s, g, mx, my, d) -> {
-            if (!this.isEnabled() || !cs.getTitle().getString().contains("Minion")) return;
-            double total = 0;
-            int filled = 0, storage = 0;
-            for (Slot slot : cs.getMenu().slots) {
-               if (slot.container instanceof Inventory) continue;
-               int i = slot.index;
-               int r = i / 9, c = i % 9;
-               // Storage area of the minion menu: rows 1-4, columns 3-7.
-               if (r < 1 || r > 4 || c < 3 || c > 7) continue;
-               ItemStack st = slot.getItem();
-               String name = Skyblock.strip(st.getHoverName().getString());
-               if (name.contains("Locked")) continue;
-               storage++;
-               if (st.isEmpty() || ItemData.id(st).isBlank()) continue;
-               filled++;
-               total += st.getCount() * ItemValue.unitPrice(ItemValue.priceKey(st), false);
-            }
-            if (storage == 0) return;
-            String t = "§6Stored: §e" + coins(total) + " coins §8| §7" + filled + "/" + storage + " slots" + (filled >= storage ? " §c§lFULL" : "");
-            int tw = Minecraft.getInstance().font.width(t) + 12;
-            int x = (w - tw) / 2;
-            Theme.panel(g, x, 4, tw, 16);
-            g.text(Minecraft.getInstance().font, t, x + 6, 8, 0xFFFFFFFF, true);
-         });
+         if (!this.isEnabled() || !cs.getTitle().getString().contains("Minion")) return;
+         double total = 0;
+         int filled = 0, storage = 0;
+         for (Slot slot : cs.getMenu().slots) {
+            if (slot.container instanceof Inventory) continue;
+            int i = slot.index;
+            int r = i / 9, c = i % 9;
+            // Storage area of the minion menu: rows 1-4, columns 3-7.
+            if (r < 1 || r > 4 || c < 3 || c > 7) continue;
+            ItemStack st = slot.getItem();
+            String name = Skyblock.strip(st.getHoverName().getString());
+            if (name.contains("Locked")) continue;
+            storage++;
+            if (st.isEmpty() || ItemData.id(st).isBlank()) continue;
+            filled++;
+            total += st.getCount() * ItemValue.unitPrice(ItemValue.priceKey(st), false);
+         }
+         if (storage == 0) return;
+         String t = "§6Stored: §e" + coins(total) + " coins §8| §7" + filled + "/" + storage + " slots" + (filled >= storage ? " §c§lFULL" : "");
+         int tw = Minecraft.getInstance().font.width(t) + 12;
+         int x = (screen.width - tw) / 2;
+         Theme.panel(g, x, 4, tw, 16);
+         g.text(Minecraft.getInstance().font, t, x + 6, 8, 0xFFFFFFFF, true);
       });
    }
 }

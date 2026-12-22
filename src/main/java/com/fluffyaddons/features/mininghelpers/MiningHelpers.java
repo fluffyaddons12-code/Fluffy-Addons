@@ -14,7 +14,6 @@ import com.fluffyaddons.core.util.Skyblock;
 import com.fluffyaddons.core.util.TabLines;
 import java.util.ArrayList;
 import java.util.List;
-import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.world.entity.monster.Creeper;
@@ -67,40 +66,38 @@ public final class MiningHelpers {
 
       @Override
       public void init() {
-         ScreenEvents.AFTER_INIT.register((mc, screen, w, h) -> {
+         com.fluffyaddons.core.util.ScreenLayer.LAYERS.add((screen, g, mx, my) -> {
             if (!(screen instanceof AbstractContainerScreen<?> cs)) return;
-            ScreenEvents.afterExtract(screen).register((s, g, mx, my, d) -> {
-               if (!this.isEnabled() || !cs.getTitle().getString().contains("Fossil Excavator")) return;
-               List<Slot> slots = cs.getMenu().slots;
-               int n = Math.min(54, Math.max(0, slots.size() - 36));
-               int[] score = new int[n];
-               boolean anyFossil = false;
-               for (int i = 0; i < n; i++) if (isFossil(slots.get(i).getItem())) anyFossil = true;
-               int best = 0;
-               for (int i = 0; i < n; i++) {
-                  if (!isDirt(slots.get(i).getItem())) continue;
-                  int r = i / 9, c = i % 9, sc = 0;
-                  if (anyFossil) {
-                     for (int dr = -1; dr <= 1; dr++) for (int dc = -1; dc <= 1; dc++) {
-                        int rr = r + dr, cc = c + dc;
-                        if ((dr | dc) == 0 || rr < 0 || rr > 5 || cc < 0 || cc > 8) continue;
-                        if (isFossil(slots.get(rr * 9 + cc).getItem())) sc += dr == 0 || dc == 0 ? 3 : 1;
-                     }
-                  } else {
-                     // Nothing found yet: fossils are big, so a checkerboard near the middle finds one fastest.
-                     sc = (r + c) % 2 == 0 ? 4 - Math.abs(r - 2) / 2 - Math.abs(c - 4) / 2 : 0;
+            if (!this.isEnabled() || !cs.getTitle().getString().contains("Fossil Excavator")) return;
+            List<Slot> slots = cs.getMenu().slots;
+            int n = Math.min(54, Math.max(0, slots.size() - 36));
+            int[] score = new int[n];
+            boolean anyFossil = false;
+            for (int i = 0; i < n; i++) if (isFossil(slots.get(i).getItem())) anyFossil = true;
+            int best = 0;
+            for (int i = 0; i < n; i++) {
+               if (!isDirt(slots.get(i).getItem())) continue;
+               int r = i / 9, c = i % 9, sc = 0;
+               if (anyFossil) {
+                  for (int dr = -1; dr <= 1; dr++) for (int dc = -1; dc <= 1; dc++) {
+                     int rr = r + dr, cc = c + dc;
+                     if ((dr | dc) == 0 || rr < 0 || rr > 5 || cc < 0 || cc > 8) continue;
+                     if (isFossil(slots.get(rr * 9 + cc).getItem())) sc += dr == 0 || dc == 0 ? 3 : 1;
                   }
-                  score[i] = sc;
-                  best = Math.max(best, sc);
+               } else {
+                  // Nothing found yet: fossils are big, so a checkerboard near the middle finds one fastest.
+                  sc = (r + c) % 2 == 0 ? 4 - Math.abs(r - 2) / 2 - Math.abs(c - 4) / 2 : 0;
                }
-               if (best <= 0) return;
-               for (int i = 0; i < n; i++) {
-                  if (score[i] <= 0) continue;
-                  Slot sl = slots.get(i);
-                  int x = cs.leftPos + sl.x, y = cs.topPos + sl.y;
-                  g.fill(x, y, x + 16, y + 16, score[i] == best ? 0x8855FF55 : 0x44FFFF55);
-               }
-            });
+               score[i] = sc;
+               best = Math.max(best, sc);
+            }
+            if (best <= 0) return;
+            for (int i = 0; i < n; i++) {
+               if (score[i] <= 0) continue;
+               Slot sl = slots.get(i);
+               int x = cs.leftPos + sl.x, y = cs.topPos + sl.y;
+               g.fill(x, y, x + 16, y + 16, score[i] == best ? 0x8855FF55 : 0x44FFFF55);
+            }
          });
       }
    }
