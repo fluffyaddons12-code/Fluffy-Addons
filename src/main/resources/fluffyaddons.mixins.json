@@ -9,6 +9,7 @@
 		"galaxyhand.ArmorRenderTypeMixin",
 		"dungeonmap.PlayerInformationMixin",
 		"screenstretch.ProjectionMixin",
+		"timechanger.TimelineSamplerMixin",
 		"packdisabler.ItemModelResolverMixin",
 		"packdisabler.PackRepositorySourceMixin",
 		"packdisabler.PlayerHeadSpecialRendererMixin",
