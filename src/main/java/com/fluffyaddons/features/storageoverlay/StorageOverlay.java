@@ -19,6 +19,7 @@ import com.fluffyaddons.core.ui.FluffyScreen;
 import com.fluffyaddons.core.util.Chat;
 import com.fluffyaddons.core.util.ContainerHooks;
 import com.fluffyaddons.core.util.Skyblock;
+import com.fluffyaddons.features.storagevalue.StorageValue;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -518,6 +519,20 @@ public final class StorageOverlay extends Feature {
       }
    }
 
+   /** Space between the panel, Storage Value's list and the screen edges. */
+   private static final int SIDE_GAP = 4;
+
+   private static int panelWidth(int cols, int gap) {
+      return cols * 9 * SLOT + (cols - 1) * gap + PAD * 2 + 4;
+   }
+
+   /** Every remembered item; the open page is remembered again within a few ticks of a change. */
+   private List<ItemStack> stored() {
+      List<ItemStack> out = new ArrayList<>();
+      this.pages.values().forEach(out::addAll);
+      return out;
+   }
+
    /** Draws the whole storage GUI: every page, {@code cols} per row (3 when they fit). On an open page (keep open), that page is live and the inventory shows below. */
    public void renderFull(AbstractContainerScreen<?> s, GuiGraphicsExtractor g, int mx, int my) {
       this.load();
@@ -535,15 +550,34 @@ public final class StorageOverlay extends Feature {
       int tileW = 9 * SLOT;
       int gap = 10;
       int cols = Math.max(1, Math.min(c().columns, (sw - 24 + gap) / (tileW + gap)));
-      int panelW = cols * tileW + (cols - 1) * gap + PAD * 2 + 4;
+      // Storage Value's list goes beside the panel; without enough room there, the panel gives up columns.
+      int side = this.pages.isEmpty() ? 0 : StorageValue.INSTANCE.sideWidth();
+      while (side > 0 && cols > 1 && panelWidth(cols, gap) + side + SIDE_GAP * 3 > sw) {
+         cols--;
+      }
+      int panelW = panelWidth(cols, gap);
+      if (panelW + side + SIDE_GAP * 3 > sw) {
+         side = 0;
+      }
       int px = (sw - panelW) / 2;
+      int valueX = 0;
+      if (side > 0) {
+         // Centred while the list fits next to it, else moved just enough.
+         boolean onLeft = StorageValue.INSTANCE.leftSide();
+         int room = side + SIDE_GAP * 2;
+         px = onLeft ? Math.max(px, room) : Math.min(px, sw - room - panelW);
+         valueX = onLeft ? px - SIDE_GAP - side : px + panelW + SIDE_GAP;
+      }
       int py = 8;
       int ph = sh - 16;
       Draw.roundFill(g, px, py, panelW, ph, 8, Theme.fade(Theme.bg(), 0.96F));
       Draw.roundOutline(g, px, py, panelW, ph, 8, Theme.line());
       String title = "Storage";
-      Fonts.text(g, font, title, px + (panelW - Fonts.width(font, title)) / 2, py + 7, Theme.accent(), true);
+      Fonts.text(g, font, title, cols == 1 ? px + PAD + 3 : px + (panelW - Fonts.width(font, title)) / 2, py + 7, Theme.accent(), true);
       String hint = live ? "Click another page to switch  •  ✎ to rename" : "Click a page to open it  •  ✎ to rename";
+      if (Fonts.width(font, hint) > panelW - 12) {
+         hint = live ? "Click a page to switch" : "Click a page to open it"; // one column
+      }
       Fonts.text(g, font, hint, px + (panelW - Fonts.width(font, hint)) / 2, py + 19, 0xFF857D99, false);
       String nv = "Normal view";
       int nbw = Fonts.width(font, nv) + 12;
@@ -690,6 +724,9 @@ public final class StorageOverlay extends Feature {
             g.fill(ls.x + 1, ls.y + 1, ls.x + SLOT - 1, ls.y + SLOT - 1, 0x60FFFFFF);
             hoveredLive = ls;
          }
+      }
+      if (side > 0) {
+         StorageValue.INSTANCE.drawSide(this::stored, g, valueX, py, ph, mx, my);
       }
       ItemStack carried = live ? s.getMenu().getCarried() : ItemStack.EMPTY;
       if (!carried.isEmpty()) {
