@@ -5,31 +5,29 @@ import com.fluffyaddons.core.Feature;
 import com.fluffyaddons.core.JsonConfig;
 import com.fluffyaddons.core.opts.OptsScreen;
 import com.fluffyaddons.core.opts.Opts;
+import com.fluffyaddons.core.util.ModSounds;
 import com.fluffyaddons.core.util.Secrets;
 import java.util.Locale;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
-import net.minecraft.resources.Identifier;
-import net.minecraft.sounds.SoundEvent;
 
 /** Secret Chime: a sound the moment you collect a dungeon secret, the same for all of them or one per type. */
 public final class SecretChime extends Feature {
    public static final SecretChime INSTANCE = new SecretChime();
    private static final String ID = "secretchime";
    /** Saved picks are positions in this list: only add at the end, and keep IDS and TYPE_CHOICES in step. */
-   private static final String[] SOUNDS = {
-      "Blaze hurt", "Pling", "Chime", "Bell", "Amethyst", "XP orb", "Level up", "Arrow hit", "Cat meow", "Item pickup", "Custom ID"
+   static final String[] SOUNDS = {
+      "Blaze hurt", "Pling", "Chime", "Bell", "Amethyst", "XP orb", "Level up", "Arrow hit", "Cat meow", "Item pickup", "Custom"
    };
    private static final String[] IDS = {
       "entity.blaze.hurt", "block.note_block.pling", "block.note_block.chime", "block.note_block.bell", "block.amethyst_block.chime",
       "entity.experience_orb.pickup", "entity.player.levelup", "entity.arrow.hit_player", "entity.cat.ambient", "entity.item.pickup", null
    };
+   static final int CUSTOM = 10;
    private static final int SAME = 0;
    private static final int OFF = 1;
    private static final String[] TYPE_CHOICES = new String[SOUNDS.length + 2];
-   private static final int DEFAULT_SOUND = 2;
-   private static final double DEFAULT_PITCH = 1.5;
+   static final int DEFAULT_SOUND = 2;
+   static final double DEFAULT_PITCH = 1.5;
    private long lastPlayed;
 
    static {
@@ -68,16 +66,17 @@ public final class SecretChime extends Feature {
       if (choice == OFF) {
          return false;
       }
-      int i = choice == SAME ? Opts.i(ID, "sound", DEFAULT_SOUND) : choice - 2;
+      return play(choice == SAME ? sound() : choice - 2, Cfg.get().customId, (float)Opts.n(ID, "pitch", DEFAULT_PITCH), (float)(Opts.n(ID, "volume", 100) / 100.0));
+   }
+
+   private static int sound() {
+      return Opts.i(ID, "sound", DEFAULT_SOUND);
+   }
+
+   /** Plays a position in SOUNDS; false when it is the custom sound and that isn't valid. */
+   static boolean play(int i, String custom, float pitch, float volume) {
       String name = IDS[Math.max(0, Math.min(IDS.length - 1, i))];
-      Identifier id = Identifier.tryParse(name == null ? Cfg.get().customId.trim().toLowerCase(Locale.ROOT) : name);
-      if (id == null || id.getPath().isEmpty()) {
-         return false;
-      }
-      float pitch = (float)Opts.n(ID, "pitch", DEFAULT_PITCH);
-      float volume = (float)(Opts.n(ID, "volume", 100) / 100.0);
-      Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvent.createVariableRangeEvent(id), pitch, volume));
-      return true;
+      return ModSounds.playCustom(name == null ? custom : name, pitch, volume);
    }
 
    @Override
@@ -85,10 +84,10 @@ public final class SecretChime extends Feature {
       return new OptsScreen(parent, this, s -> s
          .header("Sound")
          .dropdown("sound", "Sound", SOUNDS, DEFAULT_SOUND)
-         .text("Custom sound ID", "block.note_block.pling", 120, () -> Cfg.get().customId, v -> Cfg.get().customId = v)
+         .customSound(() -> Cfg.get().customId, v -> Cfg.get().customId = v)
          .slider("pitch", "Pitch", 0.5, 2.0, 0.1, DEFAULT_PITCH, v -> String.format(Locale.ROOT, "%.1f", v))
          .slider("volume", "Volume", 10, 100, 10, 100, v -> Math.round(v) + "%")
-         .button("Test sound", "Play", () -> play(SAME))
+         .button("Test sound", () -> sound() == CUSTOM ? ModSounds.testLabel(Cfg.get().customId) : "Play", () -> play(SAME))
          .header("Secrets")
          .dropdown("CHEST", "Chests", TYPE_CHOICES, SAME)
          .dropdown("ITEM", "Items", TYPE_CHOICES, SAME)

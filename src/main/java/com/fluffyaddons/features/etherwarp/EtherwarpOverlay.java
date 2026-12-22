@@ -1,5 +1,6 @@
 package com.fluffyaddons.features.etherwarp;
 
+import com.fluffyaddons.core.util.ModSounds;
 import com.fluffyaddons.core.Category;
 import com.fluffyaddons.core.Feature;
 import com.fluffyaddons.core.render.WorldBoxes;
@@ -10,7 +11,6 @@ import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -118,8 +118,7 @@ public final class EtherwarpOverlay extends Feature {
       EtherwarpConfig c = c();
       String id = SOUND_IDS[Math.max(0, Math.min(SOUND_IDS.length - 1, c.sound))];
       SoundEvent ev = SoundEvent.createVariableRangeEvent(Identifier.withDefaultNamespace(id));
-      Minecraft mc = Minecraft.getInstance();
-      mc.execute(() -> mc.getSoundManager().play(SimpleSoundInstance.forUI(ev, c.soundPitch, c.soundVolume)));
+      ModSounds.play(ev, c.soundPitch, c.soundVolume);
    }
 
    /** Custom data of an Etherwarp-capable item, or null. */

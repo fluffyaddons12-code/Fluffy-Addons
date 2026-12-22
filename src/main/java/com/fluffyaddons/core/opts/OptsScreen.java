@@ -2,6 +2,7 @@ package com.fluffyaddons.core.opts;
 
 import com.fluffyaddons.core.Feature;
 import com.fluffyaddons.core.ui.FluffyScreen;
+import com.fluffyaddons.core.util.ModSounds;
 import java.util.function.Consumer;
 import java.util.function.DoubleFunction;
 import net.minecraft.client.gui.screens.Screen;
@@ -83,6 +84,11 @@ public class OptsScreen extends FluffyScreen {
    public OptsScreen text(String label, String placeholder, int max, java.util.function.Supplier<String> get, Consumer<String> set) {
       this.rows.add(new TextInput(label, placeholder, max, get, set));
       return this;
+   }
+
+   /** The rows for a player's own sound: a sound ID or a file name, and the folder the files go in. */
+   public OptsScreen customSound(java.util.function.Supplier<String> get, Consumer<String> set) {
+      return this.text("Custom sound", ModSounds.CUSTOM_HINT, 120, get, set).button("Your sound files (.ogg, .wav)", "Open folder", ModSounds::openFolder);
    }
 
    /** Saves the module's own config too when the screen closes. */

@@ -1,5 +1,6 @@
 package com.fluffyaddons.features.mirrorverse;
 
+import com.fluffyaddons.core.util.ModSounds;
 import com.fluffyaddons.FluffyAddons;
 import com.fluffyaddons.core.Category;
 import com.fluffyaddons.core.Feature;
@@ -9,7 +10,6 @@ import com.fluffyaddons.core.util.Skyblock;
 import java.util.Locale;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket;
 import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket;
 import net.minecraft.sounds.SoundEvents;
@@ -52,7 +52,7 @@ public final class Mirrorverse extends Feature {
       if (out.length() == 0) return;
       this.move = out.toString();
       this.at = System.currentTimeMillis();
-      Minecraft.getInstance().execute(() -> Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_HAT.value(), 1.2F, 0.8F)));
+      ModSounds.play(SoundEvents.NOTE_BLOCK_HAT.value(), 1.2F, 0.8F);
    }
 
    @Override

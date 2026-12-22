@@ -1,5 +1,6 @@
 package com.fluffyaddons.features.fun;
 
+import com.fluffyaddons.core.util.ModSounds;
 import com.fluffyaddons.FluffyAddons;
 import com.fluffyaddons.core.Category;
 import com.fluffyaddons.core.Feature;
@@ -14,7 +15,6 @@ import java.util.regex.Pattern;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
 
@@ -69,7 +69,7 @@ public final class FallingCats extends Feature {
       long now = System.currentTimeMillis();
       if (now - this.meowedAt < 1500L || !Opts.b(ID, "sound", true)) return;
       this.meowedAt = now;
-      Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SOUND, 0.95F + (float) Math.random() * 0.3F, 0.6F));
+      ModSounds.play(SOUND, 0.95F + (float) Math.random() * 0.3F, 0.6F);
    }
 
    private void test(Screen parent) {

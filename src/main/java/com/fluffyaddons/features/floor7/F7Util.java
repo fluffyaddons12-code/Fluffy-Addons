@@ -1,9 +1,9 @@
 package com.fluffyaddons.features.floor7;
 
+import com.fluffyaddons.core.util.ModSounds;
 import com.fluffyaddons.core.ui.Palette;
 import com.fluffyaddons.core.util.Skyblock;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvent;
 
@@ -23,7 +23,7 @@ public final class F7Util {
    }
 
    public static void sound(SoundEvent s, float pitch, float volume) {
-      Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(s, pitch, volume));
+      ModSounds.play(s, pitch, volume);
    }
 
    public static String self() {

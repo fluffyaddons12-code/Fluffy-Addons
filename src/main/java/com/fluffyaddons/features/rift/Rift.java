@@ -1,5 +1,6 @@
 package com.fluffyaddons.features.rift;
 
+import com.fluffyaddons.core.util.ModSounds;
 import com.fluffyaddons.core.Category;
 import com.fluffyaddons.core.Feature;
 import com.fluffyaddons.core.opts.Opts;
@@ -22,7 +23,6 @@ import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket;
 import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket;
 import net.minecraft.sounds.SoundEvents;
@@ -54,8 +54,7 @@ public final class Rift {
    }
 
    static void ping() {
-      Minecraft mc = Minecraft.getInstance();
-      mc.execute(() -> mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_PLING.value(), 1.0F, 1.0F)));
+      ModSounds.play(SoundEvents.NOTE_BLOCK_PLING.value(), 1.0F, 1.0F);
    }
 
    /** Saved HUD positions and options. */

@@ -1,8 +1,8 @@
 package com.fluffyaddons.features.waypointer.dungeon;
 
+import com.fluffyaddons.core.util.ModSounds;
 import com.fluffyaddons.features.waypointer.dungeon.config.DungeonConfig;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.sounds.SoundEvents;
 
 public final class DungeonSecretCompletionSound {
@@ -14,15 +14,15 @@ public final class DungeonSecretCompletionSound {
 
     public static void play(DungeonConfig config) {
         if (config != null && !config.secretCompletionSound()) return;
-        // Secret Chime plays its own sound for the same secret.
-        if (com.fluffyaddons.features.dungeons.SecretChime.INSTANCE.isEnabled()) return;
+        // Secret Chime or Clicked Secrets plays its own sound for the same secret.
+        if (com.fluffyaddons.features.dungeons.SecretChime.INSTANCE.isEnabled()
+                || com.fluffyaddons.features.dungeons.SecretBox.INSTANCE.playsCollectSound()) return;
         long now = System.currentTimeMillis();
         if (now - lastPlayedAtMillis < DEBOUNCE_MS) return;
         lastPlayedAtMillis = now;
 
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft == null || minecraft.getSoundManager() == null) return;
-        minecraft.getSoundManager().play(SimpleSoundInstance.forUI(
-                SoundEvents.EXPERIENCE_ORB_PICKUP, 1.15f, 0.45f));
+        ModSounds.play(SoundEvents.EXPERIENCE_ORB_PICKUP, 1.15f, 0.45f);
     }
 }

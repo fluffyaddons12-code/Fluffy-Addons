@@ -1,5 +1,6 @@
 package com.fluffyaddons.features.soundtoggles;
 
+import com.fluffyaddons.FluffyAddons;
 import com.fluffyaddons.core.Category;
 import com.fluffyaddons.core.Feature;
 import com.fluffyaddons.core.JsonConfig;
@@ -96,6 +97,11 @@ public final class SoundToggles extends Feature {
          ID_CACHE.put(id, hit);
       }
       return hit;
+   }
+
+   /** For the mod's own sounds: they follow "Mute ALL" and their own switches, not the switch of the game sound they use. */
+   public static boolean mutesOwn(SoundInstance sound) {
+      return INSTANCE.isEnabled() && (c().muteAll || FluffyAddons.MOD_ID.equals(sound.getIdentifier().getNamespace()) && muted(sound));
    }
 
    /** Every sound the game knows: built-in ones plus resource-pack (server pack) sounds. */

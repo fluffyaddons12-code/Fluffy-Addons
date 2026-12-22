@@ -1,5 +1,6 @@
 package com.fluffyaddons.features.diana;
 
+import com.fluffyaddons.core.util.ModSounds;
 import com.fluffyaddons.core.Feature;
 import com.fluffyaddons.core.opts.Opts;
 import com.fluffyaddons.core.util.ChatBus;
@@ -17,7 +18,6 @@ import net.fabricmc.fabric.api.event.player.AttackBlockCallback;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
@@ -336,8 +336,7 @@ final class Diana {
    }
 
    static void ding(float pitch) {
-      Minecraft mc = Minecraft.getInstance();
-      mc.execute(() -> mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_PLING.value(), pitch)));
+      ModSounds.play(SoundEvents.NOTE_BLOCK_PLING.value(), pitch, 0.6F);
    }
 
    /** 5780 -> 5.8k, 950 -> 950, 1200000000 -> 1.2B. */

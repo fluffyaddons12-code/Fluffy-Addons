@@ -1,5 +1,6 @@
 package com.fluffyaddons.mixin.breaksounds;
 
+import com.fluffyaddons.core.util.ModSounds;
 import com.fluffyaddons.core.util.SoundLog;
 import com.fluffyaddons.features.arrowhit.ArrowHitSound;
 import com.fluffyaddons.features.breaksounds.BreakSounds;
@@ -18,10 +19,16 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public class SoundManagerMixin {
    @Inject(method = "play", at = @At("HEAD"), cancellable = true)
    private void fluffy$breakSound(SoundInstance sound, CallbackInfoReturnable<SoundEngine.PlayResult> cir) {
+      if (ModSounds.playing()) {
+         if (SoundToggles.mutesOwn(sound)) {
+            cir.setReturnValue(SoundEngine.PlayResult.NOT_STARTED);
+         }
+         return;
+      }
       SoundLog.record(sound);
       com.fluffyaddons.features.endermanferocity.EndermanFerocity.onSound(sound);
       if (SoundToggles.muted(sound) || OrganDonorMute.muted(sound) || com.fluffyaddons.features.diana.BurrowGuesser.muted(sound)
-         || ArrowHitSound.intercept(sound) || !ArrowHitSound.playing() && BreakSounds.intercept(sound)) {
+         || ArrowHitSound.intercept(sound) || BreakSounds.intercept(sound)) {
          cir.setReturnValue(SoundEngine.PlayResult.NOT_STARTED);
       }
    }
@@ -31,7 +38,7 @@ public class SoundManagerMixin {
       SoundLog.record(sound);
       com.fluffyaddons.features.endermanferocity.EndermanFerocity.onSound(sound);
       if (SoundToggles.muted(sound) || OrganDonorMute.muted(sound) || com.fluffyaddons.features.diana.BurrowGuesser.muted(sound)
-         || ArrowHitSound.intercept(sound) || !ArrowHitSound.playing() && BreakSounds.intercept(sound)) {
+         || ArrowHitSound.intercept(sound) || BreakSounds.intercept(sound)) {
          ci.cancel();
       }
    }

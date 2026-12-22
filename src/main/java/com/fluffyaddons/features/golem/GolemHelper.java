@@ -1,5 +1,6 @@
 package com.fluffyaddons.features.golem;
 
+import com.fluffyaddons.core.util.ModSounds;
 import com.fluffyaddons.core.Category;
 import com.fluffyaddons.core.Feature;
 import com.fluffyaddons.core.JsonConfig;
@@ -28,7 +29,6 @@ import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.protocol.common.ClientboundPingPacket;
 import net.minecraft.sounds.SoundEvents;
@@ -250,8 +250,7 @@ public final class GolemHelper extends Feature {
          this.stage = SUMMONED;
          if (on("alert")) {
             HudMessage.show("§e§lEnd Stone Protector §frises in §a20s", 4000L);
-            Minecraft mc = Minecraft.getInstance();
-            mc.execute(() -> mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.ANVIL_PLACE, 1.0F, 1.0F)));
+            ModSounds.play(SoundEvents.ANVIL_PLACE, 1.0F, 1.0F);
          }
       } else if (t.startsWith("BEWARE - An End") && t.endsWith("Protector has risen!")) {
          this.spawnTicks = 0;

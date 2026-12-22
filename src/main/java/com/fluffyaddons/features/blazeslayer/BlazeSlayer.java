@@ -1,5 +1,6 @@
 package com.fluffyaddons.features.blazeslayer;
 
+import com.fluffyaddons.core.util.ModSounds;
 import com.fluffyaddons.FluffyAddons;
 import com.fluffyaddons.core.Category;
 import com.fluffyaddons.core.Feature;
@@ -32,7 +33,6 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.Entity;
@@ -853,7 +853,7 @@ public final class BlazeSlayer extends Feature {
       this.popSub = sub == null ? "" : sub;
       this.popAt = System.currentTimeMillis();
       if (sound) {
-         Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_PLING.value(), 1.6F, 0.8F));
+         ModSounds.play(SoundEvents.NOTE_BLOCK_PLING.value(), 1.6F, 0.8F);
       }
    }
 

@@ -4,6 +4,7 @@ import com.fluffyaddons.core.Category;
 import com.fluffyaddons.core.Feature;
 import com.fluffyaddons.core.JsonConfig;
 import com.fluffyaddons.core.ui.FluffyScreen;
+import com.fluffyaddons.core.util.ModSounds;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
@@ -23,7 +24,7 @@ public final class BreakSounds extends Feature {
    static final String[] NAMES = {
       "Mining Dopamine / Aimlabs (creamy)", "Clay mine sound (stone hit)",
       "Orb Pickup", "Pling", "Bell", "Chime", "Amethyst Chime", "Bit", "Cow Bell", "Xylophone", "Banjo", "Harp", "Glass Break",
-      "Item Pickup", "Level Up", "Anvil Land", "Arrow Hit", "Copper Bulb", "Custom ID..."
+      "Item Pickup", "Level Up", "Anvil Land", "Arrow Hit", "Copper Bulb", "Custom..."
    };
    /** Sound per entry of NAMES; "custom" = the Custom sound ID box. The creamy sound ships in the mod (assets/fluffyaddons). */
    static final String[] KEYS = {
@@ -47,7 +48,6 @@ public final class BreakSounds extends Feature {
    static final int MODE_MUTE = 1;
    static final int MODE_LEAVE = 2;
    private static final RandomSource RANDOM = RandomSource.create();
-   private static boolean playing;
 
    private BreakSounds() {
       super("breaksounds", "Custom Break Sounds", "Change (or mute) block break and mining sounds", Category.MINING, false);
@@ -107,7 +107,8 @@ public final class BreakSounds extends Feature {
 
    /** Called for every sound about to play; true = the original is dropped. */
    public static boolean intercept(SoundInstance sound) {
-      if (playing || !INSTANCE.isEnabled() || sound == null) {
+      // Relative = a menu-style sound from the game or another mod, never a block.
+      if (!INSTANCE.isEnabled() || sound == null || sound.isRelative()) {
          return false;
       }
       Identifier id = sound.getIdentifier();
@@ -118,7 +119,7 @@ public final class BreakSounds extends Feature {
       Minecraft mc = Minecraft.getInstance();
       LocalPlayer p = mc.player;
       boolean near = true;
-      if (p != null && !sound.isRelative()) {
+      if (p != null) {
          double dx = sound.getX() - p.getX();
          double dy = sound.getY() - p.getEyeY();
          double dz = sound.getZ() - p.getZ();
@@ -150,8 +151,9 @@ public final class BreakSounds extends Feature {
       if (mode == MODE_MUTE) {
          return true;
       }
-      Identifier target = target();
-      if (target == null) {
+      String own = customFile();
+      Identifier target = own == null ? target() : null;
+      if (own == null && target == null) {
          return false;
       }
       // A break and its XP-pickup ding arrive together: play the custom sound once for both.
@@ -167,14 +169,13 @@ public final class BreakSounds extends Feature {
          pitch *= 0.9F + RANDOM.nextFloat() * 0.2F;
       }
       float volume = kind == 1 ? c.volume : c.volume * c.hitVolume;
+      if (own != null) {
+         // A missing file leaves the normal sound.
+         return ModSounds.playCustom(own, pitch, volume);
+      }
       SoundEvent ev = SoundEvent.createVariableRangeEvent(target);
       SimpleSoundInstance inst = new SimpleSoundInstance(ev, SoundSource.BLOCKS, volume, pitch, RANDOM, sound.getX(), sound.getY(), sound.getZ());
-      playing = true;
-      try {
-         mc.getSoundManager().play(inst);
-      } finally {
-         playing = false;
-      }
+      ModSounds.play(inst);
       return true;
    }
 
@@ -188,29 +189,21 @@ public final class BreakSounds extends Feature {
       return 0;
    }
 
+   private static boolean custom() {
+      return KEYS[presetIndex()].equals("custom");
+   }
+
+   /** The player's own sound file, or null when the pick is a sound ID. */
+   private static String customFile() {
+      return custom() && ModSounds.isFile(c().customId) ? c().customId : null;
+   }
+
    private static Identifier target() {
-      Config c = c();
-      String key = KEYS[presetIndex()];
-      String id = !key.equals("custom") ? key : c.customId.trim();
-      if (id.isEmpty()) {
-         return null;
-      }
-      return Identifier.tryParse(id.contains(":") ? id : "minecraft:" + id);
+      return ModSounds.id(custom() ? c().customId : KEYS[presetIndex()]);
    }
 
    static void preview() {
-      Identifier t = target();
-      if (t == null) {
-         return;
-      }
-      Config c = c();
-      Minecraft mc = Minecraft.getInstance();
-      playing = true;
-      try {
-         mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvent.createVariableRangeEvent(t), c.pitch, c.volume));
-      } finally {
-         playing = false;
-      }
+      ModSounds.playCustom(custom() ? c().customId : KEYS[presetIndex()], c().pitch, c().volume);
    }
 
    public static final class Config {
@@ -270,11 +263,15 @@ public final class BreakSounds extends Feature {
          this.rows.add(new Slider("Mining sound volume", 0.05, 1.0, 0.05, () -> c.hitVolume, v -> c.hitVolume = (float)v, v -> Math.round(v * 100) + "% of volume"));
          this.rows.add(new Header("Sound"));
          this.rows.add(new Dropdown("Sound", NAMES, BreakSounds::presetIndex, v -> c.soundKey = KEYS[v]));
-         this.rows.add(new TextInput("Custom sound ID", "block.note_block.pling", 120, () -> c.customId, v -> c.customId = v.trim()));
+         this.rows.add(new TextInput("Custom sound", ModSounds.CUSTOM_HINT, 120, () -> c.customId, v -> c.customId = v.trim()));
+         this.rows.add(new Link("Your sound files (.ogg, .wav)", () -> "Open folder", () -> {
+            ModSounds.openFolder();
+            return null;
+         }));
          this.rows.add(new Slider("Volume", 0.05, 1.0, 0.05, () -> c.volume, v -> c.volume = (float)v, v -> Math.round(v * 100) + "%"));
          this.rows.add(new Slider("Pitch", 0.5, 2.0, 0.05, () -> c.pitch, v -> c.pitch = (float)v, v -> String.format("%.2f", v)));
          this.rows.add(new Toggle("Slight random pitch", () -> c.randomPitch, v -> c.randomPitch = v));
-         this.rows.add(new Link("Play sound", () -> "Test", () -> {
+         this.rows.add(new Link("Test sound", () -> custom() ? ModSounds.testLabel(c.customId) : "Play", () -> {
             BreakSounds.preview();
             return null;
          }));

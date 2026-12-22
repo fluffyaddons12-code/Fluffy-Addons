@@ -1,10 +1,9 @@
 package com.fluffyaddons.features.diana;
 
+import com.fluffyaddons.core.util.ModSounds;
 import com.fluffyaddons.core.opts.Opts;
 import com.fluffyaddons.core.opts.OptsScreen;
 import java.util.Locale;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 
@@ -32,8 +31,7 @@ public final class DianaSounds {
       if (s == null) return;
       float p = (float)Opts.n(module, key + "Pitch", pitch);
       float v = (float)(Opts.n(module, key + "Volume", 100) / 100.0);
-      Minecraft mc = Minecraft.getInstance();
-      mc.execute(() -> mc.getSoundManager().play(SimpleSoundInstance.forUI(s, p, v)));
+      ModSounds.play(s, p, v);
    }
 
    public static void options(OptsScreen s, String module, String key, String label, int def, double pitch) {

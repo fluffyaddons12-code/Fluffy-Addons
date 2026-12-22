@@ -3,6 +3,7 @@
 package com.fluffyaddons.features.deployables;
 
 import com.fluffyaddons.core.util.Guard;
+import com.fluffyaddons.core.util.ModSounds;
 import com.fluffyaddons.core.util.PlainText;
 import com.google.gson.Gson;
 import com.google.gson.JsonElement;
@@ -48,7 +49,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
@@ -255,7 +255,7 @@ public final class DeployableTimer extends Feature {
          mc.gui.hud.setSubtitle(Component.literal("§fexpires in §c" + a.seconds + "s"));
       }
       if (c.sound) {
-         mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_PLING.value(), 1.0F, 0.6F));
+         ModSounds.play(SoundEvents.NOTE_BLOCK_PLING.value(), 1.0F, 0.6F);
       }
       if (c.bubble) {
          this.warnBubble.show(name, "expires in " + a.seconds + "s!");
@@ -423,7 +423,7 @@ public final class DeployableTimer extends Feature {
          mc.gui.hud.setSubtitle(Component.literal("§fexpires in §c20s"));
       }
       if (c.sound) {
-         mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_PLING.value(), 1.0F, 0.6F));
+         ModSounds.play(SoundEvents.NOTE_BLOCK_PLING.value(), 1.0F, 0.6F);
       }
    }
 

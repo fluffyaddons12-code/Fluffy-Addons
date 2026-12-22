@@ -1,5 +1,6 @@
 package com.fluffyaddons.features.fun;
 
+import com.fluffyaddons.core.util.ModSounds;
 import com.fluffyaddons.FluffyAddons;
 import com.fluffyaddons.core.Category;
 import com.fluffyaddons.core.Feature;
@@ -20,7 +21,6 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.resources.sounds.AbstractSoundInstance;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
@@ -100,7 +100,7 @@ public final class CropFever extends Feature {
 
    private void play(String sound, float volume) {
       float v = volume * volume();
-      if (v > 0F) Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvent.createVariableRangeEvent(FluffyAddons.id("fun." + sound)), 1F, v));
+      if (v > 0F) ModSounds.play(SoundEvent.createVariableRangeEvent(FluffyAddons.id("fun." + sound)), 1F, v);
    }
 
    private void begin(long length) {
@@ -111,7 +111,7 @@ public final class CropFever extends Feature {
       if (Opts.b(ID, "coins", true)) this.coins.start(Math.min(length / 1000.0, Opts.n(ID, "coinSeconds", 6)), Opts.n(ID, "coinAmount", 25), 1);
       if (Opts.b(ID, "music", true) && volume() > 0F) {
          this.song = new Song(volume() * 0.6F);
-         Minecraft.getInstance().getSoundManager().play(this.song);
+         ModSounds.play(this.song);
       }
    }
 

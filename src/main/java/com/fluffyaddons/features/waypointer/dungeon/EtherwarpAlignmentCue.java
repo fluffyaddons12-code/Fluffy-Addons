@@ -1,6 +1,7 @@
 package com.fluffyaddons.features.waypointer.dungeon;
 
 import com.fluffyaddons.core.util.Guard;
+import com.fluffyaddons.core.util.ModSounds;
 import com.fluffyaddons.features.waypointer.WaypointsGate;
 
 import com.fluffyaddons.features.waypointer.core.ActiveGroupManager;
@@ -9,7 +10,6 @@ import com.fluffyaddons.features.waypointer.core.WaypointGroup;
 import com.fluffyaddons.features.waypointer.config.WaypointerConfig;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.resources.Identifier;
@@ -73,8 +73,7 @@ public final class EtherwarpAlignmentCue {
         if (!state.update(aligned.key(), true, System.currentTimeMillis())) return;
         CueSound cueSound = cueSound(sound);
         if (cueSound == null) return;
-        minecraft.getSoundManager().play(SimpleSoundInstance.forUI(
-                cueSound.event(), cueSound.pitch(), cueSound.volume()));
+        ModSounds.play(cueSound.event(), cueSound.pitch(), cueSound.volume());
     }
 
     private Optional<EtherwarpAbility> heldAbility(LocalPlayer player) {
@@ -135,7 +134,7 @@ public final class EtherwarpAlignmentCue {
         }
     }
 
-    /** In the order {@link SimpleSoundInstance#forUI} takes them: pitch, then volume. */
+    /** In the order ModSounds.play takes them: pitch, then volume. */
     record CueSound(SoundEvent event, float pitch, float volume) {
     }
 

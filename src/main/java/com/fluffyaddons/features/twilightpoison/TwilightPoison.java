@@ -1,5 +1,6 @@
 package com.fluffyaddons.features.twilightpoison;
 
+import com.fluffyaddons.core.util.ModSounds;
 import com.fluffyaddons.FluffyAddons;
 import com.fluffyaddons.core.Category;
 import com.fluffyaddons.core.Feature;
@@ -25,7 +26,6 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.item.ItemStack;
 
@@ -174,7 +174,7 @@ public final class TwilightPoison extends Feature {
          this.popup.show("§5§lLOW ON TWILIGHT ARROW POISON", n == 0 ? "§cNone left!" : "§f" + fmt(n) + " left");
       }
       if (c.sound) {
-         Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_PLING.value(), 1.0F, 0.6F));
+         ModSounds.play(SoundEvents.NOTE_BLOCK_PLING.value(), 1.0F, 0.6F);
       }
    }
 

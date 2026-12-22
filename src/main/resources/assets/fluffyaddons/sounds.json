@@ -1,4 +1,5 @@
 {
+  "custom": { "sounds": [{ "name": "fluffyaddons:fun/win", "stream": true }] },
   "break.creamy": {
     "sounds": [
       { "name": "fluffyaddons:break/creamy", "volume": 0.2, "pitch": 0.9, "stream": false },

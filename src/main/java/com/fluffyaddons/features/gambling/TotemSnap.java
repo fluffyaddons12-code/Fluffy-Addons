@@ -1,12 +1,12 @@
 package com.fluffyaddons.features.gambling;
 
+import com.fluffyaddons.core.util.ModSounds;
 import com.mojang.blaze3d.platform.NativeImage;
 import java.io.InputStream;
 import java.util.Random;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
@@ -277,7 +277,7 @@ final class TotemSnap {
    // ---------------------------------------------------------------- sound and world particles
 
    private void sound(SoundEvent e, float pitch, float vol) {
-      if (this.sounds) Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(e, pitch, vol));
+      if (this.sounds) ModSounds.play(e, pitch, vol);
    }
 
    private void events(long t) {

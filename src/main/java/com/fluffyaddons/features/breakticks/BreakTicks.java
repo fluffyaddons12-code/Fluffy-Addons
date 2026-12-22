@@ -1,5 +1,6 @@
 package com.fluffyaddons.features.breakticks;
 
+import com.fluffyaddons.core.util.ModSounds;
 import com.fluffyaddons.FluffyAddons;
 import com.fluffyaddons.core.Category;
 import com.fluffyaddons.core.Feature;
@@ -296,8 +297,7 @@ public final class BreakTicks extends Feature {
          }
          if (!swipeSounded && c().swipeSound) {
             swipeSounded = true;
-            mc.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
-               net.minecraft.sounds.SoundEvents.NOTE_BLOCK_HAT.value(), 1.6F, 0.6F));
+            ModSounds.play(net.minecraft.sounds.SoundEvents.NOTE_BLOCK_HAT.value(), 1.6F, 0.6F);
          }
       }
       // Stop once the block is gone, or a while after SWIPE was shown.

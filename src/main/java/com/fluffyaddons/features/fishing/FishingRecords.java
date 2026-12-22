@@ -1,5 +1,6 @@
 package com.fluffyaddons.features.fishing;
 
+import com.fluffyaddons.core.util.ModSounds;
 import com.fluffyaddons.core.Category;
 import com.fluffyaddons.core.Feature;
 import com.fluffyaddons.core.JsonConfig;
@@ -21,7 +22,6 @@ import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.item.FishingRodItem;
 
@@ -99,8 +99,7 @@ public final class FishingRecords {
    }
 
    private static void ping() {
-      Minecraft mc = Minecraft.getInstance();
-      mc.execute(() -> mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_PLING.value(), 1.0F, 1.0F)));
+      ModSounds.play(SoundEvents.NOTE_BLOCK_PLING.value(), 1.0F, 1.0F);
    }
 
    private static void onChat(String s) {

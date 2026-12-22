@@ -1,5 +1,6 @@
 package com.fluffyaddons.features.fullinv;
 
+import com.fluffyaddons.core.util.ModSounds;
 import com.fluffyaddons.core.opts.Opts;
 import com.fluffyaddons.core.opts.OptsScreen;
 import com.fluffyaddons.core.util.Guard;
@@ -11,7 +12,6 @@ import com.fluffyaddons.core.Feature;
 import com.fluffyaddons.core.util.Skyblock;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.sounds.SoundEvents;
 
 /** Full Inventory Warning: a big "Inventory Full!" and a sound when your last free slot fills up. */
@@ -48,7 +48,7 @@ public final class FullInventory extends Feature {
          }
          if (nowFull && !this.full) {
             this.shownAt = System.currentTimeMillis();
-            if (Opts.b("fullinventory", "sound", true)) mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_PLING.value(), 0.5F, 1.0F));
+            if (Opts.b("fullinventory", "sound", true)) ModSounds.play(SoundEvents.NOTE_BLOCK_PLING.value(), 0.5F, 1.0F);
          }
          this.full = nowFull;
       });

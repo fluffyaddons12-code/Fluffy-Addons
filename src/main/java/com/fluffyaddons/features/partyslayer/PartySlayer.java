@@ -1,5 +1,6 @@
 package com.fluffyaddons.features.partyslayer;
 
+import com.fluffyaddons.core.util.ModSounds;
 import com.fluffyaddons.core.Category;
 import com.fluffyaddons.core.Feature;
 import com.fluffyaddons.core.JsonConfig;
@@ -27,7 +28,6 @@ import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
@@ -452,7 +452,7 @@ public final class PartySlayer extends Feature {
             + (int)Math.sqrt(mc.player.position().distanceToSqr(b.last)) + "m away)"));
       }
       if (c.sound) {
-         mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_PLING.value(), 1.4F, 0.8F));
+         ModSounds.play(SoundEvents.NOTE_BLOCK_PLING.value(), 1.4F, 0.8F);
       }
    }
 

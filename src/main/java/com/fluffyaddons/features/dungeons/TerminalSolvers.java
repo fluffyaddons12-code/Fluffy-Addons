@@ -1,6 +1,7 @@
 package com.fluffyaddons.features.dungeons;
 
 import com.fluffyaddons.core.util.Guard;
+import com.fluffyaddons.core.util.ModSounds;
 import com.fluffyaddons.core.util.PlainText;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.fluffyaddons.core.Category;
@@ -34,8 +35,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.HashedStack;
 import net.minecraft.network.protocol.game.ClientboundContainerClosePacket;
 import net.minecraft.network.protocol.game.ClientboundContainerSetContentPacket;
@@ -43,7 +42,6 @@ import net.minecraft.network.protocol.game.ClientboundContainerSetSlotPacket;
 import net.minecraft.network.protocol.game.ClientboundOpenScreenPacket;
 import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.network.protocol.game.ServerboundContainerClickPacket;
-import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.InteractionResult;
@@ -437,15 +435,7 @@ public final class TerminalSolvers extends Feature {
    // ---------------------------------------------------------------- sounds
 
    static void play(String id, float volume, float pitch) {
-      try {
-         Identifier key = Identifier.parse(id.trim());
-         SoundEvent s = BuiltInRegistries.SOUND_EVENT.getValue(key);
-         if (s == null) {
-            s = SoundEvent.createVariableRangeEvent(key);
-         }
-         Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(s, pitch, volume));
-      } catch (Throwable ignored) {
-      }
+      ModSounds.playCustom(id, pitch, volume);
    }
 
    public static void playClick() {
@@ -722,7 +712,7 @@ public final class TerminalSolvers extends Feature {
       }
 
       private void sound(String name, Config c, boolean click) {
-         this.rows.add(new TextInput(name, "minecraft:block.note_block.pling", 80, () -> click ? c.clickSound : c.doneSound, v -> {
+         this.rows.add(new TextInput(name, ModSounds.CUSTOM_HINT, 80, () -> click ? c.clickSound : c.doneSound, v -> {
             if (click) {
                c.clickSound = v;
             } else {
@@ -743,7 +733,7 @@ public final class TerminalSolvers extends Feature {
                c.donePitch = (float)v;
             }
          }, v -> String.format(Locale.ROOT, "%.1f", v)));
-         this.rows.add(new Link("Play " + name.toLowerCase(Locale.ROOT), () -> "Test", () -> {
+         this.rows.add(new Link("Test " + name.toLowerCase(Locale.ROOT), () -> ModSounds.testLabel(click ? c.clickSound : c.doneSound), () -> {
             play(click ? c.clickSound : c.doneSound, click ? c.clickVolume : c.doneVolume, click ? c.clickPitch : c.donePitch);
             return null;
          }));

@@ -1,13 +1,12 @@
 package com.fluffyaddons.features.gambling;
 
+import com.fluffyaddons.core.util.ModSounds;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Supplier;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.TextColor;
 import net.minecraft.sounds.SoundEvents;
@@ -102,7 +101,7 @@ final class CaseSpin {
       int idx = (int) end / FULL_W + PRE;
       if (idx > this.lastSound) {
          this.lastSound = idx;
-         Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.ITEM_PICKUP, 2.0F, 0.6F));
+         ModSounds.play(SoundEvents.ITEM_PICKUP, 2.0F, 0.6F);
       }
       if (dim) g.fill(0, 0, w, h, 0xC0000000);
       float baseX = w / 2F - end - PRE * FULL_W - (CARD_W * SCALE / 2F + this.offset);

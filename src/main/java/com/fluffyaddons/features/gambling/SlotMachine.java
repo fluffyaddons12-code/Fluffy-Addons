@@ -1,13 +1,12 @@
 package com.fluffyaddons.features.gambling;
 
+import com.fluffyaddons.core.util.ModSounds;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Supplier;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
@@ -83,7 +82,7 @@ final class SlotMachine {
       int base = (int) (scroll / SLOT);
       if (elapsed < dur && base > this.last[i]) {
          if (this.last[i] != -1 && base % 2 == 0) {
-            Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(ThreadLocalRandom.current().nextBoolean() ? SoundEvents.VAULT_INSERT_ITEM : SoundEvents.VAULT_INSERT_ITEM_FAIL, 2F, 0.5F));
+            ModSounds.play(ThreadLocalRandom.current().nextBoolean() ? SoundEvents.VAULT_INSERT_ITEM : SoundEvents.VAULT_INSERT_ITEM_FAIL, 2F, 0.5F);
          }
          this.last[i] = base;
       }

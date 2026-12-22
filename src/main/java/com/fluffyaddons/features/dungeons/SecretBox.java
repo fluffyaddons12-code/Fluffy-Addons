@@ -2,11 +2,13 @@ package com.fluffyaddons.features.dungeons;
 
 import com.fluffyaddons.core.Category;
 import com.fluffyaddons.core.Feature;
+import com.fluffyaddons.core.JsonConfig;
 import com.fluffyaddons.core.opts.Opts;
 import com.fluffyaddons.core.opts.OptsScreen;
 import com.fluffyaddons.core.render.WorldBoxes;
 import com.fluffyaddons.core.ui.Palette;
 import com.fluffyaddons.core.util.Guard;
+import com.fluffyaddons.core.util.ModSounds;
 import com.fluffyaddons.core.util.Secrets;
 import java.util.ArrayList;
 import java.util.List;
@@ -14,16 +16,13 @@ import java.util.Locale;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.BlockPos;
-import net.minecraft.resources.Identifier;
-import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
- * Clicked Secrets: a box on every dungeon secret you collect that fades out after a moment, in another colour (and with
- * a sound) when the chest is locked. The sound for a collected secret belongs to {@link SecretChime}.
+ * Clicked Secrets: a sound and a box that fades out after a moment on every dungeon secret you collect, in another colour
+ * and with another sound when the chest is locked. While {@link SecretChime} is on it plays the collect sound instead.
  */
 public final class SecretBox extends Feature {
    public static final SecretBox INSTANCE = new SecretBox();
@@ -44,14 +43,25 @@ public final class SecretBox extends Feature {
    /** Keeps the box just outside the block, so the faces don't flicker into each other. */
    private static final double MARGIN = 0.004;
 
+   private static final int NO_SOUND = 0;
+   private static final String[] COLLECT_SOUNDS = new String[SecretChime.SOUNDS.length + 1];
+   private static final int DEFAULT_COLLECT = SecretChime.DEFAULT_SOUND + 1;
+   private static final long SOUND_GAP_MS = 50L;
+
+   static {
+      COLLECT_SOUNDS[NO_SOUND] = "Off";
+      System.arraycopy(SecretChime.SOUNDS, 0, COLLECT_SOUNDS, 1, SecretChime.SOUNDS.length);
+   }
+
    private record Box(BlockPos pos, AABB box, long at, boolean locked) {
    }
 
    private final List<Box> boxes = new ArrayList<>();
    private Object level;
+   private long lastSound;
 
    private SecretBox() {
-      super(ID, "Clicked Secrets", "Shows a box on the dungeon secrets you collect, and tells you when a chest is locked", Category.DUNGEONS, false);
+      super(ID, "Clicked Secrets", "Shows a box and plays a sound on the dungeon secrets you collect, and tells you when a chest is locked", Category.DUNGEONS, false);
    }
 
    @Override
@@ -74,25 +84,39 @@ public final class SecretBox extends Feature {
          .slider("width", "Line width", 1, 10, 0.5, 2.5, v -> String.format(Locale.ROOT, "%.1f", v))
          .slider("seconds", "Show for", 0.5, 15, 0.5, DEFAULT_SECONDS, v -> String.format(Locale.ROOT, "%.1fs", v))
          .toggle("walls", "Show through walls", true)
+         .header(SecretChime.INSTANCE.isEnabled() ? "Collect sound (off while Secret Chime is on)" : "Collect sound")
+         .dropdown("collectSound", "Sound", COLLECT_SOUNDS, DEFAULT_COLLECT)
+         .customSound(() -> Cfg.get().customSound, v -> Cfg.get().customSound = v)
+         .slider("collectPitch", "Pitch", 0.5, 2.0, 0.1, SecretChime.DEFAULT_PITCH, v -> String.format(Locale.ROOT, "%.1f", v))
+         .slider("collectVolume", "Volume", 10, 100, 10, 100, v -> Math.round(v) + "%")
+         .button("Test sound", () -> collectSound() == NO_SOUND ? "Off" : collectSound() - 1 == SecretChime.CUSTOM
+            ? ModSounds.testLabel(Cfg.get().customSound) : "Play", SecretBox::playCollected)
          .header("Locked chests")
          .color("lockedColor", "Locked color", RED)
          .dropdown("lockedSound", "Locked sound", LOCKED_SOUNDS, BASS)
-         .slider("volume", "Volume", 10, 100, 10, 100, v -> Math.round(v) + "%")
-         .button("Test sound", "Play", SecretBox::playLocked)
+         .slider("volume", "Locked volume", 10, 100, 10, 100, v -> Math.round(v) + "%")
+         .button("Test locked sound", () -> lockedSound() == null ? "Off" : "Play", SecretBox::playLocked)
          .header("Secrets")
          .toggle("CHEST", "Chests", true)
          .toggle("ITEM", "Items", true)
          .toggle("BAT", "Bats", true)
          .toggle("ESSENCE", "Wither essence", true)
          .toggle("KEY", "Redstone keys", true)
-         .toggle("LEVER", "Levers", true));
+         .toggle("LEVER", "Levers", true))
+         .onSave(() -> Cfg.get().save())
+         .onReset(() -> Cfg.get().customSound = "");
    }
 
    @Override
    public void init() {
+      Cfg.get();
       Secrets.register(this::isEnabled, f -> {
          if (Opts.b(ID, f.type().name(), true)) {
             this.add(f.pos(), bounds(f), false);
+            long now = System.currentTimeMillis();
+            if (this.playsCollectSound() && now - this.lastSound >= SOUND_GAP_MS && playCollected()) {
+               this.lastSound = now;
+            }
          }
       });
       Secrets.onLocked(pos -> {
@@ -171,11 +195,47 @@ public final class SecretBox extends Feature {
       }
    }
 
+   private static int collectSound() {
+      return Opts.i(ID, "collectSound", DEFAULT_COLLECT);
+   }
+
+   /** True while this module is the one that plays the sound for a collected secret. */
+   public boolean playsCollectSound() {
+      return this.isEnabled() && collectSound() != NO_SOUND && !SecretChime.INSTANCE.isEnabled();
+   }
+
+   private static boolean playCollected() {
+      int i = collectSound();
+      return i != NO_SOUND && SecretChime.play(i - 1, Cfg.get().customSound, (float)Opts.n(ID, "collectPitch", SecretChime.DEFAULT_PITCH),
+         (float)(Opts.n(ID, "collectVolume", 100) / 100.0));
+   }
+
+   /** Null when it is off. */
+   private static String lockedSound() {
+      return LOCKED_IDS[Math.max(0, Math.min(LOCKED_IDS.length - 1, Opts.i(ID, "lockedSound", BASS)))];
+   }
+
    private static void playLocked() {
-      String id = LOCKED_IDS[Math.max(0, Math.min(LOCKED_IDS.length - 1, Opts.i(ID, "lockedSound", BASS)))];
+      String id = lockedSound();
       if (id != null) {
-         float volume = (float)(Opts.n(ID, "volume", 100) / 100.0);
-         Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvent.createVariableRangeEvent(Identifier.parse(id)), 0.7F, volume));
+         ModSounds.playCustom(id, 0.7F, (float)(Opts.n(ID, "volume", 100) / 100.0));
+      }
+   }
+
+   public static final class Cfg {
+      private static Cfg instance;
+      public String customSound = "";
+
+      static Cfg get() {
+         if (instance == null) {
+            instance = JsonConfig.load(ID, Cfg.class, Cfg::new);
+            if (instance.customSound == null) instance.customSound = "";
+         }
+         return instance;
+      }
+
+      void save() {
+         JsonConfig.save(ID, this);
       }
    }
 }

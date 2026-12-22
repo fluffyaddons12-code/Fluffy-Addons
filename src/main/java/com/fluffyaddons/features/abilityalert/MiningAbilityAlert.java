@@ -1,6 +1,7 @@
 // Alert ported from quoi! by jcnlk (https://github.com/jcnlk/quoi), GPL-3.0. Cooldown HUD is Fluffy-Addons' own.
 package com.fluffyaddons.features.abilityalert;
 
+import com.fluffyaddons.core.util.ModSounds;
 import com.fluffyaddons.FluffyAddons;
 import com.fluffyaddons.core.Category;
 import com.fluffyaddons.core.Feature;
@@ -32,7 +33,6 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.item.ItemStack;
@@ -235,7 +235,7 @@ public final class MiningAbilityAlert extends Feature {
             this.bubbleAt = System.nanoTime();
          }
          if (c().sound) {
-            mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.EXPERIENCE_ORB_PICKUP, 0.5F, 1.0F));
+            ModSounds.play(SoundEvents.EXPERIENCE_ORB_PICKUP, 0.5F, 1.0F);
          }
       });
    }

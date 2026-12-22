@@ -1,6 +1,7 @@
 // Quiver lore/chat patterns follow SkyHanni's QuiverApi (https://github.com/hannibal002/SkyHanni), LGPL-2.1.
 package com.fluffyaddons.features.arrows;
 
+import com.fluffyaddons.core.util.ModSounds;
 import com.fluffyaddons.FluffyAddons;
 import com.fluffyaddons.core.Category;
 import com.fluffyaddons.core.Feature;
@@ -27,7 +28,6 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.item.BowItem;
@@ -200,7 +200,7 @@ public final class Arrows extends Feature {
          this.popup.show(n == 0 ? "§c§lOUT OF ARROWS" : "§c§lLOW ARROWS", sub);
       }
       if (c.sound) {
-         Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_PLING.value(), 1.0F, 0.6F));
+         ModSounds.play(SoundEvents.NOTE_BLOCK_PLING.value(), 1.0F, 0.6F);
       }
    }
 

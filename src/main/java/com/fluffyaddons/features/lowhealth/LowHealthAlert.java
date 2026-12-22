@@ -1,5 +1,6 @@
 package com.fluffyaddons.features.lowhealth;
 
+import com.fluffyaddons.core.util.ModSounds;
 import com.fluffyaddons.FluffyAddons;
 import com.fluffyaddons.core.Category;
 import com.fluffyaddons.core.Feature;
@@ -18,7 +19,6 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.sounds.SoundEvents;
 
 /**
@@ -108,7 +108,7 @@ public final class LowHealthAlert extends Feature {
          long every = Math.round(c.soundEvery * 1000.0F);
          if (this.lastSoundAt == 0L || c.repeatSound && now - this.lastSoundAt >= every) {
             this.lastSoundAt = now;
-            mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_PLING.value(), 0.6F, 0.9F));
+            ModSounds.play(SoundEvents.NOTE_BLOCK_PLING.value(), 0.6F, 0.9F);
          }
       }
    }

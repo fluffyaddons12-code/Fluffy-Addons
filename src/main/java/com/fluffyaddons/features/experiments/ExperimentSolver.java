@@ -1,5 +1,6 @@
 package com.fluffyaddons.features.experiments;
 
+import com.fluffyaddons.core.util.ModSounds;
 import com.fluffyaddons.core.Category;
 import com.fluffyaddons.core.Feature;
 import com.fluffyaddons.core.JsonConfig;
@@ -406,7 +407,7 @@ public final class ExperimentSolver extends Feature {
       String name = this.game == Game.CHRONO ? "Chronomatron" : "Ultrasequencer";
       var p = Minecraft.getInstance().player;
       if (p != null) p.sendSystemMessage(Component.literal("\u00a7d[Fluffy-Addons] \u00a7a" + name + ": max clicks reached (round " + this.rounds + "), you can leave now!"));
-      Minecraft.getInstance().getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(net.minecraft.sounds.SoundEvents.PLAYER_LEVELUP, 1.0f));
+      ModSounds.play(net.minecraft.sounds.SoundEvents.PLAYER_LEVELUP, 1.0f, 1.0F);
    }
 
    /** One Chronomatron slot update, straight from the server. */

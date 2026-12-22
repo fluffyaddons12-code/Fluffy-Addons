@@ -40,7 +40,7 @@ Every module in the mod, read from the code on Dec 21 2026 (main after v1.21.30,
 | Score Calculator | Live dungeon score with 270 / 300 alerts and secrets needed for S+ |
 | Secret Waypoints | Shows every secret in the room you're in until you get it |
 | Secret Chime | Plays a sound when you collect a secret, one for all or one per type |
-| Clicked Secrets | Shows a box on the dungeon secrets you collect, and tells you when a chest is locked |
+| Clicked Secrets | Shows a box and plays a sound (or your own) on the dungeon secrets you collect, and tells you when a chest is locked |
 | Spirit Bow Highlight | Highlights the Spirit Bow when it drops in the Thorn fight (F4 / M4) |
 | Splits | Dungeon run splits: blood, portal and every boss phase, with real and server tick times |
 | Spring Boots Display | Shows how charged your Spring Boots jump is while you sneak |

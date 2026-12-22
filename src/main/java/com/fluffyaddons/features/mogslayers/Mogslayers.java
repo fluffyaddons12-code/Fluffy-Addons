@@ -1,5 +1,6 @@
 package com.fluffyaddons.features.mogslayers;
 
+import com.fluffyaddons.core.util.ModSounds;
 import com.fluffyaddons.FluffyAddons;
 import com.fluffyaddons.core.Category;
 import com.fluffyaddons.core.Feature;
@@ -40,7 +41,6 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.protocol.game.ClientboundDamageEventPacket;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.InteractionResult;
@@ -442,12 +442,12 @@ public final class Mogslayers extends Feature {
    private void play(String sound, float pitch, float volume) {
       float v = volume * volume();
       if (v <= 0F || !Opts.b(ID, "sounds", true)) return;
-      Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvent.createVariableRangeEvent(FluffyAddons.id("mog." + sound)), pitch, v));
+      ModSounds.play(SoundEvent.createVariableRangeEvent(FluffyAddons.id("mog." + sound)), pitch, v);
    }
 
    private void start(MogSong song) {
       this.music = song;
-      if (volume() > 0F) Minecraft.getInstance().getSoundManager().play(song);
+      if (volume() > 0F) ModSounds.play(song);
    }
 
    private void stopMusic() {

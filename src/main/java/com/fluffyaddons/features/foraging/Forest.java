@@ -1,5 +1,6 @@
 package com.fluffyaddons.features.foraging;
 
+import com.fluffyaddons.core.util.ModSounds;
 import com.fluffyaddons.core.Feature;
 import com.fluffyaddons.core.JsonConfig;
 import com.fluffyaddons.core.hud.HudPos;
@@ -15,7 +16,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.Entity;
@@ -92,7 +92,7 @@ final class Forest {
    }
 
    static void ding(float pitch) {
-      Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_PLING.value(), pitch));
+      ModSounds.play(SoundEvents.NOTE_BLOCK_PLING.value(), pitch, 0.6F);
    }
 
    /** A box of lines on the left of an open chest menu. */

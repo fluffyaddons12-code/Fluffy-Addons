@@ -1,5 +1,6 @@
 package com.fluffyaddons.features.chatcommands;
 
+import com.fluffyaddons.core.util.ModSounds;
 import com.fluffyaddons.core.Category;
 import com.fluffyaddons.core.Feature;
 import com.fluffyaddons.core.ui.HudMessage;
@@ -22,7 +23,6 @@ import java.util.regex.Pattern;
 import net.fabricmc.fabric.api.client.message.v1.ClientSendMessageEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
@@ -359,7 +359,7 @@ public final class ChatCommands extends Feature {
             Chat.mod(Component.literal("§aClick on this message to invite " + name + " to your party!").withStyle(s -> s
                .withClickEvent(new ClickEvent.RunCommand("/party invite " + name))
                .withHoverEvent(new HoverEvent.ShowText(Component.literal("§6Click to invite " + name + " to your party.")))));
-            mc.execute(() -> mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_PLING.value(), 1.0F)));
+            ModSounds.play(SoundEvents.NOTE_BLOCK_PLING.value(), 1.0F, 0.6F);
          }
          default -> {
          }

@@ -1,6 +1,7 @@
 package com.fluffyaddons.features.waypointer.crystal;
 
 import com.fluffyaddons.core.util.Guard;
+import com.fluffyaddons.core.util.ModSounds;
 import com.fluffyaddons.features.waypointer.WaypointsGate;
 
 import com.fluffyaddons.features.waypointer.config.WaypointerConfig;
@@ -14,7 +15,6 @@ import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.level.ClipContext;
@@ -103,7 +103,7 @@ public final class MetalDetectorController {
                 () -> visibleChests(client, known), positionStability.stableAt(x, y, z));
         show(solver.candidates());
         if (solver.solved() && shouldAnnounce(shown.getFirst())) {
-            client.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.EXPERIENCE_ORB_PICKUP, 1.15f, 0.45f));
+            ModSounds.play(SoundEvents.EXPERIENCE_ORB_PICKUP, 1.15f, 0.45f);
         }
         return message;
     }
