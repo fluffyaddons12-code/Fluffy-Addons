@@ -25,6 +25,9 @@ public final class FeatureConfig {
       return dir().resolve("features.json");
    }
 
+   /** Goes up with every switch, so a module can remember its own state: it is asked thousands of times a second. */
+   static volatile int changes = 1;
+
    public static FeatureConfig get() {
       if (instance == null) {
          instance = new FeatureConfig();
@@ -60,11 +63,13 @@ public final class FeatureConfig {
          }
       }
       this.enabled.put(DEFAULTS_OFF, true);
+      changes++;
       this.save();
    }
 
    public void setEnabled(String id, boolean value) {
       this.enabled.put(id, value);
+      changes++;
       this.save();
    }
 

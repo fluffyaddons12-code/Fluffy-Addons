@@ -52,6 +52,13 @@ public final class TabLines {
       return plain;
    }
 
+   /** {@code line.trim().startsWith(header)} without making a new string for every tab line. */
+   private static boolean startsWith(String line, String header) {
+      int i = 0;
+      while (i < line.length() && line.charAt(i) <= ' ') i++;
+      return line.startsWith(header, i);
+   }
+
    /**
     * A Hypixel tab widget: the header line whose plain text starts with {@code header} (like "Composter:"), plus the
     * indented lines under it. Empty when the widget isn't shown.
@@ -61,7 +68,7 @@ public final class TabLines {
       List<String> bare = plain;
       List<String> out = new ArrayList<>();
       for (int i = 0; i < all.size(); i++) {
-         if (!bare.get(i).trim().startsWith(header)) continue;
+         if (!startsWith(bare.get(i), header)) continue;
          out.add(all.get(i).trim());
          for (int j = i + 1; j < all.size(); j++) {
             String p = bare.get(j);

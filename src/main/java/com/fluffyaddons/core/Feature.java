@@ -44,8 +44,16 @@ public abstract class Feature {
       return this.enabledByDefault;
    }
 
+   private volatile int seen;
+   private volatile boolean on;
+
    public boolean isEnabled() {
-      return License.allowed() && LicenseProof.good() && FeatureConfig.get().isEnabled(this.id);
+      int now = FeatureConfig.changes;
+      if (this.seen != now) {
+         this.on = FeatureConfig.get().isEnabled(this.id);
+         this.seen = now;
+      }
+      return License.allowed() && LicenseProof.good() && this.on;
    }
 
    public void setEnabled(boolean enabled) {

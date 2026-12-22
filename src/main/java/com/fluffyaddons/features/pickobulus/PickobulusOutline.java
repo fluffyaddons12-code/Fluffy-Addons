@@ -17,10 +17,8 @@ import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.chat.Component;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
@@ -160,12 +158,7 @@ public final class PickobulusOutline extends Feature {
       }
       int selected = -1;
       boolean ready = true;
-      for (PlayerInfo info : new ArrayList<>(mc.getConnection().getListedOnlinePlayers())) {
-         Component name = info.getTabListDisplayName();
-         if (name == null) {
-            continue;
-         }
-         String l = Skyblock.strip(name.getString());
+      for (String l : com.fluffyaddons.core.util.TabLines.plain()) {
          Matcher m = TAB_PICKO.matcher(l);
          if (m.find()) {
             selected = 1;

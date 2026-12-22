@@ -88,12 +88,12 @@ public final class CorpseEsp extends Feature {
 
    public static boolean isCorpseLabel(Component label) {
       try {
-         if (label == null || !INSTANCE.isEnabled() || !c().solidLabelBackground) {
+         if (label == null || INSTANCE.found.isEmpty() || !INSTANCE.isEnabled() || !c().solidLabelBackground) {
             return false;
          }
          String s = com.fluffyaddons.core.util.PlainText.of(label);
          for (Type t : CORPSES.values()) {
-            if (s.equals(t.name()) || s.startsWith(t.name() + " [")) {
+            if (s.startsWith(t.name()) && (s.length() == t.name().length() || s.startsWith(" [", t.name().length()))) {
                return true;
             }
          }

@@ -229,14 +229,13 @@ public final class PartySlayer extends Feature {
       }
       for (int i = 0; i < tags.size(); i++) {
          String text = texts.get(i);
-         String lower = text.toLowerCase(Locale.ROOT);
          // Owner tag: "<Name>'s SLAYER BOSS" (current Hypixel) or "Spawned by: <Name>" (older).
          String names;
          Matcher m;
          if ((m = OWNER_TAG.matcher(text)).find()) {
             names = m.group(1);
-         } else if (lower.contains("spawned by")) {
-            names = text.substring(lower.indexOf("spawned by") + 10);
+         } else if (text.contains("pawned by")) {
+            names = text.substring(text.indexOf("pawned by") + 9);
          } else {
             continue;
          }

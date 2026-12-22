@@ -224,12 +224,16 @@ public final class WorldBoxes {
       text(ctx, at, text, 0xFFFFFF, scale, throughWalls);
    }
 
+   /** Labels stay the same for many frames; the same component also keeps its laid out text. Render thread only. */
+   private static final java.util.Map<String, net.minecraft.network.chat.Component> LABELS = new java.util.HashMap<>();
+
    /** Same, in an RGB colour. */
    public static void text(LevelRenderContext ctx, Vec3 at, String text, int rgb, float scale, boolean throughWalls) {
       net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
       var cam = ctx.levelState().cameraRenderState;
       PoseStack pose = ctx.poseStack();
-      net.minecraft.network.chat.Component comp = net.minecraft.network.chat.Component.literal(text);
+      if (LABELS.size() > 512) LABELS.clear();
+      net.minecraft.network.chat.Component comp = LABELS.computeIfAbsent(text, net.minecraft.network.chat.Component::literal);
       float s = 0.025F * scale;
       pose.pushPose();
       pose.translate((float)(at.x - cam.pos.x), (float)(at.y - cam.pos.y), (float)(at.z - cam.pos.z));
