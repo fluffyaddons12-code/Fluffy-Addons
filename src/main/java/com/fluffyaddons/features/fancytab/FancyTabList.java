@@ -106,9 +106,20 @@ public final class FancyTabList extends Feature {
       return out;
    }
 
+   private List<List<Component>> secs;
+   private List<List<Component>> footer;
+   private long readAt;
+
    private void draw(GuiGraphicsExtractor g, Minecraft mc) {
       Font f = mc.font;
-      List<List<Component>> secs = sections(mc);
+      // Reading, sorting and sorting out the whole tab list every frame is wasted work: it changes a few times a second at most.
+      long now = com.fluffyaddons.core.util.Ticks.now();
+      if (this.secs == null || now - this.readAt >= 5L || now < this.readAt) {
+         this.secs = sections(mc);
+         this.footer = footerBlocks(mc);
+         this.readAt = now;
+      }
+      List<List<Component>> secs = this.secs;
       int sw = mc.getWindow().getGuiScaledWidth(), sh = mc.getWindow().getGuiScaledHeight();
       final int gap = 4, line = 10;
       List<Component> players = null;
@@ -125,7 +136,7 @@ public final class FancyTabList extends Feature {
             cur.add(c);
          }
       }
-      blocks.addAll(footerBlocks(mc));
+      blocks.addAll(this.footer);
       blocks.removeIf(List::isEmpty);
 
       // uniform column width for the category blocks

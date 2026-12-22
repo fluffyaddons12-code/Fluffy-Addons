@@ -298,7 +298,7 @@ public final class LoreModifications {
             int rows = (items.size() + 8) / 9;
             int w = 9 * 18 + 8, h = rows * 18 + 8;
             int x = ContainerHooks.left(s) - w - 4;
-            if (x < 2) x = mx + 12;
+            if (x < 2) x = Math.max(2, mx - w - 8); // the item's own tooltip sits on the other side
             int y = Math.max(2, Math.min(my - h / 2, g.guiHeight() - h - 2));
             g.pose().pushMatrix();
             g.fill(x, y, x + w, y + h, 0xF0100010);

@@ -103,6 +103,9 @@ public final class SlayerProfit extends Feature {
    private boolean chargePending;
    private boolean counted;
    private Map<String, Integer> lastInv;
+   /** What was in each slot at the last look, so an inventory that didn't change isn't priced again every tick. */
+   private ItemStack[] lastSlots;
+   private final int[] lastSlotCounts = new int[36];
    private boolean screenWasOpen;
    private long lastTick;
    private int[] button = new int[4];
@@ -450,9 +453,34 @@ public final class SlayerProfit extends Feature {
       });
    }
 
+   private boolean slotsChanged(net.minecraft.world.entity.player.Player p) {
+      boolean changed = this.lastSlots == null;
+      if (changed) {
+         this.lastSlots = new ItemStack[36];
+      }
+      for (int i = 0; i < 36; i++) {
+         ItemStack st = p.getInventory().getItem(i);
+         if (st != this.lastSlots[i] || st.getCount() != this.lastSlotCounts[i]) {
+            this.lastSlots[i] = st;
+            this.lastSlotCounts[i] = st.getCount();
+            changed = true;
+         }
+      }
+      return changed;
+   }
+
    private void diffInventory(Minecraft mc) {
       if (mc.gui.screen() != null) {
          this.screenWasOpen = true;
+         return;
+      }
+      if (mc.player.tickCount < 60) {
+         // Just warped: the inventory arrives a moment after you do, and none of it is new.
+         this.lastInv = null;
+         this.lastSlots = null;
+         return;
+      }
+      if (!this.screenWasOpen && this.lastInv != null && !this.slotsChanged(mc.player)) {
          return;
       }
       Map<String, Integer> now = new HashMap<>();
@@ -587,10 +615,19 @@ public final class SlayerProfit extends Feature {
       return new int[]{w + HudStyle.padX() * 2, HudStyle.lineBoxH() + (ls.size() - 1) * 10};
    }
 
+   /** Sorted and priced once a tick, not every frame. */
+   private List<Object[]> built;
+   private long builtTick;
+
    private void draw(GuiGraphicsExtractor g, boolean preview) {
       Config c = c();
       Font f = Minecraft.getInstance().font;
-      List<Object[]> ls = this.lines(preview);
+      long tick = com.fluffyaddons.core.util.Ticks.now();
+      if (!preview && (this.built == null || tick != this.builtTick)) {
+         this.built = this.lines(false);
+         this.builtTick = tick;
+      }
+      List<Object[]> ls = preview ? this.lines(true) : this.built;
       int[] sz = this.size(ls);
       if (c.background || HudStyle.themed()) {
          HudStyle.box(g, sz[0], sz[1], c.background ? c.opacity : 0, c.outline);

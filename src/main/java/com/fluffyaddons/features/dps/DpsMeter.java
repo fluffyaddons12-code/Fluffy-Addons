@@ -79,6 +79,7 @@ public final class DpsMeter extends Feature {
 
    private final ArrayDeque<Hit> hits = new ArrayDeque<>();
    private final Set<Integer> seen = new HashSet<>();
+   private Object level;
    private long fightStart = -1L;
    private long lastHit;
    private double total;
@@ -249,6 +250,12 @@ public final class DpsMeter extends Feature {
 
    private void scan(Minecraft mc) {
       Config c = c();
+      if (mc.level != this.level) { // the next lobby uses the same entity numbers again
+         this.level = mc.level;
+         this.seen.clear();
+         this.targets.clear();
+         this.arrows.clear();
+      }
       double r2 = c.radius * c.radius;
       long now = System.currentTimeMillis();
       while (!this.anchors.isEmpty() && now - this.anchors.peekFirst().at > Math.max(c.hitWindow, 100)) {

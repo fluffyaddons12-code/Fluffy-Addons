@@ -188,7 +188,7 @@ public final class RescueMission extends Feature {
                Vec3 s = r.get(0);
                WorldBoxes.outline(ctx, new AABB(s.x, s.y, s.z, s.x + 1, s.y + 1, s.z + 1), 0xFFFFFF55, 2.0F, true);
                WorldBoxes.text(ctx, s.add(0.5, 1.6, 0.5), "§eStart of parkour §7" + (int) Math.sqrt(s.distanceToSqr(mc.player.position())) + "m", 1.0F, true);
-               WorldBoxes.line(ctx, mc.player.getEyePosition().add(mc.player.getLookAngle()), s.add(0.5, 0.5, 0.5), 0xFFFFFF55, 2.0F, true);
+               WorldBoxes.line(ctx, mc.player.getEyePosition(mc.getDeltaTracker().getGameTimeDeltaPartialTick(false)).add(mc.player.getViewVector(mc.getDeltaTracker().getGameTimeDeltaPartialTick(false))), s.add(0.5, 0.5, 0.5), 0xFFFFFF55, 2.0F, true);
             }
             int from = Math.max(0, this.progress), to = Math.min(r.size(), Math.max(0, this.progress) + ahead + 1);
             for (int i = from; i < to; i++) {

@@ -83,6 +83,38 @@ public final class WorldBoxes {
       ctx.submitNodeCollector().submitCustomGeometry(pose, throughWalls ? FILLED_XRAY : FILLED, (p, buf) -> strip(p, buf, x0, y0, z0, x1, y1, z1, r, g, b, a));
    }
 
+   /** Many boxes of one colour in one go. Much cheaper than one {@link #filled} each. */
+   public static void filled(LevelRenderContext ctx, java.util.List<AABB> boxes, int argb, boolean throughWalls) {
+      Vec3 cam = ctx.levelState().cameraRenderState.pos;
+      float r = (argb >> 16 & 0xFF) / 255.0F;
+      float g = (argb >> 8 & 0xFF) / 255.0F;
+      float b = (argb & 0xFF) / 255.0F;
+      float a = (argb >>> 24) / 255.0F;
+      ctx.submitNodeCollector().submitCustomGeometry(ctx.poseStack(), throughWalls ? FILLED_XRAY : FILLED, (p, buf) -> {
+         for (AABB box : boxes) {
+            strip(p, buf, (float)(box.minX - cam.x), (float)(box.minY - cam.y), (float)(box.minZ - cam.z),
+               (float)(box.maxX - cam.x), (float)(box.maxY - cam.y), (float)(box.maxZ - cam.z), r, g, b, a);
+         }
+      });
+   }
+
+   /** The 12 edges of every box, for {@link #lines}. */
+   public static double[] edges(java.util.List<AABB> boxes) {
+      double[] out = new double[boxes.size() * 72];
+      int n = 0;
+      for (AABB b : boxes) {
+         double[] x = {b.minX, b.maxX}, y = {b.minY, b.maxY}, z = {b.minZ, b.maxZ};
+         for (int i = 0; i < 2; i++) {
+            for (int k = 0; k < 2; k++) {
+               double[] at = {x[0], y[i], z[k], x[1], y[i], z[k], x[i], y[0], z[k], x[i], y[1], z[k], x[i], y[k], z[0], x[i], y[k], z[1]};
+               System.arraycopy(at, 0, out, n, 18);
+               n += 18;
+            }
+         }
+      }
+      return out;
+   }
+
    public static void outline(LevelRenderContext ctx, AABB box, int argb, float width, boolean throughWalls) {
       Vec3 cam = ctx.levelState().cameraRenderState.pos;
       PoseStack pose = ctx.poseStack();

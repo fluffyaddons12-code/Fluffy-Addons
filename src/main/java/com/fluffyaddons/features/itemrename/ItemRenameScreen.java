@@ -61,7 +61,8 @@ public final class ItemRenameScreen extends Screen {
       if (p != null) {
          var inv = p.getInventory();
          // Armour + offhand first, then hotbar, then the rest.
-         for (int i = 36; i < inv.getContainerSize(); i++) this.items.add(inv.getItem(i));
+         // 36-39 armour, 40 offhand; the horse armour and saddle slots behind them are never yours.
+         for (int i = 36; i <= 40; i++) this.items.add(inv.getItem(i));
          for (int i = 0; i < 36; i++) this.items.add(inv.getItem(i));
       }
       int panelW = 9 * CELL + 200 + 30;

@@ -71,6 +71,9 @@ public final class ProfitTracker extends Feature {
 
    private final Map<String, Entry> gained = new LinkedHashMap<>();
    private Map<String, Integer> lastInv;
+   /** What was in each slot at the last look, so an inventory that didn't change isn't priced again every tick. */
+   private ItemStack[] lastSlots;
+   private final int[] lastSlotCounts = new int[36];
    private boolean screenWasOpen;
    private long activeMs;
    private long lastTick;
@@ -79,6 +82,8 @@ public final class ProfitTracker extends Feature {
    private static volatile Map<String, String> nameToId;
    private static volatile Map<String, Double> npcPrices = Map.of();
    private static volatile boolean loadingNames;
+   /** After a failed download, wait before the next try. */
+   private static volatile long retryAt;
 
    private ProfitTracker() {
       super("profittracker", "Profit Tracker", "Tracks everything you gain and your profit per hour", Category.MISC, false);
@@ -170,6 +175,22 @@ public final class ProfitTracker extends Feature {
 
    // ---------------------------------------------------------------- inventory
 
+   private boolean slotsChanged(net.minecraft.world.entity.player.Player p) {
+      boolean changed = this.lastSlots == null;
+      if (changed) {
+         this.lastSlots = new ItemStack[36];
+      }
+      for (int i = 0; i < 36; i++) {
+         ItemStack st = p.getInventory().getItem(i);
+         if (st != this.lastSlots[i] || st.getCount() != this.lastSlotCounts[i]) {
+            this.lastSlots[i] = st;
+            this.lastSlotCounts[i] = st.getCount();
+            changed = true;
+         }
+      }
+      return changed;
+   }
+
    private void diffInventory(Minecraft mc) {
       // Items moved in or out of chests, storage, trades etc. aren't gains: only compare while no screen is open,
       // and take a fresh snapshot once a screen closes.
@@ -179,6 +200,15 @@ public final class ProfitTracker extends Feature {
          return;
       }
       LocalPlayer p = mc.player;
+      if (p.tickCount < 60) {
+         // Just warped: the inventory arrives a moment after you do, and none of it is new.
+         this.lastInv = null;
+         this.lastSlots = null;
+         return;
+      }
+      if (!this.screenWasOpen && this.lastInv != null && !this.slotsChanged(p)) {
+         return;
+      }
       Map<String, Integer> now = new HashMap<>();
       Map<String, String> names = new HashMap<>();
       for (int i = 0; i < 36; i++) {
@@ -259,7 +289,7 @@ public final class ProfitTracker extends Feature {
 
    /** Item display name (lowercase) to SkyBlock id, from Hypixel's public item list; null until loaded. */
    public static Map<String, String> names() {
-      if (nameToId == null && !loadingNames) {
+      if (nameToId == null && !loadingNames && System.currentTimeMillis() >= retryAt) {
          loadingNames = true;
          CompletableFuture.runAsync(() -> {
             String json = null;
@@ -279,6 +309,7 @@ public final class ProfitTracker extends Feature {
                   json = Files.readString(namesCache());
                }
                if (json == null) {
+                  retryAt = System.currentTimeMillis() + 60_000L;
                   loadingNames = false;
                   return;
                }
@@ -296,6 +327,7 @@ public final class ProfitTracker extends Feature {
                npcPrices = npc;
                nameToId = out;
             } catch (Exception e) {
+               retryAt = System.currentTimeMillis() + 60_000L;
                loadingNames = false;
             }
          });

@@ -21,7 +21,7 @@ import net.minecraft.world.item.ItemStack;
  */
 public final class VisitorHelper extends Feature {
    public static final VisitorHelper INSTANCE = new VisitorHelper();
-   private static final Pattern REQ = Pattern.compile("^ (.+?) x?([0-9,]+)$");
+   private static final Pattern REQ = Pattern.compile("^ (.+?)(?: x?([0-9,]+))?$");
 
    private VisitorHelper() {
       super("visitorhelper", "Visitor Helper", "Shows whether you can accept a Garden visitor's offer, and which items you still need", Category.FARMING, false);
@@ -89,7 +89,7 @@ public final class VisitorHelper extends Feature {
                if (line.isBlank()) break;
                Matcher m = REQ.matcher(line);
                if (m.find()) {
-                  need.merge(m.group(1).trim().toLowerCase(java.util.Locale.ROOT), Long.parseLong(m.group(2).replace(",", "")), Long::sum);
+                  need.merge(m.group(1).trim().toLowerCase(java.util.Locale.ROOT), m.group(2) == null ? 1L : Long.parseLong(m.group(2).replace(",", "")), Long::sum);
                }
             }
          }

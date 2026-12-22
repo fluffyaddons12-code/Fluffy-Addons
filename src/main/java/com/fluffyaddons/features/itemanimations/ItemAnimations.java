@@ -39,7 +39,7 @@ public final class ItemAnimations extends Feature {
    private int swingTimeTick;
    private float attackAnim;
    private float prevAttackAnim;
-   private final Map<Integer, float[]> thirdPersonSwings = new HashMap<>();
+   private final Map<Integer, double[]> thirdPersonSwings = new HashMap<>();
 
    private ItemAnimations() {
       super("itemanimations", "Item Animations", "Move, rotate and scale your held item and change the swing", Category.VISUAL, false);
@@ -110,7 +110,7 @@ public final class ItemAnimations extends Feature {
          return 6;
       }
       if (MobEffectUtil.hasDigSpeed(p)) {
-         return 6 - (1 + MobEffectUtil.getDigSpeedAmplification(p));
+         return Math.max(1, 6 - (1 + MobEffectUtil.getDigSpeedAmplification(p))); // Haste VI and up would divide by zero
       }
       MobEffectInstance fatigue = p.getEffect(MobEffects.MINING_FATIGUE);
       return 6 + (1 + (fatigue == null ? -1 : fatigue.getAmplifier())) * 2;
@@ -275,12 +275,12 @@ public final class ItemAnimations extends Feature {
          return current;
       }
       double now = mc.level.getGameTime() + pt;
-      float[] swing = INSTANCE.thirdPersonSwings.get(playerId); // {startTime, previousVanilla}
+      double[] swing = INSTANCE.thirdPersonSwings.get(playerId); // {startTime, previousVanilla}
       Float existing = swing == null ? null : progress(swing, now, speed);
-      float previous = swing == null ? 0.0F : swing[1];
+      float previous = swing == null ? 0.0F : (float)swing[1];
       boolean started = current > 0.0F && (previous <= 0.0F || current < previous);
       if (started && (existing == null || existing >= 0.5F)) {
-         swing = new float[]{(float)now, current};
+         swing = new double[]{now, current};
          INSTANCE.thirdPersonSwings.put(playerId, swing);
       } else if (swing == null) {
          return current;
@@ -294,7 +294,7 @@ public final class ItemAnimations extends Feature {
       return Math.max(0.0F, Math.min(1.0F, p));
    }
 
-   private static float progress(float[] swing, double now, double speed) {
+   private static float progress(double[] swing, double now, double speed) {
       return (float)((now - swing[0]) * speed / currentSwingDuration());
    }
 

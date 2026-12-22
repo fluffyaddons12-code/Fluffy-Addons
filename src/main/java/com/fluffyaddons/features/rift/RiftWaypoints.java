@@ -26,7 +26,7 @@ import net.minecraft.world.phys.Vec3;
  * Enigma Souls, Blood Effigies, and the Mirrorverse lava maze and upside-down parkour routes.
  */
 public final class RiftWaypoints {
-   record Spot(String name, Vec3 pos) {
+   record Spot(String name, Vec3 pos, String key) {
    }
 
    private RiftWaypoints() {
@@ -60,10 +60,21 @@ public final class RiftWaypoints {
    public static final class Souls extends Feature {
       public static final Souls INSTANCE = new Souls();
       private final List<Spot> spots = new ArrayList<>();
-      private final java.util.Set<Vec3> found = new java.util.HashSet<>();
+
+      private static String key(Vec3 p) {
+         return (int) p.x + ":" + (int) p.y + ":" + (int) p.z;
+      }
+
+      @Override
+      public net.minecraft.client.gui.screens.Screen createSettingsScreen(net.minecraft.client.gui.screens.Screen parent) {
+         return new com.fluffyaddons.core.opts.OptsScreen(parent, this, s -> s.button("Collected souls", () -> Rift.Cfg.get().souls.size() + " hidden, show all", () -> {
+            Rift.Cfg.get().souls.clear();
+            Rift.Cfg.get().save();
+         }));
+      }
 
       private Souls() {
-         super("enigmasouls", "Enigma Soul Waypoints", "Shows every Enigma Soul in the Rift; ones you collect this session disappear", Category.RIFT, false);
+         super("enigmasouls", "Enigma Soul Waypoints", "Shows every Enigma Soul in the Rift; ones you collect disappear", Category.RIFT, false);
       }
 
       @Override
@@ -77,7 +88,8 @@ public final class RiftWaypoints {
          if (o.has("areas")) for (Map.Entry<String, JsonElement> a : o.getAsJsonObject("areas").entrySet())
             for (JsonElement e : a.getValue().getAsJsonArray()) {
                JsonObject s = e.getAsJsonObject();
-               this.spots.add(new Spot(s.get("name").getAsString(), pos(s.get("position").getAsString())));
+               Vec3 at = pos(s.get("position").getAsString());
+                  this.spots.add(new Spot(s.get("name").getAsString(), at, key(at)));
             }
          ChatBus.listen((msg, overlay) -> {
             if (overlay || !this.isEnabled()) return;
@@ -87,14 +99,18 @@ public final class RiftWaypoints {
             if (mc.player == null) return;
             Spot best = null;
             for (Spot s : this.spots) if (best == null || s.pos.distanceToSqr(mc.player.position()) < best.pos.distanceToSqr(mc.player.position())) best = s;
-            if (best != null && best.pos.distanceToSqr(mc.player.position()) < 100) this.found.add(best.pos);
+            if (best != null && best.pos.distanceToSqr(mc.player.position()) < 100) {
+               Rift.Cfg.get().souls.add(key(best.pos));
+               Rift.Cfg.get().save();
+            }
          });
          Guard.collectSubmits(ctx -> {
             Minecraft mc = Minecraft.getInstance();
             if (!this.isEnabled() || mc.player == null || !Rift.inRift()) return;
             try {
+               java.util.Set<String> found = Rift.Cfg.get().souls;
                for (Spot s : this.spots) {
-                  if (this.found.contains(s.pos)) continue;
+                  if (found.contains(s.key)) continue;
                   WorldBoxes.outline(ctx, block(s.pos), 0xFFAA55FF, 2.0F, true);
                   int d = (int) Math.sqrt(s.pos.distanceToSqr(mc.player.position()));
                   WorldBoxes.text(ctx, s.pos.add(0.5, 1.6, 0.5), "§5" + s.name + " §7" + d + "m", 1.0F, true);

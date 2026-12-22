@@ -27,11 +27,11 @@ public final class PlayerDisplay extends Feature {
 
    public enum Overlay { ARMOR, HEARTS, FOOD, XP }
 
-   private static final Pattern HEALTH = Pattern.compile("[\\d|,]+/[\\d|,]+\\uE010");
-   private static final Pattern MANA = Pattern.compile("[\\d|,]+/[\\d|,]+\\uE003( Mana)?");
-   private static final Pattern OVERFLOW = Pattern.compile("§?[\\d|,]+\\uE017");
-   private static final Pattern DEFENSE = Pattern.compile("[\\d|,]+(§.)?\\uE008( Defense)?");
-   private static final Pattern VITALITY = Pattern.compile("[\\d.,]+/[\\d.,]+(§.)?\\uE028");
+   private static final Pattern HEALTH = Pattern.compile("[\\d|,]+/[\\d|,]+[\\uE010❤]");
+   private static final Pattern MANA = Pattern.compile("[\\d|,]+/[\\d|,]+[\\uE003✎]( Mana)?");
+   private static final Pattern OVERFLOW = Pattern.compile("§?[\\d|,]+[\\uE017ʬ]");
+   private static final Pattern DEFENSE = Pattern.compile("[\\d|,]+(§.)?[\\uE008❈]( Defense)?");
+   private static final Pattern VITALITY = Pattern.compile("[\\d.,]+/[\\d.,]+(§.)?[\\uE028♨]");
 
    private PlayerDisplay() {
       super("playerdisplay", "Player Display", "Hide vanilla bars and action bar stats, and show health, mana and defense as movable HUDs", Category.VISUAL, false);

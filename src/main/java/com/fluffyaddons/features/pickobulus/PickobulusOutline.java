@@ -30,8 +30,8 @@ import net.minecraft.world.phys.HitResult;
 
 /**
  * Pickobulus Outline: while holding a mining tool, outlines the ores your Pickobulus would mine where you're looking.
- * The radius comes from your Pickobulus level: 1, +1 at Core of the Mountain 2 (read from the /hotm menu), +1 with a
- * Blue Cheese Goblin Omelette on the held drill.
+ * The radius comes from your Pickobulus level: 1, one more at Core of the Mountain 2 (read from the /hotm menu) and one
+ * more with a Blue Cheese Goblin Omelette on the held drill. It is 3 blocks at every level for now.
  */
 public final class PickobulusOutline extends Feature {
    public static final PickobulusOutline INSTANCE = new PickobulusOutline();
@@ -181,7 +181,18 @@ public final class PickobulusOutline extends Feature {
       this.tabReady = ready;
    }
 
+   private static ItemStack toolSeen;
+   private static boolean toolSeenMines;
+
    private static boolean isMiningTool(ItemStack st) {
+      if (st != toolSeen) {
+         toolSeen = st;
+         toolSeenMines = readMiningTool(st);
+      }
+      return toolSeenMines;
+   }
+
+   private static boolean readMiningTool(ItemStack st) {
       if (st.isEmpty()) {
          return false;
       }
@@ -216,41 +227,53 @@ public final class PickobulusOutline extends Feature {
       }
       BlockPos center = bh.getBlockPos();
       int r = this.radius();
-      int rr = r * r;
-      int argb = Colors.argb(c.color);
-      int rgb = argb & 0xFFFFFF;
-      int fill = Math.round(c.fillOpacity / 100.0F * 255.0F) << 24 | rgb;
-      List<AABB> boxes = new ArrayList<>();
-      BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
-      for (int dx = -r; dx <= r; dx++) {
-         for (int dy = -r; dy <= r; dy++) {
-            for (int dz = -r; dz <= r; dz++) {
-               if (dx * dx + dy * dy + dz * dz > rr) {
-                  continue;
-               }
-               pos.set(center.getX() + dx, center.getY() + dy, center.getZ() + dz);
-               BlockState st = mc.level.getBlockState(pos);
-               if (st.isAir()) {
-                  continue;
-               }
-               String mined = BreakTicks.minedName(st);
-               if (mined == null || !c.includeHardStone && mined.equals("Hard Stone")) {
-                  continue;
-               }
-               boxes.add(new AABB(pos).inflate(0.002));
-            }
-         }
+      long now = com.fluffyaddons.core.util.Ticks.now();
+      if (now != this.boxesTick || r != this.boxesRadius || !center.equals(this.boxesCenter)) {
+         this.boxesTick = now;
+         this.boxesRadius = r;
+         this.boxesCenter = center.immutable();
+         this.findOres(mc, center, r, c.includeHardStone);
       }
-      for (AABB box : boxes) {
-         if (c.style != 1) {
-            WorldBoxes.filled(ctx, box, fill, c.throughWalls);
-         }
-         if (c.style != 0) {
-            WorldBoxes.outline(ctx, box, 0xFF000000 | rgb, c.lineWidth, c.throughWalls);
-         }
+      int rgb = Colors.argb(c.color) & 0xFFFFFF;
+      if (c.style != 1 && !this.boxes.isEmpty()) {
+         WorldBoxes.filled(ctx, this.boxes, Math.round(c.fillOpacity / 100.0F * 255.0F) << 24 | rgb, c.throughWalls);
+      }
+      if (c.style != 0 && !this.boxes.isEmpty()) {
+         WorldBoxes.lines(ctx, this.edges, 0xFF000000 | rgb, c.lineWidth, c.throughWalls);
       }
       if (c.centerMarker) {
          WorldBoxes.outline(ctx, new AABB(center).inflate(0.02), 0xFFFFFFFF, c.lineWidth + 1.0F, c.throughWalls);
       }
+   }
+
+   private long boxesTick = -1L;
+   private int boxesRadius;
+   private BlockPos boxesCenter;
+   private List<AABB> boxes = List.of();
+   private double[] edges = {};
+
+   /** The ores around the block you look at. Runs once per tick or when you look at another block, not every frame. */
+   private void findOres(Minecraft mc, BlockPos center, int r, boolean hardStone) {
+      List<AABB> found = new ArrayList<>();
+      BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+      for (int dx = -r; dx <= r; dx++) {
+         for (int dy = -r; dy <= r; dy++) {
+            for (int dz = -r; dz <= r; dz++) {
+               if (dx * dx + dy * dy + dz * dz > r * r) {
+                  continue;
+               }
+               BlockState st = mc.level.getBlockState(pos.set(center.getX() + dx, center.getY() + dy, center.getZ() + dz));
+               if (st.isAir()) {
+                  continue;
+               }
+               String mined = BreakTicks.minedName(st);
+               if (mined != null && (hardStone || !mined.equals("Hard Stone"))) {
+                  found.add(new AABB(pos).inflate(0.002));
+               }
+            }
+         }
+      }
+      this.boxes = found;
+      this.edges = WorldBoxes.edges(found);
    }
 }

@@ -64,9 +64,14 @@ public final class Rift {
       public HudPos motes = new HudPos(0.01F, 0.40F);
       public HudPos effigies = new HudPos(0.01F, 0.50F);
       public int warnSeconds = 60;
+      /** Enigma Souls you collected, as "x:y:z", so they stay hidden after a restart. */
+      public java.util.Set<String> souls = new java.util.HashSet<>();
 
       static Cfg get() {
-         if (instance == null) instance = JsonConfig.load("rift", Cfg.class, Cfg::new);
+         if (instance == null) {
+            instance = JsonConfig.load("rift", Cfg.class, Cfg::new);
+            if (instance.souls == null) instance.souls = new java.util.HashSet<>();
+         }
          return instance;
       }
 
@@ -233,6 +238,13 @@ public final class Rift {
          return "☠";
       }
 
+      /** The owner tag ("Name's SLAYER BOSS") is the armor stand two after the name tag. Unknown owners count as yours. */
+      private boolean someoneElses(Minecraft mc, Entity nameTag) {
+         Entity tag = mc.level.getEntity(nameTag.getId() + 2);
+         String owner = tag == null ? null : com.fluffyaddons.features.slayerbosses.SlayerBosses.ownerOf(tag);
+         return owner != null && !owner.equalsIgnoreCase(mc.player.getGameProfile().name());
+      }
+
       private void title(String raw) {
          String t = Skyblock.strip(raw).toUpperCase(Locale.ROOT);
          long now = System.currentTimeMillis();
@@ -260,7 +272,7 @@ public final class Rift {
             if (!this.isEnabled() || mc.player == null || mc.level == null || mc.player.tickCount % 5 != 0 || !inRift()) return;
             for (Entity e : mc.level.getEntities(mc.player, mc.player.getBoundingBox().inflate(20), x -> x.hasCustomName())) {
                String n = e.getCustomName().getString();
-               if (n.contains("Bloodfiend") && n.contains("҉") && System.currentTimeMillis() - this.lastStake > 3000L) {
+               if (n.contains("Bloodfiend") && n.contains("҉") && System.currentTimeMillis() - this.lastStake > 3000L && !this.someoneElses(mc, e)) {
                   this.lastStake = System.currentTimeMillis();
                   HudMessage.show("§c§lSTAKE IT! §fUse your Steak Stake", 2000L);
                   ping("vampirehelper");

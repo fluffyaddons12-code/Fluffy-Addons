@@ -12,12 +12,14 @@ import com.fluffyaddons.core.ui.Draw;
 import com.fluffyaddons.core.ui.Fonts;
 import com.fluffyaddons.core.ui.FluffyScreen;
 import com.fluffyaddons.core.ui.Palette;
+import com.fluffyaddons.core.util.Ticks;
 import com.fluffyaddons.core.util.Guard;
 import com.fluffyaddons.core.util.ItemData;
 import com.fluffyaddons.core.util.Skyblock;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import com.fluffyaddons.features.tunnelmaps.Area;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -169,6 +171,21 @@ public final class CustomScoreboard extends Feature {
 
    /** Title then the sidebar lines (top to bottom) as §-formatted strings, or null when there is no sidebar. */
    private static List<String> lines(Minecraft mc) {
+      long tick = Ticks.now();
+      if (tick != linesTick || mc.level != linesLevel) {
+         linesTick = tick;
+         linesLevel = mc.level;
+         lines = read(mc);
+      }
+      return lines;
+   }
+
+   /** The sidebar is read once a tick, not every frame. */
+   private static List<String> lines;
+   private static long linesTick = -1L;
+   private static Object linesLevel;
+
+   private static List<String> read(Minecraft mc) {
       if (mc.level == null) {
          return null;
       }
@@ -189,7 +206,11 @@ public final class CustomScoreboard extends Feature {
             break;
          }
          PlayerTeam team = sb.getPlayersTeam(e.owner());
-         Component name = e.display() != null ? e.display() : PlayerTeam.formatNameForTeam(team, e.ownerName());
+         Component name = e.display() != null ? e.display() : e.ownerName();
+         if (e.display() == null) {
+            // Hypixel fills the name between prefix and suffix with an emoji that is not meant to be seen.
+            name = PlayerTeam.formatNameForTeam(team, team != null && Area.filler(name.getString()) ? Component.empty() : name);
+         }
          String line = ItemData.formatted(name);
          if (c.numbers && !isUrl(line)) {
             line = line + " §c" + e.value();

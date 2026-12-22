@@ -146,7 +146,7 @@ public final class PartySlayer extends Feature {
             long now = System.currentTimeMillis();
             this.remote.values().removeIf(b -> now > b.expires);
          }
-         if (c().tracerMode == TRACER_PATH && mc.player.tickCount % 10 == 0) {
+         if (c().tracerMode == TRACER_PATH && mc.player.tickCount % 20 == 0) {
             for (Boss b : this.bosses.values()) {
                this.updatePath(mc, b);
             }
@@ -642,12 +642,20 @@ public final class PartySlayer extends Feature {
          } else if (c.tracerMode == TRACER_PATH) {
             List<Vec3> path = b.path;
             Vec3 prev = null;
+            double[] lines = new double[Math.max(0, path.size() - 1) * 6];
+            int n = 0;
             for (Vec3 pnt : path) {
                if (prev != null) {
-                  WorldBoxes.line(ctx, prev, pnt, tracerColor, c.tracerWidth, c.throughWalls);
+                  lines[n++] = prev.x;
+                  lines[n++] = prev.y;
+                  lines[n++] = prev.z;
+                  lines[n++] = pnt.x;
+                  lines[n++] = pnt.y;
+                  lines[n++] = pnt.z;
                }
                prev = pnt;
             }
+            WorldBoxes.lines(ctx, lines, tracerColor, c.tracerWidth, c.throughWalls);
             if (prev != null && prev.distanceToSqr(box.getCenter()) > 4.0) {
                WorldBoxes.line(ctx, prev, new Vec3(target.x, box.minY + 0.1, target.z), tracerColor, c.tracerWidth, c.throughWalls);
             }

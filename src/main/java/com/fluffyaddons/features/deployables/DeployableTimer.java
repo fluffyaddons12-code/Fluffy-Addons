@@ -106,6 +106,8 @@ public final class DeployableTimer extends Feature {
 
    private static volatile Map<String, Type> flareHashes;
    private static volatile boolean loading;
+   /** After a failed download, wait before the next try. */
+   private static volatile long retryAt;
 
    private List<Active> active = List.of();
    private final Set<Integer> warned = new HashSet<>();
@@ -303,7 +305,7 @@ public final class DeployableTimer extends Feature {
    }
 
    private static Map<String, Type> flareHashes() {
-      if (flareHashes == null && !loading) {
+      if (flareHashes == null && !loading && System.currentTimeMillis() >= retryAt) {
          loading = true;
          CompletableFuture.runAsync(DeployableTimer::loadSkulls);
       }
@@ -332,6 +334,7 @@ public final class DeployableTimer extends Feature {
             json = Files.readString(cache());
          }
          if (json == null) {
+            retryAt = System.currentTimeMillis() + 60_000L;
             loading = false;
             return;
          }
@@ -346,6 +349,7 @@ public final class DeployableTimer extends Feature {
          }
          flareHashes = out;
       } catch (Exception e) {
+         retryAt = System.currentTimeMillis() + 60_000L;
          loading = false;
       }
    }

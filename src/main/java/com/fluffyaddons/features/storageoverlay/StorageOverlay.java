@@ -28,6 +28,7 @@ import java.util.Map;
 import java.util.TreeMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -58,6 +59,11 @@ public final class StorageOverlay extends Feature {
 
    /** Key "E01"/"B03" → 9-wide rows of items. Ender chests first, then backpacks, each by number. */
    private final Map<String, List<ItemStack>> pages = new TreeMap<>(StorageOverlay::compareKeys);
+   /** Pages as they are written to the file; a page that changed is taken out. */
+   private final Map<String, JsonArray> encoded = new java.util.HashMap<>();
+   private java.util.concurrent.CompletableFuture<Void> writing = java.util.concurrent.CompletableFuture.completedFuture(null);
+   /** Saved when the menu closes, not after every item you move. */
+   private boolean dirty;
    private boolean loaded;
    private double scroll;
    private int contentH;
@@ -101,6 +107,8 @@ public final class StorageOverlay extends Feature {
       Guard.endTick(mc -> {
          if ((this.isEnabled() || com.fluffyaddons.features.lore.LoreModifications.storagePreviewOn()) && mc.player != null && mc.player.tickCount % 5 == 0 && mc.gui.screen() instanceof AbstractContainerScreen<?> s) {
             this.capture(s);
+         } else if (this.dirty && (mc.player == null || !(mc.gui.screen() instanceof AbstractContainerScreen<?>))) {
+            this.flush();
          }
       });
       ContainerHooks.SCROLLS.add((s, mx, my, amount) -> {
@@ -115,6 +123,10 @@ public final class StorageOverlay extends Feature {
       ContainerHooks.OVERLAYS.add(this::drawCustomView);
       ContainerHooks.KEYS.add(this::key);
       ContainerHooks.CLOSE.add(() -> this.editing = null);
+      ClientLifecycleEvents.CLIENT_STOPPING.register(mc -> {
+         this.flush();
+         this.writing.join();
+      });
    }
 
    /** "Normal view" button bounds: x, y, w, h. */
@@ -219,7 +231,8 @@ public final class StorageOverlay extends Feature {
       List<ItemStack> old = this.pages.get(key);
       if (old == null || !same(old, items)) {
          this.pages.put(key, items);
-         this.save();
+         this.encoded.remove(key);
+         this.dirty = true;
       }
    }
 
@@ -781,6 +794,13 @@ public final class StorageOverlay extends Feature {
       }
    }
 
+   private void flush() {
+      if (this.dirty && ops() != null) {
+         this.dirty = false;
+         this.save();
+      }
+   }
+
    private void save() {
       RegistryOps<JsonElement> ops = ops();
       if (ops == null) {
@@ -789,21 +809,35 @@ public final class StorageOverlay extends Feature {
       JsonObject root = new JsonObject();
       root.addProperty("_v", 2);
       for (Map.Entry<String, List<ItemStack>> e : this.pages.entrySet()) {
+         JsonArray done = this.encoded.get(e.getKey());
+         if (done != null) {
+            root.add(e.getKey(), done);
+            continue;
+         }
          JsonArray arr = new JsonArray();
          for (ItemStack st : e.getValue()) {
             arr.add(ItemStack.OPTIONAL_CODEC.encodeStart(ops, st).result().orElse(new JsonObject()));
          }
          root.add(e.getKey(), arr);
+         this.encoded.put(e.getKey(), arr);
       }
-      try {
-         Files.createDirectories(FeatureConfig.dir());
-         Files.writeString(file(), GSON.toJson(root));
-      } catch (Exception ignored) {
-      }
+      // The text of a full storage runs into megabytes, so it is put together and written off the game thread, in order.
+      this.writing = this.writing.thenRunAsync(() -> {
+         try {
+            Files.createDirectories(FeatureConfig.dir());
+            Path tmp = file().resolveSibling("storage_cache.json.tmp");
+            Files.writeString(tmp, GSON.toJson(root));
+            Files.move(tmp, file(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+         } catch (Exception ignored) {
+         }
+      });
    }
 
    void clear() {
       this.pages.clear();
+      this.encoded.clear();
+      this.dirty = false;
+      this.writing.join();
       this.loaded = true;
       try {
          Files.deleteIfExists(file());

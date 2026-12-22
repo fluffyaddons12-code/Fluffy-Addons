@@ -39,6 +39,7 @@ public final class CompactDamage extends Feature {
    /** Exact damage of stands this module rewrote, by entity id. */
    private final Map<Integer, Double> originals = new HashMap<>();
    private final Set<Integer> done = new HashSet<>();
+   private Object level;
    /** Entity id → [the server's name text, the shortened name]. Applied at render time only, never to the entity. */
    private final Map<Integer, Object[]> shown = new java.util.concurrent.ConcurrentHashMap<>();
 
@@ -67,6 +68,12 @@ public final class CompactDamage extends Feature {
       Guard.startTick(mc -> {
          if (!this.isEnabled() || mc.player == null || mc.level == null) {
             return;
+         }
+         if (mc.level != this.level) { // the next lobby uses the same entity numbers again
+            this.level = mc.level;
+            this.done.clear();
+            this.originals.clear();
+            this.shown.clear();
          }
          for (Entity e : mc.level.entitiesForRendering()) {
             if (e instanceof ArmorStand stand && stand.tickCount <= 20 && stand.hasCustomName() && !this.done.contains(stand.getId())) {

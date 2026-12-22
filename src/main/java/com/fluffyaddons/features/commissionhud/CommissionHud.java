@@ -41,10 +41,6 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemLore;
 import net.minecraft.world.level.GameType;
-import net.minecraft.world.scores.DisplaySlot;
-import net.minecraft.world.scores.Objective;
-import net.minecraft.world.scores.PlayerTeam;
-import net.minecraft.world.scores.Scoreboard;
 
 /**
  * Commissions HUD: your commissions and their progress as a movable HUD.
@@ -846,7 +842,7 @@ public final class CommissionHud extends Feature {
          return;
       }
       lastLocationRefreshAt = now;
-      cachedAllowedLocation = c().glaciteOnly ? isGlaciteArea(mc) : Skyblock.inSkyblock();
+      cachedAllowedLocation = c().glaciteOnly ? isGlaciteArea() : Skyblock.inSkyblock();
    }
 
    private static void expireIgnoredStates() {
@@ -854,10 +850,11 @@ public final class CommissionHud extends Feature {
       ignoredStates.removeIf(s -> now - s.at() > IGNORED_STATE_MS);
    }
 
-   private static boolean isGlaciteArea(Minecraft mc) {
+   private static boolean isGlaciteArea() {
       boolean sawAllowedArea = false;
-      for (String clean : sidebarLines(mc)) {
-         String areaLine = normalizeAreaLine(clean);
+      // Hypixel hides an emoji in the middle of every line; the shared reading leaves it out.
+      for (String line : com.fluffyaddons.features.tunnelmaps.Area.sidebarLines()) {
+         String areaLine = normalizeAreaLine(FORMATTING.matcher(line).replaceAll("").trim());
          if (areaLine == null) {
             continue;
          }
@@ -870,28 +867,6 @@ public final class CommissionHud extends Feature {
          }
       }
       return sawAllowedArea;
-   }
-
-   private static List<String> sidebarLines(Minecraft mc) {
-      List<String> result = new ArrayList<>();
-      if (mc.level == null) {
-         return result;
-      }
-      Scoreboard scoreboard = mc.level.getScoreboard();
-      Objective sidebar = scoreboard.getDisplayObjective(DisplaySlot.SIDEBAR);
-      if (sidebar == null) {
-         return result;
-      }
-      for (PlayerTeam team : scoreboard.getPlayerTeams()) {
-         for (String member : team.getPlayers()) {
-            String line = team.getPlayerPrefix().getString() + member + team.getPlayerSuffix().getString();
-            String clean = FORMATTING.matcher(line).replaceAll("").trim();
-            if (!clean.isEmpty()) {
-               result.add(clean);
-            }
-         }
-      }
-      return result;
    }
 
    /** "Name: 12.5%" / "Name: DONE" to an entry, or null if the line is not a commission. */

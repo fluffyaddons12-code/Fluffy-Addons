@@ -210,6 +210,9 @@ public final class ChatCommands extends Feature {
       m.put("racism", c.racism);
       m.put("tps", c.tps);
       m.put("time", c.time);
+      m.put("fps", c.fps);
+      m.put("location", c.location);
+      m.put("holding", c.holding);
       if (channel == Channel.PARTY) {
          m.put("kick", c.kick);
          m.put("warp", c.warp);
@@ -222,6 +225,7 @@ public final class ChatCommands extends Feature {
          m.put("promote", c.promote);
          m.put("reinvite", c.reinvite);
          m.put("kickoffline", c.kickOffline);
+         m.put("dt", c.downtime);
       } else {
          m.put("ping", c.ping);
          if (channel == Channel.PRIVATE) {

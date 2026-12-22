@@ -78,10 +78,13 @@ public final class Area {
     * Hypixel tells its sidebar lines apart with an invisible icon (like a chocolate bar emoji) as the entry's name, between the
     * team's prefix and suffix. Left in, "Slayer Quest" would never equal the line, and longer lines would be cut in two.
     */
-   private static boolean filler(String name) {
+   public static boolean filler(String name) {
       String s = com.fluffyaddons.core.util.Skyblock.strip(name);
       return s.indexOf('⏣') < 0 && s.indexOf('\uE067') < 0 && s.codePoints().noneMatch(Character::isLetterOrDigit);
    }
+
+   private static final java.util.Comparator<PlayerScoreEntry> SIDEBAR_ORDER = java.util.Comparator.comparingInt(PlayerScoreEntry::value).reversed()
+      .thenComparing(PlayerScoreEntry::owner, String.CASE_INSENSITIVE_ORDER);
 
    private static List<String> readSidebar() {
       List<String> out = new ArrayList<>();
@@ -94,7 +97,10 @@ public final class Area {
       if (obj == null) {
          return out;
       }
-      for (PlayerScoreEntry e : sb.listPlayerScores(obj)) {
+      // Top to bottom as the game shows it: some lines only mean something after the one above ("Slayer Quest").
+      List<PlayerScoreEntry> entries = new ArrayList<>(sb.listPlayerScores(obj));
+      entries.sort(SIDEBAR_ORDER);
+      for (PlayerScoreEntry e : entries) {
          if (e.isHidden()) {
             continue;
          }

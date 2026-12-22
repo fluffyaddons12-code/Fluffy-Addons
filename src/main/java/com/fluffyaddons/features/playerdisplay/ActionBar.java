@@ -9,11 +9,11 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 
 /** Reads health, mana, defense and vitality from Hypixel's action bar. Ported from Odin (odtheking), BSD-3-Clause. */
 public final class ActionBar {
-   private static final Pattern HEALTH = Pattern.compile("([\\d|,]+)/([\\d|,]+)\\uE010");
-   private static final Pattern MANA = Pattern.compile("([\\d|,]+)/([\\d|,]+)\\uE003");
-   private static final Pattern OVERFLOW = Pattern.compile("([\\d|,]+)\\uE017");
-   private static final Pattern DEFENSE = Pattern.compile("([\\d|,]+)\\uE008( Defense)?");
-   private static final Pattern VITALITY = Pattern.compile("([\\d.,]+)/([\\d.,]+)\\uE028");
+   private static final Pattern HEALTH = Pattern.compile("([\\d|,]+)/([\\d|,]+)[\\uE010❤]");
+   private static final Pattern MANA = Pattern.compile("([\\d|,]+)/([\\d|,]+)[\\uE003✎]");
+   private static final Pattern OVERFLOW = Pattern.compile("([\\d|,]+)[\\uE017ʬ]");
+   private static final Pattern DEFENSE = Pattern.compile("([\\d|,]+)(?:§.)?[\\uE008❈]( Defense)?");
+   private static final Pattern VITALITY = Pattern.compile("([\\d.,]+)/([\\d.,]+)(?:§.)?[\\uE028♨]");
 
    public static int health;
    public static int maxHealth;

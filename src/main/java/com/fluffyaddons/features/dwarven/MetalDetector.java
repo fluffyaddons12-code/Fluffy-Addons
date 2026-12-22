@@ -22,12 +22,18 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * Metal Detector (Mines of Divan): reads "TREASURE: 12.3m" from the action bar at several spots and works out where
- * the chest is (least-squares trilateration). Walk and jump around a little to get a fix.
+ * the chest is. Stand still for a moment at two or three spots to get a fix.
  */
 public final class MetalDetector extends Feature {
    public static final MetalDetector INSTANCE = new MetalDetector();
    private static final Pattern DIST = Pattern.compile("TREASURE: ([0-9.]+)m");
-   private final List<double[]> samples = new ArrayList<>();
+   /** The number has one decimal. */
+   private static final double SLACK = 0.2;
+   private static final int HEIGHT = 12;
+   /** Where the chest can still be (the block above it). */
+   private final List<BlockPos> candidates = new ArrayList<>();
+   private Vec3 lastPos, usedPos;
+   private double lastDist, usedDist;
    private volatile BlockPos guess;
 
    private MetalDetector() {
@@ -66,59 +72,69 @@ public final class MetalDetector extends Feature {
    }
 
    private void clear() {
-      synchronized (this.samples) {
-         this.samples.clear();
-      }
+      this.candidates.clear();
       this.guess = null;
+      this.lastPos = null;
    }
 
+   /**
+    * Hypixel measures from your feet to the corner of the block above the chest, so every spot is a whole number away. Only
+    * readings taken while standing still count: the number runs behind while you move.
+    */
    private void onBar(String bar) {
       Matcher m = DIST.matcher(bar);
-      var p = Minecraft.getInstance().player;
-      if (!m.find() || p == null) return;
+      Minecraft mc = Minecraft.getInstance();
+      if (mc.player == null || !m.find()) return;
       double d = Double.parseDouble(m.group(1));
-      double[] s = {p.getX(), p.getY() + 1.62, p.getZ(), d};
-      synchronized (this.samples) {
-         if (!this.samples.isEmpty()) {
-            double[] last = this.samples.get(this.samples.size() - 1);
-            double moved = Math.abs(last[0] - s[0]) + Math.abs(last[1] - s[1]) + Math.abs(last[2] - s[2]);
-            if (moved < 0.5) return;
-            // a big jump in distance means a new chest
-            if (Math.abs(last[3] - d) > moved + 3) this.samples.clear();
+      Vec3 at = mc.player.position();
+      boolean still = at.equals(this.lastPos) && d == this.lastDist;
+      this.lastPos = at;
+      this.lastDist = d;
+      if (!still || at.equals(this.usedPos) && d == this.usedDist) return;
+      this.usedPos = at;
+      this.usedDist = d;
+      this.candidates.removeIf(c -> !fits(c, at, d));
+      if (this.candidates.isEmpty()) {
+         this.guess = null; // the first reading, or a new chest
+         this.start(at, d);
+      }
+      this.guess = this.pick(mc, at);
+   }
+
+   private static boolean fits(BlockPos c, Vec3 at, double d) {
+      double x = c.getX() - at.x, y = c.getY() - at.y, z = c.getZ() - at.z;
+      return Math.abs(Math.sqrt(x * x + y * y + z * z) - d) < SLACK;
+   }
+
+   private void start(Vec3 at, double d) {
+      int x0 = (int) Math.floor(at.x - d - 1), x1 = (int) Math.ceil(at.x + d + 1);
+      for (int y = (int) Math.floor(at.y) - HEIGHT; y <= at.y + HEIGHT; y++) {
+         double dy = y - at.y;
+         for (int x = x0; x <= x1; x++) {
+            double dx = x - at.x, flat = dx * dx + dy * dy;
+            double out = (d + SLACK) * (d + SLACK) - flat;
+            if (out < 0) continue;
+            double in = Math.max(0, d - SLACK);
+            double far = Math.sqrt(out), near = Math.sqrt(Math.max(0, in * in - flat));
+            for (int z = (int) Math.ceil(at.z + near); z <= at.z + far; z++) this.candidates.add(new BlockPos(x, y, z));
+            // near 0: the ring is closed here and the two halves would share the middle
+            for (int z = (int) Math.ceil(at.z - far); z <= at.z - near && z < Math.ceil(at.z + near); z++) this.candidates.add(new BlockPos(x, y, z));
          }
-         this.samples.add(s);
-         if (this.samples.size() > 30) this.samples.remove(0);
-         if (this.samples.size() >= 4) this.guess = this.solve();
       }
    }
 
-   /** Least squares on 2(xi-x0)·p = |xi|²-|x0|² - di² + d0². */
-   private BlockPos solve() {
-      double[] o = this.samples.get(0);
-      double[][] a = new double[3][3];
-      double[] b = new double[3];
-      for (int i = 1; i < this.samples.size(); i++) {
-         double[] s = this.samples.get(i);
-         double[] r = {2 * (s[0] - o[0]), 2 * (s[1] - o[1]), 2 * (s[2] - o[2])};
-         double rhs = s[0] * s[0] + s[1] * s[1] + s[2] * s[2] - o[0] * o[0] - o[1] * o[1] - o[2] * o[2] - s[3] * s[3] + o[3] * o[3];
-         for (int j = 0; j < 3; j++) {
-            for (int k = 0; k < 3; k++) a[j][k] += r[j] * r[k];
-            b[j] += r[j] * rhs;
-         }
+   /** The chest's block once few spots are left: only ground you can walk over counts, the nearest to your own height first. */
+   private BlockPos pick(Minecraft mc, Vec3 at) {
+      if (this.candidates.isEmpty() || this.candidates.size() > 80 || mc.level == null) return null;
+      BlockPos best = null;
+      int open = 0;
+      for (BlockPos c : this.candidates) {
+         if (mc.level.getBlockState(c.below()).isAir() || !mc.level.getBlockState(c).isAir()) continue;
+         open++;
+         if (best == null || Math.abs(c.getY() - at.y) < Math.abs(best.getY() - at.y)) best = c;
       }
-      double det = det(a);
-      if (Math.abs(det) < 1e-3) return this.guess;
-      double[] x = new double[3];
-      for (int c = 0; c < 3; c++) {
-         double[][] m = {a[0].clone(), a[1].clone(), a[2].clone()};
-         for (int r = 0; r < 3; r++) m[r][c] = b[r];
-         x[c] = det(m) / det;
-      }
-      return BlockPos.containing(x[0], x[1], x[2]);
-   }
-
-   private static double det(double[][] m) {
-      return m[0][0] * (m[1][1] * m[2][2] - m[1][2] * m[2][1]) - m[0][1] * (m[1][0] * m[2][2] - m[1][2] * m[2][0]) + m[0][2] * (m[1][0] * m[2][1] - m[1][1] * m[2][0]);
+      if (best != null && open <= 4) return best.below();
+      return best == null && this.candidates.size() == 1 ? this.candidates.get(0).below() : null;
    }
 
    @Override

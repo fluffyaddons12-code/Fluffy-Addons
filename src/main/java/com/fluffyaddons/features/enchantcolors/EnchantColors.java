@@ -45,6 +45,8 @@ public final class EnchantColors extends Feature {
    private static final Pattern ENCHANT = Pattern.compile("(?<enchant>[A-Za-z][A-Za-z '\\-]+?) (?<level>[IVXLCDM]+|\\d+)(?=,\\s*|\\)|$| [\\d,]+$)");
    private static volatile Map<String, Enchant> enchants;
    private static boolean loading;
+   /** After a failed download, wait before the next try. */
+   private static volatile long retryAt;
    private static final Map<Character, Integer> ROMAN = Map.of('I', 1, 'V', 5, 'X', 10, 'L', 50, 'C', 100, 'D', 500, 'M', 1000);
    /**
     * parse() result per lore line (an empty list for "no enchant"). Tooltips are rebuilt every frame while hovered, so
@@ -111,7 +113,7 @@ public final class EnchantColors extends Feature {
    }
 
    private static Map<String, Enchant> data() {
-      if (enchants == null && !loading) {
+      if (enchants == null && !loading && System.currentTimeMillis() >= retryAt) {
          loading = true;
          CompletableFuture.runAsync(EnchantColors::load);
       }
@@ -140,6 +142,7 @@ public final class EnchantColors extends Feature {
             json = Files.readString(cache());
          }
          if (json == null) {
+            retryAt = System.currentTimeMillis() + 60_000L;
             loading = false; // try again later
             return;
          }
@@ -154,6 +157,7 @@ public final class EnchantColors extends Feature {
          }
          enchants = out;
       } catch (Exception e) {
+         retryAt = System.currentTimeMillis() + 60_000L;
          loading = false;
       }
    }

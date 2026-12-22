@@ -6,6 +6,8 @@ import com.fluffyaddons.core.Category;
 import com.fluffyaddons.core.Feature;
 import com.fluffyaddons.core.JsonConfig;
 import com.fluffyaddons.core.util.Chat;
+import com.fluffyaddons.core.util.PartyTracker;
+import com.fluffyaddons.core.util.Ticks;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -99,8 +101,33 @@ public final class CommandShortcuts extends Feature {
    @Override
    public void init() {
       Config.get();
+      PartyTracker.register();
+      ClientSendMessageEvents.ALLOW_COMMAND.register(cmd -> {
+         // Hypixel has no /reparty of its own.
+         if (!this.isEnabled() || !expand(cmd).equals("reparty")) return true;
+         reparty();
+         return false;
+      });
       ClientSendMessageEvents.MODIFY_COMMAND.register(cmd -> this.isEnabled() ? expand(cmd) : cmd);
       Guard.endTick(this::tickKeys);
+   }
+
+   /** Disbands the party and invites everyone again. /party list first, so the member list is right. */
+   private static void reparty() {
+      Chat.command("party list");
+      Ticks.later(20, () -> {
+         Minecraft mc = Minecraft.getInstance();
+         if (mc.player == null) return;
+         String me = mc.player.getName().getString();
+         List<String> others = new ArrayList<>(PartyTracker.MEMBERS);
+         others.removeIf(n -> n.equalsIgnoreCase(me));
+         if (others.isEmpty() || !PartyTracker.isLeader()) {
+            Chat.mod(others.isEmpty() ? "§cReparty: there is nobody in your party." : "§cReparty: only the party leader can do this.");
+            return;
+         }
+         Chat.command("party disband");
+         Ticks.later(20, () -> Chat.command("party invite " + String.join(" ", others)));
+      });
    }
 
    /** "pt Steve" → "party transfer Steve" when "pt" is a shortcut; otherwise unchanged. */
