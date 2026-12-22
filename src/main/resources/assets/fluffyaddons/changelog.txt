@@ -2,6 +2,17 @@
 # Each release starts with a line "##" + space + version. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top, BELOW these comment lines.
 
+## 1.21.56
+* New Party Finder overlay with party cards and player stats, and a rebuilt mog mode in Mogblock
+- Party Finder Helper: new custom overlay, with every party as a card showing its floor, note, level and open classes (Custom overlay in its settings, on by default)
+- Party Finder Helper: rest the mouse on a party to see each member's Catacombs level, secrets, Magical Power and S+ PB, in the overlay and in the normal menu's tooltip
+- Party Finder Helper: a button that shows only the parties that need your class
+- Mogblock: mog mode now has four stages, with new aura amounts and 20 ranks
+- Item List: with auto-hide on, only the arrow at the edge of the screen brings the list out
+- Puzzle solvers: keep trying until the room has loaded, and remember where you were when you step out and back in
+- Puzzle solvers: stricter reading in Quiz, Blaze, Three Weirdos, Teleport Maze, Water Board, Tic Tac Toe and Creeper Beams, and the Ice Path line no longer disappears
+- Secret Waypoints: a locked chest shows again
+
 ## 1.21.55
 * New Bazaar Sell Orders module: see which of your sell orders are the best and what they are all worth
 - Bazaar Sell Orders (Misc): green on your best sell orders, red on the others with how many items are sold cheaper
