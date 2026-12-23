@@ -2,6 +2,12 @@
 # Each release starts with a line "##" + space + version. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top, BELOW these comment lines.
 
+## 1.21.65
+* Blood Camp Helper marks spawns more exactly, and Score Calculator changes for the Entrance and the Mimic
+- Blood Camp Helper: the spawn box is in the exact spot, and the countdown and the hit now color are better timed
+- Blood Camp Helper: the box stays until the skull is gone, the countdown text is bigger and "Kill Mobs" stays up longer
+- Score Calculator: the Entrance shows its score without the 70% cut, and the Mimic bonus only counts once the Mimic is known to be dead
+
 ## 1.21.64
 * Every tooltip can scroll, the Party Finder shows whole notes, and Score Calculator counts more accurately
 - Scrollable Tooltips: short tooltips move with the mouse wheel too, not only ones taller than the screen
