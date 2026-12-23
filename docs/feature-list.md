@@ -314,6 +314,7 @@ Every module in the mod, read from the code on Dec 21 2026 (main after v1.21.30,
 | Item Rename & Dyes | Rename, dye, re-model or re-skin any item (armour too), only on your screen. /itemrename opens the menu |
 | Legacy Textures | SkyBlock items keep their old vanilla look with Hypixel's resource pack still on |
 | Nametag Tweaks | Show your own nametag, change nametag backgrounds, hide Dinnerbone tags |
+| Motion Blur | Blurs the picture while you turn or move, as a trail or along the camera's movement |
 | Particle Hider | Hide all particles, or choose which ones to hide (with search) |
 | Player Display | Hide vanilla bars and action bar stats, and show health, mana and defense as movable HUDs |
 | Player ESP | Highlights other players through walls with a glow, model fill and/or box. |

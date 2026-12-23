@@ -9,6 +9,7 @@
 		"fancytab.TabOverlayAccessor",
 		"galaxyhand.ArmorRenderTypeMixin",
 		"dungeonmap.PlayerInformationMixin",
+		"motionblur.WorldDrawnMixin",
 		"screenstretch.ProjectionMixin",
 		"timechanger.TimelineSamplerMixin",
 		"packdisabler.ItemModelResolverMixin",

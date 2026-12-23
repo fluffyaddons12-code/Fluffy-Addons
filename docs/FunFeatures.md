@@ -29,7 +29,7 @@ Silly, cosmetic and "just for fun" features found in the mods behind [ToBeAdded.
 | 16 | Chocolate Factory Party Mode | Flashing rainbow Chocolate Factory menu (has an epilepsy warning) | SkyHanni | ✅ Chocolate Factory Party Mode |
 | 17 | April Fools jokes | Jokes on April 1, with "always" and "never" switches; Scatha-Pro shows a fake pet drop | SkyHanni, Scatha-Pro (*idea only*) |  |
 | 18 | One sound for everything | Replaces every game sound with the one you pick | Athen |  |
-| 19 | Screen tint and motion blur | Colour over the whole screen, and blur when you move or look around | Athen |  |
+| 19 | Screen tint and motion blur | Colour over the whole screen, and blur when you move or look around | Athen | ◐ Motion Blur |
 | 20 | Big slayer drops | Slayer drops lie on the ground much bigger | Athen |  |
 | 21 | Cat picture in the Hub | Hangs a cat picture in the Community Center | Skyblocker |  |
 | 22 | Cat and dog chat sounds | A cat meows, purrs or hisses, or a dog barks, growls or howls, when someone says it in chat | SkyHanni |  |

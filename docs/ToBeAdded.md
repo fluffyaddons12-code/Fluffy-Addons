@@ -374,6 +374,7 @@ Every SkyBlock feature from the mods we track, by category, and whether Fluffy-A
 | Player ESP |  |  | ● |  |  |  |  |  |  |  |  |  |  | 1 | ✅ |
 | Armor hider |  |  |  | ● |  |  |  |  |  |  | ● |  |  | 2 | ✅ |
 | Zoom |  | ● |  |  |  |  |  |  |  |  |  |  |  | 1 | ✅ |
+| Motion blur |  |  |  |  |  |  |  |  |  |  |  |  | Athen, Nebula (*idea only*) | 2 | ✅ |
 | Hide players |  |  | ● | ● | ● |  |  |  |  |  |  |  |  | 3 | ✖ |
 | Nick / name hider | ● |  | ● |  |  | ● |  |  |  |  |  |  |  | 3 | ✖ |
 | Waypoints | ● |  | ● | ● | ● |  | ● |  |  |  |  |  |  | 5 | ✅ |
