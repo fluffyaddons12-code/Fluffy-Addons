@@ -9,21 +9,24 @@ import com.fluffyaddons.core.ui.Palette;
 import com.fluffyaddons.core.util.Guard;
 import com.fluffyaddons.core.util.PlainText;
 import com.fluffyaddons.core.util.Skyblock;
-import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.animal.frog.Frog;
 import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /** Lotum Helper: makes the Lotums on Lotus Atoll glow and draws a line to the nearest one. */
 public final class LotumHelper extends Feature {
    public static final LotumHelper INSTANCE = new LotumHelper();
    private static final String ID = "lotumhelper";
+   /** How far below and beside its name tag a Lotum can be, in blocks. */
+   private static final double DEEP = 6.0;
+   private static final double WIDE = 1.5;
    private int tick;
    private Entity nearest;
 
@@ -59,36 +62,27 @@ public final class LotumHelper extends Feature {
          Forest.glow(ID, Map.of());
          return;
       }
-      List<Frog> frogs = new ArrayList<>();
-      List<ArmorStand> tags = new ArrayList<>();
-      for (Entity e : mc.level.entitiesForRendering()) {
-         if (e instanceof Frog f && f.isAlive()) frogs.add(f);
-         else if (e instanceof ArmorStand a && a.hasCustomName() && PlainText.of(a.getCustomName()).contains("Lotum")) tags.add(a);
-      }
       Map<Integer, Integer> glow = new HashMap<>();
       int color = Palette.rgb(Opts.color(ID, "color", 10));
       Entity best = null;
-      double bestD = Double.MAX_VALUE;
-      for (ArmorStand tag : tags) {
-         Frog own = null;
-         double ownD = 36.0;
-         for (Frog f : frogs) {
-            double d = f.distanceToSqr(tag);
-            if (f.getY() < tag.getY() && d < ownD && Math.hypot(f.getX() - tag.getX(), f.getZ() - tag.getZ()) < 1.5) {
-               ownD = d;
-               own = f;
-            }
-         }
-         Entity at = own == null ? tag : own;
-         if (own != null) glow.put(own.getId(), color);
-         double d = at.distanceToSqr(mc.player);
-         if (d < bestD) {
-            bestD = d;
-            best = at;
-         }
+      for (Entity e : mc.level.entitiesForRendering()) {
+         if (!(e instanceof ArmorStand tag) || !tag.hasCustomName() || !PlainText.of(tag.getCustomName()).contains("Lotum")) continue;
+         Entity lotum = under(tag);
+         if (lotum == null) lotum = tag;
+         else glow.put(lotum.getId(), color);
+         if (best == null || mc.player.distanceToSqr(lotum) < mc.player.distanceToSqr(best)) best = lotum;
       }
       this.nearest = best;
       Forest.glow(ID, Opts.b(ID, "glow", true) ? glow : Map.of());
+   }
+
+   /** The frog a name tag floats over: the nearest one in the column below it, or null. */
+   private static Frog under(ArmorStand tag) {
+      AABB column = new AABB(tag.getX() - WIDE, tag.getY() - DEEP, tag.getZ() - WIDE, tag.getX() + WIDE, tag.getY(), tag.getZ() + WIDE);
+      return tag.level().getEntitiesOfClass(Frog.class, column, f -> {
+         Vec3 off = f.position().subtract(tag.position());
+         return f.isAlive() && off.y < 0.0 && off.horizontalDistance() < WIDE && off.length() < DEEP;
+      }).stream().min(Comparator.comparingDouble(tag::distanceToSqr)).orElse(null);
    }
 
    @Override
