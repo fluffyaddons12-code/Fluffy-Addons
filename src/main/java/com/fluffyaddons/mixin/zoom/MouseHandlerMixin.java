@@ -29,7 +29,7 @@ public class MouseHandlerMixin {
          return;
       }
       if (this.minecraft.gui.screen() != null) {
-         if (this.minecraft.gui.overlay() == null && ScrollableTooltips.wheel(yOffset, false)) {
+         if (this.minecraft.gui.overlay() == null && ScrollableTooltips.wheel(xOffset, yOffset, false)) {
             this.minecraft.getFramerateLimitTracker().onInputReceived();
             ci.cancel();
          }
@@ -45,8 +45,8 @@ public class MouseHandlerMixin {
 
    /** The menu had no use for the wheel: it moves the tooltip. */
    @WrapOperation(method = "onScroll", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screens/Screen;mouseScrolled(DDDD)Z"))
-   private boolean fluffy$scrollTooltip(Screen screen, double mx, double my, double sx, double sy, Operation<Boolean> original, @Local(argsOnly = true, ordinal = 1) double yOffset) {
-      return original.call(screen, mx, my, sx, sy) || ScrollableTooltips.wheel(yOffset, true);
+   private boolean fluffy$scrollTooltip(Screen screen, double mx, double my, double sx, double sy, Operation<Boolean> original, @Local(argsOnly = true, ordinal = 0) double xOffset, @Local(argsOnly = true, ordinal = 1) double yOffset) {
+      return original.call(screen, mx, my, sx, sy) || ScrollableTooltips.wheel(xOffset, yOffset, true);
    }
 
    @ModifyArg(method = "turnPlayer", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/player/LocalPlayer;turn(DD)V"), index = 0)
