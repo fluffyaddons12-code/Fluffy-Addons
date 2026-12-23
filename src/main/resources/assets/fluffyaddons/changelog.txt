@@ -2,6 +2,11 @@
 # Each release starts with a line "##" + space + version. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top, BELOW these comment lines.
 
+## 1.21.70
+* Sphinx Solver: open chat and click anywhere to answer
+- Sphinx Solver: new setting Click anywhere in chat to answer. When the Sphinx asks a question the solver knows, open chat and left-click anywhere to send the right answer. Nothing is sent until you click. It is off by default
+- Sphinx Solver: buttons in the chat window keep working while a question is waiting
+
 ## 1.21.69
 * Diana commands for party chat, burrows per hour, and an optional automatic answer in the Sphinx Solver
 - Diana Party Commands (new, Events category, off by default): answers !chim, !inq, !burrows, !profit, !since, !stats and many more in party and co-op chat with your own Diana numbers
