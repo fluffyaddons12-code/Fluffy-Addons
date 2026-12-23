@@ -935,6 +935,29 @@ public final class PuzzleSolvers extends Feature {
       return out;
    }
 
+   /** Every flick left as a time above its lever, the next one closest to the lever. */
+   private void waterLabels(LevelRenderContext ctx, Vec3 eye, List<Object[]> order) {
+      Map<Lever, Integer> row = new EnumMap<>(Lever.class);
+      double since = this.waterStart < 0 ? 0 : (F7.serverTicks() - this.waterStart) / 20.0;
+      for (int i = 0; i < order.size(); i++) {
+         Lever l = (Lever)order.get(i)[0];
+         double left = (Double)order.get(i)[1] - since;
+         String text;
+         if (left > 0) {
+            // Before the water runs these are the times after pulling the water lever.
+            String color = this.waterStart < 0 ? "§e" : left < 2 ? "§c" : left < 6 ? "§e" : "§a";
+            text = String.format(java.util.Locale.ROOT, "%s%.1fs", color, left);
+         } else {
+            // The water lever comes after every lever that has to be flicked first.
+            text = l == Lever.WATER && i > 0 ? "§7Wait" : "§a§lCLICK";
+         }
+         int n = row.merge(l, 1, Integer::sum) - 1;
+         Vec3 at = Vec3.atCenterOf(this.leverPos(l));
+         float scale = (float)Math.max(1.4, at.distanceTo(eye) / 6.0);
+         WorldBoxes.text(ctx, at.add(0, 0.95 + n * 0.28 * scale, 0), text, scale, true);
+      }
+   }
+
    // ---------------------------------------------------------------- Tic Tac Toe
 
    private final List<BlockPos> tttBest = new ArrayList<>();
@@ -1365,21 +1388,6 @@ public final class PuzzleSolvers extends Feature {
       if (this.in("Quiz") && this.quizStage > 0 && this.quizUntil > now && c().quiz && c().quizTimer) {
          out.add(String.format(java.util.Locale.ROOT, "§dQuiz §7(§f%d/3§7): §b%.1fs", this.quizStage, (this.quizUntil - now) / 1000.0));
       }
-      if (this.in("Water Board") && this.waterPattern >= 0 && c().water) {
-         List<Object[]> order = this.waterOrder();
-         for (int i = 0; i < Math.min(4, order.size()); i++) {
-            Lever l = (Lever)order.get(i)[0];
-            double t = (Double)order.get(i)[1];
-            String when;
-            if (this.waterStart < 0) {
-               when = t == 0 ? "§a§lCLICK" : String.format(java.util.Locale.ROOT, "§e%.1fs", t);
-            } else {
-               double left = t - (F7.serverTicks() - this.waterStart) / 20.0;
-               when = left <= 0 ? "§a§lCLICK" : String.format(java.util.Locale.ROOT, "%s%.1fs", left < 2 ? "§c" : left < 6 ? "§e" : "§a", left);
-            }
-            out.add((i == 0 ? "§b» " : "§7  ") + "§f" + l.nice() + " §7" + when);
-         }
-      }
       if (this.lividTimer > now && c().livid) {
          out.add(String.format(java.util.Locale.ROOT, "§5Livid invulnerable: §e%.1fs", (this.lividTimer - now) / 1000.0));
       }
@@ -1472,6 +1480,7 @@ public final class PuzzleSolvers extends Feature {
                Vec3 second = Vec3.atCenterOf(this.leverPos((Lever)order.get(1)[0]));
                WorldBoxes.line(ctx, first, second, 0xFFFFFF55, 1.5F, true);
             }
+            this.waterLabels(ctx, eye, order);
          }
       }
       if (c.ttt) {
@@ -1563,7 +1572,7 @@ public final class PuzzleSolvers extends Feature {
          Config c = Config.get();
          this.rows.add(new Toggle("Enabled", INSTANCE::isEnabled, INSTANCE::setEnabled));
          this.rows.add(new Toggle("Highlights through walls", () -> c.throughWalls, v -> c.throughWalls = v));
-         this.rows.add(new Link("Move puzzle info (quiz / water timers)", () -> "Edit GUI", () -> new HudEditorScreen(this)));
+         this.rows.add(new Link("Move puzzle info (quiz / Livid timers)", () -> "Edit GUI", () -> new HudEditorScreen(this)));
          this.rows.add(new Header("Blaze"));
          this.rows.add(new Toggle("Blaze order", () -> c.blaze, v -> c.blaze = v));
          this.rows.add(new Slider("Blazes to show", 1, 10, 1, () -> c.blazeCount, v -> c.blazeCount = (int)Math.round(v), v -> String.valueOf(Math.round(v))));
