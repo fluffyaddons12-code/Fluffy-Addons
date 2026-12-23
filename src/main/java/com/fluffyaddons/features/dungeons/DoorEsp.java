@@ -24,6 +24,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -48,7 +49,9 @@ public final class DoorEsp extends Feature {
    private Object level;
    /** Grid columns (z * 11 + x) that held a Wither door at some point, so an opened one isn't taken for the fairy doorway. */
    private final boolean[] witherSeen = new boolean[121];
-   /** The Wither door leading out of the fairy room is open: nothing left to guide to. */
+   /** You have been in the fairy room. */
+   private boolean fairyVisited;
+   /** You have been in the fairy room and its Wither door is open: nothing left to guide to. */
    private boolean fairyDone;
 
    private DoorEsp() {
@@ -111,6 +114,7 @@ public final class DoorEsp extends Feature {
       this.hasWitherKey = false;
       this.hasBloodKey = false;
       java.util.Arrays.fill(this.witherSeen, false);
+      this.fairyVisited = false;
       this.fairyDone = false;
    }
 
@@ -174,7 +178,8 @@ public final class DoorEsp extends Feature {
 
    /**
     * The way into the fairy room has no door blocks, only an empty doorway, so it is found from the scanned rooms: the
-    * fairy room's doorways that aren't Wither doors, or just the pink one once the dungeon map shows it.
+    * fairy room's sides you can walk through. The dungeon map can draw that doorway pink or as a Wither door, so if one
+    * of them is drawn like that, it is the one. Whether there really is a door is read from the blocks, never the map.
     */
    private void findFairyDoor(Minecraft mc) {
       Room fairy = null;
@@ -189,8 +194,9 @@ public final class DoorEsp extends Feature {
       }
       int col = fairy.cells.getFirst() % Floorplan.CELLS * 2;
       int row = fairy.cells.getFirst() / Floorplan.CELLS * 2;
+      this.fairyVisited |= Floorplan.at(mc.player.getX(), mc.player.getZ()) == fairy;
       List<Door> open = new ArrayList<>(4);
-      List<Door> pink = new ArrayList<>(4);
+      List<Door> marked = new ArrayList<>(4);
       for (int side = 0; side < 4; side++) {
          int gx = col + (side == 0 ? 1 : side == 1 ? -1 : 0);
          int gz = row + (side == 2 ? 1 : side == 3 ? -1 : 0);
@@ -199,20 +205,28 @@ public final class DoorEsp extends Feature {
          }
          int x = Floorplan.START + gx * 16;
          int z = Floorplan.START + gz * 16;
+         LevelChunk chunk = mc.level.getChunkSource().getChunk(x >> 4, z >> 4, false);
          if (this.witherSeen[gz * 11 + gx]) {
-            if (mc.level.getChunkSource().getChunk(x >> 4, z >> 4, false) != null
-               && mc.level.getBlockState(new BlockPos(x, 69, z)).getBlock() != Blocks.COAL_BLOCK) {
+            if (this.fairyVisited && chunk != null && chunk.getBlockState(new BlockPos(x, 69, z)).getBlock() != Blocks.COAL_BLOCK) {
                this.fairyDone = true;
                return;
             }
             continue;
          }
          var door = Floorplan.door(gx, gz);
-         if (door != null && door.type != Type.WITHER && door.type != Type.BLOOD) {
-            (door.type == Type.FAIRY ? pink : open).add(new Door(doorBox(x, z), false, true));
+         Type type = door == null ? null : door.type;
+         boolean passable = chunk != null ? openDoorway(chunk, x, z) : type != null && type != Type.WITHER && type != Type.BLOOD;
+         if (passable) {
+            (type == Type.FAIRY || type == Type.WITHER ? marked : open).add(new Door(doorBox(x, z), false, true));
          }
       }
-      this.doors.addAll(pink.isEmpty() ? open : pink);
+      this.doors.addAll(marked.isEmpty() ? open : marked);
+   }
+
+   /** A floor with room to walk through above it. Outside a doorway there is a wall or nothing at all. */
+   private static boolean openDoorway(LevelChunk chunk, int x, int z) {
+      return !chunk.getBlockState(new BlockPos(x, 68, z)).isAir() && chunk.getBlockState(new BlockPos(x, 70, z)).isAir()
+         && chunk.getBlockState(new BlockPos(x, 71, z)).isAir();
    }
 
    /** Whether this module needs the dungeon scanner to find the fairy room. */
