@@ -185,7 +185,7 @@ Every SkyBlock feature from the mods we track, by category, and whether Fluffy-A
 | Dupe class alert, platform highlight |  |  |  |  |  |  |  |  |  |  |  |  | NoFrills | 1 |  |
 | Crypts / deaths / milestones / puzzles display |  |  |  |  |  |  |  |  |  |  |  |  | Devonian | 1 |  |
 | Secrets clicked box and sounds |  |  |  |  |  |  |  |  |  |  |  |  | Devonian | 1 | ✅ |
-| Dungeon run recap: who cleared which room, best time per room, time lost to lag |  |  |  |  |  |  |  |  |  |  |  |  | Sighte Addons, NSM (idea only) | 2 | ✅ |
+| Dungeon run recap: who cleared which room, secrets per player, best time per room, time lost to lag |  |  |  |  |  |  |  |  |  |  |  |  | Sighte Addons, NSM (idea only) | 2 | ✅ |
 | Current room name / cleared |  |  |  |  |  |  |  |  |  |  |  |  | Devonian | 1 |  |
 | Goldor frenzy timer, boss splits |  |  |  |  |  |  |  |  |  |  |  |  | Devonian | 1 |  |
 | Crypt reminder, reaper timer, server lag timer |  |  |  |  |  |  |  |  |  |  |  |  | Zen | 1 |  |

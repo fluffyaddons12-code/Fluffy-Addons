@@ -1,5 +1,6 @@
 package com.fluffyaddons.features.dungeons;
 
+import com.fluffyaddons.core.Api;
 import com.fluffyaddons.core.Category;
 import com.fluffyaddons.core.Feature;
 import com.fluffyaddons.core.JsonConfig;
@@ -11,6 +12,7 @@ import com.fluffyaddons.core.util.ChatBus;
 import com.fluffyaddons.core.util.Dungeon;
 import com.fluffyaddons.core.util.F7;
 import com.fluffyaddons.core.util.Guard;
+import com.fluffyaddons.core.util.Http;
 import com.fluffyaddons.core.util.PlainText;
 import com.fluffyaddons.core.util.Ticks;
 import com.fluffyaddons.features.dungeons.qmap.QScan;
@@ -18,7 +20,13 @@ import com.fluffyaddons.features.dungeons.qmap.QScan.Mate;
 import com.fluffyaddons.features.dungeons.qmap.QScan.Room;
 import com.fluffyaddons.features.dungeons.qmap.QScan.State;
 import com.fluffyaddons.features.dungeons.qmap.QScan.Type;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import java.net.http.HttpResponse;
+import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -26,6 +34,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.TreeMap;
+import java.util.function.Consumer;
 import java.util.regex.Pattern;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
@@ -38,7 +47,7 @@ import net.minecraft.network.chat.MutableComponent;
  * Dungeon Recap: who cleared which room, your best time per room and how much of the run was lost to lag, shown in chat
  * when the run ends. Rooms and teammates come from the Dungeon Map's scanner. The map doesn't say who cleared a room,
  * so it goes to whoever spent the most time in it before its checkmark, and to anyone who was there for a good part of
- * that time.
+ * that time. Secrets are each player's total from Hypixel at the end of the run minus their total at its start.
  */
 public final class DungeonRecap extends Feature {
    public static final DungeonRecap INSTANCE = new DungeonRecap();
@@ -70,6 +79,18 @@ public final class DungeonRecap extends Feature {
       final Map<String, Beaten> beaten = new LinkedHashMap<>();
       /** Name to class of everyone seen in this run. */
       final Map<String, String> team = new LinkedHashMap<>();
+      /** Total secrets by lower case name; null until the server answered. */
+      Map<String, Integer> secretsBefore;
+      Map<String, Integer> secretsAfter;
+      boolean secretsAsked;
+
+      /** Secrets found in this run, or -1 if unknown. */
+      int secrets(String name) {
+         String k = name.toLowerCase(Locale.ROOT);
+         Integer a = this.secretsBefore == null ? null : this.secretsBefore.get(k);
+         Integer b = this.secretsAfter == null ? null : this.secretsAfter.get(k);
+         return a == null || b == null ? -1 : Math.max(0, b - a);
+      }
    }
 
    private Run run = new Run();
@@ -81,7 +102,7 @@ public final class DungeonRecap extends Feature {
    private boolean dirty;
 
    private DungeonRecap() {
-      super(ID, "Dungeon Recap", "After each run: who cleared which room, your new best room times and the time lost to lag", Category.DUNGEONS, false);
+      super(ID, "Dungeon Recap", "After each run: who cleared which room, everyone's secrets, your new best room times and the time lost to lag", Category.DUNGEONS, false);
    }
 
    @Override
@@ -106,6 +127,7 @@ public final class DungeonRecap extends Feature {
             if (START.matcher(s.trim()).matches()) {
                this.run.startMs = System.currentTimeMillis();
                this.run.startTicks = F7.serverTicks();
+               this.askBefore(this.run);
             }
          } else if (this.run.endMs == 0L && END.matcher(s).matches()) {
             this.end();
@@ -230,10 +252,58 @@ public final class DungeonRecap extends Feature {
       r.floor = floorName();
       this.last = r;
       this.saveBests();
-      if (Opts.b(ID, "atEnd", true)) {
-         // After Hypixel's own summary.
-         Ticks.later(30, () -> this.print(r));
+      // After Hypixel's own summary, and once it had a moment to count the last secrets.
+      Ticks.later(40, () -> {
+         Runnable show = () -> {
+            if (Opts.b(ID, "atEnd", true)) {
+               this.print(r);
+            }
+         };
+         if (r.secretsBefore == null) {
+            show.run();
+            return;
+         }
+         askSecrets(r.secretsBefore.keySet(), got -> {
+            r.secretsAfter = got;
+            show.run();
+         });
+      });
+   }
+
+   /** A little after the start, so the tab list has everyone. */
+   private void askBefore(Run r) {
+      if (!Opts.b(ID, "secrets", true)) {
+         return;
       }
+      r.secretsAsked = true;
+      Ticks.later(40, () -> {
+         List<String> names = new ArrayList<>();
+         for (Dungeon.Teammate t : Dungeon.teammates()) {
+            names.add(t.name());
+         }
+         if (r == this.run && !names.isEmpty()) {
+            askSecrets(names, got -> r.secretsBefore = got);
+         }
+      });
+   }
+
+   /** Everyone's total secrets in one request. Answers on the main thread, with null when that failed. */
+   private static void askSecrets(Collection<String> names, Consumer<Map<String, Integer>> done) {
+      String list = String.join(",", names.stream().map(n -> n.toLowerCase(Locale.ROOT)).limit(5).toList());
+      Http.CLIENT.sendAsync(Api.get("/v1/secrets?names=" + list).timeout(Duration.ofSeconds(6)).build(), HttpResponse.BodyHandlers.ofString())
+         .thenApply(res -> {
+            JsonObject o = res.statusCode() == 200 ? JsonParser.parseString(res.body()).getAsJsonObject().getAsJsonObject("secrets") : null;
+            if (o == null || o.isEmpty()) {
+               return null;
+            }
+            Map<String, Integer> out = new HashMap<>();
+            for (Map.Entry<String, JsonElement> e : o.entrySet()) {
+               out.put(e.getKey(), e.getValue().getAsInt());
+            }
+            return out;
+         })
+         .exceptionally(err -> null)
+         .thenAccept(got -> Minecraft.getInstance().execute(() -> done.accept(got)));
    }
 
    private static String floorName() {
@@ -299,6 +369,9 @@ public final class DungeonRecap extends Feature {
          out.add(player(r, e.getKey(), e.getValue()));
       }
 
+      if (r.secretsAsked && r.endMs != 0L && (r.secretsBefore == null || r.secretsAfter == null)) {
+         out.add(Component.literal(" §7Secrets couldn't be loaded for this run"));
+      }
       if (!r.beaten.isEmpty()) {
          StringBuilder sb = new StringBuilder(" §6New best times: ");
          String sep = "";
@@ -330,6 +403,10 @@ public final class DungeonRecap extends Feature {
       line.append(Component.literal(name).withColor(Dungeon.classColor(r.team.get(name)) & 0xFFFFFF));
       line.append(Component.literal(" §f" + n + (n == 1 ? " room" : " rooms")
          + (n == 0 ? "" : alone == n ? " §7(all alone)" : alone == 0 ? " §7(all shared)" : " §7(" + alone + " alone, " + (n - alone) + " shared)")));
+      int secrets = r.secrets(name);
+      if (secrets >= 0) {
+         line.append(Component.literal(" §8| §b" + secrets + (secrets == 1 ? " secret" : " secrets")));
+      }
       if (n == 0) {
          return line;
       }
@@ -372,6 +449,8 @@ public final class DungeonRecap extends Feature {
       r.clears.add(new Clear("Market", 14_800L, List.of("Teammate", me)));
       r.clears.add(new Clear("Museum", 32_100L, List.of("Teammate")));
       r.beaten.put("Water Board", new Beaten("Water Board", 21_300L, 25_600L));
+      r.secretsBefore = Map.of(me.toLowerCase(Locale.ROOT), 0, "teammate", 0);
+      r.secretsAfter = Map.of(me.toLowerCase(Locale.ROOT), 12, "teammate", 9);
       this.print(r);
    }
 
@@ -403,6 +482,7 @@ public final class DungeonRecap extends Feature {
    public Screen createSettingsScreen(Screen parent) {
       return new OptsScreen(parent, this, s -> s
          .toggle("atEnd", "Recap in chat after a run", true)
+         .toggle("secrets", "Everyone's secrets", true)
          .toggle("lag", "Time lost to lag", true)
          .toggle("announceBest", "Tell me when I beat a room's best time", true)
          .toggle("eachRoom", "Tell me my time for every room", false)
