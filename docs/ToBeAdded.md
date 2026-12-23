@@ -4,7 +4,7 @@ Every SkyBlock feature from the mods we track, by category, and whether Fluffy-A
 
 **Fluffy column:** ✅ = added, ◐ = partly added, ✖ = Akame passed on it or had it removed, empty = not added yet. ● = that mod has it, # = how many mods have it. "Other mods" names mods outside the 12 columns (licenses in the mod tables at the bottom; *idea only* = never copy the code).
 
-**Totals:** 353 features. Added 217, partly 5, passed / removed 9, not added yet 122.
+**Totals:** 354 features. Added 218, partly 5, passed / removed 9, not added yet 122.
 
 ## Mining
 
