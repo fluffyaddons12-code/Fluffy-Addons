@@ -17,6 +17,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.multiplayer.ClientLevel;
 
 /**
  * Splits: how long each part of a dungeon run took. A run is a row of parts, and each part begins when Hypixel writes a
@@ -61,7 +62,7 @@ public final class Splits extends Feature {
    /** When each part began: the clock and the server's tick count. 0 = not yet. */
    private long[] clock = {};
    private long[] ticks = {};
-   private boolean inside;
+   private ClientLevel level;
    private long changedAt;
 
    private Splits() {
@@ -208,14 +209,15 @@ public final class Splits extends Feature {
       TextHud.register("Splits", "splits_hud", () -> Config.get().pos, new HudPos(0.01F, 0.45F), () -> this.isEnabled() && Config.get().hud,
          () -> Config.get().save(), () -> Config.get().box, () -> Config.get().opacity, this::hud);
       Guard.endTick(mc -> {
-         long now = System.currentTimeMillis();
-         if (this.inside != Dungeon.inDungeon()) {
-            this.inside = !this.inside;
-            this.changedAt = now;
+         // Every run has its own world. A requeue goes from one dungeon straight into the next, so leaving the
+         // Catacombs is no sign of a new run.
+         if (mc.level != this.level) {
+            this.level = mc.level;
+            this.changedAt = System.currentTimeMillis();
             this.forget();
          }
          // The sidebar needs a moment to name the floor.
-         if (this.inside && this.run.isEmpty() && now > this.changedAt + 1000L) this.layOut();
+         if (this.run.isEmpty() && Dungeon.inDungeon() && System.currentTimeMillis() > this.changedAt + 1000L) this.layOut();
       });
       ChatBus.listen((message, overlay) -> {
          if (!overlay && this.isEnabled() && Dungeon.inDungeon()) this.onChat(PlainText.trimmed(message));

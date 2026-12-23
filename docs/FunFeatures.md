@@ -69,7 +69,7 @@ Silly, cosmetic and "just for fun" features found in the mods behind [ToBeAdded.
 
 | # | Feature | Mods | Fluffy |
 |---|---|---|---|
-| 44 | Discord rich presence | SkyHanni, Skytils, Skyblocker, IQ Addons | ✅ Discord Rich Presence |
+| 44 | Discord rich presence | SkyHanni, Skytils, Skyblocker, IQ Addons | ✖ removed |
 | 45 | Pet wheel menu | NoammAddons | ✖ (pet menu) |
 
 ## What was checked

@@ -4,7 +4,7 @@
 
 Every notable feature from open-source Hypixel Skyblock mods, grouped by category, with which mods have it and whether Fluffy-Addons already does. Built Dec 12 2026 (updated Dec 13 for Fluffy 1.33.9) from each mod's README / Modrinth page. ● = mod has it, # = how many of the listed mods have it, ✅ = in Fluffy-Addons, ◐ = partly (see the module list below), ✖ = Akame passed on it or had it removed. Coverage is best-effort; small sub-features are folded into the closest row.
 
-**Totals:** 175 features listed from 12 mods. Fluffy fully covers 141 and partly covers 5 (checked against the code on Dec 21 2026, v1.21.30). Fluffy has 222 modules in all, listed under "What Fluffy-Addons has". Another 143 features from 23 more mods are under "Not in Fluffy yet" at the bottom.
+**Totals:** 175 features listed from 12 mods. Fluffy fully covers 140 and partly covers 5 (checked against the code on Dec 21 2026, v1.21.30). Fluffy has 222 modules in all, listed under "What Fluffy-Addons has". Another 143 features from 23 more mods are under "Not in Fluffy yet" at the bottom.
 
 ## What Fluffy-Addons has
 
@@ -81,7 +81,6 @@ Every module in the mod, read from the code on Dec 21 2026 (main after v1.21.30,
 | Compact Damage | Shortens floating damage numbers, like 3865659 to 3.9m |
 | DPS Meter | Shows your damage per second from the damage numbers around you |
 | Deployable Timer | HUD with the time left on your power orb / flare / wisp, and a warning before it runs out |
-| Dojo | Helpers for every Dojo test: highlights, blocked wrong hits, auto swap and aim |
 | End Stone Protector | Shows where the End Stone Protector (Golem) will rise, its stage and spawn countdown, then your DPS and loot quality |
 | Etherwarp Overlay | Shows where your Etherwarp will land and whether it will work |
 | Kuudra Waypoints | Marks supply crates and where to drop them in Kuudra, with tracer lines |
@@ -536,7 +535,7 @@ Porting: CC0 and BSD-3 code can be ported with credit (BSD needs the notice kept
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | Kuudra waypoints (supplies, pearls) | ● |  |  | ● |  |  | ● |  |  |  |  |  | 3 | ◐ |
 | Kuudra build helper | ● |  |  |  |  |  |  |  |  |  |  |  | 1 |  |
-| Dojo helper |  |  | ● | ● |  |  | ● |  |  |  |  |  | 3 | ✅ |
+| Dojo helper |  |  | ● | ● |  |  | ● |  |  |  |  |  | 3 | ✖ |
 | Vanquisher alert |  |  |  | ● |  |  |  |  |  |  |  |  | 1 |  |
 | Reputation / daily quest helper |  |  |  | ● |  |  |  |  |  |  |  |  | 1 | ✅ |
 
@@ -754,7 +753,7 @@ These break Hypixel rules and can get accounts banned. ✅ = Fluffy already has 
 
 - **quoi!:** Auto Croesus, Auto Door Opener, Auto Blood Rush, Auto Routes, Secret Aura / Triggerbot, Auto Leap / Fast Leap, Auto Invincibility, Auto Clicker, Auto Sell (removed), Auto Wardrobe, Auto Loadout, Auto GFS, Auto Book Combine ✅, Auto Close Chest ✅, Auto Fish ✅, Auto Hotbar, Auto Kick, Auto Carnival, Chat bypass.
 - **NoammAddons:** Auto Terminal (inside the terminal solver) (removed).
-- **Fluffy-only:** Dojo Mastery auto shoot ✅.
+- **Fluffy-only:** nothing left (the Dojo helpers were removed).
 - **MiningQOL:** Click Lock (the README says it may break rules).
 
 ## Not in Fluffy yet (from more mods)

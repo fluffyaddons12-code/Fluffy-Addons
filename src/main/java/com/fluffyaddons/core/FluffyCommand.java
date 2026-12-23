@@ -88,10 +88,6 @@ public final class FluffyCommand {
                com.fluffyaddons.features.dungeons.DungeonRecap.INSTANCE.openTimes();
                return 1;
             }))
-            .then(ClientCommands.literal("dojodebug").executes(ctx -> {
-               com.fluffyaddons.features.dojo.Dojo.dump();
-               return 1;
-            }))
             .then(ClientCommands.literal("slayerdebug").executes(ctx -> {
                com.fluffyaddons.features.partyslayer.PartySlayer.dump();
                return 1;

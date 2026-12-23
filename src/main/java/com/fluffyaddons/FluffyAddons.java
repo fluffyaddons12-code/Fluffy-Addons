@@ -123,7 +123,6 @@ public final class FluffyAddons implements ClientModInitializer {
       FeatureManager.register(com.fluffyaddons.features.chatreplacements.ChatReplacements.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.bookcombine.AutoBookCombine.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.autofish.AutoFish.INSTANCE);
-      FeatureManager.register(com.fluffyaddons.features.dojo.Dojo.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.commissionhud.CommissionHud.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.commissionhighlight.CommissionHighlight.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.autocommission.AutoClaimCommission.INSTANCE);
@@ -350,7 +349,6 @@ public final class FluffyAddons implements ClientModInitializer {
       FeatureManager.register(com.fluffyaddons.features.fun.ChocolateParty.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.fun.HubMapPicture.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.fun.LimboTimer.INSTANCE);
-      FeatureManager.register(com.fluffyaddons.features.fun.DiscordPresence.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.fun.TicTacToeCrash.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.wrapped.SkyblockWrapped.INSTANCE);
       com.fluffyaddons.features.lore.LoreModifications.registerAll();

@@ -225,7 +225,7 @@ Every SkyBlock feature from the mods we track, by category, and whether Fluffy-A
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | Kuudra waypoints (supplies, pearls) | ● |  |  | ● |  |  | ● |  |  |  |  |  |  | 3 | ◐ |
 | Kuudra build helper | ● |  |  |  |  |  |  |  |  |  |  |  |  | 1 |  |
-| Dojo helper |  |  | ● | ● |  |  | ● |  |  |  |  |  |  | 3 | ✅ |
+| Dojo helper |  |  | ● | ● |  |  | ● |  |  |  |  |  |  | 3 | ✖ |
 | Vanquisher alert |  |  |  | ● |  |  |  |  |  |  |  |  |  | 1 |  |
 | Reputation / daily quest helper |  |  |  | ● |  |  |  |  |  |  |  |  |  | 1 | ✅ |
 | Kuudra danger warning, safe-spot waypoints |  |  |  |  |  |  | ● |  |  |  |  |  |  | 1 |  |
@@ -348,7 +348,7 @@ Every SkyBlock feature from the mods we track, by category, and whether Fluffy-A
 | Custom scoreboard |  | ● |  | ● |  |  |  |  |  |  |  |  |  | 2 | ✅ |
 | Music display |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 | ✅ |
 | Fancy tab list |  |  |  | ● |  |  | ● |  |  |  |  |  |  | 2 | ✅ |
-| Discord rich presence |  |  |  | ● | ● |  | ● |  |  |  |  |  |  | 3 | ✅ |
+| Discord rich presence |  |  |  | ● | ● |  | ● |  |  |  |  |  |  | 3 | ✖ |
 | Movable held item name |  |  |  |  |  |  |  |  |  |  |  |  | Blade Addons | 1 | ✅ |
 | Action bar background |  |  |  |  |  |  |  |  |  |  |  | ● |  | 1 |  |
 | Speed and SkyBlock XP bars |  |  |  |  |  |  | ● |  |  |  |  |  |  | 1 |  |
@@ -511,5 +511,5 @@ These break Hypixel rules and can get accounts banned. ✅ = Fluffy already has 
 
 - **quoi!:** Auto Croesus, Auto Door Opener, Auto Blood Rush, Auto Routes, Secret Aura / Triggerbot, Auto Leap / Fast Leap, Auto Invincibility, Auto Clicker, Auto Sell (removed), Auto Wardrobe, Auto Loadout, Auto GFS, Auto Book Combine ✅, Auto Close Chest ✅, Auto Fish ✅, Auto Hotbar, Auto Kick, Auto Carnival, Chat bypass.
 - **NoammAddons:** Auto Terminal (inside the terminal solver) (removed).
-- **Fluffy-only:** Dojo Mastery auto shoot ✅.
+- **Fluffy-only:** nothing left (the Dojo helpers were removed).
 - **MiningQOL:** Click Lock (the README says it may break rules).
