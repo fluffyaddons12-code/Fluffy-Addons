@@ -263,6 +263,7 @@ Every SkyBlock feature from the mods we track, by category, and whether Fluffy-A
 | Diana trackers (loot, mobs, Magic Find), rare mob sharing and lootshare display, Sphinx solver |  |  |  | ● |  |  |  |  |  |  |  |  | SBO | 2 | ✅ |
 | Rare Diana mob fight helper (loot share status, low health and no-shuriken warnings, kill times, Fire Freeze timer, boxes, see-through players) |  |  |  |  |  |  |  |  |  |  |  |  | SBO | 1 | ✅ |
 | Griffin pet warning |  |  |  | ● |  |  |  |  |  |  |  |  |  | 1 | ✅ |
+| Diana party commands (!chim, !burrows, !profit, !since...), burrows per hour |  |  |  |  |  |  |  |  |  |  |  |  | SBO | 1 | ✅ |
 | Burrow chains kept after a restart, past Diana events |  |  |  |  |  |  |  |  |  |  |  |  | SBO | 1 | ✅ |
 | Diana party finder, guide, achievements, cloud sync and clips |  |  |  |  |  |  |  |  |  |  |  |  | SBO | 1 |  |
 | Hoppity collection highlights, Time Tower warnings |  |  |  | ● |  |  |  |  |  |  |  |  |  | 1 |  |

@@ -78,6 +78,9 @@ final class DianaStats {
       int lastFindAmount;
       /** Fastest kill of each rare mob, in milliseconds. */
       Map<String, Long> killTimes = new HashMap<>();
+      /** All kill times added up and how many, for the average. */
+      Map<String, Long> killSums = new HashMap<>();
+      Map<String, Integer> killCounts = new HashMap<>();
    }
 
    static final class Past {
@@ -201,6 +204,8 @@ final class DianaStats {
          if (data.magicFind == null) data.magicFind = new HashMap<>();
          if (data.lastFind == null) data.lastFind = "";
          if (data.killTimes == null) data.killTimes = new HashMap<>();
+         if (data.killSums == null) data.killSums = new HashMap<>();
+         if (data.killCounts == null) data.killCounts = new HashMap<>();
          if (Opts.b("dianaprofit", "freshSession", false)) data.stats[0] = new Stats();
       }
       return data;
@@ -224,9 +229,16 @@ final class DianaStats {
       long best = data().killTimes.getOrDefault(mob.key(), 0L);
       if (best == 0L || ms < best) {
          data().killTimes.put(mob.key(), ms);
-         dirty = true;
       }
+      data().killSums.merge(mob.key(), ms, Long::sum);
+      data().killCounts.merge(mob.key(), 1, Integer::sum);
+      dirty = true;
       return best;
+   }
+
+   /** "212/h", or null in the first minute, when it would jump around. */
+   static String perHour(double n, long ms) {
+      return ms >= 60_000L ? Diana.num(n / (ms / 3_600_000.0)) + "/h" : null;
    }
 
    static Stats shown(String module) {

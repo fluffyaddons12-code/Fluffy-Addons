@@ -56,6 +56,10 @@ public final class DianaSince extends Feature {
       return Math.min(1, DianaStats.view(ID));
    }
 
+   static String plural(Diana.Mob mob) {
+      return PLURAL.get(mob);
+   }
+
    private static String few(int n, Diana.Mob mob) {
       return n == 1 ? (mob == Diana.Mob.INQUISITOR ? "Inquisitor" : mob == Diana.Mob.KING ? "King" : mob == Diana.Mob.CHAMPION ? "Champion" : mob.label) : PLURAL.get(mob);
    }

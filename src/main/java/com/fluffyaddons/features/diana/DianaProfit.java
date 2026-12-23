@@ -22,7 +22,7 @@ public final class DianaProfit extends Feature {
    private PanelHud hud;
 
    private DianaProfit() {
-      super(ID, "Diana Profit Tracker", "Tracks Diana drops, feathers, ancient claws, dug-up and scavenger coins, and your profit per hour", Category.EVENTS, false);
+      super(ID, "Diana Profit Tracker", "Tracks Diana drops, feathers, ancient claws, dug-up and scavenger coins, and your profit and burrows per hour", Category.EVENTS, false);
    }
 
    @Override
@@ -101,6 +101,16 @@ public final class DianaProfit extends Feature {
       return INSTANCE.hud;
    }
 
+   /** What everything in {@code s} is worth, crown progress included if you count it. */
+   static double total(DianaStats.Stats s) {
+      double total = s.digCoins + s.scavengerCoins;
+      for (Map.Entry<String, Long> e : s.items.entrySet()) {
+         if (e.getValue() > 0L) total += ItemValue.unitPrice(e.getKey(), false) * e.getValue();
+      }
+      if (Opts.b(ID, "crown", true) && s.crownCoins > 0L) total += Math.max(0.0, CrownTracker.profit(s));
+      return total;
+   }
+
    static PanelHud.Panel build(DianaStats.Stats s, String badge, int max, String state) {
       PanelHud.Panel p = new PanelHud.Panel("Diana Profit");
       p.badge = badge;
@@ -134,7 +144,11 @@ public final class DianaProfit extends Feature {
       }
       String perBurrow = s.burrows > 0L ? Diana.num(total / s.burrows) + " each" : null;
       p.row("Burrows", String.format(java.util.Locale.ROOT, "%,d", s.burrows), perBurrow);
-      p.row("Profit", Diana.num(total), s.profitMs >= 60_000L ? Diana.num(total / (s.profitMs / 3_600_000.0)) + "/h" : null, PanelHud.GOOD);
+      if (Opts.b(ID, "burrowsHour", true)) {
+         String rate = DianaStats.perHour(s.burrows, s.profitMs);
+         p.row("Burrows/hr", rate == null ? "-" : rate.substring(0, rate.length() - 2));
+      }
+      p.row("Profit", Diana.num(total), DianaStats.perHour(total, s.profitMs), PanelHud.GOOD);
       p.row("Time", Diana.time(s.profitMs), state);
       return p;
    }
@@ -144,6 +158,7 @@ public final class DianaProfit extends Feature {
       return new OptsScreen(parent, this, s -> {
          s.slider("max", "Items shown", 3, 20, 1, 8, v -> Long.toString(Math.round(v)))
             .toggle("crown", "Count crown progress as profit", true)
+            .toggle("burrowsHour", "Show burrows per hour", true)
             .toggle("split", "Show loot shared drops (LS)", true)
             .toggle("freshSession", "Start a new session with the game", false)
             .button("Past Diana events", "Open", () -> DianaEventsScreen.open(s))

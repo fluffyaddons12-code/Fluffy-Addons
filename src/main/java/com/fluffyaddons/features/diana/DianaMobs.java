@@ -86,7 +86,7 @@ public final class DianaMobs extends Feature {
          int ls = shared ? s.sharedMobs.getOrDefault(m.key(), 0) : 0;
          p.row(m.coloured(), ls > 0 ? n + " §b+" + ls + " LS" : Integer.toString(n), extra);
       }
-      p.row("Total", Integer.toString(total), s.mobsMs >= 60_000L ? Diana.num(total / (s.mobsMs / 3_600_000.0)) + "/h" : null, PanelHud.GOOD);
+      p.row("Total", Integer.toString(total), DianaStats.perHour(total, s.mobsMs), PanelHud.GOOD);
       return p;
    }
 

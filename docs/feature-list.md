@@ -336,14 +336,15 @@ Every module in the mod, read from the code on Dec 21 2026 (main after v1.21.30,
 | Galaxy | Animated galaxy texture on your hand, held items and (optionally) your whole character |
 | Hats | Pixel hats and animated pets (cat, fox, dog...) on your head. Other Fluffy-Addons users see them too. Includes the Kippy straw hat. |
 
-### Events (9)
+### Events (10)
 
 | Module | What it does |
 |---|---|
 | Crown of Avarice Tracker | Your crown's coins, coins per hour, coins dug from burrows, profit, time until it is full and its active bonuses |
 | Diana Burrow Guesser | Finds the next Griffin burrow from the spade's trail and the arrow after a dig; shows only your chain plus burrows right next to you. /fluffy resetburrows clears them. Keeps the chain after a restart and warns when your Griffin pet isn't out |
 | Diana Mob Tracker | Counts every Diana mob you dig out, rare mobs you had loot share on, and how many mobs it has been since each rare one |
-| Diana Profit Tracker | Every Diana drop, feathers, ancient claws, dug-up and scavenger coins, with profit per hour and per burrow, loot share drops on their own and the numbers of past events |
+| Diana Party Commands | Answers !chim, !inq, !burrows, !profit, !since, !stats and more in party and co-op chat with your Diana numbers |
+| Diana Profit Tracker | Every Diana drop, feathers, ancient claws, dug-up and scavenger coins, with profit per hour and per burrow, burrows per hour, loot share drops on their own and the numbers of past events |
 | Diana Rare Mob Alert | Title on rare mobs, sends the coordinates of the mobs you pick and turns other people's into waypoints, with a switch per mob |
 | Diana Rare Mob Helper | Shows if you did enough damage for loot share, warns on low health or no shuriken, kill times, Fire Freeze timer, boxes around your mobs, players in the way see-through |
 | Diana Stats | How many Inquisitors since a Chimera and the like, and your best Magic Find per drop |
