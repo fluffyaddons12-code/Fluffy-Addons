@@ -74,7 +74,8 @@ public final class CustomInventory extends Feature {
    public static boolean takenOver(Screen s) {
       return s instanceof AbstractContainerScreen<?> cs && (com.fluffyaddons.features.dungeons.LeapMenu.INSTANCE.takesOver(cs)
          || com.fluffyaddons.features.storageoverlay.StorageOverlay.INSTANCE.takesOver(cs)
-         || com.fluffyaddons.features.partyfinder.PartyFinderHelper.INSTANCE.takesOver(cs));
+         || com.fluffyaddons.features.partyfinder.PartyFinderHelper.INSTANCE.takesOver(cs)
+         || com.fluffyaddons.features.petsmenu.PetsMenu.INSTANCE.takesOver(cs));
    }
 
    public static void setInLabels(boolean v) {

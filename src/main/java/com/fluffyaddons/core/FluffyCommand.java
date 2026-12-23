@@ -15,6 +15,7 @@ public final class FluffyCommand {
    }
 
    public static void register() {
+      ClientCommandRegistrationCallback.EVENT.register((dispatcher, context) -> dispatcher.register(finder("finditem")));
       ClientCommandRegistrationCallback.EVENT.register((dispatcher, context) -> dispatcher.register(
          ClientCommands.literal("fluffy")
             .executes(ctx -> {
@@ -79,6 +80,14 @@ public final class FluffyCommand {
                com.fluffyaddons.core.util.Dungeon.dump();
                return 1;
             }))
+            .then(ClientCommands.literal("recap").executes(ctx -> {
+               com.fluffyaddons.features.dungeons.DungeonRecap.INSTANCE.command();
+               return 1;
+            }))
+            .then(ClientCommands.literal("roomtimes").executes(ctx -> {
+               com.fluffyaddons.features.dungeons.DungeonRecap.INSTANCE.openTimes();
+               return 1;
+            }))
             .then(ClientCommands.literal("dojodebug").executes(ctx -> {
                com.fluffyaddons.features.dojo.Dojo.dump();
                return 1;
@@ -92,10 +101,15 @@ public final class FluffyCommand {
                com.fluffyaddons.features.fishing.FishingRecords.Bests.print();
                return 1;
             }))
+            .then(finder("find"))
             .then(ClientCommands.literal("resetburrows").executes(ctx -> {
                com.fluffyaddons.features.diana.BurrowGuesser.INSTANCE.resetCommand();
                return 1;
             }))
+            .then(ClientCommands.literal("wrapped")
+               .executes(ctx -> wrapped(ctx.getSource(), null))
+               .then(ClientCommands.argument("month", StringArgumentType.word())
+                  .executes(ctx -> wrapped(ctx.getSource(), StringArgumentType.getString(ctx, "month")))))
             .then(ClientCommands.literal("update").executes(ctx -> update(ctx.getSource())))
             .then(ClientCommands.literal("disableall").executes(ctx -> disableAll(ctx.getSource())))
             .then(ClientCommands.literal("toggle")
@@ -105,6 +119,28 @@ public final class FluffyCommand {
                      return b.buildFuture();
                   })
                   .executes(ctx -> toggle(ctx.getSource(), StringArgumentType.getString(ctx, "feature")))))));
+   }
+
+   private static int wrapped(FabricClientCommandSource src, String month) {
+      if (!License.allowed()) {
+         return keyHelp(src);
+      }
+      com.fluffyaddons.features.wrapped.SkyblockWrapped.command(month);
+      return 1;
+   }
+
+   /** Item Finder's search, with or without text to start with. */
+   private static com.mojang.brigadier.builder.LiteralArgumentBuilder<FabricClientCommandSource> finder(String name) {
+      return ClientCommands.literal(name)
+         .executes(ctx -> {
+            com.fluffyaddons.features.itemfinder.ItemFinder.request("");
+            return 1;
+         })
+         .then(ClientCommands.argument("item", StringArgumentType.greedyString())
+            .executes(ctx -> {
+               com.fluffyaddons.features.itemfinder.ItemFinder.request(StringArgumentType.getString(ctx, "item"));
+               return 1;
+            }));
    }
 
    private static int keyHelp(FabricClientCommandSource src) {

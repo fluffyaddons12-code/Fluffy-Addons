@@ -96,7 +96,7 @@ public final class DungeonMap extends Feature {
       DungeonScan.init();
       DungeonScan.wanted = () -> SecretWaypoints.INSTANCE.isEnabled() || PuzzleSolvers.INSTANCE.isEnabled();
       QScan.init();
-      QScan.wanted = () -> this.isEnabled() || LeapMenu.INSTANCE.isEnabled() && LeapMenu.c().layout == 2;
+      QScan.wanted = () -> this.isEnabled() || DungeonRecap.INSTANCE.isEnabled() || LeapMenu.INSTANCE.isEnabled() && LeapMenu.c().layout == 2 || DoorEsp.wantsScan();
       HudPos def = new HudPos(0.005F, 0.01F);
       HudLayout.register(new PosElement("Dungeon Map", () -> c().pos, def, () -> 128, DungeonMap::height,
          g -> draw(g, true, false), () -> c().save(), this::isEnabled));

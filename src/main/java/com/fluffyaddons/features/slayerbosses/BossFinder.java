@@ -13,9 +13,11 @@ import net.minecraft.world.entity.player.Player;
 
 /** Finds loaded slayer bosses by their owner tag, with boss type and tier. For modules that need other players' bosses too. */
 public final class BossFinder {
+   /** The Tier 5 Sven Packmaster's own name. */
+   public static final String PACKMASTER_SOUL = "Packmaster Soul";
    /** Same order as {@link #SHORT}. */
    private static final String[][] NAMES = {
-      {"Revenant Horror", "Atoned Horror"}, {"Tarantula Broodfather", "Conjoined Brood"}, {"Sven Packmaster"},
+      {"Revenant Horror", "Atoned Horror"}, {"Tarantula Broodfather", "Conjoined Brood"}, {"Sven Packmaster", PACKMASTER_SOUL},
       {"Voidgloom Seraph"}, {"Inferno Demonlord"}, {"Bloodfiend"}
    };
    public static final String[] SHORT = {"Rev", "Tara", "Sven", "Void", "Blaze", "Vamp"};
@@ -48,13 +50,18 @@ public final class BossFinder {
                ? l : SlayerBosses.below(mc, n, 3.5);
             if (mob == null || mob.isDeadOrDying()) continue;
             boolean brood = t.contains("Conjoined Brood");
-            f = new Found(mob, e, owner, type, brood || t.contains("Atoned Horror") ? 5 : tier(t), brood);
+            f = new Found(mob, e, owner, type, brood || t.contains("Atoned Horror") || t.contains(PACKMASTER_SOUL) ? 5 : tier(t), brood);
             // The owner tag comes two ids after the name tag: that pair is certain, so stop looking (bosses can overlap).
             if (e.getId() - n.getId() == 2) break;
          }
          if (f != null) out.add(f);
       }
       return out;
+   }
+
+   /** A sidebar quest line with the Tier 5 wolf under its slayer's usual name, so it counts as "Sven Packmaster V". */
+   public static String questLine(String line) {
+      return line.startsWith(PACKMASTER_SOUL) ? "Sven Packmaster V" : line;
    }
 
    private static int type(String tag) {

@@ -85,6 +85,7 @@ public final class FluffyAddons implements ClientModInitializer {
       FeatureManager.register(com.fluffyaddons.features.calendartime.CalendarTime.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.itemquality.ItemQuality.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.itemlist.ItemList.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.itemfinder.ItemFinder.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.waypointer.WaypointsFeature.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.croesus.ChestProfit.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.mobhighlight.MobHighlight.INSTANCE);
@@ -92,7 +93,6 @@ public final class FluffyAddons implements ClientModInitializer {
       FeatureManager.register(com.fluffyaddons.features.dwarven.MetalDetector.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.experiments.ExperimentSolver.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.kuudra.KuudraWaypoints.INSTANCE);
-      FeatureManager.register(com.fluffyaddons.features.dungeons.WatcherHeads.INSTANCE);
       FeatureManager.register(RenderOptimiser.INSTANCE);
       FeatureManager.register(ItemAnimations.INSTANCE);
       FeatureManager.register(PlayerDisplay.INSTANCE);
@@ -114,6 +114,7 @@ public final class FluffyAddons implements ClientModInitializer {
       FeatureManager.register(com.fluffyaddons.features.playerscale.PlayerScale.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.musicdisplay.MusicDisplay.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.petdisplay.PetDisplay.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.petsmenu.PetsMenu.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.zoom.Zoom.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.chatpeek.ChatPeek.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.chatextender.ChatExtender.INSTANCE);
@@ -201,6 +202,7 @@ public final class FluffyAddons implements ClientModInitializer {
       FeatureManager.register(com.fluffyaddons.features.dungeons.LeapMenu.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.dungeons.MageBeam.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.dungeons.DungeonMap.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.dungeons.DungeonRecap.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.dungeons.SecretWaypoints.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.dungeons.SecretChime.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.dungeons.SecretBox.INSTANCE);
@@ -348,8 +350,10 @@ public final class FluffyAddons implements ClientModInitializer {
       FeatureManager.register(com.fluffyaddons.features.fun.LimboTimer.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.fun.DiscordPresence.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.fun.TicTacToeCrash.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.wrapped.SkyblockWrapped.INSTANCE);
       com.fluffyaddons.features.lore.LoreModifications.registerAll();
       com.fluffyaddons.features.trading.TradingHelpers.registerAll();
+      com.fluffyaddons.features.warnings.Warnings.registerAll();
       com.fluffyaddons.core.util.PartyTracker.register();
       com.fluffyaddons.core.util.Ticks.register();
       com.fluffyaddons.core.util.F7.register();

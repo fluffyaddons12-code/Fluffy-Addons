@@ -33,6 +33,7 @@ public final class SoundOptions {
          "vampirehelper", "witherdragons", "melodyalert", "firefreeze", "puzzlesolvers", "contesthelper");
       add(pling, 1.0F, 0.6F, "chatcommands", "arrows", "deployables", "twilightpoison", "lassoalert");
       add(pling, 1.0F, 0.5F, "f7titles");
+      add(pling, 0.8F, 0.8F, "godpotion", "serverrestart");
       add(pling, 1.5F, 0.6F, "maxorcrystals");
       add(SoundEvents.ANVIL_LAND, 0.5F, 1.0F, "simonsays");
       add(pling, 0.7F, 1.0F, "farmingfortune", "farmingspeed");
@@ -56,6 +57,7 @@ public final class SoundOptions {
       add(SoundEvents.TOTEM_USE, 1.0F, 0.8F, "rngdroptotem");
       add(pling, 1.6F, 0.8F, "blazeslayer");
       add(SoundEvents.EXPERIENCE_ORB_PICKUP, 0.5F, 1.0F, "abilityalert");
+      add(SoundEvents.EXPERIENCE_ORB_PICKUP, 0.8F, 1.0F, "scorecalculator");
       add(pling, 0.5F, 1.0F, "fullinventory");
       add(SoundEvents.NOTE_BLOCK_HAT.value(), 1.2F, 0.8F, "mirrorverse");
    }

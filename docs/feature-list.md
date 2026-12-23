@@ -10,14 +10,14 @@ Every notable feature from open-source Hypixel Skyblock mods, grouped by categor
 
 Every module in the mod, read from the code on Dec 21 2026 (main after v1.21.30, Events added after v1.21.33), by menu category. Use this to check a row above before building something.
 
-### Dungeons (37)
+### Dungeons (36)
 
 | Module | What it does |
 |---|---|
 | Auto Close Chest | Closes dungeon secret chests as soon as they open |
 | Auto Requeue | Starts the next run of the same floor when a dungeon run ends |
 | Blessing Display | Shows the total Power, Life, Wisdom, Stone and Time blessings found this run |
-| Blood Camp Helper | Highlights the blood mobs and tracers the nearest one while you camp the blood room |
+| Blood Camp Helper | Shows where and when blood mobs spawn, when to kill them, and highlights them while you camp the blood room |
 | Chest Profit | Value, cost and profit of every dungeon reward chest, in Croesus and at the end of a run |
 | Door & Key ESP | Highlights Wither, Blood and Fairy room doors and the keys that open them |
 | Dungeon Map | Live dungeon map: every room, doors, names, secrets and your teammates' heads |
@@ -50,7 +50,6 @@ Every module in the mod, read from the code on Dec 21 2026 (main after v1.21.30,
 | Terminal Waypoints | Highlights the inactive terminals in your Goldor section |
 | Terracotta Timer | F6/M6: countdown over each spot until its terracotta respawns |
 | Tick Timers | Server tick timers: death tick, Storm pad, Storm PY, Goldor start and Goldor death tick |
-| Watcher Head Prediction | Predicts where the Watcher's skulls land in the Blood Room and when the mob spawns |
 | Wither Dragons | M7 P5: spawn timers for each dragon, alerts which dragon to go for by your priority (R O G B P) |
 
 ### Slayers (15)
@@ -66,7 +65,7 @@ Every module in the mod, read from the code on Dec 21 2026 (main after v1.21.30,
 | Revenant Slayer | Revenant Horror: highlight and line to your boss, BOOM warning before the T5 explosion |
 | Slayer Profit Tracker | Tracks drops, bosses done and spawn costs for each slayer boss on its own |
 | Slayer Timer | Times each slayer quest and boss kill and sends the times in chat, with personal bests |
-| Sven Slayer | Sven Packmaster: highlight, line, Bloodfrenzy stacks display and alert, mute Wolf Repellent |
+| Sven Slayer | Sven Packmaster (all tiers, T5 Packmaster Soul included): highlight, line, Bloodfrenzy stacks display and alert, mute Wolf Repellent |
 | Tarantula Slayer | Tarantula Broodfather: highlight (changes when invincible), line, egg sac highlight and T5 phase |
 | Twilight Arrow Poison | Counts your Twilight Arrow Poison and reminds you when you're low before slayer bosses |
 | Vampire Slayer | Riftstalker Bloodfiend: highlight (turns color when steakable), line, steak alert, Twinclaws title, Ichor and Spring highlight |
@@ -230,11 +229,12 @@ Every module in the mod, read from the code on Dec 21 2026 (main after v1.21.30,
 | Image Preview in Chat | When an image link (png, jpg, gif, Imgur, Tenor, Giphy) is posted in chat, shows the picture while your chat is open |
 | Party Blacklist | Auto-kicks blacklisted players who join your party. /pblacklist add &lt;name&gt;, /pblacklist remove &lt;name&gt;, /pblacklist list |
 
-### Misc (38)
+### Misc (39)
 
 | Module | What it does |
 |---|---|
-| Auction Price Input | A proper price box for auctions, with lowest BIN, 10m / 5k input and an undercut mode |
+| Auction Price Input | A price box instead of the auction sign: type 10m or 5k, or let Undercut fill in just below the lowest BIN |
+| Auction Price Guard | Stops you listing a BIN far below, or buying one far above, the lowest BIN (hold Ctrl to do it anyway) |
 | Auto Book Combine | Combines matching enchanted books in the Anvil for you |
 | Carnival Helper | Zombie Shootout: outlines zombies by helmet tier (diamond gives the most points) with the tier above them |
 | Chocolate Factory Helper | Marks the best-value rabbit upgrade and highlights stray rabbits |
@@ -242,6 +242,9 @@ Every module in the mod, read from the code on Dec 21 2026 (main after v1.21.30,
 | Command Keybinds | Keys for pets, storage, wardrobe, loadouts, stats, dungeon hub and potion bag |
 | Command Shortcuts | Short commands (/d = /warp dungeon_hub) and keys for commands (G = /storage), with SkyBlock presets |
 | Cookie Warning | Warns when your Booster Cookie has run out or is about to |
+| God Potion Warning | Warns before your God Potion runs out, and when it has |
+| Server Restart Warning | Warns when the server you are on is about to restart, and again shortly before it closes |
+| Mayor Perks | Shows the current mayor, minister, their perks and the time to the next mayor; a new mayor's perks in chat |
 | Equipment Display | Shows your equipped necklace, cloak, belt and gloves next to your inventory (click them to open your stats menu) |
 | Experiment Solvers | Solves Chronomatron, Ultrasequencer and Superpairs at the Experimentation Table |
 | FPS / Ping / TPS | Shows your FPS, ping and the server's TPS, together or as separate HUDs |
@@ -257,6 +260,7 @@ Every module in the mod, read from the code on Dec 21 2026 (main after v1.21.30,
 | No Loading Screen | Skips the loading terrain screen when you switch islands or lobbies |
 | No Recipe Book | Removes the recipe book and its button from your inventory and crafting screens |
 | Pack Disabler | Skips Hypixel's SkyBlock resource pack and keeps the classic item look |
+| Custom Pets Menu | All your pets in one menu, like Nebula: search, sorting, favourites, hidden pets and your Exp Share pets |
 | Pet Display | Shows your active pet and its level in a HUD |
 | Profile Viewer | /pv &lt;name&gt;: skills, dungeons, slayers, gear, inventory, pets and collections of any player |
 | Profit Tracker | Tracks everything you gain and your profit per hour |
@@ -577,7 +581,7 @@ Porting: CC0 and BSD-3 code can be ported with credit (BSD needs the notice kept
 | Auction price input / sign calc |  | ● |  | ● |  |  | ● |  |  |  |  |  | 3 | ✅ |
 | Craft helper |  |  |  |  |  |  | ● | ● | ● |  | ● |  | 4 | ✅ |
 | Item rename / custom dyes |  |  |  |  |  |  | ● |  |  |  | ● |  | 2 | ✅ |
-| Pet XP / pet menu |  | ● |  | ● |  |  |  |  | ● |  |  |  | 3 | ✖ passed |
+| Pet XP / pet menu |  | ● |  | ● |  |  |  |  | ● |  |  |  | 3 | ✅ |
 
 ## Chat
 
