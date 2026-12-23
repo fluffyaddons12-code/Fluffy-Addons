@@ -349,6 +349,7 @@ public final class FluffyAddons implements ClientModInitializer {
       FeatureManager.register(com.fluffyaddons.features.fun.LimboTimer.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.fun.DiscordPresence.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.fun.TicTacToeCrash.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.wrapped.SkyblockWrapped.INSTANCE);
       com.fluffyaddons.features.lore.LoreModifications.registerAll();
       com.fluffyaddons.features.trading.TradingHelpers.registerAll();
       com.fluffyaddons.core.util.PartyTracker.register();

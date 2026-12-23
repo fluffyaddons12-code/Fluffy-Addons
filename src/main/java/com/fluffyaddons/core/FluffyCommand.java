@@ -104,6 +104,10 @@ public final class FluffyCommand {
                com.fluffyaddons.features.diana.BurrowGuesser.INSTANCE.resetCommand();
                return 1;
             }))
+            .then(ClientCommands.literal("wrapped")
+               .executes(ctx -> wrapped(ctx.getSource(), null))
+               .then(ClientCommands.argument("month", StringArgumentType.word())
+                  .executes(ctx -> wrapped(ctx.getSource(), StringArgumentType.getString(ctx, "month")))))
             .then(ClientCommands.literal("update").executes(ctx -> update(ctx.getSource())))
             .then(ClientCommands.literal("disableall").executes(ctx -> disableAll(ctx.getSource())))
             .then(ClientCommands.literal("toggle")
@@ -113,6 +117,14 @@ public final class FluffyCommand {
                      return b.buildFuture();
                   })
                   .executes(ctx -> toggle(ctx.getSource(), StringArgumentType.getString(ctx, "feature")))))));
+   }
+
+   private static int wrapped(FabricClientCommandSource src, String month) {
+      if (!License.allowed()) {
+         return keyHelp(src);
+      }
+      com.fluffyaddons.features.wrapped.SkyblockWrapped.command(month);
+      return 1;
    }
 
    private static int keyHelp(FabricClientCommandSource src) {
