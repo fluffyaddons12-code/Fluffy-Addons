@@ -2,6 +2,11 @@
 # Each release starts with a line "##" + space + version. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top, BELOW these comment lines.
 
+## 1.21.72
+* The open doorway into the fairy room is highlighted more reliably
+- Door & Key ESP: the fairy room doorway is found from the blocks themselves, so it also shows when the dungeon map draws it as a Wither door or something is built above it
+- Door & Key ESP: the fairy room doorway stays highlighted until you have been in the fairy room and its Wither door is open
+
 ## 1.21.71
 * See everyone's class and levels while queued in the Party Finder, and Loadout Keys closes the menu after a pick
 - Party Queue Display (new, Dungeons category, off by default): while you are queued in the dungeon Party Finder, shows each player's class, class level and Catacombs level
