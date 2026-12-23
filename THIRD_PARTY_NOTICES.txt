@@ -3,9 +3,7 @@ Fluffy Addons - third-party notices
 Parts of this mod are based on other open-source projects. Their licences and copyright notices are kept
 here, in the LICENSE-*.txt files next to the code, and in the built jar under META-INF/licenses/.
 
-GPL-3.0 (full text: features/dungeons/qmap/LICENSE-GPL-3.0.txt and the other LICENSE-GPL-3.0.txt files)
-  quoi! by jcnlk (https://github.com/jcnlk/quoi).
-  Used in: Dungeon Map.
+GPL-3.0 (full text: features/waypointer/LICENSE-GPL-3.0.txt)
   Waypointer by Babbur (https://github.com/ethanrjs/waypointer), GPL-3.0-only.
   Used in: Waypoints (features/waypointer, its mixins and assets/waypointer).
   Devonian by Synnerz and contributors (https://github.com/Synnerz/devonian), GPL-3.0-or-later.
@@ -31,10 +29,10 @@ LGPL-3.0 (full text: features/foraging/LICENSE-LGPL-3.0.txt, which adds to the G
   Skysoft (https://modrinth.com/mod/skysoft).
   Used in: Lotum Helper (features/foraging). Rewritten for this mod.
 
-BSD-3-Clause (full text: features/*/LICENSE-BSD-3-Clause.txt, dungeons/qmap/LICENSE-Odin-BSD-3.txt)
+BSD-3-Clause (full text: features/*/LICENSE-BSD-3-Clause.txt, dungeons/rooms/LICENSE-Odin-BSD-3.txt)
   Odin, Copyright (c) 2025, odtheking and the Odin contributors (https://github.com/odtheking/Odin);
   Etherwarp voxel traversal by Bloom.
-  Used in: Player Display, Chat Commands, Command Keybinds, Etherwarp Overlay, Dungeon Map scanner, Blood Camp Helper.
+  Used in: Player Display, Chat Commands, Command Keybinds, Etherwarp Overlay, Dungeon Map scanner and room list, Blood Camp Helper.
   Athen, Copyright (c) 2025-2026, Starred (https://github.com/skies-starred/Athen).
   Used in: Vengeance Timer, Carry Counter (features/carry/LICENSE-BSD-3-Clause.txt).
 

@@ -15,11 +15,11 @@ import com.fluffyaddons.core.util.Guard;
 import com.fluffyaddons.core.util.Http;
 import com.fluffyaddons.core.util.PlainText;
 import com.fluffyaddons.core.util.Ticks;
-import com.fluffyaddons.features.dungeons.qmap.QScan;
-import com.fluffyaddons.features.dungeons.qmap.QScan.Mate;
-import com.fluffyaddons.features.dungeons.qmap.QScan.Room;
-import com.fluffyaddons.features.dungeons.qmap.QScan.State;
-import com.fluffyaddons.features.dungeons.qmap.QScan.Type;
+import com.fluffyaddons.features.dungeons.rooms.DungeonRooms;
+import com.fluffyaddons.features.dungeons.rooms.Floorplan;
+import com.fluffyaddons.features.dungeons.rooms.MapPlayer;
+import com.fluffyaddons.features.dungeons.rooms.Room;
+import com.fluffyaddons.features.dungeons.rooms.RoomType;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -172,15 +172,15 @@ public final class DungeonRecap extends Feature {
    }
 
    private static boolean cleared(Room r) {
-      return r.state == State.CLEARED || r.state == State.GREEN;
+      return r.state.isCleared();
    }
 
    private void sample(long ms) {
-      for (Mate m : QScan.MATES) {
+      for (MapPlayer m : DungeonRooms.players()) {
          if (m.dead) {
             continue;
          }
-         Room r = QScan.roomOf(m);
+         Room r = m.room();
          if (r != null && !r.clearCounted && !cleared(r)) {
             r.timeIn.merge(m.name, ms, Long::sum);
          }
@@ -188,16 +188,16 @@ public final class DungeonRecap extends Feature {
    }
 
    private void checkRooms() {
-      for (Mate m : QScan.MATES) {
+      for (MapPlayer m : DungeonRooms.players()) {
          this.run.team.put(m.name, m.clazz);
       }
-      for (Room r : QScan.ROOMS) {
+      for (Room r : Floorplan.rooms()) {
          // A room the scanner can't name yet waits until it can.
          if (r.clearCounted || !cleared(r) || !r.identified()) {
             continue;
          }
          r.clearCounted = true;
-         if (r.data.type() == Type.ENTRANCE || r.data.type() == Type.FAIRY || r.timeIn.isEmpty()) {
+         if (r.info.type() == RoomType.ENTRANCE || r.info.type() == RoomType.FAIRY || r.timeIn.isEmpty()) {
             continue;
          }
          this.count(r);
@@ -228,7 +228,7 @@ public final class DungeonRecap extends Feature {
          if (best) {
             b.ms = longest;
          }
-         b.type = r.data.type().name();
+         b.type = r.info.type().name();
          b.clears++;
          this.dirty = true;
       }

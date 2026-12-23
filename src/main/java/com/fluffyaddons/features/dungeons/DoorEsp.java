@@ -10,7 +10,10 @@ import com.fluffyaddons.core.util.Dungeon;
 import com.fluffyaddons.core.util.Guard;
 import com.fluffyaddons.core.util.PlainText;
 import com.fluffyaddons.core.util.Skyblock;
-import com.fluffyaddons.features.dungeons.qmap.QScan;
+import com.fluffyaddons.features.dungeons.rooms.Door.Type;
+import com.fluffyaddons.features.dungeons.rooms.Floorplan;
+import com.fluffyaddons.features.dungeons.rooms.Room;
+import com.fluffyaddons.features.dungeons.rooms.RoomType;
 import java.util.ArrayList;
 import java.util.List;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
@@ -174,9 +177,9 @@ public final class DoorEsp extends Feature {
     * fairy room's doorways that aren't Wither doors, or just the pink one once the dungeon map shows it.
     */
    private void findFairyDoor(Minecraft mc) {
-      QScan.Room fairy = null;
-      for (QScan.Room r : QScan.ROOMS) {
-         if (r.data.type() == QScan.Type.FAIRY && !r.tiles.isEmpty()) {
+      Room fairy = null;
+      for (Room r : Floorplan.rooms()) {
+         if (r.info.type() == RoomType.FAIRY) {
             fairy = r;
             break;
          }
@@ -184,9 +187,8 @@ public final class DoorEsp extends Feature {
       if (fairy == null) {
          return;
       }
-      QScan.Tile t = fairy.tiles.getFirst();
-      int col = (t.x() - QScan.START) / 16;
-      int row = (t.z() - QScan.START) / 16;
+      int col = fairy.cells.getFirst() % Floorplan.CELLS * 2;
+      int row = fairy.cells.getFirst() / Floorplan.CELLS * 2;
       List<Door> open = new ArrayList<>(4);
       List<Door> pink = new ArrayList<>(4);
       for (int side = 0; side < 4; side++) {
@@ -195,8 +197,8 @@ public final class DoorEsp extends Feature {
          if (gx < 0 || gx > 10 || gz < 0 || gz > 10) {
             continue;
          }
-         int x = QScan.START + gx * 16;
-         int z = QScan.START + gz * 16;
+         int x = Floorplan.START + gx * 16;
+         int z = Floorplan.START + gz * 16;
          if (this.witherSeen[gz * 11 + gx]) {
             if (mc.level.getChunkSource().getChunk(x >> 4, z >> 4, false) != null
                && mc.level.getBlockState(new BlockPos(x, 69, z)).getBlock() != Blocks.COAL_BLOCK) {
@@ -205,8 +207,9 @@ public final class DoorEsp extends Feature {
             }
             continue;
          }
-         if (QScan.GRID[gz * 11 + gx] instanceof QScan.Door d && d.type != QScan.DoorType.WITHER && d.type != QScan.DoorType.BLOOD) {
-            (d.type == QScan.DoorType.FAIRY ? pink : open).add(new Door(doorBox(x, z), false, true));
+         var door = Floorplan.door(gx, gz);
+         if (door != null && door.type != Type.WITHER && door.type != Type.BLOOD) {
+            (door.type == Type.FAIRY ? pink : open).add(new Door(doorBox(x, z), false, true));
          }
       }
       this.doors.addAll(pink.isEmpty() ? open : pink);

@@ -17,7 +17,7 @@ import com.fluffyaddons.core.util.ItemData;
 import com.fluffyaddons.core.util.PacketHooks;
 import com.fluffyaddons.core.util.PlainText;
 import com.fluffyaddons.core.util.Skyblock;
-import com.fluffyaddons.features.dungeons.qmap.QScan;
+import com.fluffyaddons.features.dungeons.rooms.DungeonRooms;
 import com.fluffyaddons.features.dungeonrun.ScoreCalculator;
 import com.fluffyaddons.features.tunnelmaps.Area;
 import java.util.ArrayList;
@@ -104,7 +104,7 @@ public final class MoreHelpers {
             }
             if (this.done || Dungeon.floor() < 6 || Dungeon.inBoss() || !(p.getEntity(mc.level) instanceof Zombie z) || !isMimic(z)) return false;
             this.done = true;
-            QScan.mimicKilled = true;
+            DungeonRooms.setMimicKilled();
             ScoreCalculator.INSTANCE.mimicKilled();
             if (!this.isEnabled()) return false;
             HudMessage.show("§c§lMIMIC KILLED!", 2500L);

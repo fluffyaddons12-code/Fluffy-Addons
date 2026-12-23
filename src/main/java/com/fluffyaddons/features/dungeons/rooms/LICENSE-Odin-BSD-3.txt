@@ -1,6 +1,6 @@
-Parts of QScan.java and DungeonMap.java (the dungeon scanner and map layout) are a Java port of quoi!'s
-odonscanning package (https://github.com/jcnlk/quoi, GPL-3.0, see LICENSE-GPL-3.0.txt), which is a modified
-version of Odin's dungeon map (https://github.com/odtheking/Odin), used under this licence:
+The room list (assets/fluffyaddons/dungeon_rooms.json), the way a room is recognised from its middle column (Column.java)
+and the layout of Hypixel's hotbar map (HotbarMap.java) come from Odin (https://github.com/odtheking/Odin), used under
+this licence:
 
 BSD 3-Clause License
 
@@ -25,5 +25,3 @@ SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PRO
 SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY,
 WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
-
-The room table (assets/fluffyaddons/quoi_rooms.json) comes from quoi!, GPL-3.0.
