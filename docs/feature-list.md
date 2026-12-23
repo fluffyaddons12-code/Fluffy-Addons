@@ -348,7 +348,7 @@ Every module in the mod, read from the code on Dec 21 2026 (main after v1.21.30,
 | Diana Rare Mob Helper | Shows if you did enough damage for loot share, warns on low health or no shuriken, kill times, Fire Freeze timer, boxes around your mobs, players in the way see-through |
 | Diana Stats | How many Inquisitors since a Chimera and the like, and your best Magic Find per drop |
 | Diana Warp | Shows the name of the warp nearest to your burrow and warps you there with a key |
-| Sphinx Solver | Marks the right answer to the Sphinx's question in chat |
+| Sphinx Solver | Marks the right answer to the Sphinx's question in chat, and can press it for you after half a second (off by default, against Hypixel's rules) |
 
 ### Gambling (3)
 
