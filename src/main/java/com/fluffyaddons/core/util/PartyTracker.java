@@ -46,6 +46,12 @@ public final class PartyTracker {
    public static volatile boolean wanted;
    /** Same, for Rare Fishing Drops: Party Slayer rewrites {@link #wanted} every tick. */
    public static volatile java.util.function.BooleanSupplier alsoWanted = () -> false;
+   /** Someone else joined your party. clazz is empty and level 0 unless they came from the dungeon Party Finder. */
+   public interface JoinListener {
+      void onJoin(String name, String clazz, int level);
+   }
+
+   private static final List<JoinListener> JOINS = new java.util.concurrent.CopyOnWriteArrayList<>();
    private static boolean registered;
    private static ClientLevel lastLevel;
    private static int refreshIn = -1;
@@ -146,6 +152,17 @@ public final class PartyTracker {
       return partial;
    }
 
+   public static void onJoin(JoinListener l) {
+      JOINS.add(l);
+   }
+
+   private static void joined(String name, String clazz, int level) {
+      add(name);
+      if (!name.equals(self())) {
+         JOINS.forEach(l -> l.onJoin(name, clazz, level));
+      }
+   }
+
    private static void add(String name) {
       inParty = true;
       if (name != null && !MEMBERS.contains(name)) {
@@ -190,7 +207,7 @@ public final class PartyTracker {
 
    private static void onLine(String msg) {
       Matcher m;
-      if ((m = m(JOINED_OTHER, msg)) != null) { add(m.group(2)); return; }
+      if ((m = m(JOINED_OTHER, msg)) != null) { joined(m.group(2), "", 0); return; }
       if ((m = m(JOINED_SELF, msg)) != null) { add(m.group(2)); leader = m.group(2); add(self()); return; }
       if ((m = m(LEFT, msg)) != null) { remove(m.group(2)); return; }
       if ((m = m(KICKED, msg)) != null) { remove(m.group(2)); return; }
@@ -224,7 +241,7 @@ public final class PartyTracker {
          }
          return;
       }
-      if ((m = m(KUUDRA_JOIN, msg)) != null) { add(m.group(2)); return; }
-      if ((m = m(DUNGEON_JOIN, msg)) != null) { add(m.group(1)); }
+      if ((m = m(KUUDRA_JOIN, msg)) != null) { joined(m.group(2), "", 0); return; }
+      if ((m = m(DUNGEON_JOIN, msg)) != null) { joined(m.group(1), m.group(2), Integer.parseInt(m.group(3))); }
    }
 }

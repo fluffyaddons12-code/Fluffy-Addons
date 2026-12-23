@@ -1,6 +1,5 @@
 package com.fluffyaddons.features.partyreqs;
 
-import com.fluffyaddons.core.Api;
 import com.fluffyaddons.core.Category;
 import com.fluffyaddons.core.Feature;
 import com.fluffyaddons.core.JsonConfig;
@@ -8,20 +7,15 @@ import com.fluffyaddons.core.ui.FluffyScreen;
 import com.fluffyaddons.core.util.ChatBus;
 import com.fluffyaddons.core.util.Dungeon;
 import com.fluffyaddons.core.util.Guard;
-import com.fluffyaddons.core.util.Http;
 import com.fluffyaddons.core.util.ItemData;
 import com.fluffyaddons.core.util.PartyTracker;
 import com.fluffyaddons.core.util.PlainText;
+import com.fluffyaddons.core.util.ProfileLookup;
 import com.fluffyaddons.core.util.Skyblock;
 import com.fluffyaddons.features.profileviewer.PvItems;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import java.net.URLEncoder;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
-import java.nio.charset.StandardCharsets;
-import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -41,7 +35,7 @@ import net.minecraft.world.item.ItemStack;
  */
 public final class PartyRequirements extends Feature {
    public static final PartyRequirements INSTANCE = new PartyRequirements();
-   static final String[] FLOORS = {"Entrance", "F1", "F2", "F3", "F4", "F5", "F6", "F7", "M1", "M2", "M3", "M4", "M5", "M6", "M7"};
+   public static final String[] FLOORS = {"Entrance", "F1", "F2", "F3", "F4", "F5", "F6", "F7", "M1", "M2", "M3", "M4", "M5", "M6", "M7"};
    static final String[] CHECK = buildCheck();
    static final String[] PB_KIND = {"S+", "S", "Any completion"};
    private static final Pattern DUNGEON_JOIN = Pattern.compile("^Party Finder > (\\w{1,16}) joined the dungeon group! \\((\\w+) Level (\\d+)\\)$");
@@ -81,7 +75,7 @@ public final class PartyRequirements extends Feature {
    }
 
    /** 0-14 index into FLOORS, or -1. */
-   static int floorIndex() {
+   public static int floorIndex() {
       Config c = Config.get();
       return c.checkFloor > 0 ? c.checkFloor - 1 : c.lastFloor;
    }
@@ -130,8 +124,7 @@ public final class PartyRequirements extends Feature {
    }
 
    private void check(String name, int fi, Floor req) {
-      HttpRequest r = HttpRequest.newBuilder(Api.uri("/v1/pv?name=" + URLEncoder.encode(name, StandardCharsets.UTF_8))).timeout(Duration.ofSeconds(20)).GET().build();
-      Http.CLIENT.sendAsync(r, HttpResponse.BodyHandlers.ofString()).whenComplete((res, err) -> {
+      ProfileLookup.get(name).whenComplete((res, err) -> {
          JsonObject member = null;
          try {
             if (err == null) {

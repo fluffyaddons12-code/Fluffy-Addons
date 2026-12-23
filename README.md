@@ -97,6 +97,7 @@ The whole mod needs a license key. Make keys on the Fluffy dashboard (License ke
 | Score Calculator (`scorecalculator`) | Dungeons | Live dungeon score with breakdown, secrets needed for 300, and 270 / 300 bubbles. |
 | Rag Axe Timer (`ragaxetimer`) | Dungeons | Ragnarock Axe cast, buff and cooldown timer with start, end and cancel bubbles. |
 | Mask Timers (`masktimers`) | Dungeons | Bonzo's Mask, Spirit Mask and Phoenix cooldowns with proc and ready bubbles. Idea from wabisabi. |
+| Party Join Profile (`partyjoinprofile`) | Dungeons | When someone joins the party you lead, prints a mini profile: Catacombs level, secrets, Magical Power, best S and S+ time, armor and hotbar. |
 | Party Finder Helper (`partyfinderhelper`) | Dungeons | Missing class letters and level requirement on each party, members coloured by class level and a Missing list in tooltips, highlights parties that need your class. |
 | Skyblock Kick (`skyblockkick`) | Misc | Countdown until you can rejoin SkyBlock after a kick, plus a warp cooldown timer. |
 | Screen Stretch (`screenstretch`) | Visual | Stretched resolution in game: 4:3, 5:4, 5:3, 16:10 or custom. Optionally keeps mod HUDs in place when the resolution or aspect ratio changes. |

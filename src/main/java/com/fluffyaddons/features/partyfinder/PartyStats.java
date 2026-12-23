@@ -1,23 +1,23 @@
 package com.fluffyaddons.features.partyfinder;
 
-import com.fluffyaddons.core.Api;
-import com.fluffyaddons.core.util.Http;
+import com.fluffyaddons.core.util.ProfileLookup;
 import com.fluffyaddons.features.profileviewer.PvLevels;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
-import java.time.Duration;
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.function.Consumer;
 import net.minecraft.client.Minecraft;
 
 /**
  * Dungeon stats of Party Finder members. A lookup costs the server several Hypixel requests, so only the party the mouse
- * rests on is looked up, two players at a time, and answers are kept for ten minutes. Main thread only, apart from the parsing.
+ * rests on is looked up, two players at a time, and answers are kept for ten minutes. Players who join your party
+ * ({@link PartyJoinProfile}) go first. Main thread only, apart from the parsing.
  */
 final class PartyStats {
    private static final long REST_MS = 450;
@@ -25,8 +25,10 @@ final class PartyStats {
    private static final long PAUSE_MS = 60_000;
    private static final int AT_ONCE = 2;
 
-   /** pbs: best S+ seconds of floors 0-7, then of master floors 0-7 (0 = none). */
-   private record Stats(int cata, double secrets, double perRun, int mp, int[] pbs) {
+   /** pbs: best S+ seconds of floors 0-7, then of master floors 0-7 (0 = none); sTimes: the same for S.
+    * armor and inventory: Hypixel's packed items, empty if their inventory API is off. Unpacked only when shown.
+    */
+   record Stats(int cata, double secrets, double perRun, int mp, int[] pbs, int[] sTimes, String armor, String inventory) {
    }
 
    /** stats is null while loading and after a failure. */
@@ -35,6 +37,8 @@ final class PartyStats {
 
    private static final Map<String, Entry> KNOWN = new HashMap<>();
    private static final ArrayDeque<String> WAITING = new ArrayDeque<>();
+   private static final ArrayDeque<String> JOINED = new ArrayDeque<>();
+   private static final Map<String, List<Consumer<Stats>>> ASKED = new HashMap<>();
    private static int running;
    private static long pausedUntil;
    private static String resting = "";
@@ -65,16 +69,40 @@ final class PartyStats {
       next();
    }
 
+   /** Stats of one player, ahead of the hovered party. Answers null when they can't be read. */
+   static void lookup(String player, Consumer<Stats> done) {
+      String key = player.toLowerCase(Locale.ROOT);
+      long now = System.currentTimeMillis();
+      Entry e = KNOWN.get(key);
+      boolean loading = e != null && e.loading();
+      if (e != null && !loading && now <= e.until() || !loading && now < pausedUntil) {
+         done.accept(e == null ? null : e.stats());
+         return;
+      }
+      ASKED.computeIfAbsent(key, k -> new ArrayList<>()).add(done);
+      if (!loading && !JOINED.contains(key)) {
+         WAITING.remove(key);
+         JOINED.add(key);
+      }
+      next();
+   }
+
+   private static void answer(String key, Stats stats) {
+      List<Consumer<Stats>> asked = ASKED.remove(key);
+      if (asked != null) {
+         asked.forEach(c -> c.accept(stats));
+      }
+   }
+
    private static void next() {
-      while (running < AT_ONCE && !WAITING.isEmpty() && System.currentTimeMillis() >= pausedUntil) {
-         String name = WAITING.poll();
+      while (running < AT_ONCE && !(JOINED.isEmpty() && WAITING.isEmpty()) && System.currentTimeMillis() >= pausedUntil) {
+         String name = JOINED.isEmpty() ? WAITING.poll() : JOINED.poll();
          running++;
-         if (KNOWN.size() > 500) {
+         if (KNOWN.size() > 200) {
             KNOWN.values().removeIf(e -> !e.loading());
          }
          KNOWN.put(name, new Entry(null, true, 0));
-         HttpRequest r = HttpRequest.newBuilder(Api.uri("/v1/pv?name=" + name)).timeout(Duration.ofSeconds(20)).GET().build();
-         Http.CLIENT.sendAsync(r, HttpResponse.BodyHandlers.ofString()).whenComplete((res, err) -> {
+         ProfileLookup.get(name).whenComplete((res, err) -> {
             Stats s = null;
             boolean busy = false;
             try {
@@ -95,6 +123,10 @@ final class PartyStats {
                   WAITING.clear();
                }
                KNOWN.put(name, new Entry(got, false, now + (got == null ? PAUSE_MS : KEEP_MS)));
+               answer(name, got);
+               while (pause && !JOINED.isEmpty()) {
+                  answer(JOINED.poll(), null);
+               }
                next();
             });
          });
@@ -107,6 +139,14 @@ final class PartyStats {
          e = e != null && e.isJsonObject() ? e.getAsJsonObject().get(k) : null;
       }
       return e != null && e.isJsonPrimitive() && e.getAsJsonPrimitive().isNumber() ? e.getAsDouble() : 0.0;
+   }
+
+   private static String items(JsonObject mem, String bag) {
+      JsonElement e = mem;
+      for (String k : new String[]{"inventory", bag, "data"}) {
+         e = e != null && e.isJsonObject() ? e.getAsJsonObject().get(k) : null;
+      }
+      return e != null && e.isJsonPrimitive() ? e.getAsString() : "";
    }
 
    private static Stats parse(String body) {
@@ -127,16 +167,18 @@ final class PartyStats {
       }
       String[] types = {"catacombs", "master_catacombs"};
       int[] pbs = new int[16];
+      int[] sTimes = new int[16];
       double runs = 0;
       for (int t = 0; t < 2; t++) {
          for (int f = 0; f < 8; f++) {
             runs += num(mem, "dungeons", "dungeon_types", types[t], "tier_completions", String.valueOf(f));
             pbs[t * 8 + f] = (int)(num(mem, "dungeons", "dungeon_types", types[t], "fastest_time_s_plus", String.valueOf(f)) / 1000.0);
+            sTimes[t * 8 + f] = (int)(num(mem, "dungeons", "dungeon_types", types[t], "fastest_time_s", String.valueOf(f)) / 1000.0);
          }
       }
       double secrets = num(mem, "dungeons", "secrets");
       int cata = (int)PvLevels.level(num(mem, "dungeons", "dungeon_types", "catacombs", "experience"), PvLevels.DUNGEON, 99, 200_000_000L);
-      return new Stats(cata, secrets, runs == 0 ? 0 : secrets / runs, (int)num(mem, "accessory_bag_storage", "highest_magical_power"), pbs);
+      return new Stats(cata, secrets, runs == 0 ? 0 : secrets / runs, (int)num(mem, "accessory_bag_storage", "highest_magical_power"), pbs, sTimes, items(mem, "inv_armor"), items(mem, "inv_contents"));
    }
 
    /** "C52 80.1k (12.4) MP 1650 5:12" in colours; the last one is the S+ PB on that floor. */

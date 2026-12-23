@@ -223,6 +223,7 @@ public final class FluffyAddons implements ClientModInitializer {
       FeatureManager.register(com.fluffyaddons.features.timers.MaskTimers.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.partyfinder.PartyFinderHelper.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.partyreqs.PartyRequirements.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.partyfinder.PartyJoinProfile.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.gfs.AutoGfs.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.timers.SkyblockKick.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.bobber.BobberTimer.INSTANCE);
