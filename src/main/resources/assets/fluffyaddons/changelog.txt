@@ -2,6 +2,25 @@
 # Each release starts with a line "##" + space + version. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top, BELOW these comment lines.
 
+## 1.21.59
+* Fuller profile viewer with a 3D player, plus Custom Pets Menu, Item Finder, SkyBlock Wrapped, Dungeon Recap and a new auction price box
+- Profile Viewer: the player is a 3D model that moves and follows your mouse, like in your inventory
+- Profile Viewer: items, pets, sacks and collections show real icons instead of paper, and icons are sharper
+- Profile Viewer: Skills, Dungeons, Crimson Isle, Rift and Inventories show much more, such as floor tables, trophy fish and your most valuable items
+- Profile Viewer: Bestiary Kills and Deaths are cards with an icon, a count and a bar, and can be searched
+- New module Custom Pets Menu (Misc, off by default): all your pets in one menu with search, sorting, favourites and your Exp Share pets
+- New module Item Finder (Misc, off by default): one search for your ender chest, backpacks, sacks, wardrobe, accessory bag and island chests (/finditem)
+- New module SkyBlock Wrapped (Misc, off by default): a recap of every month with your playtime, coins, rare drops, slayers and runs (/fluffy wrapped)
+- New module Dungeon Recap (Dungeons, off by default): after each run, chat shows who cleared which room, your new best room times and the time lost to lag
+- New module Auction Price Guard (Misc, off by default): stops you listing a BIN far below, or buying one far above, the lowest BIN (hold Ctrl to do it anyway)
+- New modules God Potion Warning, Server Restart Warning and Mayor Perks (Misc, off by default)
+- Auction Price Input: a new price box instead of the sign, with a Normal / Undercut button; Undercut fills in 5k below the lowest BIN
+- Blood Camp Helper: now has the spawn prediction from Watcher Head Prediction (that module is gone), a kill timer and a Kill Mobs title
+- Score Calculator: a chat message only you see and a sound at 270 and 300 score, and Paul's +10 is counted automatically
+- Door & Key ESP: the open doorway into the fairy room is highlighted too
+- Wolf Slayer Tier 5: the slayer modules know the new boss, and Slayer Profit counts its cost
+- Pet Display: reads your active pet from Pets menus with several pages
+
 ## 1.21.58
 * Mini profile in chat when someone joins the party you lead, and water board times above the levers
 - New module Party Join Profile (Dungeons, off by default): when someone joins the party you lead, chat shows their best S and S+ time, Catacombs level, secrets, Magical Power, the armor they wear and their hotbar
