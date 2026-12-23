@@ -10,14 +10,14 @@ Every notable feature from open-source Hypixel Skyblock mods, grouped by categor
 
 Every module in the mod, read from the code on Dec 21 2026 (main after v1.21.30, Events added after v1.21.33), by menu category. Use this to check a row above before building something.
 
-### Dungeons (37)
+### Dungeons (36)
 
 | Module | What it does |
 |---|---|
 | Auto Close Chest | Closes dungeon secret chests as soon as they open |
 | Auto Requeue | Starts the next run of the same floor when a dungeon run ends |
 | Blessing Display | Shows the total Power, Life, Wisdom, Stone and Time blessings found this run |
-| Blood Camp Helper | Highlights the blood mobs and tracers the nearest one while you camp the blood room |
+| Blood Camp Helper | Shows where and when blood mobs spawn, when to kill them, and highlights them while you camp the blood room |
 | Chest Profit | Value, cost and profit of every dungeon reward chest, in Croesus and at the end of a run |
 | Door & Key ESP | Highlights Wither, Blood and Fairy room doors and the keys that open them |
 | Dungeon Map | Live dungeon map: every room, doors, names, secrets and your teammates' heads |
@@ -50,7 +50,6 @@ Every module in the mod, read from the code on Dec 21 2026 (main after v1.21.30,
 | Terminal Waypoints | Highlights the inactive terminals in your Goldor section |
 | Terracotta Timer | F6/M6: countdown over each spot until its terracotta respawns |
 | Tick Timers | Server tick timers: death tick, Storm pad, Storm PY, Goldor start and Goldor death tick |
-| Watcher Head Prediction | Predicts where the Watcher's skulls land in the Blood Room and when the mob spawns |
 | Wither Dragons | M7 P5: spawn timers for each dragon, alerts which dragon to go for by your priority (R O G B P) |
 
 ### Slayers (15)
