@@ -13,6 +13,7 @@ import com.fluffyaddons.core.util.ChatBus;
 import com.fluffyaddons.core.util.Dungeon;
 import com.fluffyaddons.core.util.F7;
 import com.fluffyaddons.core.util.Guard;
+import com.fluffyaddons.core.util.PacketHooks;
 import com.fluffyaddons.core.util.PlainText;
 import com.fluffyaddons.core.util.ServerStats;
 import com.fluffyaddons.features.deployables.DeployableTimer;
@@ -26,6 +27,8 @@ import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ClientboundMoveEntityPacket;
+import net.minecraft.network.protocol.game.VecDelta;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
@@ -60,6 +63,8 @@ public final class BloodCampHelper extends Feature {
    private static final int FIRST_WAVE_EXTRA = 40;
    private static final double FIRST_WAVE_DISTANCE = 16.1;
    private static final double DISTANCE = 11.9;
+   /** Ticks the swing has to be early on top of your ping. */
+   private static final double SWING_MARGIN = 0.8;
    private static final String WATCHER_SAYS = "[BOSS] The Watcher: ";
    private static final String FIRST_WAVE_OVER = WATCHER_SAYS + "Let's see how you can handle this.";
    private static final String CLEARED = WATCHER_SAYS + "You have proven yourself. You may pass.";
@@ -122,11 +127,9 @@ public final class BloodCampHelper extends Feature {
 
    private static final class Head {
       Vec3 start;
-      Vec3 last;
-      /** Predicted landing spot; null until the head has started to fly. */
+      /** Predicted landing spot; null until its second step shows which way it flies. */
       Vec3 land;
       long thrown;
-      long moved;
       boolean firstWave;
    }
 
@@ -134,6 +137,8 @@ public final class BloodCampHelper extends Feature {
    private final Map<Integer, Head> heads = new HashMap<>();
    private Object level;
    private Entity watcher;
+   /** The module is on and you're in the clear part of a dungeon. */
+   private boolean camping;
    private int tick;
    private boolean firstWave = true;
    private boolean spoke;
@@ -197,40 +202,34 @@ public final class BloodCampHelper extends Feature {
       if (this.killAt == 0L || F7.serverTicks() < this.killAt) return;
       this.killAt = 0L;
       if (!Opts.b(ID, "killTitle", true) || !this.alerts()) return;
-      mc.gui.hud.setTimes(0, 30, 5);
+      mc.gui.hud.setTimes(0, 40, 0);
       mc.gui.hud.setSubtitle(Component.empty());
       mc.gui.hud.setTitle(Component.literal("§c§lKill Mobs"));
    }
 
-   private void trackHeads(Minecraft mc) {
-      if (!Opts.b(ID, "predict", true)) {
-         this.heads.clear();
+   /**
+    * Follows the heads by the server's own steps. The client glides entities a few ticks behind those, which would put
+    * the start, and with it the landing spot, a little off.
+    */
+   private void onMove(ClientboundMoveEntityPacket packet) {
+      if (!this.camping || this.watcher == null || !packet.hasPosition()) return;
+      // a head that only bobs up and down hasn't been thrown
+      VecDelta step = packet.getPositionDelta();
+      if (!step.hasDeltaX() && !step.hasDeltaZ()) return;
+      Minecraft mc = Minecraft.getInstance();
+      if (mc.level == null || !(packet.getEntity(mc.level) instanceof ArmorStand stand)) return;
+      Head h = this.heads.get(stand.getId());
+      if (h == null) {
+         if (!Opts.b(ID, "predict", true) || stand.distanceToSqr(this.watcher) > HEAD_RANGE * HEAD_RANGE || !wears(stand, MOB_SKINS)) return;
+         h = new Head();
+         h.start = step.decode(stand.getPositionCodec()).endPosition();
+         h.thrown = F7.serverTicks();
+         h.firstWave = this.firstWave;
+         this.heads.put(stand.getId(), h);
          return;
       }
-      long now = F7.serverTicks();
-      Map<Integer, Head> seen = new HashMap<>();
-      for (Entity e : mc.level.getEntities(mc.player, this.watcher.getBoundingBox().inflate(HEAD_RANGE), x -> x instanceof ArmorStand && x.isAlive())) {
-         Head h = this.heads.get(e.getId());
-         Vec3 p = e.position();
-         if (h == null) {
-            if (!wears((ArmorStand) e, MOB_SKINS)) continue;
-            h = new Head();
-            h.start = p;
-            h.last = p;
-         } else if (!p.equals(h.last)) {
-            if (h.land == null) {
-               h.thrown = now;
-               h.firstWave = this.firstWave;
-            }
-            Vec3 way = p.subtract(h.start);
-            if (way.lengthSqr() > 1.0E-4) h.land = h.start.add(way.normalize().scale(h.firstWave ? FIRST_WAVE_DISTANCE : DISTANCE));
-            h.last = p;
-            h.moved = now;
-         }
-         seen.put(e.getId(), h);
-      }
-      this.heads.clear();
-      this.heads.putAll(seen);
+      Vec3 way = step.decode(stand.getPositionCodec()).endPosition().subtract(h.start);
+      if (way.lengthSqr() > 1.0E-6) h.land = h.start.add(way.normalize().scale(h.firstWave ? FIRST_WAVE_DISTANCE : DISTANCE));
    }
 
    private void trackMobs(Minecraft mc) {
@@ -264,6 +263,11 @@ public final class BloodCampHelper extends Feature {
       }
    }
 
+   /** Whole seconds round up, so 0 means now. */
+   private static String countdown(long ticks, int decimals) {
+      return decimals == 0 ? String.valueOf((ticks + 19) / 20) : String.format(Locale.ROOT, "%." + decimals + "f", ticks / 20.0);
+   }
+
    private void drawHeads(LevelRenderContext ctx, Minecraft mc, float pt) {
       if (this.heads.isEmpty()) return;
       long now = F7.serverTicks();
@@ -271,23 +275,22 @@ public final class BloodCampHelper extends Feature {
       int hit = Palette.argb(Opts.color(ID, "hitColor", 0xFF55FF55));
       int line = Palette.argb(Opts.color(ID, "lineColor", 0xFF55FFFF));
       int text = Palette.argb(Opts.color(ID, "timerColor", 0xFFFFFFFF));
-      int travel = Opts.i(ID, "ticks", 39);
+      int travel = Opts.i(ID, "ticks", 38);
       int decimals = Opts.i(ID, "decimals", 1);
       double ping = ServerStats.ping() / 50.0;
       for (Map.Entry<Integer, Head> en : this.heads.entrySet()) {
          Head h = en.getValue();
-         // heads that have not been thrown yet, or have stopped, are skipped
-         if (h.land == null || now - h.moved > 30) continue;
-         long left = h.thrown + travel + (h.firstWave ? FIRST_WAVE_EXTRA : 0) - now;
-         if (left < 0) continue;
+         if (h.land == null) continue;
+         // the box stays until the head is gone, which is when its mob is there
+         long left = Math.max(0L, h.thrown + travel + (h.firstWave ? FIRST_WAVE_EXTRA : 0) - now);
          Vec3 land = h.land;
-         Vec3 middle = land.add(0, 1.9, 0);
+         Vec3 middle = land.add(0, 2, 0);
          // a hit needs your ping to reach the server: once that's all the time left, it's time to swing
-         boolean swing = Opts.b(ID, "hitCue", true) && left <= ping;
-         WorldBoxes.outline(ctx, new AABB(land.x - 0.5, land.y + 1.4, land.z - 0.5, land.x + 0.5, land.y + 2.4, land.z + 0.5), swing ? hit : box, 2.0F, true);
+         boolean swing = Opts.b(ID, "hitCue", true) && left + SWING_MARGIN < ping;
+         WorldBoxes.outline(ctx, new AABB(land.x - 0.5, land.y + 1.5, land.z - 0.5, land.x + 0.5, land.y + 2.5, land.z + 0.5), swing ? hit : box, 2.0F, true);
          Entity e = mc.level.getEntity(en.getKey());
-         if (e != null && Opts.b(ID, "line", true)) WorldBoxes.line(ctx, e.getPosition(pt).add(0, 1.9, 0), middle, line, 1.5F, true);
-         if (Opts.b(ID, "timer", true)) WorldBoxes.text(ctx, middle, String.format(Locale.ROOT, "%." + decimals + "f", left / 20.0), text, 1.2F, true);
+         if (e != null && Opts.b(ID, "line", true)) WorldBoxes.line(ctx, e.getPosition(pt).add(0, 2, 0), middle, line, 1.5F, true);
+         if (Opts.b(ID, "timer", true)) WorldBoxes.text(ctx, middle, countdown(left, decimals), text, 2.0F, true);
       }
    }
 
@@ -301,24 +304,34 @@ public final class BloodCampHelper extends Feature {
    @Override
    public void init() {
       ChatBus.listen(this::onChat);
+      PacketHooks.register(packet -> {
+         if (packet instanceof ClientboundMoveEntityPacket p) this.onMove(p);
+         return false;
+      });
       Guard.endTick(mc -> {
          this.tick++;
          if (mc.level != this.level) {
             this.level = mc.level;
             this.watcher = null;
+            this.heads.clear();
             this.firstWave = true;
             this.spoke = false;
             this.killAt = 0L;
          }
-         boolean here = this.isEnabled() && mc.level != null && mc.player != null && Dungeon.inClear();
-         if (here) this.trackKillTimer(mc);
-         if (!here || !this.findWatcher(mc)) {
+         this.camping = this.isEnabled() && mc.level != null && mc.player != null && Dungeon.inClear();
+         if (!this.camping) {
+            this.watcher = null;
             this.mobs.clear();
             this.heads.clear();
             return;
          }
-         this.trackMobs(mc);
-         this.trackHeads(mc);
+         this.trackKillTimer(mc);
+         if (!this.heads.isEmpty()) {
+            if (Opts.b(ID, "predict", true)) this.heads.keySet().removeIf(id -> mc.level.getEntity(id) == null);
+            else this.heads.clear();
+         }
+         if (this.findWatcher(mc)) this.trackMobs(mc);
+         else this.mobs.clear();
       });
       Guard.collectSubmits(ctx -> {
          if (!this.isEnabled() || this.mobs.isEmpty() && this.heads.isEmpty()) return;
@@ -340,7 +353,7 @@ public final class BloodCampHelper extends Feature {
          .toggle("timer", "Spawn countdown", true)
          .slider("decimals", "Countdown decimals", 0, 2, 1, 1, v -> String.valueOf(Math.round(v)))
          .toggle("hitCue", "Change box color when to hit (uses your ping)", true)
-         .slider("ticks", "Skull travel time", 20, 80, 1, 39, v -> Math.round(v) + " ticks")
+         .slider("ticks", "Skull travel time", 20, 80, 1, 38, v -> Math.round(v) + " ticks")
          .color("boxColor", "Box color", 0xFFFF55FF)
          .color("hitColor", "Hit now color", 0xFF55FF55)
          .color("lineColor", "Line color", 0xFF55FFFF)
