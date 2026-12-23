@@ -230,7 +230,7 @@ Every module in the mod, read from the code on Dec 21 2026 (main after v1.21.30,
 | Image Preview in Chat | When an image link (png, jpg, gif, Imgur, Tenor, Giphy) is posted in chat, shows the picture while your chat is open |
 | Party Blacklist | Auto-kicks blacklisted players who join your party. /pblacklist add &lt;name&gt;, /pblacklist remove &lt;name&gt;, /pblacklist list |
 
-### Misc (38)
+### Misc (39)
 
 | Module | What it does |
 |---|---|
@@ -258,6 +258,7 @@ Every module in the mod, read from the code on Dec 21 2026 (main after v1.21.30,
 | No Loading Screen | Skips the loading terrain screen when you switch islands or lobbies |
 | No Recipe Book | Removes the recipe book and its button from your inventory and crafting screens |
 | Pack Disabler | Skips Hypixel's SkyBlock resource pack and keeps the classic item look |
+| Custom Pets Menu | All your pets in one menu, like Nebula: search, sorting, favourites, hidden pets and your Exp Share pets |
 | Pet Display | Shows your active pet and its level in a HUD |
 | Profile Viewer | /pv &lt;name&gt;: skills, dungeons, slayers, gear, inventory, pets and collections of any player |
 | Profit Tracker | Tracks everything you gain and your profit per hour |
@@ -578,7 +579,7 @@ Porting: CC0 and BSD-3 code can be ported with credit (BSD needs the notice kept
 | Auction price input / sign calc |  | ● |  | ● |  |  | ● |  |  |  |  |  | 3 | ✅ |
 | Craft helper |  |  |  |  |  |  | ● | ● | ● |  | ● |  | 4 | ✅ |
 | Item rename / custom dyes |  |  |  |  |  |  | ● |  |  |  | ● |  | 2 | ✅ |
-| Pet XP / pet menu |  | ● |  | ● |  |  |  |  | ● |  |  |  | 3 | ✖ passed |
+| Pet XP / pet menu |  | ● |  | ● |  |  |  |  | ● |  |  |  | 3 | ✅ |
 
 ## Chat
 

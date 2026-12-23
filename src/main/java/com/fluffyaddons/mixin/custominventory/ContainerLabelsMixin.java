@@ -36,13 +36,16 @@ public abstract class ContainerLabelsMixin {
       } else if (com.fluffyaddons.features.partyfinder.PartyFinderHelper.INSTANCE.takesOver(self)) {
          com.fluffyaddons.features.partyfinder.PartyFinderScreen.render(self, g, mx, my);
          ci.cancel();
+      } else if (com.fluffyaddons.features.petsmenu.PetsMenu.INSTANCE.takesOver(self)) {
+         com.fluffyaddons.features.petsmenu.PetsMenuScreen.render(self, g, mx, my);
+         ci.cancel();
       }
    }
 
    private boolean fluffy$takenOver() {
       AbstractContainerScreen<?> self = (AbstractContainerScreen<?>)(Object)this;
       return com.fluffyaddons.features.storageoverlay.StorageOverlay.INSTANCE.takesOver(self) || com.fluffyaddons.features.dungeons.LeapMenu.INSTANCE.takesOver(self)
-         || com.fluffyaddons.features.partyfinder.PartyFinderHelper.INSTANCE.takesOver(self);
+         || com.fluffyaddons.features.partyfinder.PartyFinderHelper.INSTANCE.takesOver(self) || com.fluffyaddons.features.petsmenu.PetsMenu.INSTANCE.takesOver(self);
    }
 
    /** Storage Overlay handles its own slots: vanilla's (hidden) slots must not take drag/release clicks. */

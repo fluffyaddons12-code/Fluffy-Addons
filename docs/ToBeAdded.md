@@ -294,7 +294,7 @@ Every SkyBlock feature from the mods we track, by category, and whether Fluffy-A
 | Auction price input / sign calc |  | ● |  | ● |  |  | ● |  |  |  |  |  |  | 3 | ✅ |
 | Craft helper |  |  |  |  |  |  | ● | ● | ● |  | ● |  |  | 4 | ✅ |
 | Item rename / custom dyes |  |  |  |  |  |  | ● |  |  |  | ● |  |  | 2 | ✅ |
-| Pet XP / pet menu |  | ● |  | ● |  |  |  |  | ● |  |  |  |  | 3 | ✖ |
+| Pet XP / pet menu |  | ● |  | ● |  |  |  |  | ● |  |  |  |  | 3 | ✅ |
 | Compactor preview |  |  |  |  |  |  | ● |  |  |  |  |  |  | 1 |  |
 | AH / BZ search, auction browser |  |  |  |  |  |  | ● |  |  |  |  |  |  | 1 |  |
 | Hotbar lock, durability bar, slot text |  |  |  |  |  |  | ● |  |  |  |  |  |  | 1 |  |

@@ -34,6 +34,7 @@ public final class PetDisplay extends Feature {
    private static final java.util.regex.Pattern RX_TRAILING_SYMBOLS = java.util.regex.Pattern.compile("[^A-Za-z0-9')\\]]+$");
    public static final PetDisplay INSTANCE = new PetDisplay();
 
+   private static final Pattern PETS_TITLE = Pattern.compile("^(?:\\(\\d+/\\d+\\) )?Pets");
    private static final Pattern LVL = Pattern.compile("^\\s*\\[Lvl (\\d+)]\\s+(?:\\[[^]]*]\\s+)?(.+?)\\s*$");
    private static final Pattern SUMMON = Pattern.compile("You summoned your (?:\\[Lvl (\\d+)]\\s+)?(.+?)!");
    private static final Pattern DESPAWN = Pattern.compile("You despawned your (.+?)!");
@@ -118,7 +119,7 @@ public final class PetDisplay extends Feature {
          if (mc.player == null || ++this.tick % (this.isEnabled() ? 10 : 40) != 0 || !(this.isEnabled() || watched())) {
             return;
          }
-         if (mc.gui.screen() instanceof AbstractContainerScreen<?> s && Skyblock.strip(s.getTitle().getString()).startsWith("Pets")) {
+         if (mc.gui.screen() instanceof AbstractContainerScreen<?> s && PETS_TITLE.matcher(Skyblock.strip(s.getTitle().getString())).find()) {
             scanMenu(s);
          } else if (Skyblock.inSkyblock() && System.currentTimeMillis() - chatChangeAt > TAB_HOLD_MS) {
             scanTab(mc);
