@@ -2,6 +2,11 @@
 # Each release starts with a line "##" + space + version. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top, BELOW these comment lines.
 
+## 1.21.71
+* See everyone's class and levels while queued in the Party Finder, and Loadout Keys closes the menu after a pick
+- Party Queue Display (new, Dungeons category, off by default): while you are queued in the dungeon Party Finder, shows each player's class, class level and Catacombs level
+- Loadout Keys: the Loadouts menu closes by itself once the loadout you picked is on. Can be turned off with Close the menu after picking in the settings
+
 ## 1.21.70
 * Sphinx Solver: open chat and click anywhere to answer
 - Sphinx Solver: new setting Click anywhere in chat to answer. When the Sphinx asks a question the solver knows, open chat and left-click anywhere to send the right answer. Nothing is sent until you click. It is off by default
