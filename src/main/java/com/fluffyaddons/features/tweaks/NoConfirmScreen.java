@@ -40,7 +40,7 @@ public final class NoConfirmScreen extends Feature {
       return INSTANCE.isEnabled() && (!Opts.b(INSTANCE.id, "hypixel", true) || onHypixel());
    }
 
-   private static boolean onHypixel() {
+   public static boolean onHypixel() {
       ServerData server = Minecraft.getInstance().getCurrentServer();
       if (server == null) {
          return false;

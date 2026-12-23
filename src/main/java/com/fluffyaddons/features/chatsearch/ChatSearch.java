@@ -275,6 +275,16 @@ public final class ChatSearch extends Feature {
       return query.isEmpty() ? "" : messages == 0 ? "None" : String.format(Locale.ROOT, "%,d", messages);
    }
 
+   // ----- called by the row of channel buttons, which shares the place above the chat line -----
+
+   public static boolean boxOpen(ChatScreen chat) {
+      return screen == chat && open;
+   }
+
+   public static boolean buttonShown(ChatScreen chat) {
+      return screen == chat && button.visible;
+   }
+
    // ----- called by the chat window -----
 
    /** The lines the chat window shows. */

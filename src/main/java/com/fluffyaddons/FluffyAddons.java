@@ -120,6 +120,7 @@ public final class FluffyAddons implements ClientModInitializer {
       FeatureManager.register(com.fluffyaddons.features.chatpeek.ChatPeek.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.chatextender.ChatExtender.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.chatsearch.ChatSearch.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.chatchannels.ChatChannels.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.chattweaks.ChatTweaks.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.packdisabler.PackDisabler.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.chatreplacements.ChatReplacements.INSTANCE);
