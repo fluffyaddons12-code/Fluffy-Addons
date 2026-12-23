@@ -2,6 +2,13 @@
 # Each release starts with a line "##" + space + version. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top, BELOW these comment lines.
 
+## 1.21.64
+* Every tooltip can scroll, the Party Finder shows whole notes, and Score Calculator counts more accurately
+- Scrollable Tooltips: short tooltips move with the mouse wheel too, not only ones taller than the screen
+- Scrollable Tooltips: set a key in its settings and hold it while you scroll to hide the lines you have scrolled past
+- Party Finder Helper: rest the mouse on a party in the custom overlay to read its whole note
+- Score Calculator: more accurate score; Blaze Done and charmed Mimics count
+
 ## 1.21.63
 * Tunnel Maps and several solvers run on new code
 - Tunnel Maps: rewritten; picking two places at once no longer leaves the old line, and the line to the campfire goes away when you arrive
