@@ -112,6 +112,12 @@ public final class SkyNetworth {
             pricesAt = System.currentTimeMillis();
          }, () -> pricesBusy = false);
       }
+      loadItems();
+   }
+
+   /** Hypixel's item list (types, models, heads), for {@link #look} and the models of the item repo's stacks. */
+   public static void loadItems() {
+      long now = System.currentTimeMillis();
       if (!itemsBusy && items.isEmpty() && now - itemsTried > 60_000L) {
          itemsTried = now;
          itemsBusy = true;

@@ -233,6 +233,7 @@ Every module in the mod, read from the code on Dec 21 2026 (main after v1.21.30,
 
 | Module | What it does |
 |---|---|
+| Auction Search | Search the auction house in a text box instead of a sign: items with similar names show in a list below it, with their icon and lowest BIN |
 | Auction Price Input | A price box instead of the auction sign: type 10m or 5k, or let Undercut fill in just below the lowest BIN |
 | Auction Price Guard | Stops you listing a BIN far below, or buying one far above, the lowest BIN (hold Ctrl to do it anyway) |
 | Auto Book Combine | Combines matching enchanted books in the Anvil for you |

@@ -48,6 +48,8 @@ final class BazaarBook {
    private static volatile Map<String, String> names;
    /** Product id → SkyCofl's name for everything sold on the Bazaar; empty until loaded. */
    static volatile Map<String, String> products = Map.of();
+   /** The same for the auction house. */
+   static volatile Map<String, String> auctioned = Map.of();
    private static volatile boolean busy;
    private static volatile boolean namesBusy;
    private static volatile long askedAt;
@@ -193,9 +195,15 @@ final class BazaarBook {
       try (InputStreamReader in = open(NAMES)) {
          Map<String, String> out = new HashMap<>(4096);
          Map<String, String> ids = new HashMap<>(4096);
+         Map<String, String> auctions = new HashMap<>(8192);
          for (JsonElement e : new Gson().fromJson(in, JsonArray.class)) {
             JsonObject o = e.getAsJsonObject();
-            if (!o.has("name") || o.get("name").isJsonNull() || !o.has("flags") || !o.get("flags").getAsString().contains("BAZAAR")) continue;
+            if (!o.has("name") || o.get("name").isJsonNull() || !o.has("flags") || o.get("flags").isJsonNull()) continue;
+            String flags = o.get("flags").getAsString();
+            if (flags.contains("AUCTION")) {
+               auctions.put(o.get("tag").getAsString(), COLOR.matcher(o.get("name").getAsString()).replaceAll("").trim());
+            }
+            if (!flags.contains("BAZAAR")) continue;
             String name = plain(o.get("name").getAsString());
             String tag = o.get("tag").getAsString();
             if (tag.startsWith("ENCHANTMENT_") && name.endsWith(" enchant")) {
@@ -207,6 +215,7 @@ final class BazaarBook {
          }
          if (!out.isEmpty()) {
             products = ids;
+            auctioned = auctions;
             names = out;
          }
       } catch (Exception ignored) {

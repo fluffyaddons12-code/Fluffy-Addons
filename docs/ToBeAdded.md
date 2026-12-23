@@ -427,6 +427,7 @@ Every SkyBlock feature from the mods we track, by category, and whether Fluffy-A
 | Warp menu / quicknav |  |  |  | ● |  |  | ● |  |  |  |  |  |  | 2 | ✖ |
 | Bazaar sell orders: best / not best, items sold cheaper, total coins |  |  |  | ● |  |  |  |  |  |  |  |  | SkyCofl (*idea only*) | 1 | ✅ |
 | Bazaar search box with item suggestions |  |  |  | ● |  |  |  |  |  |  |  |  | Akame, Skyblocker (*idea only*) | 1 | ✅ |
+| Auction house search box with item suggestions |  |  |  | ● |  |  |  |  |  |  |  |  | Akame, Skyblocker (*idea only*) | 1 | ✅ |
 | Bazaar helpers / order tracker |  |  |  | ● |  |  | ● |  |  |  |  | ● |  | 3 | ✖ |
 | Pack disabler |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 | ✅ |
 | Minion helper |  |  |  | ● |  |  |  |  |  |  |  |  |  | 1 | ✅ |

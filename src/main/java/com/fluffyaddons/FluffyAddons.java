@@ -191,6 +191,7 @@ public final class FluffyAddons implements ClientModInitializer {
       FeatureManager.register(com.fluffyaddons.features.dungeons.PickedHelpers.SackValue.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.bazaar.SellOrders.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.bazaar.BazaarSearch.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.bazaar.AuctionSearch.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.equipment.EquipmentDisplay.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.storagevalue.StorageValue.INSTANCE);
 

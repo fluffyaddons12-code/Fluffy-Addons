@@ -150,6 +150,10 @@ public final class ItemValue extends Feature {
       return bins.get(id);
    }
 
+   public static boolean binsLoaded() {
+      return !bins.isEmpty();
+   }
+
    /** What one costs on the Bazaar right now {instant buy, instant sell}, or null when it isn't sold there. */
    public static double[] bazaarPrice(String id) {
       refresh(false);
