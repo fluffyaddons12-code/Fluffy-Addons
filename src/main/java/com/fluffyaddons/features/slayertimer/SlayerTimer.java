@@ -154,7 +154,7 @@ public final class SlayerTimer extends Feature {
       String name = "";
       List<String> lines = Area.sidebarLines();
       for (String raw : lines) {
-         String l = Skyblock.strip(raw).trim();
+         String l = com.fluffyaddons.features.slayerbosses.BossFinder.questLine(Skyblock.strip(raw).trim());
          if (l.endsWith("Combat XP") || l.endsWith("Kills")) {
             if (!l.equals(this.xpLine)) {
                if (!this.xpLine.isEmpty()) this.lastXpGain = System.currentTimeMillis();

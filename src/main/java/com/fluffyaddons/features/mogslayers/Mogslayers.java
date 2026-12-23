@@ -336,7 +336,7 @@ public final class Mogslayers extends Feature {
    }
 
    private boolean bossLine(String l) {
-      Matcher t = BOSS.matcher(l);
+      Matcher t = BOSS.matcher(com.fluffyaddons.features.slayerbosses.BossFinder.questLine(l));
       if (!t.find()) return false;
       this.bossTier = switch (t.group(1)) {
          case "I" -> 1;

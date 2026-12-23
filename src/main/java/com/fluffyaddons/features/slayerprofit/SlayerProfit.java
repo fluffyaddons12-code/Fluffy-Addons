@@ -53,7 +53,7 @@ public final class SlayerProfit extends Feature {
    private static final long[][] COST = {
       {2_000, 7_500, 20_000, 50_000, 100_000},
       {2_000, 7_500, 20_000, 50_000, 100_000},
-      {2_000, 7_500, 20_000, 50_000, 0},
+      {2_000, 7_500, 20_000, 50_000, 100_000},
       {2_000, 7_500, 20_000, 50_000, 0},
       {10_000, 25_000, 60_000, 150_000, 0},
       {0, 0, 0, 0, 0}
@@ -360,7 +360,7 @@ public final class SlayerProfit extends Feature {
       int b = -1;
       int t = 0;
       for (String raw : Area.sidebarLines()) {
-         String l = Skyblock.strip(raw).trim();
+         String l = com.fluffyaddons.features.slayerbosses.BossFinder.questLine(Skyblock.strip(raw).trim());
          if (l.contains("Slay the boss")) {
             sp = true;
          }

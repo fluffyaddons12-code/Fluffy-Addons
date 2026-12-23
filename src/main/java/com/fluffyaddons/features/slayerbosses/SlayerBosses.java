@@ -796,7 +796,7 @@ public final class SlayerBosses {
       private static final int W = 112, BAR_H = 5, HEALTH = 0xFFFF5555, HITS = 0xFFFF55FF;
       private static final Pattern HITS_LEFT = Pattern.compile("([\\d,]+) Hits?\\b", Pattern.CASE_INSENSITIVE);
       private static final Pattern HP = Pattern.compile("([\\d,]+(?:\\.\\d+)?)([kMB]?)(?:/([\\d,]+(?:\\.\\d+)?)([kMB]?))?\\s*❤", Pattern.CASE_INSENSITIVE);
-      private static final Pattern NAME = Pattern.compile("Revenant Horror|Atoned Horror|Tarantula Broodfather|Conjoined Brood|Sven Packmaster|Voidgloom Seraph|Inferno Demonlord|Bloodfiend");
+      private static final Pattern NAME = Pattern.compile("Revenant Horror|Atoned Horror|Tarantula Broodfather|Conjoined Brood|Sven Packmaster|Packmaster Soul|Voidgloom Seraph|Inferno Demonlord|Bloodfiend");
       private String text = "";
       private boolean hits;
       private float fill;

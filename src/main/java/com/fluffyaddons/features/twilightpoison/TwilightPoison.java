@@ -137,7 +137,7 @@ public final class TwilightPoison extends Feature {
       boolean inQuest = false;
       List<String> lines = Area.sidebarLines();
       for (String raw : lines) {
-         String l = Skyblock.strip(raw).trim();
+         String l = com.fluffyaddons.features.slayerbosses.BossFinder.questLine(Skyblock.strip(raw).trim());
          if (l.equalsIgnoreCase("Slayer Quest")) {
             inQuest = true;
          } else if (l.contains("Slay the boss")) {

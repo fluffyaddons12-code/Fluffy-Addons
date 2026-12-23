@@ -52,7 +52,7 @@ public final class PartySlayer extends Feature {
    private static final Pattern OWNER_TAG = Pattern.compile("^(.{1,40}?)['’]s\\s+SLAYER BOSS", Pattern.CASE_INSENSITIVE);
    private static final Pattern TIER = Pattern.compile("\\b([IVX]{1,4})\\b");
    private static final String[] BOSSES = {
-      "Revenant Horror", "Atoned Horror", "Tarantula Broodfather", "Conjoined Brood", "Sven Packmaster", "Voidgloom Seraph",
+      "Revenant Horror", "Atoned Horror", "Tarantula Broodfather", "Conjoined Brood", "Sven Packmaster", "Packmaster Soul", "Voidgloom Seraph",
       "Inferno Demonlord", "Riftstalker Bloodfiend", "Bloodfiend"
    };
    /** Slayer minibosses for every slayer, all tiers. */
@@ -401,6 +401,7 @@ public final class PartySlayer extends Feature {
             for (String b : BOSSES) {
                int at = n.indexOf(b);
                if (at >= 0) {
+                  if (b.equals("Packmaster Soul")) return b + " V"; // only exists as Tier 5
                   Matcher tier = TIER.matcher(n.substring(at + b.length()));
                   return tier.lookingAt() || tier.find() ? b + " " + tier.group(1) : b;
                }

@@ -66,7 +66,7 @@ Every module in the mod, read from the code on Dec 21 2026 (main after v1.21.30,
 | Revenant Slayer | Revenant Horror: highlight and line to your boss, BOOM warning before the T5 explosion |
 | Slayer Profit Tracker | Tracks drops, bosses done and spawn costs for each slayer boss on its own |
 | Slayer Timer | Times each slayer quest and boss kill and sends the times in chat, with personal bests |
-| Sven Slayer | Sven Packmaster: highlight, line, Bloodfrenzy stacks display and alert, mute Wolf Repellent |
+| Sven Slayer | Sven Packmaster (all tiers, T5 Packmaster Soul included): highlight, line, Bloodfrenzy stacks display and alert, mute Wolf Repellent |
 | Tarantula Slayer | Tarantula Broodfather: highlight (changes when invincible), line, egg sac highlight and T5 phase |
 | Twilight Arrow Poison | Counts your Twilight Arrow Poison and reminds you when you're low before slayer bosses |
 | Vampire Slayer | Riftstalker Bloodfiend: highlight (turns color when steakable), line, steak alert, Twinclaws title, Ichor and Spring highlight |
