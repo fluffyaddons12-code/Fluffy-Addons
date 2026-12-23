@@ -30,10 +30,13 @@ import net.minecraft.world.item.ItemStack;
 public final class PartyFinderScreen {
    private static final int PAD = 8;
    private static final int HEADER = 24;
-   private static final int FOOTER = 28;
+   /** One line of buttons, with its gap. */
+   private static final int TOOL_ROW = 23;
    private static final int CARD = 30;
    private static final int STEP = CARD + 3;
    private static final int PIP = 11;
+   /** How far the buttons shrink to stay on one line before they take a second one. */
+   private static final float MIN_TOOLS = 0.75F;
 
    private record Row(int slot, ItemStack head, Party party) {
    }
@@ -51,6 +54,8 @@ public final class PartyFinderScreen {
    private static final List<Row> ROWS = new ArrayList<>();
    private static final List<Tool> TOOLS = new ArrayList<>();
    private static final List<Spot> SPOTS = new ArrayList<>();
+   /** The menu's own words for an empty list (it puts them on an item between the parties), or "". */
+   private static String notice = "";
    private static boolean onlyMine;
    private static int scroll;
    private static int maxScroll;
@@ -74,6 +79,7 @@ public final class PartyFinderScreen {
    private static void collect(AbstractContainerScreen<?> s) {
       ROWS.clear();
       TOOLS.clear();
+      notice = "";
       var slots = s.getMenu().slots;
       int top = Math.min(90, slots.size() - 36);
       for (int i = 0; i < top; i++) {
@@ -83,6 +89,8 @@ public final class PartyFinderScreen {
          }
          if (PartyFinderHelper.isParty(i, st)) {
             ROWS.add(new Row(i, st, PartyFinderHelper.party(i, st)));
+         } else if (PartyFinderHelper.inPartyArea(i)) {
+            notice = Skyblock.strip(st.getHoverName().getString()).trim();
          } else if (!BuiltInRegistries.ITEM.getKey(st.getItem()).getPath().endsWith("glass_pane")) {
             TOOLS.add(new Tool(i, st, Skyblock.strip(st.getHoverName().getString()).trim()));
          }
@@ -130,7 +138,11 @@ public final class PartyFinderScreen {
       Font font = Minecraft.getInstance().font;
       PartyFinderHelper.Config c = PartyFinderHelper.c();
       Theme.dim(g, s.width, s.height);
-      int pw = Math.min(s.width - 12, 450);
+      int tools = -4;
+      for (Tool t : TOOLS) {
+         tools += toolWidth(font, t) + 4;
+      }
+      int pw = Math.min(s.width - 12, Math.max(450, Math.min(520, tools + PAD * 2)));
       int ph = Math.min(s.height - 12, 270);
       int px = (s.width - pw) / 2;
       int py = (s.height - ph) / 2;
@@ -145,7 +157,11 @@ public final class PartyFinderScreen {
       int listX = px + PAD;
       int listY = py + HEADER;
       int listW = Math.round((pw - PAD * 3) * 0.56F);
-      int listH = ph - HEADER - FOOTER;
+      float fit = Math.min(1.0F, (pw - PAD * 2) / (float)Math.max(1, tools));
+      float toolScale = fit < MIN_TOOLS ? 1.0F : fit;
+      List<List<Tool>> toolRows = toolRows(font, fit < MIN_TOOLS ? pw - PAD * 2 : tools);
+      int footer = Math.max(1, toolRows.size()) * TOOL_ROW + 5;
+      int listH = ph - HEADER - footer;
       Row hovered = list(g, font, c, listX, listY, listW, listH, mx, my);
       if (hovered != null) {
          shown = hovered.party().leader();
@@ -158,7 +174,7 @@ public final class PartyFinderScreen {
       }
       int dx = listX + listW + PAD;
       details(g, font, c, detail, dx, listY, px + pw - PAD - dx, listH);
-      footer(g, font, px + PAD, py + ph - FOOTER + 4, pw - PAD * 2, mx, my);
+      footer(g, font, toolRows, toolScale, px + PAD, py + ph - footer + 4, pw - PAD * 2, mx, my);
    }
 
    private static void header(GuiGraphicsExtractor g, Font font, int px, int py, int pw, int mine, int mx, int my) {
@@ -182,7 +198,7 @@ public final class PartyFinderScreen {
       maxScroll = Math.max(0, n * STEP - 3 - h);
       scroll = Math.min(scroll, maxScroll);
       if (n == 0) {
-         String none = ROWS.isEmpty() ? "No parties found" : "No party needs " + PartyFinderHelper.myClass() + " right now";
+         String none = ROWS.isEmpty() ? notice.isEmpty() ? "No parties found" : notice : "No party needs " + PartyFinderHelper.myClass() + " right now";
          Fonts.text(g, font, none, x + (w - Fonts.width(font, none)) / 2, y + h / 2 - 4, 0xFF857D99, false);
          return null;
       }
@@ -290,7 +306,7 @@ public final class PartyFinderScreen {
       g.fill(tx, cy + 1, x + w - 7, cy + 2, Theme.line());
       cy += 6;
       int bottom = y + h - 16;
-      int step = Math.min(23, (bottom - 13 - cy) / 5);
+      int step = Math.min(23, (bottom - 13 - cy) / Math.max(1, Math.min(5, p.members().size())));
       for (int i = 0; i < Math.min(5, p.members().size()); i++) {
          Member m = p.members().get(i);
          int clazz = PartyFinderHelper.classIndex(m.clazz());
@@ -325,29 +341,54 @@ public final class PartyFinderScreen {
       return Fonts.width(font, s) <= w ? s : s.replace("§7MP ", "");
    }
 
-   /** The menu's other items as buttons: with their names when they fit, else icons only. */
-   private static void footer(GuiGraphicsExtractor g, Font font, int x, int y, int w, int mx, int my) {
-      int full = -4;
+   private static int toolWidth(Font font, Tool t) {
+      return Fonts.width(font, t.name()) + 28;
+   }
+
+   /** The menu's other items split into as many lines as their names need. */
+   private static List<List<Tool>> toolRows(Font font, int w) {
+      List<List<Tool>> rows = new ArrayList<>();
+      int used = 0;
       for (Tool t : TOOLS) {
-         full += Fonts.width(font, t.name()) + 28 + 4;
+         int tw = toolWidth(font, t);
+         if (rows.isEmpty() || used + 4 + tw > w) {
+            rows.add(new ArrayList<>());
+            used = -4;
+         }
+         rows.getLast().add(t);
+         used += 4 + tw;
       }
-      boolean names = full <= w;
-      int total = names ? full : TOOLS.size() * 28 - 4;
-      int bx = x + (w - total) / 2;
-      for (Tool t : TOOLS) {
-         int bw = names ? Fonts.width(font, t.name()) + 28 : 24;
-         Spot spot = new Spot(t.slot(), bx, y, bw, 20);
-         SPOTS.add(spot);
-         boolean over = spot.has(mx, my);
-         Theme.button(g, bx, y, bw, 20, over ? 1.0F : 0.0F, false);
-         g.item(t.item(), bx + 4, y + 2);
-         if (names) {
-            Fonts.text(g, font, t.name(), bx + 23, y + 6, 0xFFF2EEF9, false);
+      return rows;
+   }
+
+   /** The menu's other items as buttons with icon and name, each line centred. */
+   private static void footer(GuiGraphicsExtractor g, Font font, List<List<Tool>> rows, float k, int x, int y, int w, int mx, int my) {
+      for (List<Tool> row : rows) {
+         int total = -4;
+         for (Tool t : row) {
+            total += toolWidth(font, t) + 4;
          }
-         if (over) {
-            g.setTooltipForNextFrame(font, t.item(), mx, my);
+         float left = x + (w - total * k) / 2.0F;
+         float top = y + 10 - 10 * k;
+         g.pose().pushMatrix();
+         g.pose().translate(left, top);
+         g.pose().scale(k, k);
+         int bx = 0;
+         for (Tool t : row) {
+            int bw = toolWidth(font, t);
+            Spot spot = new Spot(t.slot(), Math.round(left + bx * k), Math.round(top), Math.round(bw * k), Math.round(20 * k));
+            SPOTS.add(spot);
+            boolean over = spot.has(mx, my);
+            Theme.button(g, bx, 0, bw, 20, over ? 1.0F : 0.0F, false);
+            g.item(t.item(), bx + 4, 2);
+            Fonts.text(g, font, t.name(), bx + 23, 6, 0xFFF2EEF9, false);
+            if (over) {
+               g.setTooltipForNextFrame(font, t.item(), mx, my);
+            }
+            bx += bw + 4;
          }
-         bx += bw + 4;
+         g.pose().popMatrix();
+         y += TOOL_ROW;
       }
    }
 

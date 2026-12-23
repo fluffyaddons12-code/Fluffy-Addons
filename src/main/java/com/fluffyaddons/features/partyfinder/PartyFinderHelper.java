@@ -98,6 +98,11 @@ public final class PartyFinderHelper extends Feature {
       return CLASSES[Math.max(0, Math.min(4, c().myClass))];
    }
 
+   /** The three rows of seven slots that parties are listed in. */
+   static boolean inPartyArea(int slot) {
+      return slot != 44 && HEAD_SLOTS.contains(slot);
+   }
+
    static boolean isParty(int slot, ItemStack st) {
       return HEAD_SLOTS.contains(slot) && st.is(Items.PLAYER_HEAD);
    }
