@@ -823,18 +823,12 @@ final class PvScreen extends FluffyBaseScreen {
    /** 3D model with the real skin; if that fails, a flat front view drawn from the skin texture; else the head. */
    private void drawPlayer(GuiGraphicsExtractor g, int x, int y, int w, int h, int mx, int my) {
       java.util.UUID id = PvSkin.parse(this.data.has("uuid") ? this.data.get("uuid").getAsString() : "");
-      net.minecraft.client.player.RemotePlayer model = null;
-      try {
-         model = PvSkin.model(id, this.data.get("name").getAsString());
-      } catch (Throwable t) {
-         this.modelBroken = true;
-         org.slf4j.LoggerFactory.getLogger("fluffyaddons").warn("PV model failed", t);
-      }
-      if (model != null && !this.modelBroken) {
+      if (!this.modelBroken) {
          try {
             int size = Math.max(20, Math.min(h * 30 / 72, w * 30 / 36));
-            net.minecraft.client.gui.screens.inventory.InventoryScreen.extractEntityInInventoryFollowsMouse(g, x, y, x + w, y + h, size, 0.0625F, mx, my, model);
-            return;
+            if (PvSkin.draw(g, id, this.data.get("name").getAsString(), x, y, x + w, y + h, size, mx, my)) {
+               return;
+            }
          } catch (Throwable t) {
             this.modelBroken = true;
             org.slf4j.LoggerFactory.getLogger("fluffyaddons").warn("PV model render failed", t);
