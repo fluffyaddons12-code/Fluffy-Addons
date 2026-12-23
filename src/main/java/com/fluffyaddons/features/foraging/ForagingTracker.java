@@ -24,8 +24,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.HoverEvent;
 
 /**
- * Foraging Tracker: what your tree gifts gave you, with profit per hour. The gift's chat format follows SkyHanni's
- * Foraging Tracker (LGPL-2.1).
+ * Foraging Tracker: what your tree gifts gave you, with profit per hour.
  */
 public final class ForagingTracker extends Feature {
    public static final ForagingTracker INSTANCE = new ForagingTracker();

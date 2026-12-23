@@ -15,8 +15,7 @@ import java.util.regex.Pattern;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * Reads attribute shard gains from chat and the amounts in your Hunting Box, for the hunting modules. Message formats
- * follow SkyHanni (LGPL-2.1).
+ * Reads attribute shard gains from chat and the amounts in your Hunting Box, for the hunting modules.
  */
 final class Shards {
    enum Source { HUNT, CAPTURE, FUSION, SENT, OTHER }

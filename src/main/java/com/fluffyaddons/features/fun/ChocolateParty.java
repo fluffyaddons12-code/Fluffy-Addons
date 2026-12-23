@@ -10,7 +10,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.world.entity.player.Inventory;
 
-/** Moving rainbow behind every slot of the Chocolate Factory. The idea is SkyHanni's Party Mode. */
+/** Moving rainbow behind every slot of the Chocolate Factory. */
 public final class ChocolateParty extends Feature {
    public static final ChocolateParty INSTANCE = new ChocolateParty();
    private static final String ID = "chocolateparty";

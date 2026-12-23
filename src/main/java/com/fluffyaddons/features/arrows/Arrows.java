@@ -1,4 +1,3 @@
-// Quiver lore/chat patterns follow SkyHanni's QuiverApi (https://github.com/hannibal002/SkyHanni), LGPL-2.1.
 package com.fluffyaddons.features.arrows;
 
 import com.fluffyaddons.core.util.ModSounds;

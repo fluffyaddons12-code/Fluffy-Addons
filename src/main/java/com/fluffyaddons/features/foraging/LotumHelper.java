@@ -20,7 +20,7 @@ import net.minecraft.world.entity.animal.frog.Frog;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.phys.Vec3;
 
-/** Lotum Helper: makes the Lotums on Lotus Atoll glow and draws a line to the nearest one. After Skysoft's (LGPL-3.0). */
+/** Lotum Helper: makes the Lotums on Lotus Atoll glow and draws a line to the nearest one. */
 public final class LotumHelper extends Feature {
    public static final LotumHelper INSTANCE = new LotumHelper();
    private static final String ID = "lotumhelper";

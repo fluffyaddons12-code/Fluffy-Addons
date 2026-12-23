@@ -1,5 +1,4 @@
-// Detection approach (orb name pattern, flare skull textures, 3 minute flare life) follows SkyHanni
-// (https://github.com/hannibal002/SkyHanni); flare textures are read at runtime from SkyHanni-REPO constants/Skulls.json.
+// Flare textures are read at runtime from SkyHanni-REPO constants/Skulls.json (MIT).
 package com.fluffyaddons.features.deployables;
 
 import com.fluffyaddons.core.util.Guard;

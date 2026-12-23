@@ -21,7 +21,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.sounds.SoundEvents;
 
-/** How long you've been in Limbo, your record and your total. Based on SkyHanni's Limbo timer (LGPL-2.1). */
+/** How long you've been in Limbo, your record and your total. */
 public final class LimboTimer extends Feature {
    public static final LimboTimer INSTANCE = new LimboTimer();
    private static final Set<String> JOINED = Set.of(

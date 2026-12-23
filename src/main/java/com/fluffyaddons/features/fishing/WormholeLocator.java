@@ -31,6 +31,7 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.phys.AABB;
@@ -44,8 +45,8 @@ import org.joml.Vector3f;
 public final class WormholeLocator extends Feature {
    public static final WormholeLocator INSTANCE = new WormholeLocator();
    private static final String ID = "wormholelocator";
-   /** How exactly the arrow must point at a wormhole (cosine of the angle). */
-   private static final double TOLERANCE = 0.98;
+   /** How far beside a wormhole the arrow may point, in degrees. */
+   private static final double MAX_OFF = 11.478;
 
    /** Tab list island name -> wormholes. */
    private final Map<String, List<Vec3>> places = new HashMap<>();
@@ -127,7 +128,7 @@ public final class WormholeLocator extends Feature {
          if (w != null && !now.contains(w)) now.add(w);
       }
       // While you walk the arrow lags behind and can point between two; the last answer stays until you stand still.
-      boolean moving = this.last != null && (me.x - this.last.x) * (me.x - this.last.x) + (me.z - this.last.z) * (me.z - this.last.z) > 0.25;
+      boolean moving = this.last != null && me.subtract(this.last).horizontalDistance() > 0.5;
       if (!now.isEmpty()) this.found = now;
       else if (!arrow || !moving) this.found = List.of();
       this.last = me;
@@ -138,18 +139,16 @@ public final class WormholeLocator extends Feature {
       Display.RenderState state = arrow.renderState();
       if (state == null) return null;
       Vector3f way = state.transformation().get(1.0F).leftRotation().transform(new Vector3f(0.0F, 1.0F, 0.0F));
-      double len = Math.sqrt(way.x * way.x + way.z * way.z);
-      if (len < 1.0E-3) return null;
+      if (Math.hypot(way.x, way.z) < 1.0E-3) return null;
+      double heading = Math.toDegrees(Math.atan2(way.z, way.x));
       Vec3 best = null;
-      double bestScore = TOLERANCE;
+      double least = MAX_OFF;
       for (Vec3 w : all) {
-         double dx = w.x - arrow.getX();
-         double dz = w.z - arrow.getZ();
-         double far = Math.sqrt(dx * dx + dz * dz);
-         if (far < 1.0E-3) continue;
-         double score = (way.x * dx + way.z * dz) / (len * far);
-         if (score >= bestScore) {
-            bestScore = score;
+         Vec3 to = w.subtract(arrow.position());
+         if (to.horizontalDistanceSqr() < 1.0E-6) continue;
+         double off = Math.abs(Mth.wrapDegrees(Math.toDegrees(Math.atan2(to.z, to.x)) - heading));
+         if (off <= least) {
+            least = off;
             best = w;
          }
       }

@@ -34,7 +34,6 @@ import net.minecraft.world.item.ItemStack;
 /**
  * What the farming modules share: the held tool's crop, blocks and crops per second, crop totals, the Garden's tab widgets, plots
  * and sprays. Read once for all of them, and only while one of them is on and you are on the Garden.
- * Tab, menu and chat formats from SkyHanni (LGPL-2.1).
  */
 public final class Garden {
    /** Garden plot ids, row by row from the north west corner; 0 is the barn. */

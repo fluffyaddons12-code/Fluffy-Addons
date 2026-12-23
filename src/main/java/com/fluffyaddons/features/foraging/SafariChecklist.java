@@ -13,7 +13,7 @@ import java.util.Set;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.multiplayer.ClientLevel;
 
-/** Safari Checklist: which critter shards you caught this Critter Safari, per biome. Critter list from SkyHanni (LGPL-2.1). */
+/** Safari Checklist: which critter shards you caught this Critter Safari, per biome. */
 public final class SafariChecklist extends Feature {
    public static final SafariChecklist INSTANCE = new SafariChecklist();
    private static final String ID = "safarichecklist";

@@ -28,9 +28,9 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Rescue Mission Pathfinder for the Crimson Isle daily quest. Based on SkyHanni's RescueMissionWaypoints (LGPL-2.1),
- * route data from SkyHanni-REPO (MIT). Reads the quest tier from the Rescue menu, then when the Undercover Agent
- * explains the mission it shows the hidden path to the hostage a few steps ahead.
+ * Rescue Mission Pathfinder for the Crimson Isle daily quest. Route data from SkyHanni-REPO (MIT).
+ * Reads the quest tier from the Rescue menu, then when the Undercover Agent explains the mission it shows the hidden
+ * path to the hostage a few steps ahead.
  */
 public final class RescueMission extends Feature {
    public static final RescueMission INSTANCE = new RescueMission();

@@ -10,7 +10,7 @@ import java.util.regex.Pattern;
 import net.minecraft.CrashReport;
 import net.minecraft.client.Minecraft;
 
-/** Closes your own game with a crash when you lose the Tic Tac Toe puzzle. Idea and message format from SkyHanni. */
+/** Closes your own game with a crash when you lose the Tic Tac Toe puzzle. */
 public final class TicTacToeCrash extends Feature {
    public static final TicTacToeCrash INSTANCE = new TicTacToeCrash();
    private static final Pattern FAIL = Pattern.compile("^PUZZLE FAIL! (\\S+) lost Tic Tac Toe! Yikes!$");

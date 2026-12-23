@@ -37,8 +37,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Forest Highlight: Lushlilacs and Sea Lumies on Galatea, and the forest nodes (floor drops) lying around. What they look
- * like to the client is from Skyblocker (LGPL-3.0).
+ * Forest Highlight: Lushlilacs and Sea Lumies on Galatea, and the forest nodes (floor drops) lying around.
  */
 public final class ForestHighlight extends Feature {
    public static final ForestHighlight INSTANCE = new ForestHighlight();

@@ -26,7 +26,7 @@ import net.minecraft.world.item.ItemStack;
 
 /**
  * Moonglade Beacon Solver: how many clicks the colour, speed and pitch buttons need in Tune Frequency and Upgrade Signal
- * Strength. Menu layout, speeds and pitches follow SkyHanni (LGPL-2.1) and Skyblocker (LGPL-3.0).
+ * Strength.
  */
 public final class MoongladeBeacon extends Feature {
    public static final MoongladeBeacon INSTANCE = new MoongladeBeacon();

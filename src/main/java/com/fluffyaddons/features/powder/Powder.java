@@ -47,7 +47,7 @@ public final class Powder {
       }
    }
 
-   /** Total powder to max every HOTM perk of that powder: sum over levels 2..max of (level+1)^exp per perk, same formulas as SkyHanni HotmData. */
+   /** Total powder to max every HOTM perk of that powder: sum over levels 2..max of (level+1)^exp per perk. */
    static final long[] MAX = {12_658_220L, 31_150_666L, 34_479_533L};
    private static final Pattern RESET = Pattern.compile("([0-9,]+)\\s*(Mithril|Gemstone|Glacite) Powder");
 

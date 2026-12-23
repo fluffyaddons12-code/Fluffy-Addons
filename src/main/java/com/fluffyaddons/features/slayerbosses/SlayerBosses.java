@@ -47,9 +47,8 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * One module per slayer boss (Revenant, Tarantula, Sven, Voidgloom, Riftstalker), with the boss-specific features of
- * SkyHanni's slayer section rebuilt for Fluffy-Addons. Blaze lives in its own BlazeSlayer module.
- * Based on SkyHanni (LGPL-2.1, see THIRD_PARTY_NOTICES.txt).
+ * One module per slayer boss (Revenant, Tarantula, Sven, Voidgloom, Riftstalker), with its boss-specific features.
+ * Blaze lives in its own BlazeSlayer module.
  */
 public final class SlayerBosses {
    private SlayerBosses() {

@@ -9,18 +9,22 @@ import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Forest Temple Solver: how often to click each tile of the terracotta puzzle in Galatea's Forest Temple. Tile positions
- * and how the wall maps to the floor are from Skyblocker (LGPL-3.0).
+ * Forest Temple Solver: how often to click each tile of the terracotta puzzle in Galatea's Forest Temple.
  */
 public final class ForestTemple extends Feature {
    public static final ForestTemple INSTANCE = new ForestTemple();
+   /** The first tile's column, and where the wall and the floor in front of it are. */
+   private static final int EDGE = -633;
+   private static final int WALL_Y = 66;
+   private static final int WALL_Z = 85;
+   private static final int FLOOR_Y = 59;
+   private static final int FLOOR_Z = 76;
    private int tick;
    private List<Object[]> labels = List.of();
 
@@ -44,34 +48,24 @@ public final class ForestTemple extends Feature {
       });
    }
 
-   private static Direction facing(Minecraft mc, BlockPos pos) {
-      BlockState s = mc.level.getBlockState(pos);
-      return s.is(Blocks.GLAZED_TERRACOTTA.orange()) ? s.getValue(BlockStateProperties.HORIZONTAL_FACING) : null;
+   /** Which way an orange glazed tile looks as a number of quarter turns, or -1 if there is no such tile. */
+   private static int turned(Minecraft mc, int x, int y, int z) {
+      BlockState s = mc.level.getBlockState(new BlockPos(x, y, z));
+      return s.is(Blocks.GLAZED_TERRACOTTA.orange()) ? s.getValue(BlockStateProperties.HORIZONTAL_FACING).get2DDataValue() : -1;
    }
 
-   /** The wall shows the answer in two rows of eight; the floor has the same tiles in the same order. */
+   /** The wall shows the answer, eight tiles wide and two high; the floor tile in front of each one has to be its mirror image. */
    private static List<Object[]> solve(Minecraft mc) {
       List<Object[]> out = new ArrayList<>();
-      int i = 0;
-      for (int x = -633; x >= -640; x--) {
-         for (int y = 66; y >= 65; y--) {
-            Direction wall = facing(mc, new BlockPos(x, y, 85));
-            if (wall == null) continue;
-            Direction want = switch (wall) {
-               case NORTH -> Direction.WEST;
-               case EAST -> Direction.SOUTH;
-               case SOUTH -> Direction.EAST;
-               default -> Direction.NORTH;
-            };
-            BlockPos tile = new BlockPos(-633 - i / 2, 59, i % 2 == 0 ? 76 : 75);
-            i++;
-            Direction now = facing(mc, tile);
-            if (now == null) continue;
-            int turns = 0;
-            for (Direction d = now; d != want && turns < 4; d = d.getClockWise()) turns++;
-            if (turns == 0) continue;
+      for (int row = 0; row < 2; row++) {
+         for (int col = 0; col < 8; col++) {
+            int x = EDGE - col;
+            int wall = turned(mc, x, WALL_Y - row, WALL_Z);
+            int now = turned(mc, x, FLOOR_Y, FLOOR_Z - row);
+            if (wall < 0 || now < 0) continue;
+            int clicks = 3 - wall - now & 3;
             // Three turns one way is one turn the other way (right click against left click).
-            out.add(new Object[]{Vec3.atCenterOf(tile).add(0.0, 1.0, 0.0), turns == 3 ? "§b-1" : "§a" + turns});
+            if (clicks != 0) out.add(new Object[]{new Vec3(x + 0.5, FLOOR_Y + 1.5, FLOOR_Z - row + 0.5), clicks == 3 ? "§b-1" : "§a" + clicks});
          }
       }
       return out;

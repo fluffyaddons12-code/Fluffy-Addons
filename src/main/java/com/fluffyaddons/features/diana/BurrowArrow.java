@@ -101,51 +101,47 @@ final class BurrowArrow {
       return out;
    }
 
+   /**
+    * Follows the line block layer by block layer along its main direction and keeps the block whose centre it goes through.
+    * Further along, another block can fit just as well; all of those are given back, nearest first.
+    */
    private List<int[]> search(double[] d, double[] range, Predicate<int[]> canHold, double maxError) {
-      double[] o = {this.start[0], this.start[1] - 1.5, this.start[2]};
-      // How far the line runs before it leaves the island.
-      double exit = Double.MAX_VALUE;
-      for (int k = 0; k < 3; k++) {
-         if (d[k] > 1e-12) exit = Math.min(exit, (MAX[k] + 1 - o[k]) / d[k]);
-         else if (d[k] < -1e-12) exit = Math.min(exit, (MIN[k] - o[k]) / d[k]);
-      }
-      exit = Math.min(exit, range[1] + 2.0);
-      if (exit <= 0.0) return List.of();
-      // Walk block centres along the axis that changes least but still moves a whole block: the fewest steps to check.
-      int axis = -1;
-      for (int k = 0; k < 3; k++) {
-         double move = Math.abs(d[k] * exit);
-         if (move > 0.9 && (axis < 0 || move < Math.abs(d[axis] * exit))) axis = k;
-      }
-      if (axis < 0) return List.of();
-      int steps = (int)Math.abs(d[axis] * exit) + 1;
-      List<int[]> found = new ArrayList<>();
-      List<Double> scores = new ArrayList<>();
-      double best = Double.MAX_VALUE;
-      for (int i = 1; i <= steps; i++) {
-         double t = i / Math.abs(d[axis]);
-         int[] b = {(int)Math.floor(o[0] + d[0] * t), (int)Math.floor(o[1] + d[1] * t), (int)Math.floor(o[2] + d[2] * t)};
-         // The walked axis lands exactly on a centre; floating point must not push it into the block next to it.
-         b[axis] = (int)Math.floor(o[axis] + Math.signum(d[axis]) * i);
-         double cx = b[0] + 0.5 - o[0];
-         double cy = b[1] + 0.5 - o[1];
-         double cz = b[2] + 0.5 - o[2];
-         double dist = Math.sqrt(cx * cx + cy * cy + cz * cz);
-         if (dist < range[0] || dist >= range[1]) continue;
-         double along = cx * d[0] + cy * d[1] + cz * d[2];
-         double rx = cx - d[0] * along;
-         double ry = cy - d[1] * along;
-         double rz = cz - d[2] * along;
-         double off = Math.sqrt(rx * rx + ry * ry + rz * rz);
-         if (off > dist * maxError || !inHub(b) || !canHold.test(b)) continue;
-         double score = off / dist;
-         found.add(b);
-         scores.add(score);
-         best = Math.min(best, score);
-      }
-      // Blocks further along the same line can fit equally well; keep those and drop the clearly worse ones.
+      int main = 0;
+      for (int k = 1; k < 3; k++) if (Math.abs(d[k]) > Math.abs(d[main])) main = k;
+      int side = (main + 1) % 3;
+      int other = (main + 2) % 3;
+      double slopeS = d[side] / Math.abs(d[main]);
+      double slopeO = d[other] / Math.abs(d[main]);
+      int way = d[main] < 0.0 ? -1 : 1;
+      int here = way < 0 ? this.block[main] - MIN[main] : MAX[main] - this.block[main];
       List<int[]> out = new ArrayList<>();
-      for (int i = 0; i < found.size(); i++) if (scores.get(i) - best <= 2e-12) out.add(found.get(i));
+      double best = maxError;
+      for (int i = 1; i <= here; i++) {
+         // The line starts in the middle of a block, so whole steps of it are how far centres are apart.
+         long ds = Math.round(slopeS * i);
+         long dt = Math.round(slopeO * i);
+         double far = Math.sqrt((double)i * i + ds * ds + dt * dt);
+         if (far >= range[1]) break;
+         if (far < range[0]) continue;
+         double miss = miss(d, main, side, other, i * way, ds, dt) / far;
+         if (miss > best + 2e-12) continue;
+         int[] b = new int[3];
+         b[main] = this.block[main] + i * way;
+         b[side] = this.block[side] + (int)ds;
+         b[other] = this.block[other] + (int)dt;
+         if (!inHub(b) || !canHold.test(b)) continue;
+         if (miss < best - 2e-12) out.clear();
+         best = Math.min(best, miss);
+         out.add(b);
+      }
       return out;
+   }
+
+   /** How far a point is from the line through zero along {@code d} (cross product of the two). */
+   private static double miss(double[] d, int a, int b, int c, double pa, double pb, double pc) {
+      double x = pb * d[c] - pc * d[b];
+      double y = pc * d[a] - pa * d[c];
+      double z = pa * d[b] - pb * d[a];
+      return Math.sqrt(x * x + y * y + z * z);
    }
 }
