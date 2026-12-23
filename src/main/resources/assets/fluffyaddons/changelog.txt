@@ -2,6 +2,13 @@
 # Each release starts with a line "##" + space + version. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top, BELOW these comment lines.
 
+## 1.21.61
+* Auction price box opens without an item, remembers Undercut and warns about prices that are far too low
+- Auction Price Input: also opens when no item is in the auction yet
+- Auction Price Input: Normal or Undercut is kept after a restart
+- Auction Price Input: warns when a BIN price is far below the lowest BIN, even with Auction Price Guard off
+- Auction Price Input and Bazaar Search: stay on top when another mod opens its own box for the same sign
+
 ## 1.21.60
 * New Bazaar Search box, and shared names, cosmetics and the profile viewer now need a license key
 - New module Bazaar Search (Misc, off by default): a text box instead of the search sign, with similar items listed below it with their icon and price
