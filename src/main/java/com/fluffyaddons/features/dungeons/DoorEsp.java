@@ -10,6 +10,7 @@ import com.fluffyaddons.core.util.Dungeon;
 import com.fluffyaddons.core.util.Guard;
 import com.fluffyaddons.core.util.PlainText;
 import com.fluffyaddons.core.util.Skyblock;
+import com.fluffyaddons.features.dungeons.qmap.QScan;
 import java.util.ArrayList;
 import java.util.List;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
@@ -25,7 +26,7 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * Door ESP: unopened Wither (coal) and Blood (red terracotta) doors, coloured by whether you have the key, plus a
- * box and tracer to Wither / Blood keys lying in the world.
+ * box where you walk into the fairy room (an open doorway), and a box and tracer to Wither / Blood keys lying in the world.
  * Door grid and key messages from NoammAddons' DoorESP / DoorKeys (https://github.com/Noamm9/NoammAddons, CC0).
  */
 public final class DoorEsp extends Feature {
@@ -41,6 +42,11 @@ public final class DoorEsp extends Feature {
    private boolean hasWitherKey;
    private boolean hasBloodKey;
    private int tick;
+   private Object level;
+   /** Grid columns (z * 11 + x) that held a Wither door at some point, so an opened one isn't taken for the fairy doorway. */
+   private final boolean[] witherSeen = new boolean[121];
+   /** The Wither door leading out of the fairy room is open: nothing left to guide to. */
+   private boolean fairyDone;
 
    private DoorEsp() {
       super("dooresp", "Door & Key ESP", "Highlights Wither, Blood and Fairy room doors and the keys that open them", Category.DUNGEONS, false);
@@ -101,9 +107,15 @@ public final class DoorEsp extends Feature {
       this.key = null;
       this.hasWitherKey = false;
       this.hasBloodKey = false;
+      java.util.Arrays.fill(this.witherSeen, false);
+      this.fairyDone = false;
    }
 
    private void onTick(Minecraft mc) {
+      if (mc.level != this.level) {
+         this.level = mc.level;
+         this.reset();
+      }
       if (mc.level == null || mc.player == null || !this.isEnabled() || !Dungeon.inClear()) {
          this.reset();
          return;
@@ -114,7 +126,7 @@ public final class DoorEsp extends Feature {
       Config c = c();
       // Rooms sit on a 32-block grid from (-185, -185); doors are the half-steps between two rooms.
       this.doors.clear();
-      if (c.doors) {
+      if (c.doors || c.fairyDoor) {
          for (int gx = 0; gx <= 10; gx++) {
             for (int gz = 0; gz <= 10; gz++) {
                if ((gx + gz) % 2 == 0) {
@@ -126,12 +138,17 @@ public final class DoorEsp extends Feature {
                boolean wither = b == Blocks.COAL_BLOCK;
                String id = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(b).getPath();
                boolean blood = !wither && "red_terracotta".equals(id);
-               boolean fairy = c.fairyDoor && "pink_terracotta".equals(id);
-               if (wither || blood || fairy) {
-                  this.doors.add(new Door(new AABB(x - 1, 69, z - 1, x + 2, 73, z + 2), blood, fairy));
+               if (wither) {
+                  this.witherSeen[gz * 11 + gx] = true;
+               }
+               if (c.doors && (wither || blood)) {
+                  this.doors.add(new Door(doorBox(x, z), blood, false));
                }
             }
          }
+      }
+      if (c.fairyDoor && !this.fairyDone) {
+         this.findFairyDoor(mc);
       }
       this.key = null;
       if (c.witherKey || c.bloodKey) {
@@ -146,6 +163,58 @@ public final class DoorEsp extends Feature {
             }
          }
       }
+   }
+
+   private static AABB doorBox(int x, int z) {
+      return new AABB(x - 1, 69, z - 1, x + 2, 73, z + 2);
+   }
+
+   /**
+    * The way into the fairy room has no door blocks, only an empty doorway, so it is found from the scanned rooms: the
+    * fairy room's doorways that aren't Wither doors, or just the pink one once the dungeon map shows it.
+    */
+   private void findFairyDoor(Minecraft mc) {
+      QScan.Room fairy = null;
+      for (QScan.Room r : QScan.ROOMS) {
+         if (r.data.type() == QScan.Type.FAIRY && !r.tiles.isEmpty()) {
+            fairy = r;
+            break;
+         }
+      }
+      if (fairy == null) {
+         return;
+      }
+      QScan.Tile t = fairy.tiles.getFirst();
+      int col = (t.x() - QScan.START) / 16;
+      int row = (t.z() - QScan.START) / 16;
+      List<Door> open = new ArrayList<>(4);
+      List<Door> pink = new ArrayList<>(4);
+      for (int side = 0; side < 4; side++) {
+         int gx = col + (side == 0 ? 1 : side == 1 ? -1 : 0);
+         int gz = row + (side == 2 ? 1 : side == 3 ? -1 : 0);
+         if (gx < 0 || gx > 10 || gz < 0 || gz > 10) {
+            continue;
+         }
+         int x = QScan.START + gx * 16;
+         int z = QScan.START + gz * 16;
+         if (this.witherSeen[gz * 11 + gx]) {
+            if (mc.level.getChunkSource().getChunk(x >> 4, z >> 4, false) != null
+               && mc.level.getBlockState(new BlockPos(x, 69, z)).getBlock() != Blocks.COAL_BLOCK) {
+               this.fairyDone = true;
+               return;
+            }
+            continue;
+         }
+         if (QScan.GRID[gz * 11 + gx] instanceof QScan.Door d && d.type != QScan.DoorType.WITHER && d.type != QScan.DoorType.BLOOD) {
+            (d.type == QScan.DoorType.FAIRY ? pink : open).add(new Door(doorBox(x, z), false, true));
+         }
+      }
+      this.doors.addAll(pink.isEmpty() ? open : pink);
+   }
+
+   /** Whether this module needs the dungeon scanner to find the fairy room. */
+   static boolean wantsScan() {
+      return INSTANCE.isEnabled() && c().fairyDoor;
    }
 
    private void box(LevelRenderContext ctx, AABB box, int color, Config c) {
@@ -233,8 +302,8 @@ public final class DoorEsp extends Feature {
          this.rows.add(new Toggle("Wither & Blood doors", () -> c.doors, v -> c.doors = v));
          this.rows.add(new ColorPicker("No key color", () -> c.noKeyColor, v -> c.noKeyColor = v));
          this.rows.add(new ColorPicker("Has key color", () -> c.hasKeyColor, v -> c.hasKeyColor = v));
-         this.rows.add(new Toggle("Fairy room door", () -> c.fairyDoor, v -> c.fairyDoor = v));
-         this.rows.add(new ColorPicker("Fairy door color", () -> c.fairyDoorColor, v -> c.fairyDoorColor = v));
+         this.rows.add(new Toggle("Fairy room doorway", () -> c.fairyDoor, v -> c.fairyDoor = v));
+         this.rows.add(new ColorPicker("Fairy doorway color", () -> c.fairyDoorColor, v -> c.fairyDoorColor = v));
          this.rows.add(new Header("Keys"));
          this.rows.add(new Toggle("Wither Key", () -> c.witherKey, v -> c.witherKey = v));
          this.rows.add(new ColorPicker("Wither Key color", () -> c.witherKeyColor, v -> c.witherKeyColor = v));
