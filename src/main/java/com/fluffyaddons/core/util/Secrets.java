@@ -1,8 +1,8 @@
 package com.fluffyaddons.core.util;
 
-import com.fluffyaddons.features.waypointer.dungeon.DungeonTriggerDetector;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -46,6 +46,11 @@ public final class Secrets {
    /** Hypixel kills secret bats with a quiet sound; every other bat is louder. */
    private static final float BAT_VOLUME = 0.1F;
    private static final double ITEM_RANGE_SQ = 36.0;
+   /** Parts of the names of items that lie around as secrets. */
+   private static final String[] ITEMS = {
+      "architect's first draft", "candycomb", "decoy", "defuse kit", "dungeon chest key", "healing 8", "healing potion", "healing viii",
+      "health potion", "inflatable jerry", "revive stone", "secret dye", "spirit leap", "training weights", "trap", "treasure talisman"
+   };
    private static final long LOCKED_WINDOW_MS = 2000L;
 
    private static final List<Listener> LISTENERS = new CopyOnWriteArrayList<>();
@@ -164,9 +169,20 @@ public final class Secrets {
       }
    }
 
+   /** Whether an item with this name is a dungeon secret. */
+   public static boolean isItem(String name) {
+      String lower = name.toLowerCase(Locale.ROOT);
+      for (String part : ITEMS) {
+         if (lower.contains(part)) {
+            return true;
+         }
+      }
+      return false;
+   }
+
    private static void item(Minecraft mc, int id) {
       if (mc.level.getEntity(id) instanceof ItemEntity e && e.distanceToSqr(mc.player) <= ITEM_RANGE_SQ
-         && DungeonTriggerDetector.isSecretItemName(e.getItem().getHoverName().getString()) && TAKEN.add(id)) {
+         && isItem(e.getItem().getHoverName().getString()) && TAKEN.add(id)) {
          fire(new Found(Type.ITEM, e.blockPosition(), e));
       }
    }

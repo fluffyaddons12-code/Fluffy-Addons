@@ -17,6 +17,7 @@ import com.fluffyaddons.features.dungeons.map.DungeonScan;
 import com.fluffyaddons.features.dungeons.rooms.DungeonRooms;
 import com.fluffyaddons.features.dungeons.rooms.MapPainter;
 import com.fluffyaddons.features.dungeons.rooms.MapPlayer;
+import com.fluffyaddons.features.waypoints.Waypoints;
 import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -78,7 +79,8 @@ public final class DungeonMap extends Feature {
       Config.get();
       // NoammAddons' scanner still runs for the features built on its room data.
       DungeonScan.init();
-      DungeonScan.wanted = () -> SecretWaypoints.INSTANCE.isEnabled() || PuzzleSolvers.INSTANCE.isEnabled();
+      DungeonScan.wanted = () -> SecretWaypoints.INSTANCE.isEnabled() || PuzzleSolvers.INSTANCE.isEnabled()
+         || Waypoints.wantsRooms();
       DungeonRooms.init(() -> this.isEnabled() || DungeonRecap.INSTANCE.isEnabled() || LeapMenu.INSTANCE.isEnabled() && LeapMenu.c().layout == 2 || DoorEsp.wantsScan());
       HudPos def = new HudPos(0.005F, 0.01F);
       HudLayout.register(new PosElement("Dungeon Map", () -> c().pos, def, () -> 128, DungeonMap::height,

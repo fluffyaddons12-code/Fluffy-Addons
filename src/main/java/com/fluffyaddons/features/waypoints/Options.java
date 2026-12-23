@@ -2,8 +2,10 @@ package com.fluffyaddons.features.waypoints;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Predicate;
 
 /** The settings menu: what each setting is called, its range or choices, and when it does something. */
@@ -17,7 +19,24 @@ final class Options {
     * @param values what the choices are saved as
     */
    record Option(String key, String label, Kind kind, double min, double max, String[] choices, Object[] values, boolean own,
-                 Predicate<Look> when, String hint) {
+                 Predicate<Look> when, String hint, String under) {
+      /** The switch this one is folded under, or null. */
+      Option parent() {
+         return this.under.isEmpty() ? null : get(this.under);
+      }
+
+      /** Whether what is folded under this one shows. */
+      boolean unfolds(Look l) {
+         return switch (l.get(this.key)) {
+            case Boolean b -> b;
+            case Look.Beam b -> b != Look.Beam.OFF;
+            case Object o -> o == Route.Colors.STATIC;
+         };
+      }
+
+      boolean heads() {
+         return HEADS.contains(this.key);
+      }
    }
 
    static final class Page {
@@ -25,6 +44,7 @@ final class Options {
       final String icon;
       final List<Option> options = new ArrayList<>();
       private boolean own;
+      private String under = "";
       private Predicate<Look> when = l -> true;
 
       Page(String name, String icon) {
@@ -38,6 +58,18 @@ final class Options {
          return this;
       }
 
+      /** The settings after this are folded under the last one. */
+      private Page fold() {
+         this.under = this.options.getLast().key;
+         HEADS.add(this.under);
+         return this;
+      }
+
+      private Page end() {
+         this.under = "";
+         return this;
+      }
+
       /** The settings from here on only do something then. */
       private Page when(Predicate<Look> when) {
          this.when = when;
@@ -45,7 +77,7 @@ final class Options {
       }
 
       private Page add(String key, String label, Kind kind, double min, double max, String[] choices, Object[] values, String hint) {
-         Option o = new Option(key, label, kind, min, max, choices, values, this.own, this.when, hint);
+         Option o = new Option(key, label, kind, min, max, choices, values, this.own, this.when, hint, this.under);
          this.options.add(o);
          if (kind != Kind.CAPTION) {
             BY_KEY.put(key, o);
@@ -55,11 +87,16 @@ final class Options {
 
       private Page caption(String label) {
          this.when = l -> true;
+         this.under = "";
          return this.add("", label, Kind.CAPTION, 0, 0, null, null, "");
       }
 
       private Page toggle(String key, String label) {
          return this.add(key, label, Kind.SWITCH, 0, 1, null, null, "");
+      }
+
+      private Page hinted(String key, String label, String hint) {
+         return this.add(key, label, Kind.SWITCH, 0, 1, null, null, hint);
       }
 
       private Page color(String key, String label) {
@@ -81,6 +118,7 @@ final class Options {
 
    static final List<Page> PAGES = new ArrayList<>();
    private static final Map<String, Option> BY_KEY = new HashMap<>();
+   private static final Set<String> HEADS = new HashSet<>();
    private static final double FAR = 100000;
 
    static {
@@ -142,23 +180,23 @@ final class Options {
          .number("labelScale", "Label scale (0.25-4)", 0.25, 4)
          .number("labelHeightOffset", "Label height offset (blocks)", -FAR, FAR)
          .own(false).whole("maxWaypointLabels", "Max waypoint labels (0 = unlimited)", 0, Integer.MAX_VALUE, "").own(true)
-         .toggle("hideWaypointLabelsNearPlayer", "Hide labels when near")
+         .toggle("hideWaypointLabelsNearPlayer", "Hide labels when near").fold()
          .when(l -> l.anyLabel() && l.hideWaypointLabelsNearPlayer).number("hideWaypointLabelsNearRadius", "Label near radius (blocks)", 0.5, 100)
          .caption("Tracers")
-         .toggle("showTracer", "Show tracers")
+         .toggle("showTracer", "Show tracers").fold()
          .when(l -> l.showTracer).number("tracerOpacity", "Tracer opacity (0-1)", 0, 1)
          .number("tracerThickness", "Tracer thickness (px)", 1, 12)
          .toggle("matchTracerToWaypointColor", "Tracer inherits waypoint color")
          .when(l -> l.showTracer && !l.matchTracerToWaypointColor).color("tracerColor", "Tracer color")
          .when(l -> l.showTracer).toggle("hideTracerOnStaticRoutes", "Hide tracer on static routes")
-         .own(false).toggle("inWorldTracers", "In-world tracers").own(true)
+         .own(false).hinted("inWorldTracers", "In-world tracers", "Draw tracers in the world instead of on the HUD. Smoother with HUD caching.").own(true)
          .caption("Beacon beams")
-         .choice("beaconBeamMode", "Beacon beams", new String[]{"Off", "Current", "All visible"}, Look.Beam.OFF, Look.Beam.CURRENT, Look.Beam.ALL_VISIBLE)
+         .choice("beaconBeamMode", "Beacon beams", new String[]{"Off", "Current", "All visible"}, Look.Beam.OFF, Look.Beam.CURRENT, Look.Beam.ALL_VISIBLE).fold()
          .when(l -> l.beaconBeamMode != Look.Beam.OFF).toggle("useBeaconBeamTextures", "Use beacon textures")
          .toggle("beaconBeamExtendsBelowWaypoint", "Beam extends below waypoint")
          .caption("Route lines")
-         .toggle("showRouteLines", "Show route connector lines")
-         .when(l -> l.showRouteLines || l.showDungeonRouteLines).toggle("useEtherwarpHeight", "Use Etherwarp height")
+         .toggle("showRouteLines", "Show route connector lines").fold()
+         .toggle("useEtherwarpHeight", "Use Etherwarp height")
          .color("routeLineColor", "Route line color")
          .number("routeLineOpacity", "Route line opacity (0-1)", 0, 1);
 
@@ -166,35 +204,37 @@ final class Options {
          .own(true).number("routeMinRenderDistance", "Minimum route distance (blocks)", 0, FAR)
          .number("routeMaxRenderDistance", "Maximum route distance (blocks)", 0, FAR).own(false)
          .number("defaultReachRadius", "Default reach radius (blocks)", 0.5, 100)
-         .toggle("routesFollowDefaultReachRadius", "Apply default reach radius to routes")
+         .hinted("routesFollowDefaultReachRadius", "Apply default reach radius to routes", "Routes with a manually set radius are not changed.")
          .toggle("resetProgressOnWorldJoin", "Reset progress when joining a world")
          .toggle("restartRouteWhenComplete", "Restart route after last waypoint")
-         .toggle("allowBackwardProgress", "Allow stepping back")
+         .hinted("allowBackwardProgress", "Allow stepping back", "Turns off waypoint skipping. /wp skip still works.")
          .toggle("showRouteIndicesInGui", "Show route indices")
+         .hinted("showRouteIdsInMenus", "Show route IDs in menus", "Show route IDs such as @mod1 in route lists and editors.")
          .toggle("keepSubwaypointsVisibleUntilNextWaypoint", "Keep subwaypoints until next waypoint")
          .toggle("hideReachedStaticWaypointsUntilCycleComplete", "Hide reached static waypoints")
-         .toggle("skipAheadMechanicEnabled", "Enable waypoint skipping")
+         .hinted("skipAheadMechanicEnabled", "Enable waypoint skipping", "Turns off stepping back. /wp unskip still works.").fold()
          .when(l -> l.skipAheadMechanicEnabled).toggle("skipAheadOnlyVisibleWaypoints", "Only skip to visible waypoints")
-         .when(l -> true).own(true).toggle("hideWaypointsNearPlayer", "Hide waypoints when near")
+         .when(l -> true).end().own(true).toggle("hideWaypointsNearPlayer", "Hide waypoints when near").fold()
          .when(l -> l.hideWaypointsNearPlayer).number("hideWaypointsNearRadius", "Near hide radius (blocks)", 0.5, 100);
 
       new Page("Dungeons", "skull")
-         .toggle("enabled", "Dungeon features")
+         .toggle("enabled", "Dungeon features").fold()
          .when(l -> l.enabled)
          .toggle("hideCompletedRooms", "Hide completed rooms")
          .toggle("secretCompletionSound", "Secret completion sound")
+         .toggle("roomTimes", "Room times")
          .toggle("showDungeonRouteLines", "Route connector lines")
          .toggle("showDungeonTracers", "Tracers");
 
       new Page("Chat", "chat")
-         .toggle("chatCoordDetection", "Chat coord detection")
+         .toggle("chatCoordDetection", "Chat coord detection").fold()
          .when(l -> l.chatCoordDetection).toggle("showChatCoordBlockButton", "Show [Block] button")
          .toggle("autoAddChatTempWaypoints", "Create waypoints from chat messages")
-         .when(l -> true).toggle("showWaypointChatShareButtons", "Chat share buttons")
+         .when(l -> true).end().toggle("showWaypointChatShareButtons", "Chat share buttons")
          .toggle("chatCodecDetection", "Chat codec detection (imports)");
 
       new Page("Sharing", "share")
-         .choice("importedRouteColorMode", "Imported route colors", new String[]{"One color", "Gradient", "Manual"}, Route.Colors.STATIC, Route.Colors.AUTO, Route.Colors.MANUAL)
+         .choice("importedRouteColorMode", "Imported route colors", new String[]{"One color", "Gradient", "Manual"}, Route.Colors.STATIC, Route.Colors.AUTO, Route.Colors.MANUAL).fold()
          .when(l -> l.importedRouteColorMode == Route.Colors.STATIC).color("importedRouteDefaultColor", "Imported color")
          .caption("Exports")
          .toggle("exportIncludeNames", "Include names")

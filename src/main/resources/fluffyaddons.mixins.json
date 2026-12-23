@@ -39,6 +39,7 @@
 		"mogslayers.CameraShakeMixin",
 		"zoom.CameraFovMixin",
 		"zoom.MouseHandlerMixin",
+		"waypoints.EditClickMixin",
 		"chatpeek.HudChatMixin",
 		"chatextender.ChatHistoryMixin",
 		"chatpeek.ChatHeightMixin",

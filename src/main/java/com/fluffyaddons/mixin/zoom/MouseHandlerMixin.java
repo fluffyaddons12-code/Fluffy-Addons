@@ -3,6 +3,7 @@ package com.fluffyaddons.mixin.zoom;
 import com.fluffyaddons.features.chatpeek.ChatPeek;
 import com.fluffyaddons.features.garden.MouseLock;
 import com.fluffyaddons.features.scrolltooltips.ScrollableTooltips;
+import com.fluffyaddons.features.waypoints.Waypoints;
 import com.fluffyaddons.features.zoom.Zoom;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
@@ -18,7 +19,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** Scroll wheel for Scrollable Tooltips (in menus), Zoom and Chat Peek (instead of changing hotbar slot), and slower mouse while zoomed. */
+/** Scroll wheel for Scrollable Tooltips (in menus), Waypoints edit mode, Zoom and Chat Peek (instead of changing hotbar slot), and slower mouse while zoomed. */
 @Mixin(MouseHandler.class)
 public class MouseHandlerMixin {
    @Shadow @Final private Minecraft minecraft;
@@ -38,7 +39,7 @@ public class MouseHandlerMixin {
       if (this.minecraft.player == null) {
          return;
       }
-      if (Zoom.scroll(yOffset) || ChatPeek.scroll(yOffset)) {
+      if (Waypoints.scroll(yOffset) || Zoom.scroll(yOffset) || ChatPeek.scroll(yOffset)) {
          ci.cancel();
       }
    }

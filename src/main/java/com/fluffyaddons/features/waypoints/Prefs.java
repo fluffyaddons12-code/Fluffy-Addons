@@ -150,6 +150,20 @@ final class Prefs {
       write(this.dungeonFile, GSON.toJson(this.dungeonSaved));
    }
 
+   /** Keeps the best time of a room's route. Returns the best one before this, or 0. */
+   long roomTime(String route, long took) {
+      JsonObject all = this.dungeonSaved.get("roomBestMillis") instanceof JsonObject o ? o : new JsonObject();
+      long best = all.get(route) instanceof JsonElement e && e.isJsonPrimitive() ? e.getAsLong() : 0;
+      if (best <= 0 || took < best) {
+         all.addProperty(route, took);
+         this.dungeonSaved.add("roomBestMillis", all);
+         if (!this.readOnly) {
+            write(this.dungeonFile, GSON.toJson(this.dungeonSaved));
+         }
+      }
+      return best;
+   }
+
    /** Written next to it first, so a crash never leaves half a file. */
    static void write(Path f, String text) {
       try {
@@ -187,6 +201,10 @@ final class Prefs {
       } else {
          this.zones.put(zone, style);
       }
+   }
+
+   JsonObject named(String name) {
+      return this.named.get(name);
    }
 
    private Look mix(List<JsonObject> layers) {
@@ -263,6 +281,11 @@ final class Prefs {
    int color(Route route, Point p) {
       int layered = this.cached(route).color;
       return color(p.style, layered < 0 ? p.color : layered);
+   }
+
+   /** Whether a zone, preset, route or saved look sets this, not just the menu. */
+   boolean layered(Route route, String name) {
+      return this.layers(route).stream().anyMatch(l -> l.has(name));
    }
 
    Set<String> styledZones() {

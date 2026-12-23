@@ -17,7 +17,7 @@ import org.joml.Matrix3x2fc;
  * so the picture is identical. Vanilla places every GUI element by scanning the elements already on screen, so
  * hundreds of 1-pixel fills per rounded shape made menu frames cost O(n²); one element per shape avoids that.
  */
-final class QuadBatch implements GuiElementRenderState {
+public final class QuadBatch implements GuiElementRenderState {
    private static final RenderPipeline PIPELINE = RenderPipelines.GUI;
    private final Matrix3x2f pose;
    private final ScreenRectangle scissor;
@@ -37,12 +37,12 @@ final class QuadBatch implements GuiElementRenderState {
    }
 
    /** An empty shape. It is only drawn by {@link #submit}, and can be submitted again as long as nothing is added. */
-   static QuadBatch begin() {
+   public static QuadBatch begin() {
       return new QuadBatch(null, null, new int[96]);
    }
 
    /** Same as {@code g.fill(x0, y0, x1, y1, color)}. */
-   void fill(int x0, int y0, int x1, int y1, int color) {
+   public void fill(int x0, int y0, int x1, int y1, int color) {
       // GuiGraphicsExtractor.fill orders the corners this way before building the quad.
       if (x0 < x1) {
          int t = x0;
@@ -85,7 +85,7 @@ final class QuadBatch implements GuiElementRenderState {
     * Hands the shape to the GUI renderer with the current pose and scissor, like each {@code g.fill} would. Nothing is
     * drawn if it holds no quads.
     */
-   void submit(GuiGraphicsExtractor g) {
+   public void submit(GuiGraphicsExtractor g) {
       if (this.n == 0) {
          return;
       }

@@ -135,6 +135,7 @@ final class Look implements Cloneable {
    boolean restartRouteWhenComplete = true;
    boolean allowBackwardProgress;
    boolean showRouteIndicesInGui;
+   boolean showRouteIdsInMenus;
    boolean keepSubwaypointsVisibleUntilNextWaypoint = true;
    boolean hideReachedStaticWaypointsUntilCycleComplete;
    boolean skipAheadMechanicEnabled = true;
