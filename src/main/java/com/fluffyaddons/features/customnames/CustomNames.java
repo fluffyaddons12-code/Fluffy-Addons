@@ -110,7 +110,7 @@ public final class CustomNames extends Feature {
          return;
       }
       this.fetching = true;
-      HttpRequest req = HttpRequest.newBuilder(Api.uri("/v1/names")).timeout(Duration.ofSeconds(10)).GET().build();
+      HttpRequest req = Api.get("/v1/names").timeout(Duration.ofSeconds(10)).build();
       HTTP.sendAsync(req, HttpResponse.BodyHandlers.ofString()).whenComplete((res, err) -> {
          this.fetching = false;
          if (err != null || res.statusCode() != 200) {

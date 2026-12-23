@@ -1,8 +1,11 @@
 package com.fluffyaddons.core;
 
 import java.net.URI;
+import java.net.http.HttpRequest;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.UUID;
+import net.minecraft.client.Minecraft;
 
 /**
  * Address of the Fluffy-Addons server (license keys, name keys, custom names and shared cosmetics).
@@ -36,5 +39,16 @@ public final class Api {
    /** Full URL of an API path such as "/v1/names". */
    public static URI uri(String path) {
       return URI.create(base() + path);
+   }
+
+   /** GET request that proves this player has a license key: the server shares nothing from other players without one. */
+   public static HttpRequest.Builder get(String path) {
+      HttpRequest.Builder b = HttpRequest.newBuilder(uri(path)).GET();
+      String key = License.key().replaceAll("[^A-Z0-9-]", "");
+      UUID id = Minecraft.getInstance().getUser().getProfileId();
+      if (!key.isEmpty() && id != null) {
+         b.header("X-Fluffy-Key", key).header("X-Fluffy-Uuid", id.toString());
+      }
+      return b;
    }
 }

@@ -143,7 +143,7 @@ public final class SkillOverflow extends Feature {
       }
       this.loading = true;
       String name = Minecraft.getInstance().getUser().getName();
-      HttpRequest req = HttpRequest.newBuilder(Api.uri("/v1/pv?name=" + URLEncoder.encode(name, StandardCharsets.UTF_8))).timeout(Duration.ofSeconds(20)).GET().build();
+      HttpRequest req = Api.get("/v1/pv?name=" + URLEncoder.encode(name, StandardCharsets.UTF_8)).timeout(Duration.ofSeconds(20)).build();
       Http.CLIENT.sendAsync(req, HttpResponse.BodyHandlers.ofString()).whenComplete((res, err) -> {
          try {
             JsonObject o = JsonParser.parseString(res.body()).getAsJsonObject();

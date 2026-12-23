@@ -181,7 +181,7 @@ public final class Aura {
          others = Map.of();
          return;
       }
-      HttpRequest req = HttpRequest.newBuilder(Api.uri("/v1/aura")).timeout(Duration.ofSeconds(10)).GET().build();
+      HttpRequest req = Api.get("/v1/aura").timeout(Duration.ofSeconds(10)).build();
       Http.CLIENT.sendAsync(req, HttpResponse.BodyHandlers.ofString()).whenComplete((res, err) -> {
          // A failed list is simply tried again next time; the last one stays.
          if (err != null || res.statusCode() != 200) return;

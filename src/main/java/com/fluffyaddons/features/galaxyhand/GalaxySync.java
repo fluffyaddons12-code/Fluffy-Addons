@@ -198,7 +198,7 @@ public final class GalaxySync {
          return;
       }
       fetching = true;
-      HttpRequest req = HttpRequest.newBuilder(com.fluffyaddons.core.Api.uri("/v1/galaxy")).timeout(Duration.ofSeconds(10)).GET().build();
+      HttpRequest req = com.fluffyaddons.core.Api.get("/v1/galaxy").timeout(Duration.ofSeconds(10)).build();
       HTTP.sendAsync(req, HttpResponse.BodyHandlers.ofString()).whenComplete((res, err) -> {
          fetching = false;
          if (err != null || res.statusCode() != 200) {

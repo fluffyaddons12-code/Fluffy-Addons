@@ -93,7 +93,7 @@ public final class CosmeticFlags {
          return;
       }
       fetching = true;
-      HttpRequest req = HttpRequest.newBuilder(Api.uri("/v1/flags")).timeout(Duration.ofSeconds(10)).GET().build();
+      HttpRequest req = Api.get("/v1/flags").timeout(Duration.ofSeconds(10)).build();
       HTTP.sendAsync(req, HttpResponse.BodyHandlers.ofString()).whenComplete((res, err) -> {
          fetching = false;
          if (err != null || res.statusCode() != 200) {

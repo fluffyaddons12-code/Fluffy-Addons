@@ -74,8 +74,8 @@ public final class ProfileViewer extends Feature {
       loading = true;
       int mine = ++lookup;
       msg("Loading §f" + name + "§7's profile...");
-      HttpRequest req = HttpRequest.newBuilder(Api.uri("/v1/pv?name=" + URLEncoder.encode(name, StandardCharsets.UTF_8)))
-         .timeout(Duration.ofSeconds(20)).GET().build();
+      HttpRequest req = Api.get("/v1/pv?name=" + URLEncoder.encode(name, StandardCharsets.UTF_8))
+         .timeout(Duration.ofSeconds(20)).build();
       Http.CLIENT.sendAsync(req, HttpResponse.BodyHandlers.ofString()).whenComplete((res, err) -> {
          JsonObject o = null;
          try {
@@ -96,6 +96,7 @@ public final class ProfileViewer extends Feature {
                String r = data.has("reason") ? data.get("reason").getAsString() : "error";
                msg("§c" + switch (r) {
                   case "unknown_player" -> "No player called " + name + ".";
+                  case "no_license_key" -> "The profile viewer needs a working license key. If yours was just added, try again in a minute.";
                   case "no_api_key" -> "The profile viewer isn't set up on the server yet.";
                   case "rate_limited" -> "Too many lookups right now, try again in a minute.";
                   default -> "Couldn't load that profile (" + r + ").";

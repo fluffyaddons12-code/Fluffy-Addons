@@ -21,7 +21,7 @@ public final class ProfileLookup {
    public static CompletableFuture<HttpResponse<String>> get(String name) {
       String key = name.toLowerCase(Locale.ROOT);
       CompletableFuture<HttpResponse<String>> f = OPEN.computeIfAbsent(key, k -> Http.CLIENT.sendAsync(
-         HttpRequest.newBuilder(Api.uri("/v1/pv?name=" + URLEncoder.encode(k, StandardCharsets.UTF_8))).timeout(Duration.ofSeconds(20)).GET().build(),
+         Api.get("/v1/pv?name=" + URLEncoder.encode(k, StandardCharsets.UTF_8)).timeout(Duration.ofSeconds(20)).build(),
          HttpResponse.BodyHandlers.ofString()));
       f.whenComplete((res, err) -> OPEN.remove(key, f));
       return f;
