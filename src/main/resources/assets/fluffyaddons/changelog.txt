@@ -2,6 +2,12 @@
 # Each release starts with a line "##" + space + version. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top, BELOW these comment lines.
 
+## 1.21.67
+* Auto sync keeps lyrics closer to the song instead of jumping far off
+- Music Display: Auto sync no longer jumps seconds away on a chance match, which happened a lot with rock and metal songs
+- Music Display: Auto sync adjusts more songs, and starts from what your music player is usually off by
+- Music Display: song positions your player reports too early no longer move the lyrics
+
 ## 1.21.66
 * Tooltips can move sideways, and Mimic Detection tells your party about charmed Mimics too
 - Scrollable Tooltips: hold Shift while you scroll to move the tooltip left and right
