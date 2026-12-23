@@ -5,6 +5,7 @@ import com.fluffyaddons.core.Feature;
 import com.fluffyaddons.core.opts.Opts;
 import com.fluffyaddons.core.opts.OptsScreen;
 import com.fluffyaddons.core.util.ContainerHooks;
+import com.fluffyaddons.core.util.Guard;
 import com.fluffyaddons.core.util.ItemData;
 import com.fluffyaddons.core.util.Skyblock;
 import com.mojang.blaze3d.platform.InputConstants;
@@ -26,7 +27,12 @@ public final class LoadoutKeys extends Feature {
    };
    /** A held key repeats faster than the menu answers. */
    private static final long PAUSE_MS = 250L;
+   /** Closes the menu after this many ticks if the server didn't answer. The click was sent first, so it still counts. */
+   private static final int CLOSE_TICKS = 10;
    private long lastClick;
+   /** Slot whose loadout was just picked, or -1 when no menu has to close. */
+   private int picked = -1;
+   private int waited;
 
    static {
       for (int i = 0; i < OPTION.length; i++) {
@@ -46,6 +52,7 @@ public final class LoadoutKeys extends Feature {
    @Override
    public Screen createSettingsScreen(Screen parent) {
       return new OptsScreen(parent, this, s -> {
+         s.toggle("close", "Close the menu after picking", true);
          s.header("Keys (in the Loadouts menu)");
          for (int i = 0; i < SLOTS.length; i++) {
             int at = i;
@@ -78,6 +85,24 @@ public final class LoadoutKeys extends Feature {
    @Override
    public void init() {
       ContainerHooks.KEYS.add((screen, e) -> this.isEnabled() && Skyblock.inSkyblock() && this.key(screen, e.key()));
+      Guard.endTick(mc -> {
+         if (this.picked >= 0) this.closeWhenPicked(mc);
+      });
+   }
+
+   /** The server answers a pick by giving the item back without its "Left-click to equip" line. */
+   private void closeWhenPicked(Minecraft mc) {
+      if (mc.player == null || !(mc.gui.screen() instanceof AbstractContainerScreen<?> screen) || !isLoadouts(screen.getTitle().getString())) {
+         this.picked = -1;
+         return;
+      }
+      var menu = screen.getMenu();
+      ItemStack item = menu.slots.size() > this.picked ? menu.getSlot(this.picked).getItem() : ItemStack.EMPTY;
+      boolean answered = menu.getCarried().isEmpty() && !item.isEmpty() && !canEquip(item);
+      if (answered || ++this.waited >= CLOSE_TICKS) {
+         this.picked = -1;
+         mc.player.closeContainer();
+      }
    }
 
    private boolean key(AbstractContainerScreen<?> screen, int key) {
@@ -87,9 +112,13 @@ public final class LoadoutKeys extends Feature {
       if (i < 0 || mc.gameMode == null || mc.player == null || screen.getMenu().slots.size() <= SLOTS[i]) return false;
       // From here the key is ours, so the game doesn't also swap the hovered slot with the hotbar.
       long now = System.currentTimeMillis();
-      if (now - this.lastClick >= PAUSE_MS && screen.getMenu().getCarried().isEmpty() && canEquip(screen.getMenu().getSlot(SLOTS[i]).getItem())) {
+      if (this.picked < 0 && now - this.lastClick >= PAUSE_MS && screen.getMenu().getCarried().isEmpty() && canEquip(screen.getMenu().getSlot(SLOTS[i]).getItem())) {
          this.lastClick = now;
          mc.gameMode.handleContainerInput(screen.getMenu().containerId, SLOTS[i], 0, ContainerInput.PICKUP, mc.player);
+         if (Opts.b(this.id, "close", true)) {
+            this.picked = SLOTS[i];
+            this.waited = 0;
+         }
       }
       return true;
    }
