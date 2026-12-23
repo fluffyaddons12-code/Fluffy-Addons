@@ -27,8 +27,8 @@ granted. Breaking these terms ends that right immediately and may lead
 to takedown requests and revoked keys.
 
 Third-party code: some parts of the Software come from other open-source
-projects and stay under their own licences (CC0-1.0, GPL-3.0, LGPL-2.1,
-BSD-3-Clause). Those parts, and only those parts, may be used under their
+projects and stay under their own licences (CC0-1.0, BSD-3-Clause,
+Apache-2.0, MIT). Those parts, and only those parts, may be used under their
 original licences; see THIRD_PARTY_NOTICES.txt and licenses/.
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.

@@ -10,7 +10,6 @@
 	"license": [
 		"LicenseRef-Fluffy-Addons-Proprietary",
 		"CC0-1.0",
-		"GPL-3.0",
 		"BSD-3-Clause"
 	],
 	"icon": "assets/fluffyaddons/icon.png",
@@ -23,10 +22,6 @@
 	"mixins": [
 		{
 			"config": "fluffyaddons.mixins.json",
-			"environment": "client"
-		},
-		{
-			"config": "fluffyaddons.waypointer.mixins.json",
 			"environment": "client"
 		},
 		{
