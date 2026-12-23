@@ -4,7 +4,7 @@ Every SkyBlock feature from the mods we track, by category, and whether Fluffy-A
 
 **Fluffy column:** ✅ = added, ◐ = partly added, ✖ = Akame passed on it or had it removed, empty = not added yet. ● = that mod has it, # = how many mods have it. "Other mods" names mods outside the 12 columns (licenses in the mod tables at the bottom; *idea only* = never copy the code).
 
-**Totals:** 352 features. Added 213, partly 4, passed / removed 9, not added yet 126.
+**Totals:** 352 features. Added 214, partly 4, passed / removed 9, not added yet 125.
 
 ## Mining
 
@@ -306,7 +306,7 @@ Every SkyBlock feature from the mods we track, by category, and whether Fluffy-A
 | Item cooldowns drawn on slots like vanilla cooldowns |  |  |  | ● |  |  |  |  |  |  |  |  | SkyCubed | 2 |  |
 | Numbers as stack size (minion tier, pet level, bestiary level, HOTM perk level) |  |  |  | ● |  |  |  |  |  |  |  |  | CookiesMod | 2 |  |
 | Auction highlighter (sold / expired), outbid warning, AH price comparison |  |  |  | ● |  |  |  |  |  |  |  |  |  | 1 |  |
-| Lowest BIN guard: block listing far under or buying far over lowest BIN |  |  |  |  |  |  |  |  |  |  |  |  | MarketGuard | 1 |  |
+| Lowest BIN guard: block listing far under or buying far over lowest BIN |  |  |  |  |  |  |  |  |  |  |  |  | MarketGuard | 1 | ✅ |
 | Bazaar price alerts, flip helper, custom buy amounts, daily limit (Akame passed on the order tracker) |  |  |  | ● |  |  |  |  |  |  |  |  | BtrBz, Bazaar Utils (*idea only*) | 3 |  |
 | Recipe search syntax: stat filters (damage&gt;100), rarity:, type:, regex, aliases (aote, hype) |  |  |  |  |  |  |  |  |  |  |  |  | Enhanced SkyRecipes | 1 |  |
 | Recipe pages for mob drops, reforges, essence upgrades, shard fusions, garden mutations |  |  |  |  |  |  |  |  |  |  |  |  | Enhanced SkyRecipes | 1 |  |

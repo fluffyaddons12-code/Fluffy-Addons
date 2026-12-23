@@ -15,6 +15,7 @@ import com.fluffyaddons.features.itemlist.ItemListCalc;
 import com.fluffyaddons.features.itemvalue.ItemValue;
 import com.fluffyaddons.features.profileviewer.SkyNetworth;
 import com.fluffyaddons.mixin.fancytab.TabOverlayAccessor;
+import com.mojang.blaze3d.platform.InputConstants;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import net.minecraft.client.Minecraft;
@@ -24,7 +25,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 
-/** Market helpers: trade window value, NPC sell protection and Booster Cookie warning. */
+/** Market helpers: trade window value, NPC sell protection, auction price guard and Booster Cookie warning. */
 public final class TradingHelpers {
    private TradingHelpers() {
    }
@@ -32,6 +33,7 @@ public final class TradingHelpers {
    public static void registerAll() {
       FeatureManager.register(TradeValue.INSTANCE);
       FeatureManager.register(SellProtection.INSTANCE);
+      FeatureManager.register(AuctionGuard.INSTANCE);
       FeatureManager.register(CookieWarning.INSTANCE);
    }
 
@@ -45,6 +47,10 @@ public final class TradingHelpers {
       if (v >= 1e6) return String.format(java.util.Locale.ROOT, "%.2fM", v / 1e6);
       if (v >= 1e4) return String.format(java.util.Locale.ROOT, "%.1fk", v / 1e3);
       return short_(v);
+   }
+
+   static boolean ctrl() {
+      return InputConstants.isKeyDown(InputConstants.KEY_LCONTROL) || InputConstants.isKeyDown(InputConstants.KEY_RCONTROL);
    }
 
    private static final Pattern COINS = Pattern.compile("^([\\d.,]+[kKmMbB]?) coins$");
@@ -151,7 +157,7 @@ public final class TradingHelpers {
             Slot sl = s.getMenu().getSlot(slot);
             Minecraft mc = Minecraft.getInstance();
             if (sl.container != mc.player.getInventory() || !shop(s)) return false;
-            if (com.mojang.blaze3d.platform.InputConstants.isKeyDown(com.mojang.blaze3d.platform.InputConstants.KEY_LCONTROL) || com.mojang.blaze3d.platform.InputConstants.isKeyDown(com.mojang.blaze3d.platform.InputConstants.KEY_RCONTROL)) return false;
+            if (ctrl()) return false;
             double v = value(sl.getItem());
             if (v < Opts.n("sellprotect", "min", 1_000_000)) return false;
             if (System.currentTimeMillis() - this.warnedAt > 1500) {
