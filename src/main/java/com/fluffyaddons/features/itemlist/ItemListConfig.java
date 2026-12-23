@@ -31,6 +31,8 @@ public final class ItemListConfig {
    /** Keep the list out of sight until the mouse goes over the edge arrow. */
    public boolean autoHide = false;
    public boolean prioritizePrefixMatches = true;
+   /** Also find items by their description and tags (rarity and type), listed after the name matches. */
+   public boolean searchDescriptions = true;
    public boolean fuzzySearch = false;
    public boolean clearSearchOnRestart = false;
    public int filter = 0;

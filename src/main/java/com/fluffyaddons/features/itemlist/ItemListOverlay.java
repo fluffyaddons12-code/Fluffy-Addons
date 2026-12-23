@@ -43,6 +43,7 @@ final class ItemListOverlay {
    private static List<ItemRepo.Entry> filtered = List.of();
    private static String filteredFor;
    private static int filteredFilter = -1;
+   private static boolean filteredDescriptions;
    private static int filteredSize = -1;
    private static ItemRepo.Entry hovered;
    private static String hoveredFavorite;
@@ -206,28 +207,29 @@ final class ItemListOverlay {
    private static List<ItemRepo.Entry> filtered() {
       ItemListConfig c = ItemListConfig.get();
       List<ItemRepo.Entry> all = ItemRepo.all();
-      if (search.equals(filteredFor) && c.filter == filteredFilter && all.size() == filteredSize) {
+      if (search.equals(filteredFor) && c.filter == filteredFilter && c.searchDescriptions == filteredDescriptions && all.size() == filteredSize) {
          return filtered;
       }
       filteredFor = search;
       filteredFilter = c.filter;
+      filteredDescriptions = c.searchDescriptions;
       filteredSize = all.size();
-      String q = search.trim().toLowerCase(Locale.ROOT);
-      boolean calc = calc() != null;
-      List<ItemRepo.Entry> starts = new ArrayList<>();
-      List<ItemRepo.Entry> rest = new ArrayList<>();
+      String[] words = calc() != null ? new String[0] : ItemSearch.words(search);
+      List<List<ItemRepo.Entry>> ranked = new ArrayList<>();
+      for (int i = 0; i < ItemSearch.RANKS; i++) ranked.add(new ArrayList<>());
       for (ItemRepo.Entry e : all) {
          if (!kindMatches(e, c.filter)) {
             continue;
          }
-         if (q.isEmpty() || calc) {
-            rest.add(e);
-         } else if (matches(e, q, c.fuzzySearch)) {
-            (c.prioritizePrefixMatches && e.plainName.startsWith(q) ? starts : rest).add(e);
+         int rank = ItemSearch.rank(e.plainName, e.id, e.searchText, words, c.searchDescriptions, c.fuzzySearch);
+         if (rank == ItemSearch.NONE) {
+            continue;
          }
+         ranked.get(rank == ItemSearch.NAME_START && !c.prioritizePrefixMatches ? ItemSearch.NAME : rank).add(e);
       }
-      starts.addAll(rest);
-      filtered = starts;
+      List<ItemRepo.Entry> result = new ArrayList<>();
+      ranked.forEach(result::addAll);
+      filtered = result;
       page = 0;
       return filtered;
    }
@@ -243,34 +245,11 @@ final class ItemListOverlay {
       };
    }
 
-   static boolean matches(ItemRepo.Entry e, String q, boolean fuzzy) {
-      for (String word : RX_WS.split(q)) {
-         if (word.isEmpty()) continue;
-         if (word.startsWith("#")) {
-            if (!e.id.toLowerCase(Locale.ROOT).contains(word.substring(1))) return false;
-            continue;
-         }
-         if (e.plainName.contains(word)) continue;
-         if (word.startsWith("$") && loreContains(e.lore, word.substring(1))) continue;
-         if (fuzzy && subsequence(e.plainName, word)) continue;
-         return false;
-      }
-      return true;
-   }
-
    private static boolean loreContains(List<String> lore, String w) {
       for (String l : lore) {
          if (RX_FMT.matcher(l).replaceAll("").toLowerCase(Locale.ROOT).contains(w)) return true;
       }
       return false;
-   }
-
-   private static boolean subsequence(String text, String q) {
-      int i = 0;
-      for (int j = 0; j < text.length() && i < q.length(); j++) {
-         if (text.charAt(j) == q.charAt(i)) i++;
-      }
-      return i == q.length() && q.length() >= 3;
    }
 
    /** Does a stack in a menu match the search bar (inventory search)? */

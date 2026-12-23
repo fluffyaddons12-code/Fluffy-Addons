@@ -29,6 +29,7 @@ public class ItemListScreen extends FluffyScreen {
       this.rows.add(new Toggle("Auto-hide until arrow hovered", () -> c.autoHide, v -> c.autoHide = v));
       this.rows.add(new Dropdown("Filter", ItemListConfig.FILTERS, () -> c.filter, v -> c.filter = v));
       this.rows.add(new Toggle("Prioritize prefix matches", () -> c.prioritizePrefixMatches, v -> c.prioritizePrefixMatches = v));
+      this.rows.add(new Toggle("Search descriptions and tags", () -> c.searchDescriptions, v -> c.searchDescriptions = v));
       this.rows.add(new Toggle("Fuzzy search", () -> c.fuzzySearch, v -> c.fuzzySearch = v));
       this.rows.add(new Toggle("Clear search on restart", () -> c.clearSearchOnRestart, v -> c.clearSearchOnRestart = v));
       this.rows.add(new Toggle("Inventory search (double-click the search bar to highlight matches)", () -> c.inventorySearch, v -> c.inventorySearch = v));

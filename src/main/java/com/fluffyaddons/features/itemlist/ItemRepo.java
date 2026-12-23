@@ -63,6 +63,7 @@ public final class ItemRepo {
       public final String itemId;
       public final int damage;
       public final List<String> lore;
+      final ItemSearch.Text searchText;
       public final String texture;
       public final boolean glint;
       public final Kind kind;
@@ -83,6 +84,14 @@ public final class ItemRepo {
          this.itemId = itemId;
          this.damage = damage;
          this.lore = lore;
+         this.searchText = ItemSearch.Text.of(lore, switch (kind) {
+            case PET -> "pet";
+            case MOB -> "mob";
+            case NPC -> "npc";
+            case ENCHANT -> "enchantment";
+            case RUNE -> "rune";
+            default -> "";
+         });
          this.texture = texture;
          this.glint = glint;
          this.kind = kind;
