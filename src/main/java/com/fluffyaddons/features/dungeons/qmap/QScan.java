@@ -82,6 +82,9 @@ public final class QScan {
       public State state = State.UNDISCOVERED;
       public final List<Tile> tiles = new ArrayList<>();
       Integer secretsFound;
+      /** Dungeon Recap: how long each player was in here before it was cleared (ms), and whether that clear was counted. */
+      public final Map<String, Long> timeIn = new HashMap<>(4);
+      public boolean clearCounted;
 
       Room(Data data) {
          this.data = data;
@@ -544,6 +547,8 @@ public final class QScan {
       if (other.secretsFound != null && (room.secretsFound == null || other.secretsFound > room.secretsFound)) {
          room.secretsFound = other.secretsFound;
       }
+      other.timeIn.forEach((k, v) -> room.timeIn.merge(k, v, Long::sum));
+      room.clearCounted |= other.clearCounted;
       for (int i = 0; i < GRID.length; i++) {
          if (GRID[i] == other) {
             GRID[i] = room;
@@ -611,6 +616,19 @@ public final class QScan {
    public static Room roomAt(double x, double z) {
       int gx = (int)Math.floor((x + 201) / 32);
       int gz = (int)Math.floor((z + 201) / 32);
+      if (gx < 0 || gx > 5 || gz < 0 || gz > 5) {
+         return null;
+      }
+      return GRID[gz * 22 + gx * 2] instanceof Room r ? r : null;
+   }
+
+   /** The room under a teammate's map position (cells are 20 apart, 16 wide), or null. */
+   public static Room roomOf(Mate m) {
+      if (Float.isNaN(m.x)) {
+         return null;
+      }
+      int gx = (int)Math.floor((m.x + 2) / 20);
+      int gz = (int)Math.floor((m.z + 2) / 20);
       if (gx < 0 || gx > 5 || gz < 0 || gz > 5) {
          return null;
       }

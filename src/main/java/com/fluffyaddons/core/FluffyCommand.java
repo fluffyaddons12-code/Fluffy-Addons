@@ -79,6 +79,14 @@ public final class FluffyCommand {
                com.fluffyaddons.core.util.Dungeon.dump();
                return 1;
             }))
+            .then(ClientCommands.literal("recap").executes(ctx -> {
+               com.fluffyaddons.features.dungeons.DungeonRecap.INSTANCE.command();
+               return 1;
+            }))
+            .then(ClientCommands.literal("roomtimes").executes(ctx -> {
+               com.fluffyaddons.features.dungeons.DungeonRecap.INSTANCE.openTimes();
+               return 1;
+            }))
             .then(ClientCommands.literal("dojodebug").executes(ctx -> {
                com.fluffyaddons.features.dojo.Dojo.dump();
                return 1;

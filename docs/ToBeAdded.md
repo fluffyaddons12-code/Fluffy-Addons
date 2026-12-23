@@ -4,7 +4,7 @@ Every SkyBlock feature from the mods we track, by category, and whether Fluffy-A
 
 **Fluffy column:** ✅ = added, ◐ = partly added, ✖ = Akame passed on it or had it removed, empty = not added yet. ● = that mod has it, # = how many mods have it. "Other mods" names mods outside the 12 columns (licenses in the mod tables at the bottom; *idea only* = never copy the code).
 
-**Totals:** 351 features. Added 212, partly 4, passed / removed 9, not added yet 126.
+**Totals:** 352 features. Added 213, partly 4, passed / removed 9, not added yet 126.
 
 ## Mining
 
@@ -185,6 +185,7 @@ Every SkyBlock feature from the mods we track, by category, and whether Fluffy-A
 | Dupe class alert, platform highlight |  |  |  |  |  |  |  |  |  |  |  |  | NoFrills | 1 |  |
 | Crypts / deaths / milestones / puzzles display |  |  |  |  |  |  |  |  |  |  |  |  | Devonian | 1 |  |
 | Secrets clicked box and sounds |  |  |  |  |  |  |  |  |  |  |  |  | Devonian | 1 | ✅ |
+| Dungeon run recap: who cleared which room, best time per room, time lost to lag |  |  |  |  |  |  |  |  |  |  |  |  | Sighte Addons, NSM (idea only) | 2 | ✅ |
 | Current room name / cleared |  |  |  |  |  |  |  |  |  |  |  |  | Devonian | 1 |  |
 | Goldor frenzy timer, boss splits |  |  |  |  |  |  |  |  |  |  |  |  | Devonian | 1 |  |
 | Crypt reminder, reaper timer, server lag timer |  |  |  |  |  |  |  |  |  |  |  |  | Zen | 1 |  |
