@@ -2,6 +2,12 @@
 # Each release starts with a line "##" + space + version. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top, BELOW these comment lines.
 
+## 1.21.60
+* New Bazaar Search box, and shared names, cosmetics and the profile viewer now need a license key
+- New module Bazaar Search (Misc, off by default): a text box instead of the search sign, with similar items listed below it with their icon and price
+- Custom names, capes, sizes, hats, galaxy hands, aura and the profile viewer are only shared with players who have a license key, and the mod now sends your key when it loads them
+- Profile Viewer: says so when a license key is missing
+
 ## 1.21.59
 * Fuller profile viewer with a 3D player, plus Custom Pets Menu, Item Finder, SkyBlock Wrapped, Dungeon Recap and a new auction price box
 - Profile Viewer: the player is a 3D model that moves and follows your mouse, like in your inventory
