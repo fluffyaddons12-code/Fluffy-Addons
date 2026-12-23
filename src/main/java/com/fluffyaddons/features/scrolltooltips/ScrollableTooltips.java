@@ -5,22 +5,27 @@ import com.fluffyaddons.core.Feature;
 import com.fluffyaddons.core.JsonConfig;
 import com.fluffyaddons.core.ui.FluffyScreen;
 import com.fluffyaddons.core.util.ContainerHooks;
+import java.util.List;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.Options;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.gui.screens.inventory.tooltip.ClientTextTooltip;
+import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
 import net.minecraft.world.inventory.Slot;
-import net.minecraft.world.item.ItemStack;
 import org.joml.Vector2i;
 import org.joml.Vector2ic;
 
 /**
- * Scrollable Tooltips: item tooltips taller than the screen can be scrolled with the mouse wheel.
+ * Scrollable Tooltips: tooltips taller than the screen can be scrolled with the mouse wheel, in any menu.
  * Idea from the Scrollable Tooltips mod (modrinth.com/mod/scrollabletips); written from scratch, no code copied.
  */
 public final class ScrollableTooltips extends Feature {
    public static final ScrollableTooltips INSTANCE = new ScrollableTooltips();
    /** Gap kept between the tooltip and the screen edge (covers the frame drawn around the content). */
    private static final int MARGIN = 4;
+   /** A tooltip not drawn for this long (ms) is gone. */
+   private static final long STALE = 500;
 
    public static final class Config {
       /** Pixels moved per wheel notch. */
@@ -34,15 +39,15 @@ public final class ScrollableTooltips extends Feature {
    private double target;
    private double shown;
    private long lastFrame;
-   /** The hovered item the scroll belongs to; a new one resets it. */
+   /** The tooltip the scroll belongs to (hovered slot, if any, and first line); another one resets it. */
    private Slot slot;
-   private ItemStack stack = ItemStack.EMPTY;
+   private String title = "";
    /** How far the last oversized tooltip could scroll, and when it was drawn. */
    private int maxScroll;
    private long drawnAt;
 
    private ScrollableTooltips() {
-      super("scrolltooltips", "Scrollable Tooltips", "Scroll item tooltips that are taller than the screen with the mouse wheel", Category.MISC, false);
+      super("scrolltooltips", "Scrollable Tooltips", "Scroll tooltips that are taller than the screen with the mouse wheel, in every menu", Category.MISC, false);
    }
 
    @Override
@@ -65,8 +70,6 @@ public final class ScrollableTooltips extends Feature {
    @Override
    public void init() {
       c();
-      // First in line so a scrollable tooltip wins over other scroll handlers (e.g. Storage Overlay).
-      ContainerHooks.SCROLLS.add(0, (s, mx, my, amount) -> this.scroll(s, amount));
       ContainerHooks.CLOSE.add(this::reset);
    }
 
@@ -79,44 +82,43 @@ public final class ScrollableTooltips extends Feature {
       this.target = 0;
       this.shown = 0;
       this.slot = null;
-      this.stack = ItemStack.EMPTY;
+      this.title = "";
       this.maxScroll = 0;
    }
 
-   private boolean scroll(AbstractContainerScreen<?> s, double amount) {
-      if (!this.isEnabled() || this.maxScroll <= 0 || System.currentTimeMillis() - this.drawnAt > 250) {
+   /**
+    * The wheel moved with a menu open, before the menu itself hears of it (so the tooltip wins over Storage Overlay,
+    * the Item List and the like). True if a tooltip taller than the screen took it.
+    */
+   public static boolean wheel(double amount) {
+      ScrollableTooltips t = INSTANCE;
+      if (amount == 0 || !t.isEnabled() || t.maxScroll <= 0 || System.currentTimeMillis() - t.drawnAt > STALE) {
          return false;
       }
-      Slot h = ContainerHooks.hovered(s);
-      if (h == null || !h.hasItem() || h != this.slot) {
-         return false;
-      }
-      double dir = c().invert ? -amount : amount;
-      this.target = Math.clamp(this.target - dir * c().speed, 0.0, this.maxScroll);
+      Options o = Minecraft.getInstance().options;
+      double notches = (o.discreteMouseScroll().get() ? Math.signum(amount) : amount) * o.mouseWheelSensitivity().get();
+      t.target = Math.clamp(t.target - (c().invert ? -notches : notches) * c().speed, 0.0, t.maxScroll);
       return true;
    }
 
-   /** Called for every tooltip drawn, with vanilla's chosen position. Returns where to draw it instead. */
-   public static Vector2ic position(Vector2ic vanilla, int screenHeight, int tooltipHeight) {
-      ScrollableTooltips t = INSTANCE;
-      if (!t.isEnabled() || !(Minecraft.getInstance().gui.screen() instanceof AbstractContainerScreen<?> s)) {
-         return vanilla;
-      }
+   /** Called for every tooltip drawn, in any menu, with vanilla's chosen position. Returns where to draw it instead. */
+   public static Vector2ic position(Vector2ic vanilla, int screenHeight, int tooltipHeight, List<ClientTooltipComponent> lines) {
       int max = tooltipHeight + MARGIN * 2 - screenHeight;
-      if (max <= 0) {
+      Screen screen = Minecraft.getInstance().gui.screen();
+      if (max <= 0 || screen == null) {
          return vanilla;
       }
-      Slot h = ContainerHooks.hovered(s);
-      ItemStack st = h == null ? ItemStack.EMPTY : h.getItem();
-      // SkyBlock menus resend their items every second or so; that's still the same item, so keep the scroll.
-      boolean same = h == t.slot && (st == t.stack || st.getHoverName().equals(t.stack.getHoverName()));
-      t.stack = st;
-      if (!same) {
+      ScrollableTooltips t = INSTANCE;
+      long now = System.currentTimeMillis();
+      Slot h = screen instanceof AbstractContainerScreen<?> s ? ContainerHooks.hovered(s) : null;
+      // SkyBlock menus resend their items every second or so; the first line stays the same, so keep the scroll.
+      String title = title(lines);
+      if (h != t.slot || !title.equals(t.title) || now - t.drawnAt > STALE) {
          t.slot = h;
+         t.title = title;
          t.target = 0;
          t.shown = 0;
       }
-      long now = System.currentTimeMillis();
       t.maxScroll = max;
       t.target = Math.clamp(t.target, 0.0, max);
       if (c().smooth) {
@@ -131,6 +133,19 @@ public final class ScrollableTooltips extends Feature {
       t.lastFrame = now;
       t.drawnAt = now;
       return new Vector2i(vanilla.x(), MARGIN - (int)Math.round(t.shown));
+   }
+
+   /** The first line without its colours: names with moving colours are still the same item. */
+   private static String title(List<ClientTooltipComponent> lines) {
+      if (lines.isEmpty() || !(lines.getFirst() instanceof ClientTextTooltip line)) {
+         return "";
+      }
+      StringBuilder sb = new StringBuilder();
+      line.text.accept((i, style, cp) -> {
+         sb.appendCodePoint(cp);
+         return true;
+      });
+      return sb.toString();
    }
 
    @Override
