@@ -2,6 +2,21 @@
 # Each release starts with a line "##" + space + version. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top, BELOW these comment lines.
 
+## 1.21.62
+* Loadout Keys, Motion Blur, Chat Search and Auction Search, plus fixes for Splits, Score Calculator and Scrollable Tooltips
+- New module Loadout Keys (Misc, off by default): in the Loadouts menu, press a number key to equip that loadout; every key can be changed
+- New module Motion Blur (Visual, off by default): a trail or camera style, with its own strength and quality settings
+- New module Chat Search (Chat, off by default): press Ctrl+F in chat to see only the messages with your text
+- New module Auction Search (Misc, off by default): the Bazaar Search box for the auction house, with lowest BIN prices
+- Sound Toggles: a volume slider for every sound, every group and all sounds together
+- Party Finder Helper: the buttons always show their names, also when there are no parties
+- Dungeon Recap: shows how many secrets each player found (can be turned off in its settings)
+- Splits: no longer frozen on the last run's times after a requeue
+- Score Calculator: no more 300 score message before you really have 300, and it starts over after a requeue
+- Scrollable Tooltips: works in every menu, such as Storage Overlay, the pets menu, the profile viewer and Item List
+- Dungeon Map: text in long rooms lying sideways is centred
+- Removed Dojo and Discord Rich Presence
+
 ## 1.21.61
 * Auction price box opens without an item, remembers Undercut and warns about prices that are far too low
 - Auction Price Input: also opens when no item is in the auction yet
