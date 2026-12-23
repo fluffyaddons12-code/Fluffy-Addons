@@ -2,6 +2,11 @@
 # Each release starts with a line "##" + space + version. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top, BELOW these comment lines.
 
+## 1.21.66
+* Tooltips can move sideways, and Mimic Detection tells your party about charmed Mimics too
+- Scrollable Tooltips: hold Shift while you scroll to move the tooltip left and right
+- Mimic Detection: catching the Mimic with Charm now shows an alert and sends the party message, once per run, just like killing it
+
 ## 1.21.65
 * Blood Camp Helper marks spawns more exactly, and Score Calculator changes for the Entrance and the Mimic
 - Blood Camp Helper: the spawn box is in the exact spot, and the countdown and the hit now color are better timed
