@@ -109,6 +109,46 @@ public final class PartyFinderScreen {
       return s.substring(0, n).stripTrailing() + "...";
    }
 
+   private static String wrapped = "";
+   private static int wrappedFor;
+   private static List<String> wrappedLines = List.of();
+
+   /** The whole note, split at spaces (or inside a word too long for a line). Kept until another note, width or font is asked for. */
+   private static List<String> noteLines(Font font, String note, int w) {
+      int key = w * 100 + Fonts.active();
+      if (note.equals(wrapped) && key == wrappedFor) {
+         return wrappedLines;
+      }
+      List<String> out = new ArrayList<>();
+      String line = "";
+      for (String word : note.split(" +")) {
+         String longer = line.isEmpty() ? word : line + " " + word;
+         if (Fonts.width(font, longer) <= w) {
+            line = longer;
+            continue;
+         }
+         if (!line.isEmpty()) {
+            out.add(line);
+         }
+         line = word;
+         while (Fonts.width(font, line) > w) {
+            int n = line.length() - 1;
+            while (n > 1 && Fonts.width(font, line.substring(0, n)) > w) {
+               n--;
+            }
+            out.add(line.substring(0, n));
+            line = line.substring(n);
+         }
+      }
+      if (!line.isEmpty()) {
+         out.add(line);
+      }
+      wrapped = note;
+      wrappedFor = key;
+      wrappedLines = out;
+      return out;
+   }
+
    private static void right(GuiGraphicsExtractor g, Font font, String s, int x, int y, int color) {
       Fonts.text(g, font, s, x - Fonts.width(font, s), y, color, false);
    }
@@ -300,13 +340,15 @@ public final class PartyFinderScreen {
          cy += 11;
       }
       if (!p.note().isEmpty()) {
-         Fonts.text(g, font, fit(font, p.note(), tw), tx, cy, Theme.accentLight(), false);
-         cy += 11;
+         for (String line : noteLines(font, p.note(), tw)) {
+            Fonts.text(g, font, line, tx, cy, Theme.accentLight(), false);
+            cy += 11;
+         }
       }
       g.fill(tx, cy + 1, x + w - 7, cy + 2, Theme.line());
       cy += 6;
       int bottom = y + h - 16;
-      int step = Math.min(23, (bottom - 13 - cy) / Math.max(1, Math.min(5, p.members().size())));
+      int step = Math.min(23, (bottom - (p.full() ? 0 : 13) - cy) / Math.max(1, Math.min(5, p.members().size())));
       for (int i = 0; i < Math.min(5, p.members().size()); i++) {
          Member m = p.members().get(i);
          int clazz = PartyFinderHelper.classIndex(m.clazz());
@@ -317,7 +359,7 @@ public final class PartyFinderScreen {
             String lv = (c.recolor ? PartyFinderHelper.levelColor(m.level()) : "") + m.level();
             right(g, font, lv, x + w - 7, cy + 1, 0xFFF2EEF9);
             Fonts.text(g, font, fit(font, m.name(), tw - 40), tx + 15, cy + 1, PartyFinderHelper.COLORS[clazz], false);
-            if (c.stats && step >= 19) {
+            if (c.stats && step >= 18) {
                Fonts.text(g, font, stats(font, m, p, tw - 15), tx + 15, cy + 11, 0xFFFFFFFF, false);
             }
          }
