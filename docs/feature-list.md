@@ -33,7 +33,7 @@ Every module in the mod, read from the code on Dec 21 2026 (main after v1.21.30,
 | Melody Alert | Sends a party message when you get the Melody terminal and alerts you when a teammate does |
 | Mimic Detection | Alerts when the Mimic is killed (and tells your party) for the +2 score |
 | Party Finder Helper | Party Finder: custom overlay with party cards, open classes, level requirement and player stats; highlights parties that need you |
-| Party Requirements | Kicks Party Finder joiners who miss your Magical Power, PB or item requirements (per floor) |
+| Party Requirements | Kicks Party Finder joiners who miss your Magical Power, PB or item requirements (per floor), only while you are the party leader |
 | Puzzle Solvers | Solves every dungeon puzzle: Blaze, Weirdos, Beams, Boulder, Quiz, Teleport Maze, Water, Tic Tac Toe, Ice |
 | Rag Axe Timer | Ragnarock Axe cast, buff and cooldown timer with cancel alerts |
 | Relics Helper | M7 P5: marks relic spots, draws a line to the right cauldron while you hold a relic and times your place |

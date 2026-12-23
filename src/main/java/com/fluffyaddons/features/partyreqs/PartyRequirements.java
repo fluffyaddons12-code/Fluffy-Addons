@@ -37,6 +37,7 @@ import net.minecraft.world.item.ItemStack;
 /**
  * Party Requirements: when someone joins your dungeon group from the Party Finder, looks up their profile (Magical
  * Power, personal best on the floor, items they own) and kicks them if they miss a requirement. Settings per floor.
+ * Does nothing unless you are the party leader.
  */
 public final class PartyRequirements extends Feature {
    public static final PartyRequirements INSTANCE = new PartyRequirements();
@@ -54,7 +55,7 @@ public final class PartyRequirements extends Feature {
    }
 
    private PartyRequirements() {
-      super("partyrequirements", "Party Requirements", "Kicks Party Finder joiners who miss your Magical Power, PB or item requirements (per floor)", Category.DUNGEONS, false);
+      super("partyrequirements", "Party Requirements", "Kicks Party Finder joiners who miss your Magical Power, PB or item requirements (per floor). Only works while you are the party leader", Category.DUNGEONS, false);
    }
 
    @Override
@@ -117,14 +118,14 @@ public final class PartyRequirements extends Feature {
          }
          int fi = floorIndex();
          if (fi < 0) {
-            msg("§eParty Requirements: no floor known yet. Pick one in the settings.");
+            PartyTracker.ifLeader(() -> msg("§eParty Requirements: no floor known yet. Pick one in the settings."));
             return;
          }
          Floor req = Config.get().floors.get(fi);
          if (!req.enabled || (req.mp <= 0 && req.pb <= 0 && req.items.isBlank())) {
             return;
          }
-         check(name, fi, req);
+         PartyTracker.ifLeader(() -> check(name, fi, req));
       });
    }
 
@@ -151,6 +152,10 @@ public final class PartyRequirements extends Feature {
          JsonObject mem = member;
          List<String> fails = mem == null ? null : this.fails(mem, fi, req);
          Minecraft.getInstance().execute(() -> {
+            // The party may have been transferred while the profile was loading.
+            if (!PartyTracker.isLeader()) {
+               return;
+            }
             if (fails == null) {
                msg("§eCouldn't check " + name + "'s profile (API off or server busy).");
                return;
@@ -163,10 +168,6 @@ public final class PartyRequirements extends Feature {
             }
             String why = String.join(", ", fails);
             Minecraft mc = Minecraft.getInstance();
-            if (!PartyTracker.isLeader() && PartyTracker.leader != null) {
-               msg("§c" + name + " misses: " + why + " §7(you're not leader, no kick)");
-               return;
-            }
             if (mc.getConnection() == null) {
                return;
             }

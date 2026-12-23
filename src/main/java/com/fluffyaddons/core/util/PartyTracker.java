@@ -51,6 +51,8 @@ public final class PartyTracker {
    private static int refreshIn = -1;
    private static long lastRefresh;
    private static long hideUntil;
+   private static final List<Runnable> WAITING = new ArrayList<>();
+   private static int waitTicks;
 
    private PartyTracker() {
    }
@@ -76,6 +78,13 @@ public final class PartyTracker {
             && (plain.contains("Party Members (") || plain.contains("You are not currently in a party.")));
       });
       Guard.endTick(mc -> {
+         if (!WAITING.isEmpty() && (leader != null || --waitTicks <= 0 || mc.getConnection() == null)) {
+            List<Runnable> run = new ArrayList<>(WAITING);
+            WAITING.clear();
+            if (isLeader()) {
+               run.forEach(Runnable::run);
+            }
+         }
          if (mc.level != lastLevel) {
             lastLevel = mc.level;
             refreshIn = mc.level == null ? -1 : 60;
@@ -83,12 +92,38 @@ public final class PartyTracker {
          if (refreshIn > 0 && --refreshIn == 0 && (wanted || alsoWanted.getAsBoolean()) && mc.getConnection() != null && Skyblock.inSkyblock()) {
             long now = System.currentTimeMillis();
             if (now - lastRefresh > 30000L) {
-               lastRefresh = now;
-               hideUntil = now + 4000L;
-               mc.getConnection().sendCommand("party list");
+               quietList(mc, now);
             }
          }
       });
+   }
+
+   private static void quietList(Minecraft mc, long now) {
+      lastRefresh = now;
+      hideUntil = now + 4000L;
+      mc.getConnection().sendCommand("party list");
+   }
+
+   /**
+    * Runs the action only if you lead the party. When the leader isn't known yet (game restarted mid-party), asks
+    * Hypixel with one quiet /p list first and drops the action if no answer comes within 3 seconds. Client thread only.
+    */
+   public static void ifLeader(Runnable action) {
+      if (leader != null) {
+         if (isLeader()) {
+            action.run();
+         }
+         return;
+      }
+      Minecraft mc = Minecraft.getInstance();
+      if (mc.getConnection() == null) {
+         return;
+      }
+      if (WAITING.isEmpty()) {
+         waitTicks = 60;
+         quietList(mc, System.currentTimeMillis());
+      }
+      WAITING.add(action);
    }
 
    private static String self() {
