@@ -5,19 +5,23 @@ import com.fluffyaddons.core.Feature;
 import com.fluffyaddons.core.JsonConfig;
 import com.fluffyaddons.core.ui.FluffyScreen;
 import com.fluffyaddons.core.util.ContainerHooks;
+import com.mojang.blaze3d.platform.InputConstants;
 import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Options;
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTextTooltip;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
+import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipPositioner;
 import net.minecraft.world.inventory.Slot;
 import org.joml.Vector2i;
 import org.joml.Vector2ic;
 
 /**
- * Scrollable Tooltips: tooltips taller than the screen can be scrolled with the mouse wheel, in any menu.
+ * Scrollable Tooltips: the mouse wheel moves any tooltip up and down, in any menu.
+ * While the hide key is held the tooltip stays put and the wheel hides its lines from the top instead.
  * Idea from the Scrollable Tooltips mod (modrinth.com/mod/scrollabletips); written from scratch, no code copied.
  */
 public final class ScrollableTooltips extends Feature {
@@ -32,22 +36,30 @@ public final class ScrollableTooltips extends Feature {
       public int speed = 12;
       public boolean invert = false;
       public boolean smooth = true;
+      /** Hold to hide the lines scrolled past instead of moving the tooltip; -1 = none. */
+      public int hideKey = InputConstants.KEY_LALT;
    }
 
    private static Config config;
-   /** Target scroll in px from the top, and the eased value actually drawn. */
+   /** Target scroll in px up from vanilla's place, and the eased value actually drawn. */
    private double target;
    private double shown;
    private long lastFrame;
    /** The tooltip the scroll belongs to (hovered slot, if any, and first line); another one resets it. */
    private Slot slot;
    private String title = "";
-   /** How far the last oversized tooltip could scroll, and when it was drawn. */
+   /** Lines scrolled away from the top (fractions add up), their height, and how many the tooltip has in all. */
+   private double hidden;
+   private int hiddenHeight;
+   private int lineCount;
+   /** How far the last tooltip could scroll, whether it was taller than the screen, and when it was drawn. */
+   private int minScroll;
    private int maxScroll;
+   private boolean oversized;
    private long drawnAt;
 
    private ScrollableTooltips() {
-      super("scrolltooltips", "Scrollable Tooltips", "Scroll tooltips that are taller than the screen with the mouse wheel, in every menu", Category.MISC, false);
+      super("scrolltooltips", "Scrollable Tooltips", "Move any tooltip with the mouse wheel, or hold a key to scroll its lines away", Category.MISC, false);
    }
 
    @Override
@@ -83,44 +95,88 @@ public final class ScrollableTooltips extends Feature {
       this.shown = 0;
       this.slot = null;
       this.title = "";
+      this.hidden = 0;
+      this.hiddenHeight = 0;
+      this.minScroll = 0;
       this.maxScroll = 0;
+      this.oversized = false;
+      this.drawnAt = 0;
    }
 
    /**
-    * The wheel moved with a menu open, before the menu itself hears of it (so the tooltip wins over Storage Overlay,
-    * the Item List and the like). True if a tooltip taller than the screen took it.
+    * The wheel moved with a menu open. Asked twice: before the menu hears of it, when only a tooltip taller than the
+    * screen or a held hide key takes it, and again if the menu had no use for it, when any tooltip does. So lists and
+    * pages keep scrolling. True if a tooltip took it.
     */
-   public static boolean wheel(double amount) {
+   public static boolean wheel(double amount, boolean unused) {
       ScrollableTooltips t = INSTANCE;
-      if (amount == 0 || !t.isEnabled() || t.maxScroll <= 0 || System.currentTimeMillis() - t.drawnAt > STALE) {
+      if (amount == 0 || !t.isEnabled() || System.currentTimeMillis() - t.drawnAt > STALE) {
+         return false;
+      }
+      boolean hide = c().hideKey > 0 && InputConstants.isKeyDown(c().hideKey);
+      if (!unused && !hide && !t.oversized) {
          return false;
       }
       Options o = Minecraft.getInstance().options;
       double notches = (o.discreteMouseScroll().get() ? Math.signum(amount) : amount) * o.mouseWheelSensitivity().get();
-      t.target = Math.clamp(t.target - (c().invert ? -notches : notches) * c().speed, 0.0, t.maxScroll);
+      if (c().invert) {
+         notches = -notches;
+      }
+      if (hide) {
+         t.hidden = Math.clamp(t.hidden - notches * Math.max(1.0, c().speed / 12.0), 0.0, Math.max(0, t.lineCount - 1));
+      } else {
+         t.target = Math.clamp(t.target - notches * c().speed, t.minScroll, t.maxScroll);
+      }
       return true;
    }
 
-   /** Called for every tooltip drawn, in any menu, with vanilla's chosen position. Returns where to draw it instead. */
-   public static Vector2ic position(Vector2ic vanilla, int screenHeight, int tooltipHeight, List<ClientTooltipComponent> lines) {
-      int max = tooltipHeight + MARGIN * 2 - screenHeight;
+   /** The lines to draw for a tooltip: all of them, or without the ones scrolled away. Runs before position(). */
+   public static List<ClientTooltipComponent> lines(Font font, List<ClientTooltipComponent> all) {
       Screen screen = Minecraft.getInstance().gui.screen();
-      if (max <= 0 || screen == null) {
-         return vanilla;
-      }
       ScrollableTooltips t = INSTANCE;
+      t.hiddenHeight = 0;
+      if (screen == null || all.isEmpty()) {
+         return all;
+      }
       long now = System.currentTimeMillis();
       Slot h = screen instanceof AbstractContainerScreen<?> s ? ContainerHooks.hovered(s) : null;
       // SkyBlock menus resend their items every second or so; the first line stays the same, so keep the scroll.
-      String title = title(lines);
+      String title = title(all);
       if (h != t.slot || !title.equals(t.title) || now - t.drawnAt > STALE) {
          t.slot = h;
          t.title = title;
          t.target = 0;
          t.shown = 0;
+         t.hidden = 0;
       }
-      t.maxScroll = max;
-      t.target = Math.clamp(t.target, 0.0, max);
+      t.lineCount = all.size();
+      int skip = Math.min((int)t.hidden, all.size() - 1);
+      if (skip <= 0) {
+         return all;
+      }
+      for (int i = 0; i < skip; i++) {
+         t.hiddenHeight += all.get(i).getHeight(font);
+      }
+      return all.subList(skip, all.size());
+   }
+
+   /** Where to draw a tooltip instead of vanilla's place, which is worked out as if no lines were hidden. */
+   public static Vector2ic position(ClientTooltipPositioner vanilla, int sw, int sh, int mx, int my, int tw, int th) {
+      ScrollableTooltips t = INSTANCE;
+      Vector2ic at = vanilla.positionTooltip(sw, sh, mx, my, tw, th + t.hiddenHeight);
+      if (Minecraft.getInstance().gui.screen() == null) {
+         return at;
+      }
+      long now = System.currentTimeMillis();
+      boolean tall = th + t.hiddenHeight + MARGIN * 2 > sh;
+      int base = tall ? MARGIN : at.y();
+      // Between its bottom on the lower screen edge and its top on the upper one.
+      int low = base + th + MARGIN - sh;
+      int high = base - MARGIN;
+      t.oversized = th + MARGIN * 2 > sh;
+      t.minScroll = Math.min(0, Math.min(low, high));
+      t.maxScroll = Math.max(0, Math.max(low, high));
+      t.target = Math.clamp(t.target, t.minScroll, t.maxScroll);
       if (c().smooth) {
          double dt = Math.min(100, now - t.lastFrame) / 1000.0;
          t.shown += (t.target - t.shown) * (1 - Math.exp(-dt * 18));
@@ -132,7 +188,7 @@ public final class ScrollableTooltips extends Feature {
       }
       t.lastFrame = now;
       t.drawnAt = now;
-      return new Vector2i(vanilla.x(), MARGIN - (int)Math.round(t.shown));
+      return t.shown == 0 && !tall ? at : new Vector2i(at.x(), base - (int)Math.round(t.shown));
    }
 
    /** The first line without its colours: names with moving colours are still the same item. */
@@ -158,6 +214,7 @@ public final class ScrollableTooltips extends Feature {
             this.rows.add(new Slider("Scroll speed", 4.0, 40.0, 2.0, () -> c.speed, v -> c.speed = (int)Math.round(v), v -> Math.round(v) + " px"));
             this.rows.add(new Toggle("Smooth scrolling", () -> c.smooth, v -> c.smooth = v));
             this.rows.add(new Toggle("Invert scroll direction", () -> c.invert, v -> c.invert = v));
+            this.rows.add(new KeyCapture("Hold to hide scrolled lines", () -> c.hideKey, v -> c.hideKey = v));
          }
 
          @Override

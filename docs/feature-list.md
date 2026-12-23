@@ -268,7 +268,7 @@ Every module in the mod, read from the code on Dec 21 2026 (main after v1.21.30,
 | Bazaar Search | Search the Bazaar in a text box instead of a sign: items with similar names show in a list below it, with their icon and price |
 | Bazaar Sell Orders | In your Bazaar orders: green when your sell order is the best, red when it isn't with how many items are cheaper, and the total coins all sell orders will give you |
 | Sack Value | Shows the total coin value of the items in an open sack (bazaar sell price) |
-| Scrollable Tooltips | Scroll tooltips that are taller than the screen with the mouse wheel, in every menu |
+| Scrollable Tooltips | Move any tooltip with the mouse wheel, or hold a key to scroll its lines away |
 | Sell Protection | Stops you selling valuable items to NPC shops by accident (hold Ctrl to sell anyway) |
 | Sign Calculator | Does maths on auction and bazaar price signs (1.5m*3, 250k/4) and fills in the result |
 | Skyblock Kick | Countdown until you can rejoin SkyBlock after a kick, plus a warp cooldown timer |

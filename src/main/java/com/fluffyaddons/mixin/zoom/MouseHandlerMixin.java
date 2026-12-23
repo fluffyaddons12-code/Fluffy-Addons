@@ -4,8 +4,12 @@ import com.fluffyaddons.features.chatpeek.ChatPeek;
 import com.fluffyaddons.features.garden.MouseLock;
 import com.fluffyaddons.features.scrolltooltips.ScrollableTooltips;
 import com.fluffyaddons.features.zoom.Zoom;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.llamalad7.mixinextras.sugar.Local;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.MouseHandler;
+import net.minecraft.client.gui.screens.Screen;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -25,7 +29,7 @@ public class MouseHandlerMixin {
          return;
       }
       if (this.minecraft.gui.screen() != null) {
-         if (this.minecraft.gui.overlay() == null && ScrollableTooltips.wheel(yOffset)) {
+         if (this.minecraft.gui.overlay() == null && ScrollableTooltips.wheel(yOffset, false)) {
             this.minecraft.getFramerateLimitTracker().onInputReceived();
             ci.cancel();
          }
@@ -37,6 +41,12 @@ public class MouseHandlerMixin {
       if (Zoom.scroll(yOffset) || ChatPeek.scroll(yOffset)) {
          ci.cancel();
       }
+   }
+
+   /** The menu had no use for the wheel: it moves the tooltip. */
+   @WrapOperation(method = "onScroll", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screens/Screen;mouseScrolled(DDDD)Z"))
+   private boolean fluffy$scrollTooltip(Screen screen, double mx, double my, double sx, double sy, Operation<Boolean> original, @Local(argsOnly = true, ordinal = 1) double yOffset) {
+      return original.call(screen, mx, my, sx, sy) || ScrollableTooltips.wheel(yOffset, true);
    }
 
    @ModifyArg(method = "turnPlayer", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/player/LocalPlayer;turn(DD)V"), index = 0)

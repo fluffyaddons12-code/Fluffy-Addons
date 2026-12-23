@@ -10,14 +10,19 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 
-/** Scrollable Tooltips: wraps the tooltip positioner so oversized tooltips are drawn at the scrolled offset. */
+/** Scrollable Tooltips: draws tooltips at the scrolled place and without the lines scrolled away. */
 @Mixin(GuiGraphicsExtractor.class)
 public abstract class TooltipPositionMixin {
    @ModifyVariable(method = "tooltip", at = @At("HEAD"), argsOnly = true)
-   private ClientTooltipPositioner fluffy$scrollTooltip(ClientTooltipPositioner original, Font font, List<ClientTooltipComponent> lines) {
+   private List<ClientTooltipComponent> fluffy$scrollLines(List<ClientTooltipComponent> original, Font font) {
+      return ScrollableTooltips.INSTANCE.isEnabled() ? ScrollableTooltips.lines(font, original) : original;
+   }
+
+   @ModifyVariable(method = "tooltip", at = @At("HEAD"), argsOnly = true)
+   private ClientTooltipPositioner fluffy$scrollTooltip(ClientTooltipPositioner original) {
       if (!ScrollableTooltips.INSTANCE.isEnabled()) {
          return original;
       }
-      return (sw, sh, mx, my, tw, th) -> ScrollableTooltips.position(original.positionTooltip(sw, sh, mx, my, tw, th), sh, th, lines);
+      return (sw, sh, mx, my, tw, th) -> ScrollableTooltips.position(original, sw, sh, mx, my, tw, th);
    }
 }
