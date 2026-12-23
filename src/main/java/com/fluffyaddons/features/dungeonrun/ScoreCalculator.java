@@ -23,6 +23,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.sounds.SoundEvents;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * Score Calculator: the dungeon score as it would be right now, from what the tab list, the sidebar and the chat say.
@@ -41,6 +43,14 @@ public final class ScoreCalculator extends Feature {
       }
    }
 
+   /** Hypixel counts the blood room a few seconds after the Watcher's last words. Waiting ends after this long either way. */
+   private static final long BLOOD_MS = 8000L;
+   /** Tab list and sidebar don't change at the same moment: a new room total must hold this long. */
+   private static final long SETTLE_MS = 2000L;
+   /** Readings (two a second) a score must hold before its alert. */
+   private static final int HOLD = 3;
+   private static final Logger LOG = LoggerFactory.getLogger("fluffyaddons");
+
    /** Everything known about one run. A new run gets a new one. */
    private static final class Run {
       // Tab list
@@ -58,14 +68,29 @@ public final class ScoreCalculator extends Feature {
       boolean mimic;
       boolean prince;
       boolean bat;
-      boolean watcherDone;
+      /** When the Watcher let you pass, and the completed rooms then. */
+      long watcherAt;
+      int watcherRooms;
+      boolean bloodCounted;
+      /** What Hypixel said at the end, or -1. */
+      int finalScore = -1;
+      // Kept, because the sidebar can miss the floor for a moment and the Entrance's rules are much easier
+      int floor = -1;
+      boolean master;
+      int allRooms = USUAL_ROOMS;
+      long unsettledAt;
       /** The highest alert reached. */
       int announced;
+      /** How many readings in a row were high enough for the next alert. */
+      int high;
+      /** The number behind "Cleared" on the sidebar, Hypixel's own count so far. Only for the log. */
+      int sidebarScore = -1;
    }
 
    private final Bubble bubble = new Bubble("★", () -> Config.get().bubble, () -> Config.get().bubblePos);
    private Run run = new Run();
-   private boolean inside;
+   /** The world the run is in. Every run is a new one, also when you requeue straight from the last. */
+   private Object level;
 
    private ScoreCalculator() {
       super("scorecalculator", "Score Calculator", "Live dungeon score with 270 / 300 alerts and secrets needed for S+", Category.DUNGEONS, false);
@@ -86,7 +111,7 @@ public final class ScoreCalculator extends Feature {
       return new SettingsScreen(parent);
    }
 
-   /** The Mimic died near you: counts even when nobody writes it in party chat. */
+   /** The Mimic died near you: counts even when nobody writes it in party chat. Works with Mimic Detection off too. */
    public void mimicKilled() {
       this.run.mimic = true;
    }
@@ -127,6 +152,9 @@ public final class ScoreCalculator extends Feature {
          int end = at < 0 ? -1 : line.indexOf('%', at);
          if (end > 0) {
             run.clearedPercent = number(line.substring(at + "Cleared: ".length(), end), run.clearedPercent);
+            int open = line.indexOf('(', end);
+            int close = open < 0 ? -1 : line.indexOf(')', open);
+            if (close > 0) run.sidebarScore = number(line.substring(open + 1, close), run.sidebarScore);
             continue;
          }
          for (String label : new String[]{"Time Elapsed: ", "Elapsed: ", "Time: "}) {
@@ -178,16 +206,56 @@ public final class ScoreCalculator extends Feature {
 
    private void onChat(String line) {
       if (line.startsWith("Party > ")) {
-         String said = line.toLowerCase(Locale.ROOT);
-         // The last one is what Skytils users send.
-         for (String s : new String[]{"mimic dead", "mimic killed", "mimic slain", "$skytils-dungeon-score-mimic$"}) this.run.mimic |= said.contains(s);
+         int colon = line.indexOf(": ");
+         if (colon < 0) return;
+         String said = line.substring(colon + 2).trim().toLowerCase(Locale.ROOT);
+         this.run.mimic |= saysDead(said, "mimic");
+         this.run.prince |= saysDead(said, "prince");
+         this.run.bat |= saysDead(said, "bat");
       } else if (line.startsWith("A Prince falls. +1 Bonus Score")) {
          this.run.prince = true;
       } else if (line.startsWith("A Bat has been slain. +1 Bonus Score")) {
          this.run.bat = true;
       } else if (line.equals("[BOSS] The Watcher: You have proven yourself. You may pass.")) {
-         this.run.watcherDone = true;
+         this.run.watcherAt = System.currentTimeMillis();
+         this.run.watcherRooms = this.run.rooms;
+      } else if (line.startsWith("Team Score: ") && this.run.finalScore < 0) {
+         this.finished(line);
       }
+   }
+
+   /** Whether a party message is a mod (or a player) telling that this one died: "Mimic Killed!", "[Mod] Prince dead". */
+   static boolean saysDead(String said, String who) {
+      // What Skytils users send.
+      if (said.contains("$skytils-dungeon-score-" + who + "$")) return true;
+      String s = said.endsWith("!") ? said.substring(0, said.length() - 1) : said;
+      for (String dead : new String[]{" dead", " killed", " slain"}) {
+         String end = who + dead;
+         if (s.endsWith(end) && (s.length() == end.length() || s.charAt(s.length() - end.length() - 1) == ' ')) return true;
+      }
+      return false;
+   }
+
+   /** Everything the score was made from, so a wrong one can be explained afterwards. A few lines per run. */
+   private void log(String why) {
+      Run r = this.run;
+      Score s = this.score();
+      LOG.info("Score Calculator: {}, ours {}, sidebar {} | {}{} {} | secrets {}% ({}), rooms {} of {} ({}%), blood {}, boss {}, puzzles {}/{}, deaths {}, crypts {}, mimic {}, prince {}, bat {}, {}s, EZPZ {}",
+         why, s.total(), r.sidebarScore, r.master ? "M" : "F", r.floor, s, r.secretPercent, r.secrets, r.rooms, r.allRooms, r.clearedPercent, r.bloodCounted, Dungeon.inBoss(),
+         r.solved, r.puzzles, r.deaths, r.crypts, r.mimic, r.prince, r.bat, r.seconds, Mayor.hasPerk("EZPZ"));
+   }
+
+   /** "Team Score: 305 (S+)": from here on Hypixel's own number is shown. */
+   private void finished(String line) {
+      int from = "Team Score: ".length();
+      int end = line.indexOf(' ', from);
+      int real = number(end < 0 ? line.substring(from) : line.substring(from, end), -1);
+      if (real < 0) return;
+      Run r = this.run;
+      if (this.isEnabled() && r.seconds > 0) {
+         this.log("run over, Hypixel says " + real);
+      }
+      r.finalScore = real;
    }
 
    // ---------------------------------------------------------------- the score
@@ -208,6 +276,7 @@ public final class ScoreCalculator extends Feature {
 
    /** How long a run may take before it costs speed points. */
    private static int freeSeconds(int floor, boolean master) {
+      if (floor == 0) return 20 * 60;
       if (floor == 7) return 14 * 60;
       if (master) return floor == 6 ? 10 * 60 : 8 * 60;
       return floor == 4 || floor == 6 ? 12 * 60 : 10 * 60;
@@ -228,16 +297,35 @@ public final class ScoreCalculator extends Feature {
    }
 
    public Score score() {
-      return score(this.run, Math.max(0, Dungeon.floor()), Dungeon.master(), Dungeon.inBoss(), Config.get().spiritPet, Config.get().forcePaul || Mayor.hasPerk("EZPZ"));
+      return score(this.run, Dungeon.inBoss(), Config.get().spiritPet, Config.get().forcePaul || Mayor.hasPerk("EZPZ"));
    }
 
-   private static Score score(Run run, int floor, boolean master, boolean inBoss, boolean spiritPet, boolean paul) {
-      int allRooms = run.clearedPercent > 0 ? Math.max(run.rooms, Math.round(run.rooms * 100.0F / run.clearedPercent)) : USUAL_ROOMS;
-      // The blood room and the boss room will count too, once you're through them.
+   /** Things that depend on when something was read, not only on what it says. */
+   private static void settle(Run run, long now) {
+      if (Dungeon.floor() >= 0) {
+         run.floor = Dungeon.floor();
+         run.master = Dungeon.master();
+      }
+      if (run.watcherAt > 0L && (run.rooms > run.watcherRooms || now - run.watcherAt > BLOOD_MS)) run.bloodCounted = true;
+      // The sidebar's percentage is rounded, so many totals fit it at first. The one in use stays until it can't be right.
+      if (run.clearedPercent <= 0 || run.rooms <= 0 || Math.abs(run.rooms * 100.0 / run.allRooms - run.clearedPercent) < 1.0) {
+         run.unsettledAt = 0L;
+      } else if (run.unsettledAt == 0L) {
+         run.unsettledAt = now;
+      } else if (now - run.unsettledAt >= SETTLE_MS) {
+         run.allRooms = Math.max(run.rooms, Math.round(run.rooms * 100.0F / run.clearedPercent));
+         run.unsettledAt = 0L;
+      }
+   }
+
+   private static Score score(Run run, boolean inBoss, boolean spiritPet, boolean paul) {
+      int floor = Math.max(0, run.floor);
+      boolean master = run.master;
+      // The blood room and the boss room will count too, once you're through them. The Entrance has no boss room of its own.
       int rooms = run.rooms;
-      if (!run.watcherDone) rooms++;
-      if (!inBoss) rooms++;
-      double cleared = allRooms > 0 ? Math.min(1.0, rooms / (double)allRooms) : 0.0;
+      if (!run.bloodCounted) rooms++;
+      if (!inBoss && floor > 0) rooms++;
+      double cleared = Math.min(1.0, rooms / (double)run.allRooms);
 
       int secrets = (int)Math.clamp(Math.floor(run.secretPercent / 100.0 / secretsNeeded(floor, master) * 40.0), 0.0, 40.0);
       int lost = 10 * Math.max(0, run.puzzles - run.solved);
@@ -245,11 +333,16 @@ public final class ScoreCalculator extends Feature {
       int skill = Math.clamp(20 + (int)Math.floor(cleared * 80.0) - lost, 20, 100);
 
       int bonus = Math.min(5, run.crypts);
-      if (run.mimic && floor >= 6) bonus += 2;
+      // Its chest is one of the secrets, so with all of them found it must be dead.
+      if (floor >= 6 && (run.mimic || run.secretPercent >= 100.0F)) bonus += 2;
       if (run.prince) bonus++;
       if (run.bat) bonus++;
       if (paul) bonus += 10;
-      return new Score(secrets, (int)Math.floor(cleared * 60.0), skill, speed(floor, master, run.seconds), bonus);
+      int explored = (int)Math.floor(cleared * 60.0);
+      int speed = speed(floor, master, run.seconds);
+      // The Entrance gives only 70% of everything.
+      if (floor == 0) return new Score(Math.round(secrets * 0.7F), Math.round(explored * 0.7F), Math.round(skill * 0.7F), Math.round(speed * 0.7F), Math.round(bonus * 0.7F));
+      return new Score(secrets, explored, skill, speed, bonus);
    }
 
    /** How many more secrets would bring this score to 300. 0 when there is nothing to say or secrets alone can't do it. */
@@ -257,24 +350,25 @@ public final class ScoreCalculator extends Feature {
       int wanted = S_PLUS - now.total() + now.secrets();
       if (now.total() >= S_PLUS || wanted > 40 || this.run.secretPercent <= 0.0F) return 0;
       int onFloor = Math.round(this.run.secrets * 100.0F / this.run.secretPercent);
-      double forAll = Math.ceil(onFloor * secretsNeeded(Math.max(0, Dungeon.floor()), Dungeon.master()));
+      double forAll = Math.ceil(onFloor * secretsNeeded(Math.max(0, this.run.floor), this.run.master));
       return Math.max(0, (int)Math.ceil(wanted / 40.0 * forAll) - this.run.secrets);
    }
 
    // ---------------------------------------------------------------- telling you
 
    private List<String> hud(boolean preview) {
-      if (!preview && (this.run.seconds <= 0 || !Dungeon.inDungeon())) return List.of();
+      if (!preview && (this.run.seconds <= 0 || this.run.floor < 0 || !Dungeon.inDungeon())) return List.of();
+      boolean over = !preview && this.run.finalScore >= 0;
       Score s = preview ? new Score(40, 60, 100, 100, 5) : this.score();
-      int total = s.total();
+      int total = over ? this.run.finalScore : s.total();
       Config c = Config.get();
       List<String> lines = new ArrayList<>(4);
       lines.add("§eScore: " + (total >= S_PLUS ? "§a" + total + " §a(S+)" : total >= S ? "§e" + total + " §e(S)" : "§c" + total));
-      if (c.breakdown) {
+      if (c.breakdown && !over) {
          lines.add("§7Secrets §f" + s.secrets + " §7Rooms §f" + s.rooms);
          lines.add("§7Skill §f" + s.skill + " §7Speed §f" + s.speed + " §7Bonus §f" + s.bonus);
       }
-      int missing = c.secretsNeeded && !preview ? this.secretsMissing(s) : 0;
+      int missing = c.secretsNeeded && !preview && !over ? this.secretsMissing(s) : 0;
       if (missing > 0) lines.add("§7Secrets for 300: §b" + missing);
       return lines;
    }
@@ -292,22 +386,31 @@ public final class ScoreCalculator extends Feature {
       if (c.partyChat) Chat.command("pc " + score + " score reached!");
    }
 
-   private static String floorName() {
-      int floor = Dungeon.floor();
-      if (floor < 0) return "";
-      return " §8| " + (Dungeon.master() ? "§cM" + floor : floor > 0 ? "§aF" + floor : "§aEntrance");
+   private String floorName() {
+      int floor = this.run.floor;
+      return " §8| " + (this.run.master ? "§cM" + floor : floor > 0 ? "§aF" + floor : "§aEntrance");
    }
 
    private void update(Minecraft mc) {
       if (mc.getConnection() != null) readTab(this.run, mc.getConnection().getOnlinePlayers());
       readSidebar(this.run, Area.sidebarLines());
-      if (this.run.seconds <= 0) return;
+      settle(this.run, System.currentTimeMillis());
+      if (this.run.seconds <= 0 || this.run.floor < 0 || this.run.finalScore >= 0) return;
       int total = this.score().total();
+      int next = this.run.announced < S ? S : S_PLUS;
+      if (this.run.announced >= S_PLUS || total < next) {
+         this.run.high = 0;
+         return;
+      }
+      // Tab list and sidebar change one after the other, so a single high reading doesn't count yet.
+      if (++this.run.high < HOLD) return;
       for (int score : new int[]{S, S_PLUS}) {
          if (total < score || this.run.announced >= score) continue;
          this.run.announced = score;
+         this.log(score + " reached");
          this.announce(score);
       }
+      this.run.high = 0;
    }
 
    @Override
@@ -317,11 +420,11 @@ public final class ScoreCalculator extends Feature {
       TextHud.register("Dungeon Score", "scorecalc_hud", () -> Config.get().pos, new HudPos(0.01F, 0.30F), () -> this.isEnabled() && Config.get().hud,
          () -> Config.get().save(), () -> Config.get().box, () -> Config.get().opacity, this::hud);
       Guard.endTick(mc -> {
-         if (this.inside != Dungeon.inDungeon()) {
-            this.inside = !this.inside;
+         if (mc.level != null && mc.level != this.level) {
+            this.level = mc.level;
             this.run = new Run();
          }
-         if (this.inside && mc.level != null && mc.level.getGameTime() % 10 == 0 && this.isEnabled()) this.update(mc);
+         if (mc.level != null && mc.level.getGameTime() % 10 == 0 && this.isEnabled() && Dungeon.inDungeon()) this.update(mc);
       });
       ChatBus.listen((message, overlay) -> {
          if (!overlay && Dungeon.inDungeon()) this.onChat(PlainText.trimmed(message));

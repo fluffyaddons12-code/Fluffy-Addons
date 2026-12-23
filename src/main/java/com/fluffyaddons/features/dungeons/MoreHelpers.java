@@ -95,7 +95,9 @@ public final class MoreHelpers {
          // The server's death event, not the zombie vanishing: walking away from it makes it vanish too.
          PacketHooks.register(packet -> {
             Minecraft mc = Minecraft.getInstance();
-            if (!(packet instanceof ClientboundEntityEventPacket p) || p.getEventId() != EntityEvent.DEATH || !this.isEnabled() || mc.level == null) return false;
+            if (!(packet instanceof ClientboundEntityEventPacket p) || p.getEventId() != EntityEvent.DEATH || mc.level == null) return false;
+            // Score Calculator needs the kill too, with or without this module's alert.
+            if (!this.isEnabled() && !ScoreCalculator.INSTANCE.isEnabled()) return false;
             if (mc.level != this.level) {
                this.level = mc.level;
                this.done = false;
@@ -104,6 +106,7 @@ public final class MoreHelpers {
             this.done = true;
             QScan.mimicKilled = true;
             ScoreCalculator.INSTANCE.mimicKilled();
+            if (!this.isEnabled()) return false;
             HudMessage.show("§c§lMIMIC KILLED!", 2500L);
             if (Cfg.get().mimicParty) Chat.command("pc Mimic Killed!");
             return false;
