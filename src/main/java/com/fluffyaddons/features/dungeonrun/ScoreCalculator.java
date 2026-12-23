@@ -282,7 +282,6 @@ public final class ScoreCalculator extends Feature {
 
    /** How long a run may take before it costs speed points. */
    private static int freeSeconds(int floor, boolean master) {
-      if (floor == 0) return 20 * 60;
       if (floor == 7) return 14 * 60;
       if (master) return floor == 6 ? 10 * 60 : 8 * 60;
       return floor == 4 || floor == 6 ? 12 * 60 : 10 * 60;
@@ -333,10 +332,10 @@ public final class ScoreCalculator extends Feature {
    private static Score score(Run run, boolean inBoss, boolean spiritPet, boolean paul) {
       int floor = Math.max(0, run.floor);
       boolean master = run.master;
-      // The blood room and the boss room will count too, once you're through them. The Entrance has no boss room of its own.
+      // The blood room and the boss room will count too, once you're through them.
       int rooms = run.rooms;
       if (!run.bloodCounted) rooms++;
-      if (!inBoss && floor > 0) rooms++;
+      if (!inBoss) rooms++;
       double cleared = Math.min(1.0, rooms / (double)run.allRooms);
 
       // The tiny extra keeps a score of exactly 21 from being worked out as 20.999.
@@ -346,15 +345,12 @@ public final class ScoreCalculator extends Feature {
       int skill = Math.clamp(20 + (int)Math.floor(cleared * 80.0) - lost, 20, 100);
 
       int bonus = Math.min(5, run.crypts);
-      // Its chest is one of the secrets, so with all of them found it must be dead.
-      if (floor >= 6 && (run.mimic || run.secretPercent >= 100.0)) bonus += 2;
+      if (floor >= 6 && run.mimic) bonus += 2;
       if (run.prince) bonus++;
       if (run.bat) bonus++;
       if (paul) bonus += 10;
       int explored = (int)Math.floor(cleared * 60.0);
       int speed = speed(floor, master, run.seconds);
-      // The Entrance gives only 70% of everything.
-      if (floor == 0) return new Score(Math.round(secrets * 0.7F), Math.round(explored * 0.7F), Math.round(skill * 0.7F), Math.round(speed * 0.7F), Math.round(bonus * 0.7F));
       return new Score(secrets, explored, skill, speed, bonus);
    }
 
