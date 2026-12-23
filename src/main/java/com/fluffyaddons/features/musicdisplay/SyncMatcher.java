@@ -51,6 +51,7 @@ final class SyncMatcher {
    private double ao;
    private double av;
    private double heard;
+   private int steps;
 
    SyncMatcher(Option o) {
       this.option = o;
@@ -114,6 +115,7 @@ final class SyncMatcher {
       this.ao = this.ao * KEEP + on * on;
       this.av = this.av * KEEP + level * level;
       this.heard = this.heard * KEEP + 1.0;
+      this.steps++;
       for (int k = 0; k < this.so.length; k++) {
          int b = at + k;
          float o = 0.0F;
@@ -131,13 +133,19 @@ final class SyncMatcher {
 
    /** How far this player's reports usually are off, or NaN when that isn't known yet. Shifts far from it need more proof. */
    double usual = Double.NaN;
+   /** How far (ms) from the usual shift a song may be before it counts as an odd one. */
+   static final double NEAR = 700.0;
+   /** An odd shift is only believed after this many seconds: beats and choruses line up by chance before that. */
+   static final double FAR_SECONDS = 75.0;
+   private static final double FAR_FIT = 0.2;
 
-   private double odd(int k) {
-      if (Double.isNaN(this.usual) || this.option.center() != 0L) {
-         return 0.0;
-      }
-      double off = Math.abs((k - this.lags) * BIN + ATTACK - this.usual * this.option.rate());
-      return Math.max(0.0, Math.min(1.0, (off - 400.0) / 2000.0));
+   /** Seconds of sound this has been given for the current song. */
+   double seconds() {
+      return this.steps * BIN / 1000.0;
+   }
+
+   private double lag(int k) {
+      return (k - this.lags) * BIN + ATTACK;
    }
 
    /** Null until enough has been heard. */
@@ -149,37 +157,63 @@ final class SyncMatcher {
       double mo = Arrays.stream(this.no).average().orElse(0.0) * 0.5 + 1.0;
       double mv = Arrays.stream(this.nv).average().orElse(0.0) * 0.5 + 10.0;
       double[] s = new double[n];
-      int top = 0;
       for (int k = 0; k < n; k++) {
          double a = this.so[k] / Math.sqrt((this.ao + 1.0) * (this.no[k] + mo));
          double b = this.sv[k] / Math.sqrt((this.av + 1.0) * (this.nv[k] + mv));
-         s[k] = a + 0.5 * b - 0.03 * this.odd(k);
+         s[k] = a + 0.5 * b;
+      }
+      // A chance match gets weaker the more is heard, so little sound (or many shifts to pick from) needs a better fit.
+      double little = 0.95 / Math.sqrt(this.heard * BIN / 1000.0);
+      double range = 1.0 + 0.1 * Math.log(this.option.range() / 2500.0);
+      if (Double.isNaN(this.usual)) {
+         return this.peak(s, 0, n - 1, Math.max(0.13, little) * range, this.seconds() >= 30.0);
+      }
+      double needFar = Math.max(FAR_FIT, little) * range;
+      Result far = this.peak(s, 0, n - 1, needFar, this.seconds() >= FAR_SECONDS);
+      if (this.option.center() != 0L) {
+         return far;
+      }
+      // Songs in one player are nearly always off by about the same, so there a much weaker match is already telling.
+      double mid = this.usual * this.option.rate();
+      int from = Math.max(0, (int)Math.ceil((mid - NEAR - ATTACK) / BIN) + this.lags);
+      int to = Math.min(n - 1, (int)Math.floor((mid + NEAR - ATTACK) / BIN) + this.lags);
+      if (to - from < 20) {
+         return far;
+      }
+      double[] w = s.clone();
+      for (int k = from; k <= to; k++) {
+         double off = (this.lag(k) - mid) / NEAR;
+         w[k] -= 0.04 * off * off;
+      }
+      Result near = this.peak(w, from, to, Math.max(0.1, 0.75 * little), true);
+      return far.sure() && (!near.sure() || far.score() > near.score() * 1.4) ? far : near;
+   }
+
+   /** The best shift between two steps, sure when it fits well enough and nothing else there comes close. */
+   private Result peak(double[] s, int from, int to, double need, boolean enough) {
+      int top = from;
+      for (int k = from; k <= to; k++) {
          if (s[k] > s[top]) {
             top = k;
          }
       }
       double second = Double.NEGATIVE_INFINITY;
-      for (int k = 0; k < n; k++) {
+      for (int k = from; k <= to; k++) {
          if (Math.abs(k - top) > 10) {
             second = Math.max(second, s[k]);
          }
       }
       // Between two steps: the top of the curve through the best step and its neighbours.
       double frac = 0.0;
-      if (top > 0 && top < n - 1) {
+      boolean inside = top > from && top < to;
+      if (inside) {
          double d = s[top - 1] - 2.0 * s[top] + s[top + 1];
          if (d < 0.0) {
             frac = Math.max(-0.5, Math.min(0.5, 0.5 * (s[top - 1] - s[top + 1]) / d));
          }
       }
       double gap = (s[top] - second) / s[top];
-      // A chance match gets weaker the more is heard, so little sound (or many shifts to pick from) needs a better fit.
-      double need = Math.max(0.13, 0.95 / Math.sqrt(this.heard * BIN / 1000.0)) * (1.0 + 0.1 * Math.log(this.option.range() / 2500.0))
-         * (Double.isNaN(this.usual) || this.option.center() != 0L ? 1.0 : 0.88 + 0.27 * this.odd(top));
-      // Far from the usual shift, the first seconds alone don't count: a chance match there would throw the lyrics off.
-      boolean enough = this.heard >= 1000.0 || !Double.isNaN(this.usual) && this.odd(top) < 0.3;
-      boolean sure = enough && top > 0 && top < n - 1 && s[top] > need && gap > 0.15;
-      return new Result((top - this.lags + frac) * BIN + ATTACK, s[top], need, sure);
+      return new Result(this.lag(top) + frac * BIN, s[top], need, enough && inside && s[top] > need && gap > 0.15);
    }
 
    /** Turns the helper's band levels into the two clues. Keeps a little history, so feed it steps in order. */

@@ -275,8 +275,8 @@ public final class NowPlaying {
    private static String lastReport = "";
 
    /**
-    * Players report late, by a different amount each time, but never early: the earliest start among the recent reports
-    * is closest to the truth. One stray report can't decide it alone.
+    * Players mostly report late, by a different amount each time, so the earliest start among the recent reports is
+    * closest to the truth. But some reports are nearly a second early, so it only counts if enough others agree with it.
     */
    private static long start(long at, boolean fresh) {
       if (fresh || startCount > 0 && Math.abs(at - earliest()) > 1500L) {
@@ -289,6 +289,12 @@ public final class NowPlaying {
    private static long earliest() {
       long[] s = java.util.Arrays.copyOf(starts, Math.min(startCount, starts.length));
       java.util.Arrays.sort(s);
+      int agree = s.length < 4 ? 0 : s.length / 4;
+      for (int i = 0; i + agree < s.length; i++) {
+         if (s[i + agree] - s[i] <= 300L) {
+            return s[i];
+         }
+      }
       return s[s.length >= 6 ? 1 : 0];
    }
 

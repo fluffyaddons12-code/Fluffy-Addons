@@ -37,8 +37,8 @@ final class AudioSync {
    /** A fit from here on is as good as certain; weaker ones are not relied on the next time. */
    private static final double STRONG = 0.2;
 
-   /** What was found for a song: which way of lining it up ({@link SyncMatcher.Option#sig}), the shift in ms, how well it fit, and in which player. */
-   private record Found(String sig, long lag, double fit, String app) {
+   /** What was found for a song: which way of lining it up ({@link SyncMatcher.Option#sig}), the shift in ms, how well it fit, in which player, and after how many seconds. */
+   private record Found(String sig, long lag, double fit, String app, int after) {
    }
 
    private static final class Saved {
@@ -249,7 +249,7 @@ final class AudioSync {
             String.format("%.3f", options.get(pick).rate()), String.format("%.2f", best.score()), heardSteps * SyncMatcher.BIN / 1000,
             Math.round(usual), kind(options.get(pick)), NowPlaying.report());
       }
-      remember(songKey(t), new Found(options.get(pick).sig(), Math.round(best.lag()), best.score(), t.app()));
+      remember(songKey(t), new Found(options.get(pick).sig(), Math.round(best.lag()), best.score(), t.app(), (int)matchers[pick].seconds()));
    }
 
    private static String kind(SyncMatcher.Option o) {
@@ -278,7 +278,8 @@ final class AudioSync {
    static synchronized SyncMatcher.Option begin(NowPlaying.Track t, List<SyncMatcher.Option> opts) {
       snap = true;
       Found f = saved().songs.get(songKey(t));
-      if (f != null && f.fit() >= STRONG && t.app().equals(f.app())) {
+      double u = usual(t.app(), songKey(t));
+      if (f != null && t.app().equals(f.app()) && trusted(f, u)) {
          for (SyncMatcher.Option o : opts) {
             if (o.sig().equals(f.sig())) {
                target = f.lag();
@@ -286,9 +287,15 @@ final class AudioSync {
             }
          }
       }
-      double u = usual(t.app(), songKey(t));
       target = Double.isNaN(u) ? DEFAULT_LEAD : u;
       return opts.get(0);
+   }
+
+   /** Whether a remembered shift is good enough to start with. One far from the player's usual one must have been heard for long. */
+   private static boolean trusted(Found f, double usual) {
+      boolean longHeard = f.after() >= SyncMatcher.FAR_SECONDS;
+      boolean near = Double.isNaN(usual) || Math.abs(f.lag() - usual) <= SyncMatcher.NEAR;
+      return near ? f.fit() >= (longHeard ? 0.13 : STRONG) : longHeard && f.fit() >= STRONG;
    }
 
    /**
@@ -307,7 +314,7 @@ final class AudioSync {
             if (b.getKey().equals(notThis) || f.app() != null && !f.app().equals(app) || Math.abs(f.lag() - a.getValue().lag()) > 350L) {
                continue;
             }
-            double w = f.app() == null ? 0.5 : f.fit() >= STRONG ? 2.0 : 1.0;
+            double w = f.app() == null ? 0.1 : f.fit() >= STRONG ? 2.0 : 1.0;
             votes += w;
             sum += w * f.lag();
          }
@@ -322,7 +329,8 @@ final class AudioSync {
    private static synchronized void remember(String key, Found f) {
       LinkedHashMap<String, Found> songs = saved().songs;
       Found old = songs.get(key);
-      if (old != null && old.sig().equals(f.sig()) && Math.abs(old.lag() - f.lag()) < 40L && f.app().equals(old.app()) && f.fit() < old.fit() + 0.03) {
+      if (old != null && old.sig().equals(f.sig()) && Math.abs(old.lag() - f.lag()) < 40L && f.app().equals(old.app()) && f.fit() < old.fit() + 0.03
+         && (old.after() >= SyncMatcher.FAR_SECONDS || f.after() < SyncMatcher.FAR_SECONDS)) {
          return;
       }
       songs.remove(key);
