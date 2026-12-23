@@ -25,6 +25,16 @@ public record RoomInfo(String name, RoomType type, boolean known, int secrets, i
       return BY_HASH.get(hash);
    }
 
+   /** The names of all rooms (once each, no matter how many looks a room has). */
+   public static java.util.Set<String> names() {
+      if (BY_HASH.isEmpty()) {
+         load();
+      }
+      java.util.Set<String> names = new java.util.TreeSet<>();
+      BY_HASH.values().forEach(room -> names.add(room.name()));
+      return names;
+   }
+
    static void load() {
       try (InputStreamReader in = new InputStreamReader(
          RoomInfo.class.getResourceAsStream("/assets/fluffyaddons/dungeon_rooms.json"), StandardCharsets.UTF_8)) {
