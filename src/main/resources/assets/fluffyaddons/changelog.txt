@@ -2,6 +2,12 @@
 # Each release starts with a line "##" + space + version. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top, BELOW these comment lines.
 
+## 1.21.63
+* Tunnel Maps and several solvers run on new code
+- Tunnel Maps: rewritten; picking two places at once no longer leaves the old line, and the line to the campfire goes away when you arrive
+- Forest Temple Solver, DNA Solver, Wormhole Locator, Lotum Helper, Hunting Highlight, Instant Sneak and Diana's arrow guesses are rewritten too
+- Your settings stay as they are
+
 ## 1.21.62
 * Loadout Keys, Motion Blur, Chat Search and Auction Search, plus fixes for Splits, Score Calculator and Scrollable Tooltips
 - New module Loadout Keys (Misc, off by default): in the Loadouts menu, press a number key to equip that loadout; every key can be changed
