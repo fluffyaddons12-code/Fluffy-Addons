@@ -28,5 +28,6 @@
 	"key.fluffyaddons.protectitem": "Protect Item: Protect Hovered Item",
   "key.fluffyaddons.mouselock": "Mouse Lock",
   "key.fluffyaddons.plotborders": "Show Plot Borders",
-  "key.fluffyaddons.pestplot": "Teleport to Pest Plot"
+  "key.fluffyaddons.pestplot": "Teleport to Pest Plot",
+  "key.fluffyaddons.itemfinder": "Item Finder: Open Search"
 }

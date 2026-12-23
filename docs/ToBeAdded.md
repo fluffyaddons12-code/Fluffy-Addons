@@ -4,7 +4,7 @@ Every SkyBlock feature from the mods we track, by category, and whether Fluffy-A
 
 **Fluffy column:** ✅ = added, ◐ = partly added, ✖ = Akame passed on it or had it removed, empty = not added yet. ● = that mod has it, # = how many mods have it. "Other mods" names mods outside the 12 columns (licenses in the mod tables at the bottom; *idea only* = never copy the code).
 
-**Totals:** 352 features. Added 214, partly 4, passed / removed 9, not added yet 125.
+**Totals:** 353 features. Added 215, partly 4, passed / removed 9, not added yet 125.
 
 ## Mining
 
@@ -287,6 +287,7 @@ Every SkyBlock feature from the mods we track, by category, and whether Fluffy-A
 | Full inventory warning |  |  |  | ● |  |  |  |  |  | ● |  | ● |  | 3 | ✅ |
 | Separate inventory / tooltip scale |  |  |  |  |  |  |  |  |  |  |  | ● |  | 1 |  |
 | Inventory search |  | ● | ● | ● |  |  | ● |  | ● |  |  |  |  | 5 | ✅ |
+| Find any item: one search across storage, sacks, wardrobe, accessory bag and island chests |  |  |  |  |  |  |  |  |  |  |  |  | StorageLens (own license, *idea only*) | 1 | ✅ |
 | Wardrobe / loadout / pet keybinds | ● | ● | ● |  |  |  |  |  |  |  |  |  |  | 3 | ✅ |
 | Experiment solvers |  |  |  | ● | ● |  | ● |  |  |  |  |  |  | 3 | ✅ |
 | Sack value / display |  |  |  | ● |  |  |  |  |  |  | ● |  |  | 2 | ✅ |

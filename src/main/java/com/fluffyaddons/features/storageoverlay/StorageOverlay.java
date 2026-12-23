@@ -452,6 +452,11 @@ public final class StorageOverlay extends Feature {
       //#endif
    }
 
+   /** A page's name is being typed. */
+   public boolean renaming() {
+      return this.editing != null;
+   }
+
    private void commitEdit() {
       String key = this.editing;
       this.editing = null;
@@ -529,6 +534,9 @@ public final class StorageOverlay extends Feature {
       if (!st.isEmpty()) {
          g.item(st, sx + 1, sy + 1);
          g.itemDecorations(font, st, sx + 1, sy + 1);
+         if (com.fluffyaddons.features.itemfinder.ItemFinder.marked(st)) {
+            com.fluffyaddons.features.itemfinder.ItemFinder.box(g, sx + 1, sy + 1);
+         }
       }
    }
 
