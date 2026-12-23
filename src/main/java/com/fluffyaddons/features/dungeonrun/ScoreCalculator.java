@@ -46,7 +46,7 @@ public final class ScoreCalculator extends Feature {
    /** Hypixel counts the blood room a few seconds after the Watcher's last words. Waiting ends after this long either way. */
    private static final long BLOOD_MS = 8000L;
    /** Tab list and sidebar don't change at the same moment: a new room total must hold this long. */
-   private static final long SETTLE_MS = 2000L;
+   private static final long SETTLE_MS = 1000L;
    /** Readings (two a second) a score must hold before its alert. */
    private static final int HOLD = 3;
    private static final Logger LOG = LoggerFactory.getLogger("fluffyaddons");
@@ -54,7 +54,7 @@ public final class ScoreCalculator extends Feature {
    /** Everything known about one run. A new run gets a new one. */
    private static final class Run {
       // Tab list
-      float secretPercent;
+      double secretPercent;
       int secrets;
       int rooms;
       int puzzles;
@@ -68,6 +68,7 @@ public final class ScoreCalculator extends Feature {
       boolean mimic;
       boolean prince;
       boolean bat;
+      boolean blazeDone;
       /** When the Watcher let you pass, and the completed rooms then. */
       long watcherAt;
       int watcherRooms;
@@ -138,7 +139,8 @@ public final class ScoreCalculator extends Feature {
                if (value.startsWith("(") && value.endsWith(")")) run.puzzles = number(value.substring(1, value.length() - 1), run.puzzles);
             }
             default -> {
-               if (value.startsWith("[✔]")) solved++;
+               // The tab list ticks the Blaze puzzle only once its chest is opened, so players announce it.
+               if (value.startsWith("[✔]") || run.blazeDone && line.startsWith("Higher Or Lower: ") && !value.startsWith("[✖]")) solved++;
             }
          }
       }
@@ -196,15 +198,16 @@ public final class ScoreCalculator extends Feature {
       }
    }
 
-   private static float percent(String text, float otherwise) {
+   private static double percent(String text, double otherwise) {
       try {
-         return Float.parseFloat(text.substring(0, text.length() - 1));
+         return Double.parseDouble(text.substring(0, text.length() - 1));
       } catch (NumberFormatException e) {
          return otherwise;
       }
    }
 
    private void onChat(String line) {
+      if (line.toLowerCase(Locale.ROOT).contains("blaze done")) this.run.blazeDone = true;
       if (line.startsWith("Party > ")) {
          int colon = line.indexOf(": ");
          if (colon < 0) return;
@@ -219,6 +222,9 @@ public final class ScoreCalculator extends Feature {
       } else if (line.equals("[BOSS] The Watcher: You have proven yourself. You may pass.")) {
          this.run.watcherAt = System.currentTimeMillis();
          this.run.watcherRooms = this.run.rooms;
+      } else if (line.startsWith("CHARM You charmed a Mimic")) {
+         // Catching it counts like killing it, but there is no death to see.
+         this.run.mimic = true;
       } else if (line.startsWith("Team Score: ") && this.run.finalScore < 0) {
          this.finished(line);
       }
@@ -229,7 +235,7 @@ public final class ScoreCalculator extends Feature {
       // What Skytils users send.
       if (said.contains("$skytils-dungeon-score-" + who + "$")) return true;
       String s = said.endsWith("!") ? said.substring(0, said.length() - 1) : said;
-      for (String dead : new String[]{" dead", " killed", " slain"}) {
+      for (String dead : new String[]{" dead", " killed", " slain", " destroyed", " obliterated", " exorcised"}) {
          String end = who + dead;
          if (s.endsWith(end) && (s.length() == end.length() || s.charAt(s.length() - end.length() - 1) == ' ')) return true;
       }
@@ -307,15 +313,21 @@ public final class ScoreCalculator extends Feature {
          run.master = Dungeon.master();
       }
       if (run.watcherAt > 0L && (run.rooms > run.watcherRooms || now - run.watcherAt > BLOOD_MS)) run.bloodCounted = true;
-      // The sidebar's percentage is rounded, so many totals fit it at first. The one in use stays until it can't be right.
-      if (run.clearedPercent <= 0 || run.rooms <= 0 || Math.abs(run.rooms * 100.0 / run.allRooms - run.clearedPercent) < 1.0) {
+      int fits = roomsOnFloor(run.rooms, run.clearedPercent);
+      if (fits == run.allRooms) {
          run.unsettledAt = 0L;
       } else if (run.unsettledAt == 0L) {
          run.unsettledAt = now;
       } else if (now - run.unsettledAt >= SETTLE_MS) {
-         run.allRooms = Math.max(run.rooms, Math.round(run.rooms * 100.0F / run.clearedPercent));
+         run.allRooms = fits;
          run.unsettledAt = 0L;
       }
+   }
+
+   /** The floor's room count that fits the sidebar's percentage. That is a whole number, so a fraction over .6 is more likely the next room. */
+   static int roomsOnFloor(int completed, int clearedPercent) {
+      if (completed <= 0 || clearedPercent <= 0) return USUAL_ROOMS;
+      return Math.max(completed, (int)(completed * 100.0 / clearedPercent + 0.4));
    }
 
    private static Score score(Run run, boolean inBoss, boolean spiritPet, boolean paul) {
@@ -327,14 +339,15 @@ public final class ScoreCalculator extends Feature {
       if (!inBoss && floor > 0) rooms++;
       double cleared = Math.min(1.0, rooms / (double)run.allRooms);
 
-      int secrets = (int)Math.clamp(Math.floor(run.secretPercent / 100.0 / secretsNeeded(floor, master) * 40.0), 0.0, 40.0);
+      // The tiny extra keeps a score of exactly 21 from being worked out as 20.999.
+      int secrets = (int)Math.clamp(Math.floor(run.secretPercent / secretsNeeded(floor, master) / 100.0 * 40.0 + 1.0E-9), 0.0, 40.0);
       int lost = 10 * Math.max(0, run.puzzles - run.solved);
       if (run.deaths > 0) lost += 2 * run.deaths - (spiritPet ? 1 : 0);
       int skill = Math.clamp(20 + (int)Math.floor(cleared * 80.0) - lost, 20, 100);
 
       int bonus = Math.min(5, run.crypts);
       // Its chest is one of the secrets, so with all of them found it must be dead.
-      if (floor >= 6 && (run.mimic || run.secretPercent >= 100.0F)) bonus += 2;
+      if (floor >= 6 && (run.mimic || run.secretPercent >= 100.0)) bonus += 2;
       if (run.prince) bonus++;
       if (run.bat) bonus++;
       if (paul) bonus += 10;
@@ -348,8 +361,8 @@ public final class ScoreCalculator extends Feature {
    /** How many more secrets would bring this score to 300. 0 when there is nothing to say or secrets alone can't do it. */
    private int secretsMissing(Score now) {
       int wanted = S_PLUS - now.total() + now.secrets();
-      if (now.total() >= S_PLUS || wanted > 40 || this.run.secretPercent <= 0.0F) return 0;
-      int onFloor = Math.round(this.run.secrets * 100.0F / this.run.secretPercent);
+      if (now.total() >= S_PLUS || wanted > 40 || this.run.secretPercent <= 0.0) return 0;
+      int onFloor = (int)Math.round(this.run.secrets * 100.0 / this.run.secretPercent);
       double forAll = Math.ceil(onFloor * secretsNeeded(Math.max(0, this.run.floor), this.run.master));
       return Math.max(0, (int)Math.ceil(wanted / 40.0 * forAll) - this.run.secrets);
    }

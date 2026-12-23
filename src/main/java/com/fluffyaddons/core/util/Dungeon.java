@@ -72,7 +72,8 @@ public final class Dungeon {
          for (String raw : com.fluffyaddons.features.tunnelmaps.Area.sidebarLines()) {
             String l = letters(raw);
             String squashed = l.replace(" ", "").toLowerCase(java.util.Locale.ROOT);
-            if (squashed.contains("thecatacombs")) {
+            // The queue line names the floor you are waiting for, not the one you are on.
+            if (squashed.contains("thecatacombs") && !squashed.contains("queue")) {
                in = true;
                Matcher m = FLOOR.matcher(l.replace(" ", ""));
                if (m.find()) {
