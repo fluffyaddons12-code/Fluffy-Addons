@@ -1,20 +1,20 @@
-// Ported from quoi! 1.6.0 by jcnlk (https://github.com/jcnlk/quoi), GPL-3.0.
 package com.fluffyaddons.mixin.renderoptimiser;
 
 import com.fluffyaddons.features.renderoptimiser.RenderOptimiser;
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import net.minecraft.client.renderer.fog.FogData;
 import net.minecraft.client.renderer.fog.FogRenderer;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(FogRenderer.class)
 public class FogRendererMixin {
-   @ModifyVariable(method = "getBuffer", at = @At("HEAD"), ordinal = 0, argsOnly = true)
-   private FogRenderer.FogMode fluffy$disableFog(FogRenderer.FogMode value) {
-      return RenderOptimiser.should(RenderOptimiser.c().disableFog) ? FogRenderer.FogMode.NONE : value;
+   /** The game has its own switch for fog, only read here: off means that nothing fades. */
+   @ModifyExpressionValue(method = "getBuffer", at = @At(value = "FIELD", target = "Lnet/minecraft/client/renderer/fog/FogRenderer;fogEnabled:Z"))
+   private boolean fluffy$fogSwitch(boolean on) {
+      return on && !RenderOptimiser.should(RenderOptimiser.c().disableFog);
    }
 
    /**

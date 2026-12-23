@@ -9,31 +9,33 @@ import com.fluffyaddons.core.util.Guard;
 import com.fluffyaddons.core.util.ItemData;
 import com.fluffyaddons.core.util.PlainText;
 import com.fluffyaddons.core.util.Skyblock;
-import java.util.List;
-import java.util.Set;
 import java.util.concurrent.ThreadLocalRandom;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.projectile.FishingHook;
 import net.minecraft.world.item.FishingRodItem;
+import net.minecraft.world.item.ItemStack;
 
 /**
- * Auto Fish: reels in when the "!!!" bite marker appears over your own bobber, after a random delay, and can cast
- * again. Off in Dungeons and Kuudra. Port of quoi!'s Auto Fish (jcnlk), GPL-3.0: see LICENSE-GPL-3.0.txt.
+ * Auto Fish: Hypixel floats an invisible "!!!" tag over a bobber when something bites. When that tag belongs to your
+ * bobber, one right click is planned after a random wait, and a second one to cast again. Not in Dungeons or Kuudra.
  */
 public final class AutoFish extends Feature {
    public static final AutoFish INSTANCE = new AutoFish();
-   private static final Set<String> NOT_RODS = Set.of("GRAPPLING_HOOK", "SOUL_WHIP", "FLAMING_FLAY");
 
-   private int lastBite = -1;
-   /** Time to reel in (0 = none), time to recast (0 = none). */
-   private long reelAt;
-   private long recastAt;
-   private int hookId = -1;
-   private int slot = -1;
+   /** One right click still to come. {@code bobber} is the one to pull in, or -1 when the click casts. */
+   private record Click(long at, int bobber, int slot) {
+      boolean reels() {
+         return this.bobber != -1;
+      }
+   }
+
+   private Click next;
+   private int answeredTag = -1;
 
    private AutoFish() {
       super("autofish", "Auto Fish", "Reels in on a bite after a random delay and casts again", Category.FISHING, false);
@@ -54,125 +56,94 @@ public final class AutoFish extends Feature {
       return new SettingsScreen(parent);
    }
 
-   static Config c() {
-      return Config.get();
-   }
-
    @Override
    public void init() {
       Config.get();
       Guard.endTick(mc -> {
          try {
-            this.tick(mc);
+            if (this.isEnabled() && mc.player != null && mc.level != null && mc.gameMode != null) this.fish(mc, mc.player);
+            else this.next = null;
          } catch (Throwable t) {
-            this.reset();
+            this.next = null;
          }
       });
    }
 
-   private void reset() {
-      this.reelAt = 0;
-      this.recastAt = 0;
-      this.hookId = -1;
-      this.slot = -1;
-   }
+   private void fish(Minecraft mc, LocalPlayer me) {
+      Click click = this.next;
+      FishingHook bobber = me.fishing;
+      if (bobber != null && !bobber.isAlive()) bobber = null;
 
-   private static long delay(int a, int b) {
-      int lo = Math.max(0, Math.min(a, b));
-      int hi = Math.max(0, Math.max(a, b));
-      if (lo >= hi) {
-         return lo;
-      }
-      // Average of two rolls: most delays land near the middle.
-      ThreadLocalRandom r = ThreadLocalRandom.current();
-      return (r.nextLong(lo, hi + 1) + r.nextLong(lo, hi + 1)) / 2;
-   }
-
-   private boolean canFish(Minecraft mc) {
-      LocalPlayer p = mc.player;
-      return mc.gui.screen() == null && p.isAlive() && !p.isSpectator() && !p.isUsingItem()
-         && p.getMainHandItem().getItem() instanceof FishingRodItem && !NOT_RODS.contains(ItemData.id(p.getMainHandItem()))
-         && !Dungeon.inDungeon() && !Skyblock.area().contains("Kuudra");
-   }
-
-   private void tick(Minecraft mc) {
-      if (!this.isEnabled() || mc.player == null || mc.level == null || mc.gameMode == null) {
-         if (this.reelAt != 0 || this.recastAt != 0) {
-            this.reset();
-         }
+      if (click == null) {
+         if (bobber != null && ready(mc, me)) this.next = this.answer(mc, bobber, me.getInventory().getSelectedSlot());
          return;
       }
-      LocalPlayer p = mc.player;
+      if (click.slot != me.getInventory().getSelectedSlot() || !ready(mc, me)) {
+         this.next = null;
+         return;
+      }
       long now = System.currentTimeMillis();
-      FishingHook hook = p.fishing != null && p.fishing.isAlive() ? p.fishing : null;
-      if (this.slot != -1 && (p.getInventory().getSelectedSlot() != this.slot || !this.canFish(mc))) {
-         this.reset(); // swapped item, opened a menu...
-         return;
-      }
-      if (this.reelAt != 0) {
-         if (now >= this.reelAt) {
-            this.reelAt = 0;
-            if (hook != null && hook.getId() == this.hookId) {
-               mc.gameMode.useItem(p, InteractionHand.MAIN_HAND);
-               Config c = c();
-               this.recastAt = c.recast ? now + delay(c.recastMin, c.recastMax) : 0;
-               if (this.recastAt == 0) {
-                  this.slot = -1;
-               }
-            } else {
-               this.reset();
-            }
-         }
-         return;
-      }
-      if (this.recastAt != 0) {
-         if (now >= this.recastAt && hook == null) {
-            this.recastAt = 0;
-            this.slot = -1;
-            mc.gameMode.useItem(p, InteractionHand.MAIN_HAND);
-         }
-         return;
-      }
-      if (hook == null || !this.canFish(mc)) {
-         return;
-      }
-      // The bite marker is an invisible "!!!" armor stand right over the bobber.
-      List<ArmorStand> stands = mc.level.getEntitiesOfClass(ArmorStand.class, hook.getBoundingBox().inflate(1.0, 2.0, 1.0),
-         s -> s.isInvisible() && s.getCustomName() != null && "!!!".equals(PlainText.trimmed(s.getCustomName())));
-      for (ArmorStand s : stands) {
-         if (s.getId() == this.lastBite || !this.ownBite(mc, s, hook)) {
-            continue;
-         }
-         this.lastBite = s.getId();
-         this.hookId = hook.getId();
-         this.slot = p.getInventory().getSelectedSlot();
-         Config c = c();
-         this.reelAt = now + Math.max(1, delay(c.reelMin, c.reelMax));
-         return;
+      if (now < click.at) return;
+      if (click.reels()) {
+         this.next = null;
+         if (bobber == null || bobber.getId() != click.bobber) return;
+         mc.gameMode.useItem(me, InteractionHand.MAIN_HAND);
+         Config c = Config.get();
+         if (c.recast) this.next = new Click(now + pause(c.recastMin, c.recastMax), -1, click.slot);
+      } else if (bobber == null) {
+         this.next = null;
+         mc.gameMode.useItem(me, InteractionHand.MAIN_HAND);
       }
    }
 
-   /** The marker is closer to this bobber than to anyone else's. */
-   private boolean ownBite(Minecraft mc, ArmorStand s, FishingHook hook) {
-      if (Math.abs(s.getY() - hook.getY()) > 1.0) {
-         return false;
+   /** The click for a new bite on this bobber, or null when nothing bit. */
+   private Click answer(Minecraft mc, FishingHook bobber, int slot) {
+      for (ArmorStand tag : mc.level.getEntitiesOfClass(ArmorStand.class, bobber.getBoundingBox().inflate(1.0, 2.0, 1.0), AutoFish::isBiteTag)) {
+         if (tag.getId() == this.answeredTag || bobberUnder(mc, tag) != bobber) continue;
+         this.answeredTag = tag.getId();
+         Config c = Config.get();
+         return new Click(System.currentTimeMillis() + Math.max(1L, pause(c.reelMin, c.reelMax)), bobber.getId(), slot);
       }
-      double own = dist2(s, hook);
-      if (own > 1.0) {
-         return false;
-      }
-      for (FishingHook o : mc.level.getEntitiesOfClass(FishingHook.class, s.getBoundingBox().inflate(2.0))) {
-         if (o != hook && o.isAlive() && Math.abs(s.getY() - o.getY()) <= 1.0 && dist2(s, o) <= own) {
-            return false;
-         }
-      }
-      return true;
+      return null;
    }
 
-   private static double dist2(ArmorStand a, FishingHook b) {
-      double dx = a.getX() - b.getX();
-      double dz = a.getZ() - b.getZ();
-      return dx * dx + dz * dz;
+   private static boolean isBiteTag(ArmorStand stand) {
+      return stand.isInvisible() && stand.getCustomName() != null && PlainText.trimmed(stand.getCustomName()).equals("!!!");
+   }
+
+   /** Whose bite it is: the closest bobber within a block. Null when there is none, or two are equally close. */
+   private static FishingHook bobberUnder(Minecraft mc, ArmorStand tag) {
+      FishingHook closest = null;
+      double least = Double.MAX_VALUE;
+      for (FishingHook h : mc.level.getEntitiesOfClass(FishingHook.class, tag.getBoundingBox().inflate(2.0), Entity::isAlive)) {
+         double away = tag.position().subtract(h.position()).horizontalDistanceSqr();
+         if (away > 1.0 || Math.abs(tag.getY() - h.getY()) > 1.0 || away > least) continue;
+         closest = away == least ? null : h;
+         least = away;
+      }
+      return closest;
+   }
+
+   private static boolean ready(Minecraft mc, LocalPlayer me) {
+      if (mc.gui.screen() != null || me.isUsingItem() || me.isSpectator() || !me.isAlive()) return false;
+      return isRod(me.getMainHandItem()) && !Dungeon.inDungeon() && !Skyblock.area().contains("Kuudra");
+   }
+
+   /** Some SkyBlock items look like a fishing rod but don't fish. */
+   private static boolean isRod(ItemStack held) {
+      if (!(held.getItem() instanceof FishingRodItem)) return false;
+      return switch (ItemData.id(held)) {
+         case "GRAPPLING_HOOK", "SOUL_WHIP", "FLAMING_FLAY" -> false;
+         default -> true;
+      };
+   }
+
+   /** Milliseconds between the two sliders, whichever is higher. Two rolls averaged, so most land near the middle. */
+   private static long pause(int one, int other) {
+      long from = Math.max(0, Math.min(one, other));
+      long to = Math.max(0, Math.max(one, other));
+      ThreadLocalRandom dice = ThreadLocalRandom.current();
+      return (dice.nextLong(from, to + 1) + dice.nextLong(from, to + 1)) / 2;
    }
 
    public static final class Config {

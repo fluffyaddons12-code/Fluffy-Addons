@@ -18,7 +18,7 @@ import com.fluffyaddons.core.util.PacketHooks;
 import com.fluffyaddons.core.util.PlainText;
 import com.fluffyaddons.core.util.Skyblock;
 import com.fluffyaddons.features.dungeons.qmap.QScan;
-import com.fluffyaddons.features.quoi.ScoreCalculator;
+import com.fluffyaddons.features.dungeonrun.ScoreCalculator;
 import com.fluffyaddons.features.tunnelmaps.Area;
 import java.util.ArrayList;
 import java.util.List;

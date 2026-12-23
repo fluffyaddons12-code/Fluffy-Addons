@@ -219,9 +219,9 @@ public final class FluffyAddons implements ClientModInitializer {
       FeatureManager.register(com.fluffyaddons.features.floor7.MaxorCrystals.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.floor7.F7Titles.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.floor7.TerminalWaypoints.INSTANCE);
-      FeatureManager.register(com.fluffyaddons.features.quoi.Splits.INSTANCE);
-      FeatureManager.register(com.fluffyaddons.features.quoi.TickTimers.INSTANCE);
-      FeatureManager.register(com.fluffyaddons.features.quoi.ScoreCalculator.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.dungeonrun.Splits.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.dungeonrun.TickTimers.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.dungeonrun.ScoreCalculator.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.timers.RagAxeTimer.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.timers.MaskTimers.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.partyfinder.PartyFinderHelper.INSTANCE);

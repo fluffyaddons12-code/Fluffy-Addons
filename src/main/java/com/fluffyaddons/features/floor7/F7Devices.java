@@ -4,7 +4,6 @@ import com.fluffyaddons.core.Category;
 import com.fluffyaddons.core.Feature;
 import com.fluffyaddons.core.JsonConfig;
 import com.fluffyaddons.core.ui.FluffyScreen;
-import com.fluffyaddons.features.quoi.LightsDevice;
 import net.minecraft.client.gui.screens.Screen;
 
 /** One module for the Floor 7 devices: Simon Says, Arrow Align and Lights Device, each with its own toggle and page. */

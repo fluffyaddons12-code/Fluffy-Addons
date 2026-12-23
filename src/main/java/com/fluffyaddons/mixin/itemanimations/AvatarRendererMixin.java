@@ -1,7 +1,8 @@
-// Ported from quoi! 1.6.0 (Item Animations by Kyleen; quoi by jcnlk, https://github.com/jcnlk/quoi), GPL-3.0.
 package com.fluffyaddons.mixin.itemanimations;
 
 import com.fluffyaddons.features.itemanimations.ItemAnimations;
+import java.util.HashMap;
+import java.util.Map;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.renderer.entity.player.AvatarRenderer;
@@ -9,56 +10,32 @@ import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Avatar;
 import net.minecraft.world.entity.HumanoidArm;
-//#if MC >= 26.3
-//$$ import java.util.HashMap;
-//$$ import java.util.Map;
-//$$ import net.minecraft.world.entity.LivingEntity;
-//#endif
+import net.minecraft.world.entity.LivingEntity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+/** Swings and the sword block of players seen from outside. */
 @Mixin(AvatarRenderer.class)
 public class AvatarRendererMixin {
-   //#if MC >= 26.3
-   //$$ @Unique
-   //$$ private static final Map<Integer, LivingEntity.SwingDescription> fluffy$lastSwings = new HashMap<>();
-   //$$
-   //#endif
-   @Inject(method = "extractRenderState(Lnet/minecraft/world/entity/Avatar;Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;F)V", at = @At("RETURN"))
-   private void fluffy$thirdPersonSwing(Avatar avatar, AvatarRenderState state, float pt, CallbackInfo ci) {
-      //#if MC >= 26.3
-      //$$ InteractionHand hand = state.currentSwing != null ? state.currentSwing.hand() : InteractionHand.MAIN_HAND;
-      //$$ if (!ItemAnimations.isMap(avatar.getItemInHand(hand))) {
-      //$$    state.swingAnimation = ItemAnimations.thirdPersonSwing(state.swingAnimation, state.id);
-      //$$    // The model only draws the swing while currentSwing is set, and vanilla clears it after the normal
-      //$$    // swing length. Keep the last one while a slowed swing is still playing so it doesn't cut off.
-      //$$    if (state.currentSwing != null) {
-      //$$       fluffy$lastSwings.put(state.id, state.currentSwing);
-      //$$    } else if (ItemAnimations.thirdPersonSwingActive(state.id)) {
-      //$$       state.currentSwing = fluffy$lastSwings.get(state.id);
-      //$$    } else {
-      //$$       fluffy$lastSwings.remove(state.id);
-      //$$    }
-      //$$ }
-      //#else
-      InteractionHand hand = avatar.swingingArm != null ? avatar.swingingArm : InteractionHand.MAIN_HAND;
-      if (!ItemAnimations.isMap(avatar.getItemInHand(hand))) {
-         state.attackTime = ItemAnimations.thirdPersonSwing(state.attackTime, state.id);
-      }
-      //#endif
-   }
+   /** The last swing of each player whose slowed swing outlasts the normal one. */
+   @Unique
+   private static final Map<Integer, LivingEntity.SwingDescription> fluffy$swings = new HashMap<>();
 
    @Inject(method = "extractRenderState(Lnet/minecraft/world/entity/Avatar;Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;F)V", at = @At("RETURN"))
-   private void fluffy$swordBlockPose(Avatar avatar, AvatarRenderState state, float pt, CallbackInfo ci) {
-      if (avatar == Minecraft.getInstance().player && ItemAnimations.swordBlockingThirdPerson()) {
-         if (state.mainArm == HumanoidArm.RIGHT) {
-            state.rightArmPose = HumanoidModel.ArmPose.BLOCK;
-         } else {
-            state.leftArmPose = HumanoidModel.ArmPose.BLOCK;
-         }
+   private void fluffy$swingAndBlock(Avatar player, AvatarRenderState state, float partialTick, CallbackInfo ci) {
+      LivingEntity.SwingDescription swing = state.currentSwing;
+      if (!ItemAnimations.isMap(player.getItemInHand(swing == null ? InteractionHand.MAIN_HAND : swing.hand()))) {
+         state.swingAnimation = ItemAnimations.thirdPersonSwing(state.swingAnimation, state.id);
+         if (swing != null) fluffy$swings.put(state.id, swing);
+         else if (ItemAnimations.isSlowed(state.id)) state.currentSwing = fluffy$swings.get(state.id);
+         else fluffy$swings.remove(state.id);
+      }
+      if (player == Minecraft.getInstance().player && ItemAnimations.swordBlockingThirdPerson()) {
+         if (state.mainArm == HumanoidArm.LEFT) state.leftArmPose = HumanoidModel.ArmPose.BLOCK;
+         else state.rightArmPose = HumanoidModel.ArmPose.BLOCK;
       }
    }
 }

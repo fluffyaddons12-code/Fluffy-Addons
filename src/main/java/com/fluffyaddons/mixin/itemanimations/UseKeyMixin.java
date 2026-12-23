@@ -10,8 +10,8 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * The exact moment the use key (right-click) goes down or up, straight from the input event,
- * so the 1.8 sword block starts and stops with the key instead of waiting for a game tick.
+ * The exact moment the use key (right-click) goes down, straight from the input event,
+ * so the 1.8 sword block starts with the key instead of waiting for a game tick.
  */
 @Mixin(KeyMapping.class)
 public abstract class UseKeyMixin {
@@ -24,10 +24,6 @@ public abstract class UseKeyMixin {
       if (mc == null || mc.options == null || (Object)this != mc.options.keyUse || down == this.isDown()) {
          return;
       }
-      if (down) {
-         ItemAnimations.onUsePressed();
-      } else {
-         ItemAnimations.onUseReleased();
-      }
+      if (down) ItemAnimations.onUsePressed();
    }
 }

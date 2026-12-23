@@ -7,6 +7,8 @@ import com.fluffyaddons.core.ui.FluffyScreen;
 import com.fluffyaddons.core.util.Chat;
 import com.fluffyaddons.core.util.Guard;
 import com.fluffyaddons.core.util.ItemData;
+import java.util.ArrayDeque;
+import java.util.Deque;
 import java.util.HashMap;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
@@ -20,19 +22,22 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
 /**
- * Auto Book Combine: in the Hypixel Anvil, puts matching enchanted books (same enchant, same level) in and takes the
- * combined book out, pair after pair. Port of quoi!'s Auto Book Combine (jcnlk), GPL-3.0: see LICENSE-GPL-3.0.txt.
+ * Auto Book Combine: with SkyBlock's Anvil open, looks for two books with the same enchantment and level in your
+ * inventory, lines up the clicks that merge them, and starts over until no two books match.
  */
 public final class AutoBookCombine extends Feature {
    public static final AutoBookCombine INSTANCE = new AutoBookCombine();
-   private static final int RESULT_SLOT = 22;
+   /** The Anvil's middle slot: click it once to merge, once more to take the book. */
+   private static final int MERGE = 22;
 
-   private AbstractContainerMenu menu;
-   private int[] pair;
-   private int step;
-   private int wait;
-   private boolean combined;
-   private boolean finished;
+   private record Click(int slot, ContainerInput how, int ticksAfter) {
+   }
+
+   private final Deque<Click> clicks = new ArrayDeque<>();
+   private AbstractContainerMenu anvil;
+   private int pause;
+   private int merged;
+   private boolean done;
 
    private AutoBookCombine() {
       super("bookcombine", "Auto Book Combine", "Combines matching enchanted books in the Anvil for you", Category.MISC, false);
@@ -53,123 +58,82 @@ public final class AutoBookCombine extends Feature {
       return new SettingsScreen(parent);
    }
 
-   static Config c() {
-      return Config.get();
-   }
-
    @Override
    public void init() {
       Config.get();
       Guard.endTick(mc -> {
+         AbstractContainerScreen<?> screen = this.isEnabled() && mc.player != null && mc.gameMode != null ? openAnvil(mc) : null;
          try {
-            this.tick(mc);
+            this.watch(screen == null ? null : screen.getMenu());
+            if (screen != null && !this.done) this.work(mc, screen);
          } catch (Throwable t) {
-            this.reset();
+            this.watch(null);
          }
       });
    }
 
-   private void reset() {
-      this.menu = null;
-      this.pair = null;
-      this.step = 0;
-      this.wait = 0;
-      this.combined = false;
-      this.finished = false;
+   private static AbstractContainerScreen<?> openAnvil(Minecraft mc) {
+      return mc.gui.screen() instanceof AbstractContainerScreen<?> s && s.getTitle().getString().equals("Anvil") ? s : null;
    }
 
-   private void tick(Minecraft mc) {
-      if (!this.isEnabled() || mc.player == null || mc.gameMode == null
-         || !(mc.gui.screen() instanceof AbstractContainerScreen<?> s) || !"Anvil".equals(s.getTitle().getString())) {
-         if (this.menu != null) {
-            this.reset();
-         }
+   /** Every newly opened Anvil starts from nothing. */
+   private void watch(AbstractContainerMenu menu) {
+      if (menu == this.anvil) return;
+      this.anvil = menu;
+      this.clicks.clear();
+      this.pause = 0;
+      this.merged = 0;
+      this.done = false;
+   }
+
+   private void work(Minecraft mc, AbstractContainerScreen<?> screen) {
+      if (this.pause > 1) {
+         this.pause--;
          return;
       }
-      AbstractContainerMenu m = s.getMenu();
-      if (m != this.menu) {
-         this.reset();
-         this.menu = m;
-      }
-      if (this.finished || --this.wait > 0) {
+      if (this.clicks.isEmpty() && !this.plan(mc)) {
+         this.done = true;
+         if (this.merged > 0) this.finish(screen);
          return;
       }
-      Config c = c();
-      if (this.pair == null) {
-         this.pair = findPair(m, mc);
-         this.step = 0;
-         if (this.pair == null) {
-            this.finished = true;
-            if (this.combined) {
-               Chat.mod("§aFinished combining books!");
-               if (c.closeAfter) {
-                  s.onClose();
-               }
-               if (c.disableAfter) {
-                  this.setEnabled(false);
-               }
-            }
-            return;
-         }
-      }
-      switch (this.step++) {
-         case 0 -> {
-            click(mc, m, this.pair[0], ContainerInput.QUICK_MOVE);
-            this.wait = c.clickDelay;
-         }
-         case 1 -> {
-            click(mc, m, this.pair[1], ContainerInput.QUICK_MOVE);
-            this.wait = c.resultDelay;
-         }
-         case 2, 3 -> {
-            // First click combines, the second takes the new book.
-            click(mc, m, RESULT_SLOT, ContainerInput.PICKUP);
-            this.wait = c.resultDelay;
-            if (this.step == 4) {
-               this.combined = true;
-               this.pair = null;
-            }
-         }
-         default -> this.pair = null;
-      }
+      Click c = this.clicks.poll();
+      mc.gameMode.handleContainerInput(this.anvil.containerId, c.slot, 0, c.how, mc.player);
+      this.pause = c.ticksAfter;
+      if (this.clicks.isEmpty()) this.merged++;
    }
 
-   private static void click(Minecraft mc, AbstractContainerMenu m, int slot, ContainerInput input) {
-      mc.gameMode.handleContainerInput(m.containerId, slot, 0, input, mc.player);
+   private void finish(AbstractContainerScreen<?> screen) {
+      Config c = Config.get();
+      Chat.mod("§aFinished combining books!");
+      if (c.closeAfter) screen.onClose();
+      if (c.disableAfter) this.setEnabled(false);
    }
 
-   /** Two inventory slots (menu indices) holding books with the same single enchant and level. */
-   private static int[] findPair(AbstractContainerMenu m, Minecraft mc) {
-      Map<String, Integer> first = new HashMap<>();
-      for (Slot slot : m.slots) {
-         if (slot.container != mc.player.getInventory()) {
-            continue;
-         }
-         String key = enchant(slot.getItem());
-         if (key == null) {
-            continue;
-         }
-         Integer prev = first.putIfAbsent(key, slot.index);
-         if (prev != null) {
-            return new int[]{prev, slot.index};
-         }
+   /** Lines up the clicks for the first two books that match. False when none do. */
+   private boolean plan(Minecraft mc) {
+      Map<String, Slot> books = new HashMap<>();
+      for (Slot slot : this.anvil.slots) {
+         String book = slot.container == mc.player.getInventory() ? mergeable(slot.getItem()) : null;
+         Slot twin = book == null ? null : books.put(book, slot);
+         if (twin == null) continue;
+         Config c = Config.get();
+         this.clicks.add(new Click(twin.index, ContainerInput.QUICK_MOVE, c.clickDelay));
+         this.clicks.add(new Click(slot.index, ContainerInput.QUICK_MOVE, c.resultDelay));
+         this.clicks.add(new Click(MERGE, ContainerInput.PICKUP, c.resultDelay));
+         this.clicks.add(new Click(MERGE, ContainerInput.PICKUP, c.resultDelay));
+         return true;
       }
-      return null;
+      return false;
    }
 
-   /** "id:level" of a book with exactly one enchant that can still be combined, or null. */
-   private static String enchant(ItemStack st) {
-      if (st.isEmpty() || !st.is(Items.ENCHANTED_BOOK)) {
-         return null;
-      }
-      CompoundTag e = ItemData.tag(st).getCompoundOrEmpty("enchantments");
-      if (e.size() != 1) {
-         return null;
-      }
-      String id = e.keySet().iterator().next();
-      int level = e.getIntOr(id, -1);
-      // Level 5 and 10 books can't go higher by combining.
-      return level <= 0 || level == 5 || level == 10 ? null : id + ":" + level;
+   /** What a book has to share with another to merge, or null for other items, mixed books and finished levels (5 and 10). */
+   private static String mergeable(ItemStack item) {
+      if (!item.is(Items.ENCHANTED_BOOK)) return null;
+      CompoundTag enchants = ItemData.tag(item).getCompoundOrEmpty("enchantments");
+      if (enchants.size() != 1) return null;
+      String name = enchants.keySet().iterator().next();
+      int level = enchants.getIntOr(name, 0);
+      return level > 0 && level != 5 && level != 10 ? name + " " + level : null;
    }
 
    public static final class Config {

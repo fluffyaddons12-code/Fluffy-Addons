@@ -1,0 +1,281 @@
+# Lines Hypixel sends, for the Chat Replacements module. How they are written: see LinePattern.
+# "==" starts a list, "#" is a note. In a list that replaces, " => " stands before the new text.
+
+== shorten
+# Blessings and essence
+^DUNGEON BUFF! * found a Blessing of {Power|Life|Stone|Wisdom} *!{|*| *}$ => §7{} $2
+^DUNGEON BUFF! A Blessing of {Power|Life|Stone|Wisdom|Time} * was found! *$ => §7{} $1
+^A Blessing of {Power|Life|Stone|Wisdom} * was found! *$ => §7{}
+^ESSENCE! * found x10 {Ice|Spider|Gold|Diamond} Essence!$ => §b{} Essence.
+^* found a Wither Essence! Everyone gains an extra essence!$ => §bWither Essence.
+^◕ You picked up a * from * healing you for * and granting you +*% * for 10 seconds~$ => §e$1 picked up §7(§e+§c$3§7)§e!
+# Keys, chests and levers
+^* has obtained Wither Key!$ => §eWither Key picked up!
+^A Wither Key was picked up!$ => §eWither Key picked up!
+^* has obtained Blood Key!$ => §cBlood Key picked up!
+^A Blood Key was picked up!$ => §cBlood Key picked up
+^This chest has already been searched!$ => §cThis chest has been searched!
+^That chest is locked!$ => §cThat chest is locked!
+^This lever has already been used.$ => §cThis lever has been used.
+^You hear the sound of something opening...$ => §7You used a lever.
+# Your class
+^Starting in {0|1|2|3|4|5|6|7|8|9} * => §aStarting in {}...
+^Your * stats are doubled because you are the only player using this class!$ => §7Recieved double class stats. (No dupe)
+^* Milestone *: You have *$ => §6Milestone $2
+^* is ready to use! Press DROP to activate it!$ => §9Ultimate Available
+
+== dungeon
+^RARE DROP! {|~x |~~x }{Machine Gun Shortbow|Beating Heart|Zombie Commander Boots|Skeleton Lord Chestplate|Earth Shard}{| x~| x~~| x~~~}{| (*)}$
+{RARE REWARD!} * found a * in their * Chest!
+^{* has obtained Superboom TNT*|* has obtained Blessing of *!|has obtained Revive Stone!|* has obtained Premium Flesh!}
+^A Blessing of * was picked up!$
+^     Granted you *.$
+^     Also granted you * & *.
+^[{Healer|Mage|Berserk|Archer|Tank}]
+^RIGHT CLICK on {a WITHER door|the BLOOD DOOR}
+^There are blocks in the way!
+^You cannot use abilities in this room!
+^This menu is disabled here!
+^You are not allowed to use Potion Effects while in Dungeon*stored.
+^The Lost Adventurer used Dragon's Breath on you!
+^A Crypt Wither Skull exploded, hitting you for * damage.
+^You haven't claimed your Spooky Rewards yet!
+^Talk to the Spooky Man in the Hub!
+^{Profile ID|You are playing on profile}:
+
+== party finder
+Party Finder > Your {party has been queued in the party finder|party has been queued in the dungeon finder}! => §dPF > §aParty Queued.
+Party Finder > Your group has been de-listed! => §dPF > §aParty Delisted.
+Party Finder > Your group has been removed from the party finder! => §dPF > §cParty Removed.
+Party Finder > This group {has been de-listed.|is full and has been de-listed!} => §dPF > §cGroup Delisted.
+Party Finder > This group doesn't exist! => §dPF > §cGroup Doesn't Exist.
+Party Finder > This group is full! => §dPF > §cGroup Full.
+Party Finder > You are already in a party! => §dPF > §cAlready In Party.
+Party Finder > You are already in a group! => §dPF > §cAlready In Group.
+Refreshing... => §dPF > §aRefreshing.
+
+== spam
+# Going somewhere, lobbies, queues
+Sending to server *
+Warping...
+Warping you to your SkyBlock island...
+You have teleported to *
+Evacuating to Hub...
+Couldn't warp you! Try again later. (PLAYER_TRANSFER_COOLDOWN)
+Warning! The instance will *
+Welcome to Hypixel SkyBlock!
+Latest update: SkyBlock *
+Profile ID: *
+➔ Welcome to the Prototype Lobby
+All games in this lobby are currently in development.
+Click here to leave feedback! ➤ https://hypixel.net/PTL
+ >>> [MVP++] * slid into the lobby! <<<
+[MVP+] * slid into the lobby!
+* joined the lobby!
+Queuing... *
+Queueing your party...
+De-listing your group...
+You have been re-queued!
+Only the instance creator can re-queue!
+Attempting to add you to the party...
+Party Finder > Your dungeon group is full! Click here to warp to the dungeon!
+You're already in this channel!
+Please wait...
+Wait a moment...
+Submitting Report...
+Error initializing players: undefined
+# Too fast
+You are sending commands too fast! Please slow down.
+{Whow! Slow down there|Woah! Slow down there|Woah slow down, you're doing that too fast}!
+Command Failed: This command is on cooldown! Try again in about a second!
+You may only use this {command after 4s on the server|menu after 4s on the server}!
+Please wait a few seconds between refreshing!
+You are not allowed to use that command as a spectator!
+This menu is currently occupied!
+^Unknown command. Type "/help" for help. ('*')$
+^Cannot join SkyBlock for a moment! (Queue join in cooldown)$
+# Announcements
+[WATCHDOG ANNOUNCEMENT]
+Watchdog has banned * players in the last 7 days.
+Staff have banned an additional *
+Blacklisted modifications are a bannable offense!
+  Clicking sketchy links can result in your account
+  being stolen!
+  Link looks suspicious? - Don't click it!
+* FIRE SALE *
+♨ Selling multiple items for a limited time!
+♨ * (* left)
+♨ [WARP] To Elizabeth in the next * to grab yours!
+FISHING FESTIVAL The festival is now underway! Break out your fishing rods and watch out for sharks!
+SPOOKY FESTIVAL *
+BONUS! Temporarily earn * more skill experience!
+You haven't claimed your Holidays Rewards yet!
+Talk to the Gingerbread Man in the Hub!
+A Event: New Year's Celebration! A
+A Everyone is having a party in the Village!
+A CLICK HERE to get your SPECIAL new year cake!
+UNIVERSAL INCOME: You gained * Coins.
+A total of * Coins have been distributed across * players.
+You earned * GEXP 
+You earned * Event EXP from playing SkyBlock!
+^You tipped * {player|players} in * {|different }{game|games}!$
+You already tipped everyone that has boosters active, so there isn't anybody to be tipped right now!
+No one has a network booster active right now! Try again later.
+ALLOWANCE! You earned * coins!
+[SkyBlockAPI] Loaded some data from pv! (hover)
+# People who talk
+{[NPC]|[BOSS]|[SKULL]|[CROWD]|✆} *
+[STATUE]*
+* Mort: *
+{DAVID|SALT}: *
+# Money, trading, the bank and upgrades
+[Bazaar] *
+Putting item in escrow...
+Putting coins in escrow...
+Setting up the auction...
+Processing purchase...
+Claiming BIN auction...
+Visit the Auction House to collect your item!
+Depositing coins...
+Withdrawing coins...
+You {bought|sold} *
+That item cannot be sold!
+Claiming upgrade...
+Starting {profile|account} upgrade...
+You {claimed|started} the * upgrade!
+# Items and sacks
+[Sacks] * item*
+Moved * from your Sacks to your inventory.
+Inventory full? Don't forget to check out your Storage inside the SkyBlock Menu!
+You don't have enough space in your inventory to pick up this item!
+You cannot drop items yet!
+A * was picked up!
+You used a *!
+RARE DROP! *
+Your Auto Recombobulator recombobulated *
+You summoned your*
+Autopet equipped your *
+Your * leveled up to level *!
+Your Tuning Points were auto-assigned as convenience!
+# Shards, fishing, hunting, the garden
+{RARE|SWEET|COMMON}! *
+{SALT|CHARM|Boomer} *
+You caught a * Shard!
+You caught * Shards!
+You received * for killing *
+You formed a tether with *!
+The wind has changed direction!
+Try switching servers to regain Mining Fatigue...
+Your Garden is no longer infested and your ☘ Farming Fortune has returned to normal!
+# Chocolate Factory and Hoppity
+Rabbit *
+DUPLICATE RABBIT! *
+HOPPITY'S HUNT
+Hoppity's Hunt has begun! Help Hoppity find his Chocolate Rabbit Eggs across SkyBlock each day during the Spring!
+You have already collected this * Try again when it respawns!
+The Time Tower is already active!
+You found a journal *
+# Abilities
+* is now ready!
+{Your *|Guided Sheep|Healing Circle|Throwing Axe} is now available!
+You do not have enough mana to do this!
+This {item|ability} is on cooldown*
+This item's ability is temporarily disabled!
+Your Ultimate is currently on cooldown for * more seconds.
+Used {Ragnarok|Throwing Axe|Healing Circle}!
+Creeper Veil {Activated|De-activated}!
+Not enough mana! Creeper Veil De-activated!
+Your * hit * for * damage.
+Your * healed your entire team for *
+* healed you for * health!
+Your bone plating reduced the damage you took by *!
+Your * saved {your life|you from certain death}!
+Second Wind Activated! Your Spirit Mask saved your life!
+Strike using the * attunement on your dagger!
+Your hit was reduced by Hellion Shield!
+This creature is immune to this kind of magic!
+Mute silenced you!
+There are no reachable enemies nearby!
+*Kill Combo
+Be careful! Using Ender Pearls on this island will anger nearby Endermen!
+A mystical force {in this room prevents you from using that ability|prevents you digging in this room|prevents you digging there|prevents you from digging that block}!
+# Dungeons: before and during the run
+The dungeon hasn't started yet!
+You can only use this item inside dungeons!
+You are not allowed to use Potion Effects while in Dungeon, therefore all active effects have been paused and stored. They will be restored when you leave Dungeon!
+Your active Potion Effects have been paused and stored. They will be restored when you leave Dungeons! You are not allowed to use existing Potion Effects while in Dungeons.
+Starting in *
+Your * stats are doubled because you are the only player using this class!
+{[Healer]|[Tank]|[Archer]|[Berserk]|[Mage]} *
+{Healer|Archer|Mage|Tank|Berserk} Milestone*
+* Milestone *:* 
+* is ready to use! Press DROP to activate it!
+{BUFF!| ❣| ☠| ☺|  ➤|  ൠ|◕|✦|⚠} *
+^ESSENCE! *
+* unlocked * Essence!
+* found a Wither Essence! Everyone gains an extra essence!
+ Granted you *
+You cannot use abilities in this room!
+Someone else is currently reviving that player!
+A shiver runs down your spine...
+# Dungeons: doors, levers and puzzles
+The BLOOD DOOR has been opened!
+* opened a WITHER door!
+* has obtained {Blood|Wither} Key!
+RIGHT CLICK on * to open it. *
+You do not have the key for this door!
+You found a Secret Redstone Key!
+You hear something open...
+You hear the sound of something opening...
+Someone has already activated this lever!
+PUZZLE SOLVED!*
+It isn't your turn!
+Don't move diagonally! Bad!
+Oops! You stepped on the wrong block!
+You cannot move the silverfish in that direction!
+You cannot hit the silverfish while it's moving!
+# Dungeons: what hits you
+The * {you for|Trap hit you for} * damage!
+The * you for * damage.
+Goldor's TNT Trap hit you for * true damage.
+{Goldor's Greatsword|Necron's Nuclear Frenzy} hit you for * damage.
+The Flamethrower hit you for * damage!
+The Frozen Adventurer used Ice Spray on you!
+A Crypt Wither Skull exploded, hitting you for *
+Giga Lightning*
+# Dungeons: bosses
+^{Bonzo's|Stormy|Goldor's|Necron's|Maxor's|Storm's|Livid's|Sadan's} *
+⚠ Storm is enraged! ⚠
+* picked up an Energy Crystal!
+* Energy Crystals are now active!
+The Energy Laser is charging up!
+This Terminal doesn't seem to be responsive at the moment.
+* {activated a terminal|activated a lever|completed a device}! *
+The gate will open in 5 seconds!
+The gate has been destroyed!
+The Core entrance is opening!
+
+== coloured spam
+# With colour codes, for lines that would be too common without them.
+§6§lRARE REWARD! * §r§efound a * §r§ein their * Chest§r§e!
+§f{ |  |   |    |     }§r§7You are now §r§~Event Level §r§*§r§7!
+§f{ |  |   |    |     }§r§7You earned §r§* Event Silver§r§7!
+§f{ |  |   |    |     }§r§~§k#§r§~ LEVEL UP! §r§~§k#
+§aYou earned §r§2* GEXP {|§r§a+ §r§* Event EXP }§r§afrom playing SkyBlock!
+^§* §r§7has been promoted to §r§7[*§r§7] §r§*§r§7!
+^§7Your §r§aRabbit Barn §r§7capacity has been increased to §r§a* Rabbits§r§7!
+^§7You will now produce §r§6* Chocolate §r§7per click!
+^§7You upgraded to §r§d*§r§7!
+^§d§lHOPPITY'S HUNT §r§dA §r§~Chocolate * Egg §r§dhas appeared!
+^§6§k§lA§r §c§lFIRE SALE §r§6§k§lA
+^§c♨ §eFire Sales for * §eare starting soon!
+^§c♨ §eA Fire Sale for * §eis starting soon!
+^§c♨ §r§eFire {Sale|Sales} for * §r§eended!
+^§c♨ §eVisit the Community Shop in the next §c* §eto grab yours! §a§l[WARP]
+^§c{| |  |   }♨ * {Skin|Rune|Dye} §e{|for a limited time }(* §eleft){§c|!}
+^§c   ♨ §eAnd {~|~~|~~~} more!
+^§~§l+* Kill Combo *
+^§6§l+50 Kill Combo
+^§cYour Kill Combo has expired! You reached a * Kill Combo!
+^§aYou are playing on profile: §e
+^§8Profile ID: 

@@ -1,47 +1,55 @@
 package com.fluffyaddons.features.renderoptimiser;
 
-import com.mojang.authlib.properties.Property;
 import com.fluffyaddons.core.Category;
 import com.fluffyaddons.core.Feature;
+import com.fluffyaddons.core.util.PacketHooks;
+import com.fluffyaddons.core.util.PlainText;
+import com.fluffyaddons.features.bobber.HideBobbers;
 import com.fluffyaddons.features.tunnelmaps.Area;
-import java.util.Collection;
-import java.util.List;
-import java.util.Set;
+import com.mojang.authlib.properties.Property;
+import java.nio.charset.StandardCharsets;
+import java.util.Base64;
+import java.util.HashMap;
+import java.util.Map;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
 import net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket;
 import net.minecraft.network.protocol.game.ClientboundUpdateMobEffectPacket;
 import net.minecraft.world.effect.MobEffects;
-import net.minecraft.world.entity.EntityType;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ResolvableProfile;
 
 /**
- * Render Optimiser: text shadow, container dim, fog, full bright, and hiding falling blocks, lightning,
- * blindness, fire, particles, potion bubbles and dungeon clutter.
- * Ported from quoi! 1.6.0 by jcnlk (https://github.com/jcnlk/quoi), GPL-3.0; see LICENSE-GPL-3.0.txt.
+ * Render Optimiser: switches for things the game draws that you may not want to see, from text shadows and fog to
+ * lightning, particles and the extra heads that follow dungeon healers. The mixins of the same name ask here.
  */
 public final class RenderOptimiser extends Feature {
    public static final RenderOptimiser INSTANCE = new RenderOptimiser();
 
-   private static final String HEALER_FAIRY_TEXTURE =
-      "ewogICJ0aW1lc3RhbXAiIDogMTcxOTQ2MzA5MTA0NywKICAicHJvZmlsZUlkIiA6ICIyNjRkYzBlYjVlZGI0ZmI3OTgxNWIyZGY1NGY0OTgyNCIsCiAgInByb2ZpbGVOYW1lIiA6ICJxdWludHVwbGV0IiwKICAic2lnbmF0dXJlUmVxdWlyZWQiIDogdHJ1ZSwKICAidGV4dHVyZXMiIDogewogICAgIlNLSU4iIDogewogICAgICAidXJsIiA6ICJodHRwOi8vdGV4dHVyZXMubWluZWNyYWZ0Lm5ldC90ZXh0dXJlLzJlZWRjZmZjNmExMWEzODM0YTI4ODQ5Y2MzMTZhZjdhMjc1MmEzNzZkNTM2Y2Y4NDAzOWNmNzkxMDhiMTY3YWUiCiAgICB9CiAgfQp9";
-   private static final String SOUL_WEAVER_TEXTURE =
-      "eyJ0aW1lc3RhbXAiOjE1NTk1ODAzNjI1NTMsInByb2ZpbGVJZCI6ImU3NmYwZDlhZjc4MjQyYzM5NDY2ZDY3MjE3MzBmNDUzIiwicHJvZmlsZU5hbWUiOiJLbGxscmFoIiwic2lnbmF0dXJlUmVxdWlyZWQiOnRydWUsInRleHR1cmVzIjp7IlNLSU4iOnsidXJsIjoiaHR0cDovL3RleHR1cmVzLm1pbmVjcmFmdC5uZXQvdGV4dHVyZS8yZjI0ZWQ2ODc1MzA0ZmE0YTFmMGM3ODViMmNiNmE2YTcyNTYzZTlmM2UyNGVhNTVlMTgxNzg0NTIxMTlhYTY2In19fQ==";
-   private static final Set<String> HEALER_ORB_TEXTURES = Set.of(
-      "ewogICJ0aW1lc3RhbXAiIDogMTYzODUyNDAzODE5OCwKICAicHJvZmlsZUlkIiA6ICIzOWEzOTMzZWE4MjU0OGU3ODQwNzQ1YzBjNGY3MjU2ZCIsCiAgInByb2ZpbGVOYW1lIiA6ICJkZW1pbmVjcmFmdGVybG9sIiwKICAic2lnbmF0dXJlUmVxdWlyZWQiIDogdHJ1ZSwKICAidGV4dHVyZXMiIDogewogICAgIlNLSU4iIDogewogICAgICAidXJsIiA6ICJodHRwOi8vdGV4dHVyZXMubWluZWNyYWZ0Lm5ldC90ZXh0dXJlLzVlZTRiYjQ4MjFkMGY1ZWQ4NjVjMjEwOTBhODBiNWVlN2Q1MjI2ODQ3NmVlMjVkMzg5NzEwZjdjYzlmMTEwZDYiCiAgICB9CiAgfQp9",
-      "ewogICJ0aW1lc3RhbXAiIDogMTYwNTM1NjUyNzQzOSwKICAicHJvZmlsZUlkIiA6ICJhYTZhNDA5NjU4YTk0MDIwYmU3OGQwN2JkMzVlNTg5MyIsCiAgInByb2ZpbGVOYW1lIiA6ICJiejE0IiwKICAic2lnbmF0dXJlUmVxdWlyZWQiIDogdHJ1ZSwKICAidGV4dHVyZXMiIDogewogICAgIlNLSU4iIDogewogICAgICAidXJsIiA6ICJodHRwOi8vdGV4dHVyZXMubWluZWNyYWZ0Lm5ldC90ZXh0dXJlLzE1NzhiNGFmM2ZkZDkxNTFiODUwYjEzYzY3YzQ1ODAyMjRjN2Y2MDA1MjcxM2YyZDE1MWY3YzE1ZGMwZDdiMzQiCiAgICB9CiAgfQp9",
-      "ewogICJ0aW1lc3RhbXAiIDogMTYwNDY4NDIxNTAyMCwKICAicHJvZmlsZUlkIiA6ICI3NzI3ZDM1NjY5Zjk0MTUxODAyM2Q2MmM2ODE3NTkxOCIsCiAgInByb2ZpbGVOYW1lIiA6ICJsaWJyYXJ5ZnJlYWsiLAogICJzaWduYXR1cmVSZXF1aXJlZCIgOiB0cnVlLAogICJ0ZXh0dXJlcyIgOiB7CiAgICAiU0tJTiIgOiB7CiAgICAgICJ1cmwiIDogImh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvYWI4NmRhMmUyNDNjMDVkYzA4OThiMGNjNWQzZTY0ODc3MTczMTc3ZTBhMjM5NDQyNWNlYzEwMDI1OWNiNDUyNiIKICAgIH0KICB9Cn0="
-   );
-   private static final List<String> HEALER_ORB_NAMES = List.of("ABILITY DAMAGE", "DAMAGE", "DEFENSE");
+   private enum Clutter {
+      NONE, SOUL_WEAVER, FAIRY, ORB
+   }
+
+   /** Skins (the last part of their textures.minecraft.net address) of the heads that belong to a healer. */
+   private static final Map<String, Clutter> SKINS = Map.of(
+      "2f24ed6875304fa4a1f0c785b2cb6a6a72563e9f3e24ea55e18178452119aa66", Clutter.SOUL_WEAVER,
+      "2eedcffc6a11a3834a28849cc316af7a2752a376d536cf84039cf79108b167ae", Clutter.FAIRY,
+      "5ee4bb4821d0f5ed865c21090a80b5ee7d52268476ee25d389710f7cc9f110d6", Clutter.ORB,
+      "1578b4af3fdd9151b850b13c67c4580224c7f60052713f2d151f7c15dc0d7b34", Clutter.ORB,
+      "ab86da2e243c05dc0898b0cc5d3e64877173177e0a2394425cec100259cb4526", Clutter.ORB);
+   /** Encoded skin to what it is, so that each skin is only decoded once. */
+   private static final Map<String, Clutter> KNOWN = new HashMap<>();
 
    private RenderOptimiser() {
       super("renderoptimiser", "Render Optimiser", "Text shadow, fog, full bright, and hide particles, fire, blindness, inventory potion effects and dungeon clutter", Category.VISUAL, false);
@@ -50,7 +58,7 @@ public final class RenderOptimiser extends Feature {
    @Override
    public void init() {
       RenderOptimiserConfig.get();
-      com.fluffyaddons.core.util.PacketHooks.register(RenderOptimiser::cancelPacket);
+      PacketHooks.register(packet -> this.isEnabled() && drops(packet));
    }
 
    @Override
@@ -72,144 +80,117 @@ public final class RenderOptimiser extends Feature {
       return RenderOptimiserConfig.get();
    }
 
-   /** True when the module is on and the given option is on. Used by every mixin. */
+   /** Whether an option counts: it is on, and so is the module. */
    public static boolean should(boolean option) {
       return option && INSTANCE.isEnabled();
    }
 
-   // ---------------------------------------------------------------- location checks (vanilla scoreboard only)
+   // ---------------------------------------------------------------- where you are, by the sidebar
 
-   private static boolean sidebarContains(String text) {
-      for (String l : Area.sidebarLines()) {
-         if (Area.plain(l).contains(text)) {
-            return true;
+   private enum Place {
+      ELSEWHERE, GARDEN, DUNGEON;
+
+      private static Place now = ELSEWHERE;
+      private static long readAt;
+
+      static Place get() {
+         long time = System.currentTimeMillis();
+         if (time - readAt >= 1000L) {
+            readAt = time;
+            now = read();
          }
+         return now;
       }
-      return false;
-   }
 
-   private static long cachedAt;
-   private static boolean cachedGarden;
-   private static boolean cachedDungeon;
-   private static boolean cachedFloor7;
-
-   private static void refresh() {
-      long now = System.currentTimeMillis();
-      if (now - cachedAt < 1000L) {
-         return;
-      }
-      cachedAt = now;
-      try {
-         cachedGarden = sidebarContains("The Garden") || sidebarContains("Plot -");
-         cachedDungeon = sidebarContains("The Catacombs");
-         cachedFloor7 = sidebarContains("The Catacombs (F7)") || sidebarContains("The Catacombs (M7)");
-      } catch (Throwable t) {
-         cachedGarden = cachedDungeon = cachedFloor7 = false;
-      }
-   }
-
-   static boolean inDungeons() {
-      refresh();
-      return cachedDungeon;
-   }
-
-   /**
-    * Particles stay on in the Garden and in Floor 7 phase 5 (dragons), where they matter.
-    * Phase 5 is taken as "in F7/M7 and below y=45", the dragon arena floor.
-    */
-   private static boolean particlesExempt() {
-      refresh();
-      if (cachedGarden) {
-         return true;
-      }
-      var player = Minecraft.getInstance().player;
-      return cachedFloor7 && player != null && player.getY() < 45.0;
-   }
-
-   /** Shared check for every particle hook. */
-   public static boolean hideParticle(boolean isPotionEffect) {
-      if (!INSTANCE.isEnabled()) {
-         return false;
-      }
-      RenderOptimiserConfig c = c();
-      return c.hideParticles && !particlesExempt() || c.hidePotionBubbles && isPotionEffect;
-   }
-
-   /** Final text shadow state: forced on inside containers if set, otherwise off if disabled. */
-   public static boolean textShadow(boolean shadow) {
-      if (!INSTANCE.isEnabled()) {
-         return shadow;
-      }
-      RenderOptimiserConfig c = c();
-      if (c.containerTextShadow && Minecraft.getInstance().gui.screen() instanceof AbstractContainerScreen) {
-         return true;
-      }
-      return !c.disableTextShadow && shadow;
-   }
-
-   /** Clientbound packets to drop: falling blocks, lightning, your own blindness, and server particles. */
-   public static boolean cancelPacket(Packet<?> packet) {
-      if (!INSTANCE.isEnabled()) {
-         return false;
-      }
-      RenderOptimiserConfig c = c();
-      if (packet instanceof ClientboundAddEntityPacket p) {
-         String path = EntityType.getKey(p.getType()).getPath();
-         return c.hideFallingBlocks && path.equals("falling_block") || c.hideLightning && path.equals("lightning_bolt");
-      }
-      if (packet instanceof ClientboundUpdateMobEffectPacket p) {
-         var player = Minecraft.getInstance().player;
-         return c.hideBlindness && player != null && p.getEntityId() == player.getId() && p.getEffect().equals(MobEffects.BLINDNESS);
-      }
-      if (packet instanceof ClientboundLevelParticlesPacket p) {
-         //#if MC >= 26.3
-         //$$ return hideParticle(p.particle().getType() == ParticleTypes.ENTITY_EFFECT);
-         //#else
-         return hideParticle(p.getParticle().getType() == ParticleTypes.ENTITY_EFFECT);
-         //#endif
-      }
-      return false;
-   }
-
-   private static String texture(ItemStack stack) {
-      try {
-         ResolvableProfile profile = stack.get(DataComponents.PROFILE);
-         if (profile == null) {
-            return null;
-         }
-         Collection<Property> props = profile.partialProfile().properties().get("textures");
-         return props.isEmpty() ? null : props.iterator().next().value();
-      } catch (Throwable t) {
-         return null;
-      }
-   }
-
-   /** Whether to skip rendering this entity (dungeon healer orbs, healer fairy, soul weaver skulls). */
-   public static boolean hideEntity(Entity entity) {
-      if (com.fluffyaddons.features.bobber.HideBobbers.hide(entity)) {
-         return true;
-      }
-      if (!(entity instanceof ArmorStand stand) || !INSTANCE.isEnabled()) {
-         return false;
-      }
-      RenderOptimiserConfig c = c();
-      if (!c.hideHealerOrbs && !c.hideHealerFairy && !c.hideSoulWeaver || !inDungeons()) {
-         return false;
-      }
-      if (c.hideHealerOrbs) {
-         String name = com.fluffyaddons.core.util.Skyblock.strip(stand.getName().getString());
-         for (String n : HEALER_ORB_NAMES) {
-            if (name.startsWith(n)) {
-               return true;
+      private static Place read() {
+         Place found = ELSEWHERE;
+         try {
+            for (String raw : Area.sidebarLines()) {
+               String line = Area.plain(raw);
+               if (line.contains("The Garden") || line.contains("Plot -")) return GARDEN;
+               if (line.contains("The Catacombs")) found = DUNGEON;
             }
+         } catch (RuntimeException e) {
+            return ELSEWHERE;
          }
+         return found;
       }
-      if (c.hideHealerOrbs || c.hideSoulWeaver) {
-         String head = texture(stand.getItemBySlot(EquipmentSlot.HEAD));
-         if (head != null && (c.hideHealerOrbs && HEALER_ORB_TEXTURES.contains(head) || c.hideSoulWeaver && head.equals(SOUL_WEAVER_TEXTURE))) {
-            return true;
+   }
+
+   // ---------------------------------------------------------------- what to leave out
+
+   public static boolean hides(ParticleOptions particle) {
+      if (!INSTANCE.isEnabled()) return false;
+      RenderOptimiserConfig c = c();
+      if (c.hidePotionBubbles && particle.getType() == ParticleTypes.ENTITY_EFFECT) return true;
+      // In the Garden they lead you to pests.
+      return c.hideParticles && Place.get() != Place.GARDEN;
+   }
+
+   /** Whether text gets its shadow. {@code asked} is what the game wanted. */
+   public static boolean textShadow(boolean asked) {
+      if (!INSTANCE.isEnabled()) return asked;
+      RenderOptimiserConfig c = c();
+      boolean always = c.containerTextShadow && Minecraft.getInstance().gui.screen() instanceof AbstractContainerScreen;
+      return always || asked && !c.disableTextShadow;
+   }
+
+   private static boolean drops(Packet<?> packet) {
+      RenderOptimiserConfig c = c();
+      return switch (packet) {
+         case ClientboundAddEntityPacket spawn when c.hideFallingBlocks || c.hideLightning -> switch (EntityType.getKey(spawn.getType()).getPath()) {
+            case "falling_block" -> c.hideFallingBlocks;
+            case "lightning_bolt" -> c.hideLightning;
+            default -> false;
+         };
+         case ClientboundUpdateMobEffectPacket effect when c.hideBlindness -> {
+            LocalPlayer me = Minecraft.getInstance().player;
+            yield me != null && me.getId() == effect.getEntityId() && effect.getEffect().equals(MobEffects.BLINDNESS);
          }
+         //#if MC >= 26.3
+         //$$ case ClientboundLevelParticlesPacket cloud -> hides(cloud.particle());
+         //#else
+         case ClientboundLevelParticlesPacket cloud -> hides(cloud.getParticle());
+         //#endif
+         default -> false;
+      };
+   }
+
+   /** Whether an entity isn't drawn. Asked for every entity in every frame, so the cheap questions come first. */
+   public static boolean hides(Entity entity) {
+      if (HideBobbers.hide(entity)) return true;
+      if (!(entity instanceof ArmorStand stand) || !INSTANCE.isEnabled()) return false;
+      RenderOptimiserConfig c = c();
+      if (!(c.hideHealerOrbs || c.hideHealerFairy || c.hideSoulWeaver)) return false;
+      if (Place.get() != Place.DUNGEON) return false;
+      if (c.hideHealerFairy && clutter(stand.getItemBySlot(EquipmentSlot.MAINHAND)) == Clutter.FAIRY) return true;
+      return switch (clutter(stand.getItemBySlot(EquipmentSlot.HEAD))) {
+         case ORB -> c.hideHealerOrbs;
+         case SOUL_WEAVER -> c.hideSoulWeaver;
+         default -> false;
+      } || c.hideHealerOrbs && isOrbName(PlainText.of(stand.getName()));
+   }
+
+   private static boolean isOrbName(String name) {
+      return name.startsWith("DAMAGE") || name.startsWith("DEFENSE") || name.startsWith("ABILITY DAMAGE");
+   }
+
+   private static Clutter clutter(ItemStack head) {
+      ResolvableProfile owner = head.get(DataComponents.PROFILE);
+      if (owner == null) return Clutter.NONE;
+      for (Property skin : owner.partialProfile().properties().get("textures")) return KNOWN.computeIfAbsent(skin.value(), RenderOptimiser::recognise);
+      return Clutter.NONE;
+   }
+
+   private static Clutter recognise(String encoded) {
+      try {
+         String skin = new String(Base64.getDecoder().decode(encoded), StandardCharsets.UTF_8);
+         for (Map.Entry<String, Clutter> known : SKINS.entrySet()) {
+            if (skin.contains(known.getKey())) return known.getValue();
+         }
+      } catch (IllegalArgumentException e) {
+         // not a skin
       }
-      return c.hideHealerFairy && HEALER_FAIRY_TEXTURE.equals(texture(stand.getItemBySlot(EquipmentSlot.MAINHAND)));
+      return Clutter.NONE;
    }
 }
