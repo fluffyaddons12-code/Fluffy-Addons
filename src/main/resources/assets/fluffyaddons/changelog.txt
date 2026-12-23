@@ -2,6 +2,13 @@
 # Each release starts with a line "##" + space + version. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top, BELOW these comment lines.
 
+## 1.21.69
+* Diana commands for party chat, burrows per hour, and an optional automatic answer in the Sphinx Solver
+- Diana Party Commands (new, Events category, off by default): answers !chim, !inq, !burrows, !profit, !since, !stats and many more in party and co-op chat with your own Diana numbers
+- Diana Party Commands: choose between the numbers of this session, this Diana event or all time. The settings can show the full command list in chat
+- Diana Profit Tracker: new Burrows/hr line. Can be turned off with Show burrows per hour in the settings
+- Sphinx Solver: new setting Press the answer for me, which picks the right answer half a second after the question appears. It is off by default, because using it can get you banned
+
 ## 1.21.68
 * Chat channel buttons, Item List search through descriptions and tags, and rebuilt Waypoints that keep your routes and settings
 - Chat Channels (new, Chat category): buttons above the chat line switch between all, party, guild, officer and co-op chat, and the channel you are in is lit up. Each button can be hidden in the settings
