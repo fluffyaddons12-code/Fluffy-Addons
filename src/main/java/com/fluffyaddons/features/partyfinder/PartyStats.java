@@ -26,9 +26,10 @@ final class PartyStats {
    private static final int AT_ONCE = 2;
 
    /** pbs: best S+ seconds of floors 0-7, then of master floors 0-7 (0 = none); sTimes: the same for S.
+    * clazz: the class they have selected, or empty; classLevels in the order of PartyFinderHelper.CLASSES.
     * armor and inventory: Hypixel's packed items, empty if their inventory API is off. Unpacked only when shown.
     */
-   record Stats(int cata, double secrets, double perRun, int mp, int[] pbs, int[] sTimes, String armor, String inventory) {
+   record Stats(int cata, double secrets, double perRun, int mp, int[] pbs, int[] sTimes, String armor, String inventory, String clazz, int[] classLevels) {
    }
 
    /** stats is null while loading and after a failure. */
@@ -176,9 +177,16 @@ final class PartyStats {
             sTimes[t * 8 + f] = (int)(num(mem, "dungeons", "dungeon_types", types[t], "fastest_time_s", String.valueOf(f)) / 1000.0);
          }
       }
+      int[] classLevels = new int[PartyFinderHelper.CLASSES.length];
+      for (int i = 0; i < classLevels.length; i++) {
+         classLevels[i] = (int)PvLevels.level(num(mem, "dungeons", "player_classes", PartyFinderHelper.CLASSES[i].toLowerCase(Locale.ROOT), "experience"), PvLevels.DUNGEON, 50, 0);
+      }
+      JsonElement picked = mem.has("dungeons") && mem.get("dungeons").isJsonObject() ? mem.getAsJsonObject("dungeons").get("selected_dungeon_class") : null;
+      int clazz = picked != null && picked.isJsonPrimitive() ? PartyFinderHelper.classIndex(picked.getAsString()) : -1;
       double secrets = num(mem, "dungeons", "secrets");
       int cata = (int)PvLevels.level(num(mem, "dungeons", "dungeon_types", "catacombs", "experience"), PvLevels.DUNGEON, 99, 200_000_000L);
-      return new Stats(cata, secrets, runs == 0 ? 0 : secrets / runs, (int)num(mem, "accessory_bag_storage", "highest_magical_power"), pbs, sTimes, items(mem, "inv_armor"), items(mem, "inv_contents"));
+      return new Stats(cata, secrets, runs == 0 ? 0 : secrets / runs, (int)num(mem, "accessory_bag_storage", "highest_magical_power"), pbs, sTimes, items(mem, "inv_armor"), items(mem, "inv_contents"),
+         clazz < 0 ? "" : PartyFinderHelper.CLASSES[clazz], classLevels);
    }
 
    /** "C52 80.1k (12.4) MP 1650 5:12" in colours; the last one is the S+ PB on that floor. */
