@@ -2,6 +2,16 @@
 # Each release starts with a line "##" + space + version. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top, BELOW these comment lines.
 
+## 1.21.68
+* Chat channel buttons, Item List search through descriptions and tags, and rebuilt Waypoints that keep your routes and settings
+- Chat Channels (new, Chat category): buttons above the chat line switch between all, party, guild, officer and co-op chat, and the channel you are in is lit up. Each button can be hidden in the settings
+- Item List: search now also looks through descriptions and tags. Name matches come first, then rarity and type (like legendary dungeon sword), then descriptions. Can be turned off with Search descriptions and tags in the settings
+- Waypoints: rebuilt on new code, with your saved routes, folders and settings kept
+- Waypoints: new share codes start with FAWP1:, and old codes that start with WP: no longer load, so ask for a new code
+- Waypoints: importing and exporting Skyblocker, Skytils, SkyHanni, SkySoft, Odin and Nebula routes still works
+- Waypoints: removed the online route catalogue, the waypoint painter, the dungeon route packs, the presets and the recorded path to a route's start
+- Waypoints: removed its Crystal Hollows structures, minimap and corpse markers
+
 ## 1.21.67
 * Auto sync keeps lyrics closer to the song instead of jumping far off
 - Music Display: Auto sync no longer jumps seconds away on a chance match, which happened a lot with rock and metal songs
