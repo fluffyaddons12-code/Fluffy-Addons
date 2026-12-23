@@ -4,38 +4,36 @@ import com.fluffyaddons.core.Category;
 import com.fluffyaddons.core.Feature;
 import com.fluffyaddons.core.opts.Opts;
 import com.fluffyaddons.core.opts.OptsScreen;
+import com.fluffyaddons.core.ui.FluffyScreen;
+import com.fluffyaddons.core.ui.Fonts;
+import com.fluffyaddons.core.ui.PrimaryButton;
 import com.fluffyaddons.core.ui.Theme;
 import com.fluffyaddons.core.util.ContainerHooks;
 import com.fluffyaddons.core.util.ItemData;
+import com.fluffyaddons.core.util.SignInput;
 import com.fluffyaddons.core.util.Skyblock;
 import com.fluffyaddons.features.itemlist.ItemListCalc;
 import com.fluffyaddons.features.itemvalue.ItemValue;
-import java.lang.reflect.Field;
+import com.fluffyaddons.features.trading.AuctionGuard;
 import java.util.List;
+import java.util.Locale;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import net.minecraft.client.gui.screens.inventory.AbstractSignEditScreen;
 import net.minecraft.client.input.KeyEvent;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.protocol.game.ServerboundSignUpdatePacket;
 import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.entity.SignBlockEntity;
-import net.minecraft.world.level.block.entity.SignTextSlot;
 import org.lwjgl.glfw.GLFW;
 
 /**
- * Auction Price Input: replaces the auction "starting bid" sign with a text box that understands 10m / 2.5k, shows the
- * item's lowest BIN and has an Undercut mode (lowest BIN minus what you type). Enter also confirms the Create / Confirm
- * Auction menus.
+ * Auction Price Input: replaces the auction "starting bid" sign with a price box that understands 10m / 2.5k. Its Undercut
+ * mode fills in a price just below the lowest BIN. Enter also confirms the Create / Confirm Auction menus.
  */
 public final class AuctionPriceInput extends Feature {
    public static final AuctionPriceInput INSTANCE = new AuctionPriceInput();
@@ -43,11 +41,13 @@ public final class AuctionPriceInput extends Feature {
    private static final List<String> CREATE = List.of("Create BIN Auction", "Create Auction");
    private static final List<String> CONFIRM = List.of("Confirm BIN Auction", "Confirm Auction");
    private static ItemStack item = ItemStack.EMPTY;
+   /** Whether {@link #item} is being listed as a BIN, not as a normal auction. */
+   private static boolean bin;
    private static String lastInput = "";
    private static Boolean lastUndercut;
 
    private AuctionPriceInput() {
-      super(ID, "Auction Price Input", "A proper price box for auctions, with lowest BIN, 10m / 5k input and an undercut mode", Category.MISC, false);
+      super(ID, "Auction Price Input", "A price box instead of the auction sign: type 10m or 5k, or let Undercut fill in just below the lowest BIN", Category.MISC, false);
    }
 
    @Override
@@ -65,6 +65,7 @@ public final class AuctionPriceInput extends Feature {
          if (this.isEnabled() && slot == 31 && CREATE.contains(title(s))) {
             ItemStack st = s.getMenu().getSlot(13).getItem();
             item = ItemData.id(st).isEmpty() ? ItemStack.EMPTY : st.copy();
+            bin = title(s).equals(CREATE.get(0));
          }
          return false;
       });
@@ -83,132 +84,158 @@ public final class AuctionPriceInput extends Feature {
          return true;
       });
       ScreenEvents.AFTER_INIT.register((mc, screen, w, h) -> {
-         if (!this.isEnabled() || !(screen instanceof AbstractSignEditScreen sign) || item.isEmpty()) return;
-         String[] lines = lines(sign);
-         if (lines == null || lines.length < 4) return;
-         if (!"^^^^^^^^^^^^^^^".equals(lines[1]) || !"Your auction".equals(lines[2]) || !"starting bid".equals(lines[3])) return;
-         SignBlockEntity be = field(sign, SignBlockEntity.class);
-         if (be == null) return;
-         ItemStack st = item;
-         String[] orig = lines.clone();
-         mc.execute(() -> {
-            InputScreen in = new InputScreen(be.getBlockPos(), orig, st);
-            // Swap the screen in directly so the sign is not closed (closing it would send an empty bid).
-            if (setScreenDirect(mc.gui, in)) {
-               in.init(w, h);
-            }
-         });
+         if (!this.isEnabled() || item.isEmpty()) return;
+         SignInput sign = SignInput.of(screen);
+         if (sign != null && sign.line(1).equals("^^^^^^^^^^^^^^^") && sign.line(2).equals("Your auction") && sign.line(3).equals("starting bid")) {
+            sign.replace(new InputScreen(sign, item, bin), w, h);
+         }
       });
    }
 
-   private static String[] lines(AbstractSignEditScreen s) {
-      return field(s, String[].class);
-   }
-
-   @SuppressWarnings("unchecked")
-   private static <T> T field(Object o, Class<T> type) {
-      for (Class<?> c = o.getClass(); c != null; c = c.getSuperclass()) {
-         for (Field f : c.getDeclaredFields()) {
-            if (f.getType() == type) {
-               try {
-                  f.setAccessible(true);
-                  return (T) f.get(o);
-               } catch (Exception ignored) {
-               }
-            }
-         }
-      }
-      return null;
-   }
-
-   private static boolean setScreenDirect(Gui gui, Screen screen) {
-      try {
-         for (Field f : Gui.class.getDeclaredFields()) {
-            if (f.getType() == Screen.class) {
-               f.setAccessible(true);
-               f.set(gui, screen);
-               return true;
-            }
-         }
-      } catch (Exception ignored) {
-      }
-      return false;
-   }
-
-   static String fmt(long v) {
-      return String.format("%,d", v);
-   }
-
    private static final class InputScreen extends Screen {
-      private final BlockPos pos;
-      private final String[] orig;
+      private static final int W = 220, H = 106;
+      private final SignInput sign;
       private final ItemStack stack;
+      private final boolean bin;
       private EditBox box;
+      private PrimaryButton done;
       private Long value;
       private long lowestBin;
       private boolean undercut;
+      private String warning = "";
+      /** The price undercut mode filled in, to tell it from one the player typed. */
+      private String filled = "";
+      private String typed = "";
+      private int ticks;
 
-      InputScreen(BlockPos pos, String[] orig, ItemStack stack) {
+      InputScreen(SignInput sign, ItemStack stack, boolean bin) {
          super(Component.literal("Auction Price"));
-         this.pos = pos;
-         this.orig = orig;
+         this.sign = sign;
          this.stack = stack;
+         this.bin = bin;
+         this.undercut = Opts.b(ID, "rememberMode", true) && lastUndercut != null ? lastUndercut : Opts.i(ID, "mode", 0) == 1;
+         this.typed = Opts.b(ID, "rememberText", false) ? lastInput : "";
+         ItemValue.freshBins();
+      }
+
+      private int left() {
+         return (this.width - W) / 2;
+      }
+
+      private int top() {
+         return (this.height - H) / 2;
       }
 
       @Override
       protected void init() {
-         this.undercut = Opts.b(ID, "rememberMode", false) && lastUndercut != null ? lastUndercut : Opts.i(ID, "mode", 0) == 1;
-         String key = ItemValue.priceKey(this.stack);
-         this.lowestBin = key == null ? 0L : Math.round(ItemValue.unitPrice(key, false));
-         int cx = this.width / 2, cy = this.height / 2;
-         this.box = new EditBox(this.font, cx - 100, cy - 20, 200, 20, Component.literal("Price"));
+         int x = this.left() + 10, y = this.top() + 34;
+         String was = this.box == null ? this.typed : this.box.getValue(); // the window was resized
+         this.box = new EditBox(this.font, x, y, W - 20, 20, Component.literal("Price"));
          this.box.setMaxLength(32);
-         this.box.setValue(Opts.b(ID, "rememberText", false) ? lastInput : "");
-         this.box.setResponder(v -> {
-            lastInput = v;
-            this.recalc();
-         });
+         this.box.setValue(was);
+         this.box.setResponder(v -> this.recalc());
          this.addRenderableWidget(this.box);
          this.setInitialFocus(this.box);
-         this.addRenderableWidget(Button.builder(Component.literal("Done"), b -> this.finish()).bounds(cx - 100, cy + 6, 200, 20).build());
+         int half = (W - 26) / 2;
          this.addRenderableWidget(Button.builder(Component.literal(this.modeText()), b -> {
             this.undercut = !this.undercut;
             lastUndercut = this.undercut;
             b.setMessage(Component.literal(this.modeText()));
+            this.switched();
+            this.setFocused(this.box);
+         }).bounds(x, y + 42, half, 20).build());
+         this.done = new PrimaryButton(x + half + 6, y + 42, half, 20, "Set price", this::finish);
+         this.addRenderableWidget(this.done);
+         if (this.undercut && was.equals(this.typed)) {
+            this.switched();
+         } else {
+            this.select();
             this.recalc();
-         }).bounds(cx - 100, cy + 30, 200, 20).build());
-         this.recalc();
+         }
       }
 
       private String modeText() {
-         return "Mode: " + (this.undercut ? "Undercut" : "Normal");
+         return this.undercut ? "Undercut" : "Normal";
+      }
+
+      /** Selects the whole price, so typing replaces it. */
+      private void select() {
+         this.box.moveCursorToEnd(false);
+         this.box.setHighlightPos(0);
+      }
+
+      private void switched() {
+         if (this.undercut) {
+            if (!this.box.getValue().equals(this.filled)) {
+               this.typed = this.box.getValue();
+            }
+            this.filled = "";
+            this.box.setValue("");
+         } else {
+            this.box.setValue(this.typed);
+            this.select();
+         }
+         this.recalc();
+      }
+
+      /** The price lists may still be loading when the box opens. */
+      @Override
+      public void tick() {
+         if (++this.ticks % 10 == 0) {
+            this.recalc();
+         }
       }
 
       private void recalc() {
-         String t = this.box == null ? "" : this.box.getValue().trim();
+         this.lowestBin = Math.round(AuctionGuard.lowestBin(this.stack));
+         if (this.undercut && this.lowestBin > 0 && this.box.getValue().equals(this.filled)) {
+            // follow the lowest BIN until the player types a price; never more than a tenth off cheap items
+            long by = Math.min(Opts.i(ID, "by", 5_000), Math.max(1L, this.lowestBin / 10));
+            String price = fmt(Math.max(1L, this.lowestBin - by));
+            if (!price.equals(this.filled)) {
+               this.filled = price;
+               this.box.setValue(price); // comes back here through the responder
+               this.box.moveCursorToEnd(false);
+               return;
+            }
+         }
+         this.value = parse(this.box.getValue());
+         this.warning = this.value == null || !this.bin ? "" : AuctionGuard.listWarning(this.stack, this.value);
+         this.done.active = this.value != null;
+      }
+
+      private static Long parse(String t) {
+         t = t.trim();
          // 10,000,000 has thousands commas; 1,5m is a decimal comma
          t = t.matches("\\d{1,3}(,\\d{3})+(\\D.*)?") ? t.replace(",", "") : t.replace(',', '.');
          Double d = t.isEmpty() ? null : t.matches("\\d+(\\.\\d+)?") ? Double.valueOf(t) : ItemListCalc.eval("=" + t);
-         if (d == null || d.isNaN() || d.isInfinite() || d < 0) {
-            this.value = null;
-            return;
+         return d == null || d.isNaN() || d.isInfinite() || d < 0 ? null : (Long) Math.round(d);
+      }
+
+      private String status() {
+         if (!this.warning.isEmpty()) {
+            return this.warning;
          }
-         long v = Math.round(d);
-         this.value = this.undercut ? Math.max(0L, this.lowestBin - v) : v;
+         if (this.box.getValue().isBlank()) {
+            return !this.undercut || this.lowestBin > 0 ? "§7Type a price, like 10m or 5k"
+               : ItemValue.pricesLoading() && this.ticks < 200 ? "§7Finding the lowest BIN..." : "§cNo lowest BIN found, type a price";
+         }
+         return this.value == null ? "§cNot a number" : "§6" + fmt(this.value) + " §7coins";
       }
 
       @Override
       public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float dt) {
-         int cx = this.width / 2, cy = this.height / 2;
-         Theme.panel(g, cx - 110, cy - 88, 220, 146);
+         int x = this.left(), y = this.top();
+         Theme.panel(g, x, y, W, H);
          super.extractRenderState(g, mx, my, dt); // the box and buttons, on top of the panel
-         int ix = cx - 8, iy = cy - 80;
+         int ix = x + 11, iy = y + 10;
          g.item(this.stack, ix, iy);
          g.itemDecorations(this.font, this.stack, ix, iy);
-         g.centeredText(this.font, this.undercut ? "§6Undercut Mode" : "§6Set Auction Price", cx, cy - 60, 0xFFFFFFFF);
-         g.centeredText(this.font, "§7Lowest BIN: §e" + (this.lowestBin > 0 ? fmt(this.lowestBin) : "unknown"), cx, cy - 49, 0xFFFFFFFF);
-         String v = this.value != null ? "§aValue: §e" + fmt(this.value) : this.box.getValue().isBlank() ? "§7Enter a value (10m, 5k, 1.5m*2)" : "§cInvalid number";
-         g.centeredText(this.font, v, cx, cy - 34, 0xFFFFFFFF);
+         int tx = ix + 23;
+         String name = ItemData.formatted(this.stack.getHoverName());
+         Fonts.text(g, this.font, FluffyScreen.fit(this.font, name, W - 44), tx, iy - 1, 0xFFF2EEF9, false);
+         Fonts.text(g, this.font, "§7Lowest BIN: " + (this.lowestBin > 0 ? "§6" + fmt(this.lowestBin) : "§8unknown"), tx, iy + 10, 0xFFFFFFFF, false);
+         Fonts.text(g, this.font, this.status(), x + 12, y + 60, 0xFFFFFFFF, false);
          if (mx >= ix && mx < ix + 16 && my >= iy && my < iy + 16) {
             g.setTooltipForNextFrame(this.font, Screen.getTooltipFromItem(Minecraft.getInstance(), this.stack), this.stack.getTooltipImage(), mx, my);
          }
@@ -216,7 +243,7 @@ public final class AuctionPriceInput extends Feature {
 
       @Override
       public boolean keyPressed(KeyEvent e) {
-         if (e.key() == GLFW.GLFW_KEY_ENTER || e.key() == GLFW.GLFW_KEY_KP_ENTER) {
+         if (this.getFocused() == this.box && (e.key() == GLFW.GLFW_KEY_ENTER || e.key() == GLFW.GLFW_KEY_KP_ENTER)) {
             this.finish();
             return true;
          }
@@ -225,12 +252,18 @@ public final class AuctionPriceInput extends Feature {
 
       private void finish() {
          if (this.value == null) return;
-         Minecraft mc = Minecraft.getInstance();
-         if (mc.getConnection() != null) {
-            mc.getConnection().send(new ServerboundSignUpdatePacket(this.pos, List.of(String.valueOf(this.value), this.orig[1], this.orig[2], this.orig[3]), SignTextSlot.FRONT));
+         if (!this.undercut) {
+            lastInput = this.box.getValue();
          }
+         this.sign.send(String.valueOf(this.value));
          item = ItemStack.EMPTY;
          this.onClose();
+      }
+
+      /** Esc, or anything else that closes the box. */
+      @Override
+      public void removed() {
+         this.sign.cancel();
       }
 
       @Override
@@ -239,12 +272,17 @@ public final class AuctionPriceInput extends Feature {
       }
    }
 
+   private static String fmt(long v) {
+      return String.format(Locale.ROOT, "%,d", v);
+   }
+
    @Override
    public Screen createSettingsScreen(Screen parent) {
       return new OptsScreen(parent, this, s -> s
          .dropdown("mode", "Default mode", new String[]{"Normal", "Undercut"}, 0)
+         .slider("by", "Undercut by", 1_000, 1_000_000, 1_000, 5_000, v -> fmt((long) v))
+         .toggle("rememberMode", "Remember last mode", true)
          .toggle("rememberText", "Remember last price", false)
-         .toggle("rememberMode", "Remember last mode", false)
          .toggle("enter", "Enter confirms auction menus", true));
    }
 }

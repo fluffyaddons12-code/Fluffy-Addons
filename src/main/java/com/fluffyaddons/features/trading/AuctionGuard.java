@@ -24,7 +24,7 @@ import net.minecraft.world.item.ItemStack;
  * Auction Price Guard: blocks listing a BIN far below, or buying one far above, the lowest BIN unless Ctrl is held. Normal
  * auctions are left alone, since a low starting bid is usual there.
  */
-final class AuctionGuard extends Feature {
+public final class AuctionGuard extends Feature {
    static final AuctionGuard INSTANCE = new AuctionGuard();
    private static final String ID = "auctionguard";
    private static final Pattern PRICE = Pattern.compile("(?:Item price|Price|Cost|Buy it now): ([\\d,]+)(?:\\.\\d+)? coins", Pattern.CASE_INSENSITIVE);
@@ -132,14 +132,31 @@ final class AuctionGuard extends Feature {
       return price <= 0 ? null : new Deal(st, price, m.buy);
    }
 
+   /** Lowest BIN of the whole stack, ignoring upgrades, or 0 when unknown. */
+   public static double lowestBin(ItemStack st) {
+      String key = ItemValue.priceKey(st);
+      Double bin = key == null || MIXED.contains(key) ? null : ItemValue.lowestBin(key);
+      return bin == null ? 0 : bin * st.getCount();
+   }
+
+   /** What the price box shows for a BIN price this module will block, or "" when it won't. */
+   public static String listWarning(ItemStack st, long price) {
+      if (!INSTANCE.isEnabled() || !Opts.b(ID, "list", true)) {
+         return "";
+      }
+      Check c = check(new Deal(st, price, false));
+      return c == null || !c.bad ? "" : badLine(c);
+   }
+
+   private static String badLine(Check c) {
+      return "§c" + c.off() + "% " + (c.deal.buy ? "above" : "below") + " " + c.against() + " §6" + TradingHelpers.compact(c.market);
+   }
+
    /** Null while no price is known for the item. */
    private static Check check(Deal d) {
-      String key = ItemValue.priceKey(d.stack);
-      Double bin = key == null || MIXED.contains(key) ? null : ItemValue.lowestBin(key);
-      int n = d.stack.getCount();
-      double low = bin == null ? 0 : bin * n;
+      double low = lowestBin(d.stack);
       // Upgrades are worth more than the plain item. When selling, only similar sales count, as added-up parts rarely sell in full.
-      double market = Math.max(low, ItemValue.worth(d.stack) * (double) n);
+      double market = Math.max(low, ItemValue.worth(d.stack) * (double) d.stack.getCount());
       if (d.buy && SkyNetworth.ready()) {
          market = Math.max(market, SkyNetworth.item(d.stack));
       }
@@ -212,8 +229,7 @@ final class AuctionGuard extends Feature {
       }
       Check c = check(d);
       if (c != null && c.bad) {
-         return "§c" + c.off() + "% " + (d.buy ? "above" : "below") + " " + c.against() + " §6" + TradingHelpers.compact(c.market)
-            + (this.accepted && this.pending != null ? "" : "§c, Ctrl to " + (d.buy ? "buy" : "list"));
+         return badLine(c) + (this.accepted && this.pending != null ? "" : "§c, Ctrl to " + (d.buy ? "buy" : "list"));
       }
       if (!Opts.b(ID, "show", true)) {
          return "";

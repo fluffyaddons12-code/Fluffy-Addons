@@ -180,6 +180,14 @@ public final class ItemValue extends Feature {
       }
    }
 
+   /** Loads the lowest BINs again when they are over a minute old, for a price that is about to be used. */
+   public static void freshBins() {
+      if (System.currentTimeMillis() - binsAt > 60_000L) {
+         binsAt = 0L;
+      }
+      refresh(false);
+   }
+
    static void refresh(boolean force) {
       long now = System.currentTimeMillis();
       if (!bazaarBusy && (force || now - bazaarAt > 60_000L)) {
