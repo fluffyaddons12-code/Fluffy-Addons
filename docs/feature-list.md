@@ -273,7 +273,7 @@ Every module in the mod, read from the code on Dec 21 2026 (main after v1.21.30,
 | Sign Calculator | Does maths on auction and bazaar price signs (1.5m*3, 250k/4) and fills in the result |
 | Skyblock Kick | Countdown until you can rejoin SkyBlock after a kick, plus a warp cooldown timer |
 | Slot Binding | Bind inventory slots to hotbar slots and shift-click to swap them |
-| Sound Toggles | Turn Minecraft sounds off all at once, by group, or one by one (with search) |
+| Sound Toggles | Turn Minecraft sounds off or set their volume all at once, by group, or one by one (with search) |
 | Storage Overlay | Replaces /storage with a full-screen view of every ender chest page and backpack |
 | Toggle Sprint | Always sprint when moving forward |
 | Trade Value | Shows the total value of both sides of a player trade |

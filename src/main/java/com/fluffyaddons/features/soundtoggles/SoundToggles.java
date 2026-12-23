@@ -9,6 +9,8 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.TreeMap;
 import java.util.Set;
 import java.util.TreeSet;
 import net.minecraft.client.Minecraft;
@@ -16,8 +18,9 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
+import net.minecraft.sounds.SoundSource;
 
-/** Sound Toggles: mute every sound at once, whole groups (blocks, mobs, music...), or single sounds from a searchable list. */
+/** Sound Toggles: mute or set the volume of every sound at once, whole groups (blocks, mobs, music...), or single sounds from a searchable list. */
 public final class SoundToggles extends Feature {
    public static final SoundToggles INSTANCE = new SoundToggles();
    private static final int MAX_ROWS = 250;
@@ -25,9 +28,12 @@ public final class SoundToggles extends Feature {
    /** muted() per sound id for the current muted set, so no id/group strings are built for every sound played. */
    private static final java.util.Map<Identifier, Boolean> ID_CACHE = new java.util.concurrent.ConcurrentHashMap<>();
    private static Set<String> idCacheFor;
+   private static final float MAX_GAIN = 2.0F;
+   /** Group volume times own volume per sound id; emptied when a slider moves. */
+   private static final java.util.Map<Identifier, Float> GAIN_CACHE = new java.util.concurrent.ConcurrentHashMap<>();
 
    private SoundToggles() {
-      super("soundtoggles", "Sound Toggles", "Turn Minecraft sounds off all at once, by group, or one by one (with search)", Category.MISC, false);
+      super("soundtoggles", "Sound Toggles", "Turn Minecraft sounds off or set their volume all at once, by group, or one by one (with search)", Category.MISC, false);
    }
 
    @Override
@@ -104,6 +110,37 @@ public final class SoundToggles extends Feature {
       return INSTANCE.isEnabled() && (c().muteAll || FluffyAddons.MOD_ID.equals(sound.getIdentifier().getNamespace()) && muted(sound));
    }
 
+   /**
+    * Times the volume of this sound, at most 2: the sliders for all sounds, its group and itself multiplied. The mod's own
+    * sounds ({@code own}) follow the slider for all sounds and their own ones, not those of the game sound they use.
+    */
+   public static float volume(SoundInstance sound, boolean own) {
+      if (!INSTANCE.isEnabled()) {
+         return 1.0F;
+      }
+      Config c = c();
+      float all = c.volumeAll / 100.0F;
+      Identifier id = sound.getIdentifier();
+      if (c.volumes.isEmpty() || id == null || own && !FluffyAddons.MOD_ID.equals(id.getNamespace())) {
+         return all;
+      }
+      Float gain = GAIN_CACHE.get(id);
+      if (gain == null) {
+         gain = c.volume(id.toString()) / 100.0F * c.volume("group:" + group(id)) / 100.0F;
+         if (GAIN_CACHE.size() > 4096) {
+            GAIN_CACHE.clear();
+         }
+         GAIN_CACHE.put(id, gain);
+      }
+      return Math.min(MAX_GAIN, all * gain);
+   }
+
+   /** Call after a volume changed; sounds that are playing follow at once. */
+   private static void volumesChanged() {
+      GAIN_CACHE.clear();
+      Minecraft.getInstance().getSoundManager().refreshCategoryVolume(SoundSource.MASTER);
+   }
+
    /** Every sound the game knows: built-in ones plus resource-pack (server pack) sounds. */
    static List<Identifier> allSounds() {
       Set<Identifier> out = new TreeSet<>();
@@ -120,11 +157,30 @@ public final class SoundToggles extends Feature {
       public boolean muteAll = false;
       /** Sound ids ("minecraft:block.stone.break") and groups ("group:block"). */
       public List<String> muted = new ArrayList<>();
+      /** Volume of every sound in percent, 0-200. */
+      public int volumeAll = 100;
+      /** Volume in percent (0-200) by sound id or group, like {@link #muted}; 100 is left out. */
+      public Map<String, Integer> volumes = new TreeMap<>();
+
+      int volume(String key) {
+         Integer v = this.volumes.get(key);
+         return v == null ? 100 : v;
+      }
+
+      void volume(String key, int percent) {
+         if (percent == 100) {
+            this.volumes.remove(key);
+         } else {
+            this.volumes.put(key, percent);
+         }
+         volumesChanged();
+      }
 
       public static Config get() {
          if (instance == null) {
             instance = JsonConfig.load("soundtoggles", Config.class, Config::new);
             if (instance.muted == null) instance.muted = new ArrayList<>();
+            if (instance.volumes == null) instance.volumes = new TreeMap<>();
          }
          return instance;
       }
@@ -147,15 +203,15 @@ public final class SoundToggles extends Feature {
          return s.replace('_', ' ').replace('.', ' ');
       }
 
-      private Toggle toggle(String label, String key) {
+      private Row sound(String label, String key) {
          Config c = Config.get();
-         return new Toggle(label, () -> !c.muted.contains(key), v -> {
+         return new SwitchSlider(label, () -> !c.muted.contains(key), v -> {
             c.muted.remove(key);
             if (!v) {
                c.muted.add(key);
             }
             mutedCache = null;
-         });
+         }, 0.0, 200.0, 5.0, () -> c.volume(key), v -> c.volume(key, (int)Math.round(v)), v -> Math.round(v) + "%");
       }
 
       @Override
@@ -164,10 +220,20 @@ public final class SoundToggles extends Feature {
          List<Identifier> sounds = allSounds();
          this.rows.add(new Toggle("Enabled", INSTANCE::isEnabled, INSTANCE::setEnabled));
          this.rows.add(new Toggle("Mute ALL sounds", () -> c.muteAll, v -> c.muteAll = v));
+         this.rows.add(new Slider("Volume of ALL sounds", 0.0, 200.0, 5.0, () -> c.volumeAll, v -> {
+            c.volumeAll = (int)Math.round(v);
+            volumesChanged();
+         }, v -> Math.round(v) + "%"));
          this.rows.add(new Link("Unmute everything", () -> c.muted.size() + " muted", () -> {
             c.muted.clear();
             mutedCache = null;
             this.rebuild();
+            return null;
+         }));
+         this.rows.add(new Link("All volumes back to 100%", () -> (c.volumes.size() + (c.volumeAll == 100 ? 0 : 1)) + " changed", () -> {
+            c.volumeAll = 100;
+            c.volumes.clear();
+            volumesChanged();
             return null;
          }));
          this.rows.add(new Header("Groups (on = plays)"));
@@ -176,7 +242,7 @@ public final class SoundToggles extends Feature {
             groups.add(group(id));
          }
          for (String g : groups) {
-            this.rows.add(this.toggle(g.replace('_', ' '), "group:" + g));
+            this.rows.add(this.sound(g.replace('_', ' '), "group:" + g));
          }
          this.search = new TextInput("Search", "e.g. stone break, villager, rain", 40, () -> this.query, v -> {
             this.query = v;
@@ -203,7 +269,7 @@ public final class SoundToggles extends Feature {
             }
             matched++;
             if (shown < MAX_ROWS) {
-               this.rows.add(this.toggle(name, full));
+               this.rows.add(this.sound(name, full));
                shown++;
             }
          }
@@ -221,6 +287,7 @@ public final class SoundToggles extends Feature {
       protected boolean reset() {
          JsonConfig.assign(Config.get(), new Config());
          mutedCache = null;
+         volumesChanged();
          this.rebuild();
          return true;
       }

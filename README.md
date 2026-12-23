@@ -74,7 +74,7 @@ The whole mod needs a license key. Make keys on the Fluffy dashboard (License ke
 | Particle Hider (`particlehider`) | Visual | Hide all particles, or turn particles off one by one from a searchable list. |
 | Custom Break Sounds (`breaksounds`) | Mining | Replace, mute or keep block break and mining sounds with a preset (incl. the bundled creamy mining sound and a clay/stone-hit preset) or any sound id. Optional: only on break / Hypixel's XP-pickup ding, never while digging. |
 | Organ Donor Mute (`organdonor`) | Mining | Mutes the Organ Donor accessory's corpse ding in Glacite Mineshafts; pick the exact sound from what you just heard. |
-| Sound Toggles (`soundtoggles`) | Misc | Mute every sound at once, whole groups (blocks, mobs, music...), or single sounds from a searchable list. |
+| Sound Toggles (`soundtoggles`) | Misc | Mute or set the volume (0-200%) of every sound at once, whole groups (blocks, mobs, music...), or single sounds from a searchable list. |
 | Deployable Timer (`deployables`) | Combat | HUD with the time left on the power orb, flare, Will-o'-wisp or Umberella you're in, plus a title, sound and fading bubble when it is about to expire. |
 | Arrow Hit Sound (`arrowhitsound`) | Combat | Changes the ding you hear when your arrow hits to a sound you pick (or your own sound ID), with pitch and volume, or mutes it. Optional one sound per shot for multi-arrow bows. |
 | Arrows (`arrows`) | Combat | HUD with your selected arrow type and how many are left in your quiver, plus a centre-screen popup and sound when the count drops below a threshold you set. |

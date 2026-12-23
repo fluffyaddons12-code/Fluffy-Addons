@@ -729,6 +729,16 @@ public abstract class FluffyScreen extends FluffyBaseScreen {
          this.hoverAnim += (target - this.hoverAnim) * Theme.lerp(FluffyScreen.this.dt, 18.0F);
       }
 
+      /** The label as it is drawn. */
+      protected String title() {
+         return Draw.title(this.label);
+      }
+
+      /** Space at the right end that the value leaves free. */
+      protected int endSpace() {
+         return 0;
+      }
+
       /** Distance to the next row. */
       protected int pitch() {
          return this.h + GAP;
@@ -763,14 +773,14 @@ public abstract class FluffyScreen extends FluffyBaseScreen {
          this.drawBack(g);
          net.minecraft.client.gui.Font f = FluffyScreen.this.font;
          int ty = this.textY();
-         Fonts.text(g, f, Draw.title(this.label), this.x + 8, ty, TEXT, false);
+         Fonts.text(g, f, this.title(), this.x + 8, ty, TEXT, false);
          String v = Draw.title(this.value());
          if (v.isEmpty()) {
             return;
          }
          int col = this.hoverAnim > 0.5F ? TEXT : TEXT_DIM;
          int vw = Fonts.width(f, v);
-         int vx = this.x + this.w - 8 - vw;
+         int vx = this.x + this.w - 8 - this.endSpace() - vw;
          if (v.equals("↺")) {
             PixelIcons.REFRESH.draw(g, this.x + this.w - 17, this.y + (this.h - 9) / 2, col);
             return;
@@ -856,7 +866,7 @@ public abstract class FluffyScreen extends FluffyBaseScreen {
 
       @Override
       protected void drag(double mx) {
-         double f = Math.max(0.0, Math.min(1.0, (mx - this.x - 8.0) / (this.w - 16)));
+         double f = Math.max(0.0, Math.min(1.0, (mx - this.x - 8.0) / (this.w - 16 - this.endSpace())));
          double v = this.min + (this.max - this.min) * f;
          if (this.step > 0.0) {
             v = Math.max(this.min, Math.min(this.max, Math.round(v / this.step) * this.step));
@@ -868,7 +878,7 @@ public abstract class FluffyScreen extends FluffyBaseScreen {
       protected void draw(GuiGraphicsExtractor g) {
          super.draw(g);
          int ty = this.y + this.h - 6;
-         int tw = this.w - 16;
+         int tw = this.w - 16 - this.endSpace();
          Draw.roundFill(g, this.x + 8, ty, tw, 2, 1, 0x24E4DCFF);
          int fw = (int)Math.round(tw * Math.max(0.0, Math.min(1.0, this.frac())));
          Draw.roundFill(g, this.x + 8, ty, Math.max(2, fw), 2, 1, Theme.accent());
@@ -878,6 +888,67 @@ public abstract class FluffyScreen extends FluffyBaseScreen {
       @Override
       protected int textY() {
          return this.y + 4;
+      }
+   }
+
+   /** Slider with an on/off switch at its right end; it reads "Off" while the switch is off. */
+   public class SwitchSlider extends Slider {
+      final BooleanSupplier on;
+      final Consumer<Boolean> setOn;
+      float fillAnim;
+      private String title;
+      private int titleRoom;
+
+      public SwitchSlider(String label, BooleanSupplier on, Consumer<Boolean> setOn, double min, double max, double step, DoubleSupplier get, DoubleConsumer set,
+         DoubleFunction<String> fmt) {
+         super(label, min, max, step, get, set, fmt);
+         this.on = on;
+         this.setOn = setOn;
+         this.fillAnim = on.getAsBoolean() ? 1.0F : 0.0F;
+      }
+
+      /** A name too long for the row loses its middle, since similar names differ at their end. */
+      @Override
+      protected String title() {
+         int room = this.w - 16 - this.endSpace() - 34;
+         if (this.title == null || this.titleRoom != room) {
+            net.minecraft.client.gui.Font f = FluffyScreen.this.font;
+            String full = super.title();
+            String s = full;
+            for (int cut = 2; Fonts.width(f, s) > room && cut < full.length() - 2; cut++) {
+               int from = (full.length() - cut) / 2;
+               s = full.substring(0, from).stripTrailing() + "..." + full.substring(from + cut).stripLeading();
+            }
+            this.title = s;
+            this.titleRoom = room;
+         }
+         return this.title;
+      }
+
+      @Override
+      protected int endSpace() {
+         return Theme.SWITCH_W + 8;
+      }
+
+      @Override
+      protected String value() {
+         return this.on.getAsBoolean() ? super.value() : "Off";
+      }
+
+      @Override
+      protected void click(double mx, double my) {
+         if (mx >= this.x + this.w - 8 - Theme.SWITCH_W - 4) {
+            this.setOn.accept(!this.on.getAsBoolean());
+         } else {
+            super.click(mx, my);
+         }
+      }
+
+      @Override
+      protected void draw(GuiGraphicsExtractor g) {
+         super.draw(g);
+         this.fillAnim += ((this.on.getAsBoolean() ? 1.0F : 0.0F) - this.fillAnim) * Theme.lerp(FluffyScreen.this.dt, 16.0F);
+         Theme.toggle(g, this.x + this.w - 8 - Theme.SWITCH_W, this.y + (this.h - Theme.SWITCH_H) / 2, this.fillAnim);
       }
    }
 
