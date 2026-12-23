@@ -45,7 +45,7 @@ public final class Area {
 
    /** Strips colour codes and anything that isn't a letter, digit, space or common punctuation (icons, padding glyphs). */
    public static String plain(String s) {
-      String t = Graph.clean(s);
+      String t = com.fluffyaddons.core.util.Skyblock.strip(s);
       StringBuilder b = new StringBuilder(t.length());
       for (int i = 0; i < t.length(); i++) {
          char c = t.charAt(i);
@@ -147,7 +147,7 @@ public final class Area {
       }
       // 3. For the inventory hint: the sidebar's location line, which starts with an icon on Hypixel.
       for (String raw : sidebarLines()) {
-         String c = Graph.clean(raw).trim();
+         String c = com.fluffyaddons.core.util.Skyblock.strip(raw).trim();
          if (!c.isEmpty() && (c.charAt(0) == '⏣' || c.charAt(0) == 'ф' || c.charAt(0) == '\uE067')) {
             return plain(c);
          }

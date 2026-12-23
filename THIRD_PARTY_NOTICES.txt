@@ -7,9 +7,8 @@ GPL-3.0 (full text: features/waypointer/LICENSE-GPL-3.0.txt)
   Waypointer by Babbur (https://github.com/ethanrjs/waypointer), GPL-3.0-only.
   Used in: Waypoints (features/waypointer, its mixins and assets/waypointer).
 
-LGPL-2.1 (full text: features/tunnelmaps/LICENSE-LGPL-2.1.txt)
-  Used in: Tunnel Maps, Rescue Mission Pathfinder, and the Revenant, Tarantula, Sven, Voidgloom and Vampire Slayer modules (based on SkyHanni slayer features).
-  Used in: Tunnel Maps.
+LGPL-2.1 (full text: features/diana/LICENSE-LGPL-2.1.txt)
+  Used in: Rescue Mission Pathfinder, and the Revenant, Tarantula, Sven, Voidgloom and Vampire Slayer modules (based on SkyHanni slayer features).
   Used in: the Diana modules (features/diana), based on SkyHanni's Diana features (https://github.com/hannibal002/SkyHanni).
   Used in: Hotspot Finder and Wormhole Locator (features/fishing), based on SkyHanni's fishing features.
   Used in: Tree Progress, Foraging Tracker, Moonglade Beacon Solver, Safari Checklist, shard chat formats (features/foraging), based on SkyHanni's foraging and hunting features.
@@ -53,7 +52,7 @@ Fonts: SIL Open Font License, texts in src/main/resources/licenses/fonts/.
   Some fonts without a Reserved Font Name are cut down to the characters the mod uses (and variable
   fonts fixed to one weight); fonts with a Reserved Font Name ship unmodified.
 
-Crop, milestone and armor drop numbers (features/garden/Crop.java), wormhole positions (Lotus Atoll, Crimson Isle), Hideonleaf spots (Galatea) and Rift waypoint positions (Enigma Souls, Blood Effigies, Mirrorverse lava maze and upside-down parkour) come from
+Crop, milestone and armor drop numbers (features/garden/Crop.java), wormhole positions (Lotus Atoll, Crimson Isle), Hideonleaf spots (Galatea), the Glacite Tunnels map and Rift waypoint positions (Enigma Souls, Blood Effigies, Mirrorverse lava maze and upside-down parkour) come from
   SkyHanni-REPO (https://github.com/hannibal002/SkyHanni-REPO), MIT License, see licenses/LICENSE-SkyHanni-REPO-MIT.txt.
 
 ------------------------------------------------------------------------
