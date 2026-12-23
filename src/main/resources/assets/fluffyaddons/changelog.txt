@@ -2,6 +2,11 @@
 # Each release starts with a line "##" + space + version. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top, BELOW these comment lines.
 
+## 1.21.58
+- New module Party Join Profile (Dungeons, off by default): when someone joins the party you lead, chat shows their best S and S+ time, Catacombs level, secrets, Magical Power, the armor they wear and their hotbar
+- Party Requirements: only works while you are the party leader
+- Water Board solver: the times to flick the levers are shown above the levers instead of in a separate HUD list
+
 ## 1.21.57
 * Auto sync no longer stays behind when your music player reports its position late
 - Music Display: Auto sync learns how late your music player usually is and starts new songs from there
