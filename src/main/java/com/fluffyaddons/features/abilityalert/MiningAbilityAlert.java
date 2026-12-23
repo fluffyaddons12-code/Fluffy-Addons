@@ -1,4 +1,3 @@
-// Alert ported from quoi! by jcnlk (https://github.com/jcnlk/quoi), GPL-3.0. Cooldown HUD is Fluffy-Addons' own.
 package com.fluffyaddons.features.abilityalert;
 
 import com.fluffyaddons.core.util.ModSounds;

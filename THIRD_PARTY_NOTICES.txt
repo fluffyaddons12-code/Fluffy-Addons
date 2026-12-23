@@ -5,7 +5,7 @@ here, in the LICENSE-*.txt files next to the code, and in the built jar under ME
 
 GPL-3.0 (full text: features/dungeons/qmap/LICENSE-GPL-3.0.txt and the other LICENSE-GPL-3.0.txt files)
   quoi! by jcnlk (https://github.com/jcnlk/quoi).
-  Used in: Dojo, Mining Ability Alert, Dungeon Map.
+  Used in: Dungeon Map.
   Waypointer by Babbur (https://github.com/ethanrjs/waypointer), GPL-3.0-only.
   Used in: Waypoints (features/waypointer, its mixins and assets/waypointer).
   Devonian by Synnerz and contributors (https://github.com/Synnerz/devonian), GPL-3.0-or-later.
