@@ -6,13 +6,6 @@ here, in the LICENSE-*.txt files next to the code, and in the built jar under ME
 GPL-3.0 (full text: features/waypointer/LICENSE-GPL-3.0.txt)
   Waypointer by Babbur (https://github.com/ethanrjs/waypointer), GPL-3.0-only.
   Used in: Waypoints (features/waypointer, its mixins and assets/waypointer).
-  Devonian by Synnerz and contributors (https://github.com/Synnerz/devonian), GPL-3.0-or-later.
-  Used in: End Stone Protector (features/golem).
-  NoFrills by WhatYouThing (https://github.com/WhatYouThing/NoFrills), GPL-3.0.
-  Used in: Hunting Highlight, Lasso Alert, Huntaxe Lock, Shard Tracker, Fusion Helper (features/foraging). Rewritten in Java for this mod.
-  NoFrills by WhatYouThing (https://github.com/WhatYouThing/NoFrills), GPL-3.0.
-  Used in: Glowing Mushrooms, Watering Helper, Phantomleaf Solver, the vacuum trail in Pest Tracker (features/garden). Rewritten in Java for this mod.
-  Used in: No Loading Screen, No Confirm Screen, Instant Sneak, Legacy Textures (features/tweaks, mixin/tweaks).
 
 LGPL-2.1 (full text: features/tunnelmaps/LICENSE-LGPL-2.1.txt)
   Used in: Tunnel Maps, Rescue Mission Pathfinder, and the Revenant, Tarantula, Sven, Voidgloom and Vampire Slayer modules (based on SkyHanni slayer features).

@@ -16,7 +16,7 @@ import net.minecraft.world.item.ItemStack;
 
 /**
  * Reads attribute shard gains from chat and the amounts in your Hunting Box, for the hunting modules. Message formats
- * follow SkyHanni (LGPL-2.1) and NoFrills (GPL-3.0).
+ * follow SkyHanni (LGPL-2.1).
  */
 final class Shards {
    enum Source { HUNT, CAPTURE, FUSION, SENT, OTHER }

@@ -31,7 +31,7 @@ import net.minecraft.client.gui.screens.Screen;
 
 /**
  * Shard Tracker: shards you got this session, and goals ("48 Birries") that count up as you hunt, fuse or buy. Goals can
- * be imported from the SkyShards calculator, whose format is read the way NoFrills (GPL-3.0) does it.
+ * be imported from the SkyShards calculator.
  */
 public final class ShardTracker extends Feature {
    public static final ShardTracker INSTANCE = new ShardTracker();

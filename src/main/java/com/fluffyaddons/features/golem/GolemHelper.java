@@ -41,8 +41,7 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * End Stone Protector (Golem) in The End: where it will rise, its stage, the 20 second spawn countdown, and your DPS and
- * loot quality after the fight. Spawn spots, chat lines and the tab line come from Devonian (GPL-3.0, see
- * THIRD_PARTY_NOTICES.txt).
+ * loot quality after the fight.
  */
 public final class GolemHelper extends Feature {
    public static final GolemHelper INSTANCE = new GolemHelper();

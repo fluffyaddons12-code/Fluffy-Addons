@@ -22,17 +22,23 @@ import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
-/** Hunting Highlight: shows Invisibugs (from their particles) and Cinderbats. How to tell them apart is from NoFrills (GPL-3.0). */
+/**
+ * Hunting Highlight: shows Invisibugs and Cinderbats. An Invisibug can't be seen, but it leaves single crit particles at an
+ * empty marker armor stand; enough of them close together are one. A Cinderbat is a bat with far too much health.
+ */
 public final class HuntingHighlight extends Feature {
    public static final HuntingHighlight INSTANCE = new HuntingHighlight();
    private static final String ID = "huntinghighlight";
    /** Particles in a row before something counts as an Invisibug. */
    private static final int SURE = 4;
 
-   private static final class Bug {
-      Vec3 pos;
-      int seen = 1;
-      int left = 20;
+   /** It is gone when this long passes without another particle. */
+   private static final int GONE_TICKS = 20;
+   /** How far it gets between two particles. */
+   private static final double STEP = 0.3;
+
+   /** Where the last particle was, how many there were in a row, and the tick it counts as gone. */
+   private record Bug(Vec3 pos, int particles, int goneAt) {
    }
 
    private final List<Bug> bugs = new ArrayList<>();
@@ -59,7 +65,7 @@ public final class HuntingHighlight extends Feature {
          if (this.bugs.isEmpty() || !this.marsh) return;
          int rgb = Palette.rgb(Opts.color(ID, "bugColor", 12));
          for (Bug b : this.bugs) {
-            if (b.seen < SURE) continue;
+            if (b.particles < SURE) continue;
             WorldBoxes.filled(ctx, AABB.ofSize(b.pos, 1.0, 1.0, 1.0), 0x80000000 | rgb, true);
             WorldBoxes.text(ctx, b.pos.add(0.0, 1.0, 0.0), "Invisibug", 1.3F, true);
          }
@@ -67,8 +73,9 @@ public final class HuntingHighlight extends Feature {
    }
 
    private void onTick(Minecraft mc) {
-      if (!this.bugs.isEmpty()) this.bugs.removeIf(b -> --b.left <= 0);
-      if (++this.tick % 5 != 0) return;
+      int now = ++this.tick;
+      if (!this.bugs.isEmpty()) this.bugs.removeIf(b -> now >= b.goneAt);
+      if (now % 5 != 0) return;
       boolean on = mc.level != null && mc.player != null && this.isEnabled();
       this.marsh = on && Opts.b(ID, "bugs", true) && Forest.galatea();
       if (!this.marsh) this.bugs.clear();
@@ -86,24 +93,22 @@ public final class HuntingHighlight extends Feature {
    }
 
    private void crit(ClientboundLevelParticlesPacket p) {
-      if (p.count() != 1 || p.xDist() != 0.0F || p.yDist() != 0.0F || p.zDist() != 0.0F || !p.alwaysShow() || !p.overrideLimiter()
-         || p.xMaxSpeed() != 0.0F || p.yMaxSpeed() != 0.0F || p.zMaxSpeed() != 0.0F) return;
-      Minecraft mc = Minecraft.getInstance();
-      if (mc.level == null) return;
+      boolean still = p.xDist() == 0.0F && p.yDist() == 0.0F && p.zDist() == 0.0F && p.xMaxSpeed() == 0.0F && p.yMaxSpeed() == 0.0F && p.zMaxSpeed() == 0.0F;
+      if (!still || p.count() != 1 || !p.alwaysShow() || !p.overrideLimiter()) return;
       Vec3 at = new Vec3(p.x(), p.y(), p.z());
-      List<Entity> near = mc.level.getEntities(mc.player, AABB.ofSize(at, 1.0, 2.0, 1.0));
-      if (near.size() != 1 || !(near.get(0) instanceof ArmorStand a) || !a.isMarker() || a.hasCustomName() || !a.getMainHandItem().isEmpty()) return;
-      for (Bug b : this.bugs) {
-         if (b.pos.distanceToSqr(at) <= 0.09) {
-            b.pos = at;
-            b.seen++;
-            b.left = 20;
-            return;
-         }
-      }
-      Bug b = new Bug();
-      b.pos = at;
-      this.bugs.add(b);
+      if (!atEmptyMarker(at)) return;
+      int known = 0;
+      while (known < this.bugs.size() && !this.bugs.get(known).pos.closerThan(at, STEP)) known++;
+      if (known == this.bugs.size()) this.bugs.add(new Bug(at, 1, this.tick + GONE_TICKS));
+      else this.bugs.set(known, new Bug(at, this.bugs.get(known).particles + 1, this.tick + GONE_TICKS));
+   }
+
+   /** Whether a nameless marker armor stand with empty hands is the only entity here. */
+   private static boolean atEmptyMarker(Vec3 at) {
+      Minecraft mc = Minecraft.getInstance();
+      if (mc.level == null) return false;
+      List<Entity> here = mc.level.getEntities(mc.player, AABB.ofSize(at, 1.0, 2.0, 1.0));
+      return here.size() == 1 && here.getFirst() instanceof ArmorStand stand && stand.isMarker() && !stand.hasCustomName() && stand.getMainHandItem().isEmpty();
    }
 
    @Override
