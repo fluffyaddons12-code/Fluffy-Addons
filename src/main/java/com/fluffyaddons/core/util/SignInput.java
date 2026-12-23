@@ -5,6 +5,7 @@ import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.AbstractSignEditScreen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.protocol.game.ServerboundSignUpdatePacket;
@@ -15,6 +16,31 @@ import org.slf4j.LoggerFactory;
 /** A sign Hypixel opened to ask for text, so a screen of our own can take its place and send the answer. */
 public final class SignInput {
    private static Field current;
+   private static Shown check;
+
+   private record Shown(SignInput sign, Screen screen, int w, int h) {
+   }
+
+   static {
+      // Another mod with its own box for the same sign may have put it over ours in the same tick. Take the place back, once.
+      Guard.endTick(mc -> {
+         Shown c = check;
+         check = null;
+         Screen now = mc.gui.screen();
+         if (c != null && now != c.screen && now != null && !c.sign.sent && !(now instanceof AbstractContainerScreen)) {
+            try {
+               show(c.screen, c.w, c.h);
+            } catch (Exception e) {
+               LoggerFactory.getLogger("fluffyaddons").error("Could not take the sign back", e);
+            }
+         }
+      });
+   }
+
+   private static void show(Screen screen, int w, int h) throws Exception {
+      current.set(Minecraft.getInstance().gui, screen);
+      screen.init(w, h);
+   }
    private final BlockPos pos;
    private final String[] lines;
    private boolean sent;
@@ -53,8 +79,8 @@ public final class SignInput {
                   }
                }
             }
-            current.set(mc.gui, screen);
-            screen.init(w, h);
+            show(screen, w, h);
+            check = new Shown(this, screen, w, h);
          } catch (Exception e) {
             LoggerFactory.getLogger("fluffyaddons").error("Could not replace the sign", e);
          }

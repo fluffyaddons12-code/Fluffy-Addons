@@ -139,13 +139,10 @@ public final class AuctionGuard extends Feature {
       return bin == null ? 0 : bin * st.getCount();
    }
 
-   /** What the price box shows for a BIN price this module will block, or "" when it won't. */
+   /** What the price box shows for a BIN price far below the market, or "" when it is fine. Also while this module is off. */
    public static String listWarning(ItemStack st, long price) {
-      if (!INSTANCE.isEnabled() || !Opts.b(ID, "list", true)) {
-         return "";
-      }
       Check c = check(new Deal(st, price, false));
-      return c == null || !c.bad ? "" : badLine(c);
+      return c == null || !c.bad ? "" : "§6" + TradingHelpers.compact(price) + "§c is " + c.off() + "% below " + (c.lowestBin ? "the lowest BIN" : "its real value");
    }
 
    private static String badLine(Check c) {

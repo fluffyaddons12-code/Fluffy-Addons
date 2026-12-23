@@ -40,11 +40,11 @@ public final class AuctionPriceInput extends Feature {
    private static final String ID = "auctioninput";
    private static final List<String> CREATE = List.of("Create BIN Auction", "Create Auction");
    private static final List<String> CONFIRM = List.of("Confirm BIN Auction", "Confirm Auction");
+   /** What is in the auction slot, or empty when the price is set before the item. */
    private static ItemStack item = ItemStack.EMPTY;
    /** Whether {@link #item} is being listed as a BIN, not as a normal auction. */
    private static boolean bin;
    private static String lastInput = "";
-   private static Boolean lastUndercut;
 
    private AuctionPriceInput() {
       super(ID, "Auction Price Input", "A price box instead of the auction sign: type 10m or 5k, or let Undercut fill in just below the lowest BIN", Category.MISC, false);
@@ -84,9 +84,9 @@ public final class AuctionPriceInput extends Feature {
          return true;
       });
       ScreenEvents.AFTER_INIT.register((mc, screen, w, h) -> {
-         if (!this.isEnabled() || item.isEmpty()) return;
+         if (!this.isEnabled()) return;
          SignInput sign = SignInput.of(screen);
-         if (sign != null && sign.line(1).equals("^^^^^^^^^^^^^^^") && sign.line(2).equals("Your auction") && sign.line(3).equals("starting bid")) {
+         if (sign != null && sign.line(2).trim().equals("Your auction") && sign.line(3).trim().equals("starting bid")) {
             sign.replace(new InputScreen(sign, item, bin), w, h);
          }
       });
@@ -113,7 +113,7 @@ public final class AuctionPriceInput extends Feature {
          this.sign = sign;
          this.stack = stack;
          this.bin = bin;
-         this.undercut = Opts.b(ID, "rememberMode", true) && lastUndercut != null ? lastUndercut : Opts.i(ID, "mode", 0) == 1;
+         this.undercut = Opts.i(ID, Opts.b(ID, "rememberMode", true) ? "last" : "mode", Opts.i(ID, "mode", 0)) == 1;
          this.typed = Opts.b(ID, "rememberText", false) ? lastInput : "";
          ItemValue.freshBins();
       }
@@ -139,7 +139,7 @@ public final class AuctionPriceInput extends Feature {
          int half = (W - 26) / 2;
          this.addRenderableWidget(Button.builder(Component.literal(this.modeText()), b -> {
             this.undercut = !this.undercut;
-            lastUndercut = this.undercut;
+            Opts.set(ID, "last", this.undercut ? 1 : 0); // kept after a restart too
             b.setMessage(Component.literal(this.modeText()));
             this.switched();
             this.setFocused(this.box);
@@ -217,6 +217,9 @@ public final class AuctionPriceInput extends Feature {
             return this.warning;
          }
          if (this.box.getValue().isBlank()) {
+            if (this.undercut && this.stack.isEmpty()) {
+               return "§cUndercut needs an item in the auction";
+            }
             return !this.undercut || this.lowestBin > 0 ? "§7Type a price, like 10m or 5k"
                : ItemValue.pricesLoading() && this.ticks < 200 ? "§7Finding the lowest BIN..." : "§cNo lowest BIN found, type a price";
          }
@@ -229,6 +232,12 @@ public final class AuctionPriceInput extends Feature {
          Theme.panel(g, x, y, W, H);
          super.extractRenderState(g, mx, my, dt); // the box and buttons, on top of the panel
          int ix = x + 11, iy = y + 10;
+         if (this.stack.isEmpty()) {
+            Fonts.text(g, this.font, "Auction price", ix, iy - 1, 0xFFF2EEF9, false);
+            Fonts.text(g, this.font, "§7No item in the auction yet", ix, iy + 10, 0xFFFFFFFF, false);
+            Fonts.text(g, this.font, this.status(), x + 12, y + 60, 0xFFFFFFFF, false);
+            return;
+         }
          g.item(this.stack, ix, iy);
          g.itemDecorations(this.font, this.stack, ix, iy);
          int tx = ix + 23;
