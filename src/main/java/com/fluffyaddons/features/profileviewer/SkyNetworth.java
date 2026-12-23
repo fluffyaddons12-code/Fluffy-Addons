@@ -76,7 +76,7 @@ public final class SkyNetworth {
    }
 
    /** An item as Hypixel's item list describes it (type, model, head), for ids the item repo doesn't have. */
-   static ItemStack look(String id) {
+   public static ItemStack look(String id) {
       JsonObject o = items.get(id);
       if (o == null || !o.has("material")) {
          ItemStack plain = new ItemStack(ItemRepo.vanilla(id));

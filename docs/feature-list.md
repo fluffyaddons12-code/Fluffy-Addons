@@ -265,6 +265,7 @@ Every module in the mod, read from the code on Dec 21 2026 (main after v1.21.30,
 | Profile Viewer | /pv &lt;name&gt;: skills, dungeons, slayers, gear, inventory, pets and collections of any player |
 | Profit Tracker | Tracks everything you gain and your profit per hour |
 | Protect Item | Stops protected items being dropped, sold or salvaged. Use /protectitem or the key |
+| Bazaar Search | Search the Bazaar in a text box instead of a sign: items with similar names show in a list below it, with their icon and price |
 | Bazaar Sell Orders | In your Bazaar orders: green when your sell order is the best, red when it isn't with how many items are cheaper, and the total coins all sell orders will give you |
 | Sack Value | Shows the total coin value of the items in an open sack (bazaar sell price) |
 | Scrollable Tooltips | Scroll item tooltips that are taller than the screen with the mouse wheel |

@@ -63,10 +63,15 @@ public final class SignInput {
 
    /** Sends the answer, once. */
    public void send(String answer) {
+      this.send(answer, this.lines[1]);
+   }
+
+   /** Sends an answer too long for one line, once. */
+   public void send(String answer, String second) {
       Minecraft mc = Minecraft.getInstance();
       if (!this.sent && mc.getConnection() != null) {
          this.sent = true;
-         mc.getConnection().send(new ServerboundSignUpdatePacket(this.pos, List.of(answer, this.lines[1], this.lines[2], this.lines[3]), SignTextSlot.FRONT));
+         mc.getConnection().send(new ServerboundSignUpdatePacket(this.pos, List.of(answer, second, this.lines[2], this.lines[3]), SignTextSlot.FRONT));
       }
    }
 

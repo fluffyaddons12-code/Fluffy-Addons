@@ -46,6 +46,8 @@ final class BazaarBook {
    /** When Hypixel made the list. */
    static volatile long updatedAt;
    private static volatile Map<String, String> names;
+   /** Product id → SkyCofl's name for everything sold on the Bazaar; empty until loaded. */
+   static volatile Map<String, String> products = Map.of();
    private static volatile boolean busy;
    private static volatile boolean namesBusy;
    private static volatile long askedAt;
@@ -62,6 +64,12 @@ final class BazaarBook {
          askedAt = now;
          CompletableFuture.runAsync(BazaarBook::load).whenComplete((v, t) -> busy = false);
       }
+      refreshNames();
+   }
+
+   /** Loads the item names, once. */
+   static void refreshNames() {
+      long now = System.currentTimeMillis();
       if (names == null && !namesBusy && now - namesAt > 60_000L) {
          namesBusy = true;
          namesAt = now;
@@ -92,7 +100,7 @@ final class BazaarBook {
    }
 
    /** "sharpness vii" → "sharpness 7". */
-   private static String digits(String n) {
+   static String digits(String n) {
       var m = ROMAN.matcher(n);
       if (!m.matches()) return n;
       int total = 0, last = 0;
@@ -184,6 +192,7 @@ final class BazaarBook {
    private static void loadNames() {
       try (InputStreamReader in = open(NAMES)) {
          Map<String, String> out = new HashMap<>(4096);
+         Map<String, String> ids = new HashMap<>(4096);
          for (JsonElement e : new Gson().fromJson(in, JsonArray.class)) {
             JsonObject o = e.getAsJsonObject();
             if (!o.has("name") || o.get("name").isJsonNull() || !o.has("flags") || !o.get("flags").getAsString().contains("BAZAAR")) continue;
@@ -194,8 +203,12 @@ final class BazaarBook {
                if (tag.startsWith("ENCHANTMENT_ULTIMATE_")) out.putIfAbsent("ultimate " + name, tag);
             }
             out.putIfAbsent(name, tag);
+            ids.put(tag, tag.startsWith("ENCHANTMENT_") ? name : COLOR.matcher(o.get("name").getAsString()).replaceAll("").trim());
          }
-         if (!out.isEmpty()) names = out;
+         if (!out.isEmpty()) {
+            products = ids;
+            names = out;
+         }
       } catch (Exception ignored) {
          // asked again in a minute
       }
