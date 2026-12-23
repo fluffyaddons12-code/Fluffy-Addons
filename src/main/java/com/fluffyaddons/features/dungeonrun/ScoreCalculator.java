@@ -112,7 +112,7 @@ public final class ScoreCalculator extends Feature {
       return new SettingsScreen(parent);
    }
 
-   /** The Mimic died near you: counts even when nobody writes it in party chat. Works with Mimic Detection off too. */
+   /** The Mimic died near you or was charmed: counts even when nobody writes it in party chat. Works with Mimic Detection off too. */
    public void mimicKilled() {
       this.run.mimic = true;
    }
@@ -222,9 +222,6 @@ public final class ScoreCalculator extends Feature {
       } else if (line.equals("[BOSS] The Watcher: You have proven yourself. You may pass.")) {
          this.run.watcherAt = System.currentTimeMillis();
          this.run.watcherRooms = this.run.rooms;
-      } else if (line.startsWith("CHARM You charmed a Mimic")) {
-         // Catching it counts like killing it, but there is no death to see.
-         this.run.mimic = true;
       } else if (line.startsWith("Team Score: ") && this.run.finalScore < 0) {
          this.finished(line);
       }

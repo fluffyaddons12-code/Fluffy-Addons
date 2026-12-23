@@ -98,19 +98,31 @@ public final class MoreHelpers {
             if (!(packet instanceof ClientboundEntityEventPacket p) || p.getEventId() != EntityEvent.DEATH || mc.level == null) return false;
             // Score Calculator needs the kill too, with or without this module's alert.
             if (!this.isEnabled() && !ScoreCalculator.INSTANCE.isEnabled()) return false;
-            if (mc.level != this.level) {
-               this.level = mc.level;
-               this.done = false;
-            }
-            if (this.done || Dungeon.floor() < 6 || Dungeon.inBoss() || !(p.getEntity(mc.level) instanceof Zombie z) || !isMimic(z)) return false;
-            this.done = true;
-            DungeonRooms.setMimicKilled();
-            ScoreCalculator.INSTANCE.mimicKilled();
-            if (!this.isEnabled()) return false;
-            HudMessage.show("§c§lMIMIC KILLED!", 2500L);
-            if (Cfg.get().mimicParty) Chat.command("pc Mimic Killed!");
+            if (Dungeon.floor() < 6 || Dungeon.inBoss() || !(p.getEntity(mc.level) instanceof Zombie z) || !isMimic(z)) return false;
+            this.gone("§c§lMIMIC KILLED!");
             return false;
          });
+         // Catching it with Charm counts like killing it, but there is no death to see.
+         ChatBus.listen((message, overlay) -> {
+            if (overlay || !this.isEnabled() && !ScoreCalculator.INSTANCE.isEnabled()) return;
+            if (PlainText.trimmed(message).startsWith("CHARM You charmed a Mimic") && Dungeon.floor() >= 6) this.gone("§c§lMIMIC CHARMED!");
+         });
+      }
+
+      /** Once per run. Charmed or killed, the party message stays "Mimic Killed!", which every mod's score calculator knows. */
+      private void gone(String title) {
+         Object now = Minecraft.getInstance().level;
+         if (now != this.level) {
+            this.level = now;
+            this.done = false;
+         }
+         if (this.done) return;
+         this.done = true;
+         DungeonRooms.setMimicKilled();
+         ScoreCalculator.INSTANCE.mimicKilled();
+         if (!this.isEnabled()) return;
+         HudMessage.show(title, 2500L);
+         if (Cfg.get().mimicParty) Chat.command("pc Mimic Killed!");
       }
 
       /** The Mimic is the only baby zombie without armour. */
