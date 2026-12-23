@@ -58,6 +58,7 @@ final class ListScreen extends Menu {
    private int noticeX;
    private int noticeW;
    private Knob hideAll;
+   private Knob clear;
    private Knob moveZone;
    private Knob delete;
    private Knob up;
@@ -81,11 +82,6 @@ final class ListScreen extends Menu {
       super("Waypoints", parent);
       String here = this.library.hereOrUnknown();
       this.zone = kept != null && here.equals(keptAt) ? kept : RoomRoutes.isRoom(here) ? ZoneList.ROOMS : here;
-      Route r = this.library.target();
-      if (r != null && !this.temporary() && this.belongs(r)) {
-         this.selected.add(r);
-         this.anchor = this.last = r;
-      }
    }
 
    String zone() {
@@ -225,9 +221,6 @@ final class ListScreen extends Menu {
          parts.add("empty");
       } else {
          parts.add(Texts.count(r.size(), "waypoint"));
-         if (r.all && !r.temporary) {
-            parts.add("static");
-         }
          if (!progress(r).isEmpty()) {
             parts.add(progress(r));
          }
@@ -294,11 +287,12 @@ final class ListScreen extends Menu {
          this.search = s;
          this.scroll.to(0);
          this.rows();
+         this.states();
       });
       if (typing) {
          this.setFocused(this.searchBox);
       }
-      this.add(new Knob(left + w + 4, TOP + 4, 52, "Clear", () -> {
+      this.clear = this.add(new Knob(left + w + 4, TOP + 4, 52, "Clear", () -> {
          this.search = "";
          this.searchBox.setValue("");
       }));
@@ -370,6 +364,7 @@ final class ListScreen extends Menu {
          this.moveZone.active = !this.selected.isEmpty();
          this.moveZone.hint(this.selected.isEmpty() ? "Select one Private World route to move." : this.moveZone.getWidth() < 40 ? "Move Zone" : "");
       }
+      this.clear.active = !this.search.isEmpty();
       Route one = this.single();
       boolean steps = one != null && !one.temporary && this.search.isBlank() && !this.dungeon();
       this.up.active = steps;
@@ -442,6 +437,7 @@ final class ListScreen extends Menu {
          return;
       }
       if (this.temporary()) {
+         this.library.unfocus();
          gone.forEach(this.library.temporaries()::remove);
          this.library.temporaryWent();
          this.changed();

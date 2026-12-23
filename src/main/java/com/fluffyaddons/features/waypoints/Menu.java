@@ -195,7 +195,7 @@ abstract class Menu extends Screen {
       box.setValue(value);
       box.moveCursorToStart(false);
       if (!hint.isEmpty()) {
-         box.setHint(Component.literal(hint).withColor(MUTED & 0xFFFFFF));
+         box.setHint(Component.literal(hint).withColor(0x555555));
       }
       return this.addRenderableWidget(box);
    }

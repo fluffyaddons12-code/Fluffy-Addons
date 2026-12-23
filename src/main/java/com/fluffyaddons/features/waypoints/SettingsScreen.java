@@ -662,7 +662,7 @@ final class SettingsScreen extends Menu {
    /** Dark colours are lifted so their name can be read. */
    static int readable(int rgb) {
       double light = (0.2126 * (rgb >> 16 & 255) + 0.7152 * (rgb >> 8 & 255) + 0.0722 * (rgb & 255)) / 255;
-      return light >= 0.45 ? rgb & 0xFFFFFF : com.fluffyaddons.core.ui.Theme.mix(0xFF000000 | rgb, 0xFFFFFFFF, (float)((0.45 - light) / 0.45 * 0.6)) & 0xFFFFFF;
+      return light >= 0.45 ? rgb & 0xFFFFFF : com.fluffyaddons.core.ui.Theme.mix(0xFF000000 | rgb, 0xFFFFFFFF, (float)((0.45 - light) / (1 - light))) & 0xFFFFFF;
    }
 
    private int sideAt(double mx, double my) {

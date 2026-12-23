@@ -14,6 +14,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.io.StringReader;
+import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Base64;
@@ -24,6 +25,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.zip.Deflater;
 import java.util.zip.DeflaterOutputStream;
+import java.util.zip.Inflater;
 import java.util.zip.InflaterInputStream;
 
 /** Our own share code: the routes as they are in the saved file, packed into one line of text. */
@@ -35,6 +37,13 @@ final class Share {
    static final int MOST_ROUTES = 256;
    static final int MOST_POINTS = 20_000;
    static final int MOST_TOGETHER = 50_000;
+   private static final String UNREADABLE = "Import code is not readable. If this was copied from Discord, ensure it was inside of a ```code``` block.";
+   /** What most codes have in them, so that it takes no room. Changing it makes old codes unreadable. */
+   private static final byte[] COMMON = ("crystal_hollowsdwarven_minesmineshaft_private_worldhubgalateathe_endcrimson_islespiders_denthe_parkgardendungeon"
+      + "\",\"zone\":\"\"stylePresetId\":\"\",\"styleOverride\":{\"showRouteLines\":\"true\",\"preciseX\":,\"preciseY\":,\"preciseZ\":,\"radius\":\"icon\":\"minecraft:"
+      + "\"manualColors\":[\"gradientStartColor\":,\"gradientEndColor\":,\"staticColor\":,\"defaultRadius\":3.0,\"radiusSource\":\"CUSTOM\",\"DEFAULT\""
+      + "\"gradientMode\":\"STATIC\"\"MANUAL\"\"AUTO\"\"loadMode\":\"SEQUENCE\"\"STATIC\",\"routeKind\":\"DUNGEON\",\"skipAheadEnabled\":true,false,\"enabled\":"
+      + "\",\"zone\":\"mineshaft_{\"f\":[{\"name\":\"Folder 1\"],\"color\":,\"r\":[0,1,2WaypointPoint Start{\"r\":[{\"name\":\"Route 1").getBytes(StandardCharsets.UTF_8);
    private static final Pattern IN_CHAT = Pattern.compile("(?<![A-Za-z0-9])" + PREFIX + "[A-Za-z0-9_-]{3,}");
 
    /** What goes into a code. */
@@ -77,6 +86,11 @@ final class Share {
          list.add(route(r, with));
       }
       JsonObject root = new JsonObject();
+      // The points are most of it, and take far less room as numbers.
+      ByteArrayOutputStream numbers = new ByteArrayOutputStream();
+      for (JsonElement r : list) {
+         writePoints(numbers, (JsonArray)r.getAsJsonObject().remove("waypoints"));
+      }
       root.add("r", list);
       if (!folders.isEmpty()) {
          JsonArray out = new JsonArray();
@@ -92,8 +106,12 @@ final class Share {
       }
       ByteArrayOutputStream bytes = new ByteArrayOutputStream();
       Deflater best = new Deflater(Deflater.BEST_COMPRESSION, true);
+      best.setDictionary(COMMON);
       try (OutputStream out = new DeflaterOutputStream(bytes, best)) {
-         out.write(root.toString().getBytes(StandardCharsets.UTF_8));
+         ByteArrayOutputStream all = new ByteArrayOutputStream();
+         text(all, root.toString());
+         all.write(numbers.toByteArray());
+         out.write(all.toByteArray());
       } catch (IOException e) {
          throw new IllegalStateException(e);
       } finally {
@@ -158,21 +176,129 @@ final class Share {
       return o;
    }
 
+   // Every number takes 7 bits a byte; places count from the point before.
+   private static void number(ByteArrayOutputStream out, int n) {
+      for (; (n & ~127) != 0; n >>>= 7) {
+         out.write(n & 127 | 128);
+      }
+      out.write(n);
+   }
+
+   private static void signed(ByteArrayOutputStream out, int n) {
+      number(out, n << 1 ^ n >> 31);
+   }
+
+   private static void text(ByteArrayOutputStream out, String s) {
+      byte[] bytes = s.getBytes(StandardCharsets.UTF_8);
+      number(out, bytes.length);
+      out.writeBytes(bytes);
+   }
+
+   private static void writePoints(ByteArrayOutputStream out, JsonArray points) {
+      number(out, points.size());
+      int[] before = new int[3];
+      for (JsonElement e : points) {
+         JsonObject p = e.getAsJsonObject();
+         JsonElement name = p.remove("name");
+         JsonElement color = p.remove("color");
+         JsonElement flags = p.remove("flags");
+         int[] at = {p.remove("x").getAsInt(), p.remove("y").getAsInt(), p.remove("z").getAsInt()};
+         out.write((name != null ? 1 : 0) | (color != null ? 2 : 0) | (flags != null ? 4 : 0) | (p.isEmpty() ? 0 : 8));
+         for (int i = 0; i < 3; i++) {
+            signed(out, at[i] - before[i]);
+         }
+         before = at;
+         if (name != null) {
+            text(out, name.getAsString());
+         }
+         if (color != null) {
+            number(out, color.getAsInt());
+         }
+         if (flags != null) {
+            number(out, flags.getAsInt());
+         }
+         if (!p.isEmpty()) {
+            text(out, p.toString());
+         }
+      }
+   }
+
    // ----- reading -----
 
+   private static int number(ByteBuffer in) {
+      int n = 0;
+      for (int shift = 0; shift < 35; shift += 7) {
+         int b = in.get();
+         n |= (b & 127) << shift;
+         if (b >= 0) {
+            return n;
+         }
+      }
+      throw new IllegalArgumentException(UNREADABLE);
+   }
+
+   private static int signed(ByteBuffer in) {
+      int n = number(in);
+      return n >>> 1 ^ -(n & 1);
+   }
+
+   private static String text(ByteBuffer in) {
+      int n = number(in);
+      if (n < 0 || n > in.remaining()) {
+         throw new IllegalArgumentException(UNREADABLE);
+      }
+      byte[] bytes = new byte[n];
+      in.get(bytes);
+      return new String(bytes, StandardCharsets.UTF_8);
+   }
+
+   private static JsonArray readPoints(ByteBuffer in) {
+      int n = number(in);
+      if (n < 0 || n > MOST_POINTS) {
+         throw new IllegalArgumentException("The code has too many waypoints.");
+      }
+      JsonArray out = new JsonArray();
+      int[] at = new int[3];
+      for (int k = 0; k < n; k++) {
+         int has = in.get();
+         for (int i = 0; i < 3; i++) {
+            at[i] += signed(in);
+         }
+         String name = (has & 1) != 0 ? text(in) : null;
+         int color = (has & 2) != 0 ? number(in) : Point.GREEN;
+         int flags = (has & 4) != 0 ? number(in) : 0;
+         JsonObject p = (has & 8) != 0 ? json(text(in)).getAsJsonObject() : new JsonObject();
+         p.addProperty("x", at[0]);
+         p.addProperty("y", at[1]);
+         p.addProperty("z", at[2]);
+         p.addProperty("color", color);
+         if (name != null) {
+            p.addProperty("name", name);
+         }
+         if (flags != 0) {
+            p.addProperty("flags", flags);
+         }
+         out.add(p);
+      }
+      return out;
+   }
+
    static Read read(String code) {
-      JsonObject root = json(unpack(code.substring(PREFIX.length()))).getAsJsonObject();
+      ByteBuffer in = ByteBuffer.wrap(unpack(code.substring(PREFIX.length())));
+      try {
+         return read(in);
+      } catch (java.nio.BufferUnderflowException | IllegalStateException | NullPointerException | IndexOutOfBoundsException e) {
+         throw new IllegalArgumentException(UNREADABLE, e);
+      }
+   }
+
+   private static Read read(ByteBuffer in) {
+      JsonObject root = json(text(in)).getAsJsonObject();
       List<Route> routes = new ArrayList<>();
       for (JsonElement e : root.getAsJsonArray("r")) {
          JsonObject o = e.getAsJsonObject();
          o.remove("id");
-         if (o.get("waypoints") instanceof JsonArray points) {
-            for (JsonElement p : points) {
-               if (!p.getAsJsonObject().has("color")) {
-                  p.getAsJsonObject().addProperty("color", Point.GREEN);
-               }
-            }
-         }
+         o.add("waypoints", readPoints(in));
          routes.add(Route.load(o, null));
       }
       List<Folder> folders = new ArrayList<>();
@@ -191,21 +317,29 @@ final class Share {
       return new Read("Fluffy-Addons", routes, folders, filed);
    }
 
-   private static String unpack(String body) {
-      try (InputStream in = new InflaterInputStream(new ByteArrayInputStream(Base64.getUrlDecoder().decode(body)), new java.util.zip.Inflater(true))) {
-         return text(in);
+   private static byte[] unpack(String body) {
+      Inflater inflater = new Inflater(true);
+      inflater.setDictionary(COMMON);
+      try (InputStream in = new InflaterInputStream(new ByteArrayInputStream(Base64.getUrlDecoder().decode(body)), inflater)) {
+         return bytes(in);
       } catch (IOException | IllegalArgumentException e) {
-         throw new IllegalArgumentException("Import code is not readable. If this was copied from Discord, ensure it was inside of a ```code``` block.", e);
+         throw new IllegalArgumentException(UNREADABLE, e);
+      } finally {
+         inflater.end();
       }
    }
 
    /** Reads it all, but not more than a share can sensibly be. */
-   static String text(InputStream in) throws IOException {
+   private static byte[] bytes(InputStream in) throws IOException {
       byte[] bytes = in.readNBytes(MOST_CHARS + 1);
       if (bytes.length > MOST_CHARS) {
          throw new TooBig();
       }
-      return new String(bytes, StandardCharsets.UTF_8);
+      return bytes;
+   }
+
+   static String text(InputStream in) throws IOException {
+      return new String(bytes(in), StandardCharsets.UTF_8);
    }
 
    static final class TooBig extends IllegalStateException {

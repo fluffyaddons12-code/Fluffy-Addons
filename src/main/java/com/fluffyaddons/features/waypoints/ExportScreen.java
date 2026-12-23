@@ -33,6 +33,7 @@ final class ExportScreen extends Menu {
    private List<String> lines = List.of();
    private long copied;
    private Knob copy;
+   private Knob format;
    private int margin;
    private int left;
    private int inner;
@@ -109,9 +110,9 @@ final class ExportScreen extends Menu {
       int rows = (targets.size() + columns - 1) / columns;
       columns = Math.min(columns, Math.max((targets.size() + rows - 1) / rows, Math.min(3, columns)));
       boolean many = this.routes.size() > 1;
-      int top = this.margin + 22 + 8;
-      int head = top + 8 + ROW + 4 + rows * 28 - 8 + 10;
-      int foot = 14 + BUTTON + this.margin;
+      int top = this.margin + 36;
+      int head = top + ROW + rows * 28 - 8 + 16;
+      int foot = 16 + BUTTON + this.margin;
       int most = this.height - 2 * this.margin;
       int routesH = many ? ROW + 6 : 0;
       this.codeH = Math.clamp(most - head - routesH - ROW - foot, 2 * LINE + 16, 4 * LINE + 16);
@@ -119,16 +120,16 @@ final class ExportScreen extends Menu {
       this.dialog(w, head + routesH + this.listH + ROW + this.codeH + foot);
       this.left = this.px + EDGE;
       this.write();
-      this.formatY = this.py + top + 8;
+      this.formatY = this.py + top;
       int cell = (this.inner - GAP * (columns - 1)) / columns;
       for (int i = 0; i < targets.size(); i++) {
          Export.Target t = targets.get(i);
-         Knob k = this.add(new Knob(this.left + i % columns * (cell + GAP), this.formatY + ROW + 4 + i / columns * 28, cell, t.label, () -> {
+         Knob k = this.add(new Knob(this.left + i % columns * (cell + GAP), this.formatY + ROW + i / columns * 28, cell, t.label, () -> {
             this.target = last = t;
             this.rebuildWidgets();
          }));
          if (t == this.target) {
-            k.ink(accent());
+            this.format = k.ink(accent());
          }
       }
       if (this.target != Export.Target.OWN || !this.rooms()) {
@@ -175,12 +176,17 @@ final class ExportScreen extends Menu {
    }
 
    @Override
+   void over(GuiGraphicsExtractor g, int mx, int my) {
+      g.fill(this.format.getX() + 2, this.format.getBottom() - 2, this.format.getRight() - 2, this.format.getBottom() - 1, accent());
+   }
+
+   @Override
    void paint(GuiGraphicsExtractor g, int mx, int my) {
       this.copy.label(System.currentTimeMillis() < this.copied ? "Copied!" : "Copy");
       int y = this.py + this.margin;
       g.text(this.font, this.title, this.left, y, TEXT, false);
       clip(g, this.font, Texts.styled(this.subtitle()), this.left, y + 10, this.inner, DIM);
-      g.fill(this.left, y + 26, this.left + this.inner, y + 27, BORDER);
+      g.fill(this.left, y + 28, this.left + this.inner, y + 29, BORDER);
       g.text(this.font, "Format", this.left, this.formatY, DIM, false);
       if (this.routes.size() > 1) {
          int w = this.clip(g, "Routes", this.left, this.routesY, 60, DIM);
