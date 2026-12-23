@@ -10,18 +10,18 @@ import com.fluffyaddons.core.util.Chat;
 import com.fluffyaddons.core.util.ContainerHooks;
 import com.fluffyaddons.core.util.Guard;
 import com.fluffyaddons.core.util.Skyblock;
+import com.fluffyaddons.core.util.TabLines;
 import com.fluffyaddons.core.util.Ticks;
 import com.fluffyaddons.features.itemlist.ItemListCalc;
 import com.fluffyaddons.features.itemvalue.ItemValue;
 import com.fluffyaddons.features.profileviewer.SkyNetworth;
-import com.fluffyaddons.mixin.fancytab.TabOverlayAccessor;
 import com.mojang.blaze3d.platform.InputConstants;
+import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import net.minecraft.network.chat.Component;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 
@@ -191,13 +191,10 @@ public final class TradingHelpers {
 
       /** Hours left, 0 when not active, -1 when unknown. */
       static double hoursLeft() {
-         Minecraft mc = Minecraft.getInstance();
-         Component footer = ((TabOverlayAccessor) mc.gui.hud.getTabList()).fluffy$footer();
-         if (footer == null) return -1;
-         String[] lines = Skyblock.strip(footer.getString()).split("\n");
-         for (int i = 0; i < lines.length - 1; i++) {
-            if (!lines[i].trim().equals("Cookie Buff")) continue;
-            String next = lines[i + 1].trim();
+         List<String> lines = TabLines.footer();
+         for (int i = 0; i < lines.size() - 1; i++) {
+            if (!lines.get(i).equals("Cookie Buff")) continue;
+            String next = lines.get(i + 1);
             if (next.startsWith("Not active")) return 0;
             Matcher m = TIME.matcher(next);
             if (!m.find() || m.group().isBlank()) return -1;

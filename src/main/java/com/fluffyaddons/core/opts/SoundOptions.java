@@ -33,6 +33,7 @@ public final class SoundOptions {
          "vampirehelper", "witherdragons", "melodyalert", "firefreeze", "puzzlesolvers", "contesthelper");
       add(pling, 1.0F, 0.6F, "chatcommands", "arrows", "deployables", "twilightpoison", "lassoalert");
       add(pling, 1.0F, 0.5F, "f7titles");
+      add(pling, 0.8F, 0.8F, "godpotion", "serverrestart");
       add(pling, 1.5F, 0.6F, "maxorcrystals");
       add(SoundEvents.ANVIL_LAND, 0.5F, 1.0F, "simonsays");
       add(pling, 0.7F, 1.0F, "farmingfortune", "farmingspeed");

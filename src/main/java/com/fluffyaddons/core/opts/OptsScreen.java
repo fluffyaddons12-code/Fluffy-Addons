@@ -1,6 +1,7 @@
 package com.fluffyaddons.core.opts;
 
 import com.fluffyaddons.core.Feature;
+import com.fluffyaddons.core.hud.Bubble;
 import com.fluffyaddons.core.ui.FluffyScreen;
 import com.fluffyaddons.core.util.ModSounds;
 import java.util.function.Consumer;
@@ -105,6 +106,12 @@ public class OptsScreen extends FluffyScreen {
    /** The rows for a player's own sound: a sound ID or a file name, and the folder the files go in. */
    public OptsScreen customSound(java.util.function.Supplier<String> get, Consumer<String> set) {
       return this.text("Custom sound", ModSounds.CUSTOM_HINT, 120, get, set).button("Your sound files (.ogg, .wav)", "Open folder", ModSounds::openFolder);
+   }
+
+   /** The look of a {@link Bubble}, as the last rows. */
+   public OptsScreen bubble(Bubble.Style style) {
+      Bubble.rows(this, this.rows, style);
+      return this;
    }
 
    /** Saves the module's own config too when the screen closes. */

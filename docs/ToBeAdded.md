@@ -4,7 +4,7 @@ Every SkyBlock feature from the mods we track, by category, and whether Fluffy-A
 
 **Fluffy column:** ✅ = added, ◐ = partly added, ✖ = Akame passed on it or had it removed, empty = not added yet. ● = that mod has it, # = how many mods have it. "Other mods" names mods outside the 12 columns (licenses in the mod tables at the bottom; *idea only* = never copy the code).
 
-**Totals:** 353 features. Added 215, partly 4, passed / removed 9, not added yet 125.
+**Totals:** 353 features. Added 217, partly 5, passed / removed 9, not added yet 122.
 
 ## Mining
 
@@ -358,9 +358,9 @@ Every SkyBlock feature from the mods we track, by category, and whether Fluffy-A
 | Location info at the top, NPC dialogue overlay |  |  |  |  |  |  |  |  |  |  |  |  | SkyCubed | 1 |  |
 | Island minimap with NPCs (outside dungeons) |  |  |  |  |  |  |  |  |  |  |  |  | SkyCubed | 1 |  |
 | Tab widgets moved onto the HUD |  |  |  | ● |  |  |  |  |  |  |  |  |  | 1 |  |
-| Mayor overlay (current mayor and perks) |  |  |  | ● |  |  |  |  |  |  |  |  |  | 1 |  |
-| Active potion effects display, God Potion expiry warning |  |  |  | ● |  |  |  |  |  |  |  |  |  | 1 |  |
-| Server restart title |  |  |  | ● |  |  |  |  |  |  |  |  |  | 1 |  |
+| Mayor overlay (current mayor and perks) |  |  |  | ● |  |  |  |  |  |  |  |  |  | 1 | ✅ |
+| Active potion effects display, God Potion expiry warning |  |  |  | ● |  |  |  |  |  |  |  |  |  | 1 | ◐ (expiry warning only) |
+| Server restart title |  |  |  | ● |  |  |  |  |  |  |  |  |  | 1 | ✅ |
 | Movable / editable hotbar, SkyBlock XP on the XP bar, boss bar hider |  |  |  | ● |  |  |  |  |  |  |  |  | SkyCubed, SBT | 3 |  |
 
 ## Visual / render

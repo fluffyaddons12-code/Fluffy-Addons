@@ -1,5 +1,6 @@
 package com.fluffyaddons.core.util;
 
+import com.fluffyaddons.mixin.fancytab.TabOverlayAccessor;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -78,6 +79,19 @@ public final class TabLines {
          break;
       }
       return out;
+   }
+
+   private static List<String> footer = List.of();
+   private static Component footerSeen;
+
+   /** The lines under the tab list (Active Effects, Cookie Buff...), trimmed and without colour codes. Read again only when Hypixel sends a new one. */
+   public static List<String> footer() {
+      Component now = ((TabOverlayAccessor) Minecraft.getInstance().gui.hud.getTabList()).fluffy$footer();
+      if (now != footerSeen) {
+         footerSeen = now;
+         footer = now == null ? List.of() : Skyblock.strip(now.getString()).lines().map(String::trim).toList();
+      }
+      return footer;
    }
 
    /** First plain tab line containing text, or null. */

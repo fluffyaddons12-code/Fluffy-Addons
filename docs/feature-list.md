@@ -242,6 +242,9 @@ Every module in the mod, read from the code on Dec 21 2026 (main after v1.21.30,
 | Command Keybinds | Keys for pets, storage, wardrobe, loadouts, stats, dungeon hub and potion bag |
 | Command Shortcuts | Short commands (/d = /warp dungeon_hub) and keys for commands (G = /storage), with SkyBlock presets |
 | Cookie Warning | Warns when your Booster Cookie has run out or is about to |
+| God Potion Warning | Warns before your God Potion runs out, and when it has |
+| Server Restart Warning | Warns when the server you are on is about to restart, and again shortly before it closes |
+| Mayor Perks | Shows the current mayor, minister, their perks and the time to the next mayor; a new mayor's perks in chat |
 | Equipment Display | Shows your equipped necklace, cloak, belt and gloves next to your inventory (click them to open your stats menu) |
 | Experiment Solvers | Solves Chronomatron, Ultrasequencer and Superpairs at the Experimentation Table |
 | FPS / Ping / TPS | Shows your FPS, ping and the server's TPS, together or as separate HUDs |
