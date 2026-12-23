@@ -142,6 +142,11 @@ public final class PvItems {
       if (model != null) {
          s.set(DataComponents.ITEM_MODEL, model);
       }
+      // Paper that is really another item, whose model isn't loaded. A model from a pack that isn't here would draw as paper too.
+      String named = tag.getStringOr("ItemModel", "");
+      if (item == Items.PAPER && !PvModels.drawable(model) && !sbId.isEmpty()) {
+         s = PvModels.standIn(s, sbId, named);
+      }
       if (item == Items.POTION || item == Items.SPLASH_POTION) {
          s.set(DataComponents.POTION_CONTENTS, new PotionContents(Optional.empty(), Optional.of(POTION_COLORS[damage & 15]), List.of(), Optional.empty()));
       }

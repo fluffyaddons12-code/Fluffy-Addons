@@ -63,6 +63,12 @@ public final class SkyNetworth {
       return o == null || !o.has("item_model") ? null : net.minecraft.resources.Identifier.tryParse(o.get("item_model").getAsString());
    }
 
+   /** Whether Hypixel draws this item with its own model: its plain material says nothing about how it looks. */
+   static boolean packOnly(String id) {
+      JsonObject o = items.get(id);
+      return o != null && o.has("item_model");
+   }
+
    /** The item's name in Hypixel's item list, else its id. */
    static String name(String id) {
       JsonObject o = items.get(id);
@@ -73,7 +79,8 @@ public final class SkyNetworth {
    static ItemStack look(String id) {
       JsonObject o = items.get(id);
       if (o == null || !o.has("material")) {
-         return new ItemStack(ItemRepo.vanilla(id));
+         ItemStack plain = new ItemStack(ItemRepo.vanilla(id));
+         return plain.is(net.minecraft.world.item.Items.PAPER) ? PvModels.standIn(plain, id, "") : plain;
       }
       ItemStack s = new ItemStack(ItemRepo.vanilla(o.get("material").getAsString() + ":" + (o.has("durability") ? o.get("durability").getAsInt() : 0)));
       if (o.has("skin") && o.get("skin").isJsonObject() && o.getAsJsonObject("skin").has("value")) {
@@ -82,6 +89,8 @@ public final class SkyNetworth {
       net.minecraft.resources.Identifier model = PvModels.find(id);
       if (model != null) {
          s.set(DataComponents.ITEM_MODEL, model);
+      } else if (s.is(net.minecraft.world.item.Items.PAPER) && o.has("item_model")) {
+         return PvModels.standIn(s, id, o.get("item_model").getAsString());
       }
       return s;
    }

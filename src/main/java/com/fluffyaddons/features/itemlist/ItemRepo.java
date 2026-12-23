@@ -51,6 +51,7 @@ import org.slf4j.LoggerFactory;
 public final class ItemRepo {
    static final Logger LOG = LoggerFactory.getLogger("Fluffy-Addons/Item List");
    private static final String REPO = "NotEnoughUpdates/NotEnoughUpdates-REPO";
+   private static final Pattern MODEL = Pattern.compile("ItemModel:\"([^\"]+)\"");
    private static final Pattern TEXTURE = Pattern.compile("Value:\"([A-Za-z0-9+/=]+)\"");
 
    public enum Kind { ITEM, PET, MOB, NPC, ENCHANT, RUNE }
@@ -70,7 +71,10 @@ public final class ItemRepo {
       public String requires = "";
       /** Leather dye colour from the repo's nbt, or -1. */
       public int color = -1;
+      /** The item model the repo lists, or null. */
+      private String model;
       private ItemStack stack;
+      private int looks;
 
       Entry(String id, String name, String itemId, int damage, List<String> lore, String texture, boolean glint, Kind kind, String wiki) {
          this.id = id;
@@ -86,7 +90,10 @@ public final class ItemRepo {
       }
 
       public ItemStack stack() {
-         if (this.stack == null) {
+         // Built again when the pack that has the item's own model has loaded since.
+         int looks = com.fluffyaddons.features.profileviewer.PvModels.stamp();
+         if (this.stack == null || this.looks != looks) {
+            this.looks = looks;
             this.stack = build(this);
          }
          return this.stack;
@@ -131,6 +138,7 @@ public final class ItemRepo {
    private static volatile Map<String, Entry> items = Map.of();
    private static volatile List<Entry> sorted = List.of();
    private static volatile Map<String, List<Recipe>> usages = Map.of();
+   private static final Pattern COLOR = Pattern.compile("color:(\\d+)");
    private static volatile boolean loading;
    private static volatile String status = "Not loaded";
 
@@ -255,7 +263,7 @@ public final class ItemRepo {
    private static void parse(Path zip) throws Exception {
       Map<String, Entry> map = new HashMap<>();
       Map<String, JsonObject> raw = new HashMap<>();
-      try (ZipInputStream in = new ZipInputStream(Files.newInputStream(zip))) {
+      try (ZipInputStream in = new ZipInputStream(new java.io.BufferedInputStream(Files.newInputStream(zip), 1 << 16))) {
          ZipEntry e;
          while ((e = in.getNextEntry()) != null) {
             String n = e.getName();
@@ -296,7 +304,11 @@ public final class ItemRepo {
          String wiki = o.get("info") instanceof JsonArray a && !a.isEmpty() ? a.get(0).getAsString() : null;
          Entry ent = new Entry(id, str(o, "displayname"), str(o, "itemid"), o.has("damage") ? o.get("damage").getAsInt() : 0, lore,
             m.find() ? m.group(1) : null, nbt.contains("ench:[") || nbt.contains("ench:{"), kind, wiki);
-         Matcher cm = java.util.regex.Pattern.compile("color:(\\d+)").matcher(nbt);
+         Matcher im = MODEL.matcher(nbt);
+         if (im.find()) {
+            ent.model = im.group(1);
+         }
+         Matcher cm = COLOR.matcher(nbt);
          if (cm.find()) {
             try {
                ent.color = Integer.parseInt(cm.group(1));
@@ -706,6 +718,8 @@ public final class ItemRepo {
          net.minecraft.resources.Identifier model = com.fluffyaddons.features.profileviewer.PvModels.find(e.id.replace(':', '-'));
          if (model != null) {
             s.set(DataComponents.ITEM_MODEL, model);
+         } else if (it == Items.PAPER && e.model != null) {
+            s = com.fluffyaddons.features.profileviewer.PvModels.standIn(s, e.id, e.model);
          }
       } catch (Exception ignored) {
       }
