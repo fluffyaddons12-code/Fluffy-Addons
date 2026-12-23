@@ -56,6 +56,7 @@ public final class SoundOptions {
       add(SoundEvents.TOTEM_USE, 1.0F, 0.8F, "rngdroptotem");
       add(pling, 1.6F, 0.8F, "blazeslayer");
       add(SoundEvents.EXPERIENCE_ORB_PICKUP, 0.5F, 1.0F, "abilityalert");
+      add(SoundEvents.EXPERIENCE_ORB_PICKUP, 0.8F, 1.0F, "scorecalculator");
       add(pling, 0.5F, 1.0F, "fullinventory");
       add(SoundEvents.NOTE_BLOCK_HAT.value(), 1.2F, 0.8F, "mirrorverse");
    }

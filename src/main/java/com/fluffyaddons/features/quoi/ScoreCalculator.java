@@ -11,6 +11,8 @@ import com.fluffyaddons.core.util.Chat;
 import com.fluffyaddons.core.util.ChatBus;
 import com.fluffyaddons.core.util.Dungeon;
 import com.fluffyaddons.core.util.Guard;
+import com.fluffyaddons.core.util.Mayor;
+import com.fluffyaddons.core.util.ModSounds;
 import com.fluffyaddons.core.util.Skyblock;
 import com.fluffyaddons.features.tunnelmaps.Area;
 import java.util.ArrayList;
@@ -22,6 +24,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.network.chat.Component;
+import net.minecraft.sounds.SoundEvents;
 
 /**
  * Live dungeon score (secrets, rooms, skill, speed, bonus), ported from quoi! by jcnlk
@@ -186,7 +189,7 @@ public final class ScoreCalculator extends Feature {
       int puzzlePenalty = Math.max(0, this.puzzles - this.puzzlesDone) * 10;
       int deathPenalty = Math.max(0, this.deaths * 2 - (c().spiritPet ? 1 : 0));
       int skill = Math.max(20, Math.min(100, 20 + (int)Math.floor(ratio * 80) - puzzlePenalty - deathPenalty));
-      int bonus = Math.min(5, this.crypts) + (this.mimic && floor >= 6 ? 2 : 0) + (this.prince ? 1 : 0) + (this.bat ? 1 : 0) + (c().paul ? 10 : 0);
+      int bonus = Math.min(5, this.crypts) + (this.mimic && floor >= 6 ? 2 : 0) + (this.prince ? 1 : 0) + (this.bat ? 1 : 0) + (c().forcePaul || Mayor.hasPerk("EZPZ") ? 10 : 0);
       return new Score(secrets, (int)Math.floor(ratio * 60), skill, speed(floor, master, this.seconds), bonus);
    }
 
@@ -203,6 +206,23 @@ public final class ScoreCalculator extends Feature {
          return -1;
       }
       return Math.max(0, (int)Math.ceil(points / 40.0 * Math.ceil(totalSecrets * need)) - this.secretsFound);
+   }
+
+   private void alert(int score, String color, String sub) {
+      Config c = c();
+      this.bubble.show(color + "§l" + score + " Score!", sub);
+      if (c.chatAlert) {
+         String time = this.seconds >= 60 ? this.seconds / 60 + "m " + this.seconds % 60 + "s" : this.seconds + "s";
+         int floor = Dungeon.floor();
+         String where = floor < 0 ? "" : " §8| " + (Dungeon.master() ? "§cM" + floor : floor == 0 ? "§aEntrance" : "§aF" + floor);
+         Chat.mod(color + score + " score §freached in §6" + time + where);
+      }
+      if (c.alertSound) {
+         ModSounds.play("scorecalculator", SoundEvents.EXPERIENCE_ORB_PICKUP, 0.8F, 1.0F);
+      }
+      if (c.partyChat) {
+         Chat.command("pc " + score + " score reached!");
+      }
    }
 
    private static String col(int score) {
@@ -251,19 +271,13 @@ public final class ScoreCalculator extends Feature {
          if (t >= 270 && !this.said270) {
             this.said270 = true;
             if (c.alert270) {
-               this.bubble.show("§e§l270 Score!", "§fS rank reached");
-               if (c.partyChat) {
-                  Chat.command("pc 270 score reached!");
-               }
+               this.alert(270, "§e", "§fS rank reached");
             }
          }
          if (t >= 300 && !this.said300) {
             this.said300 = true;
             if (c.alert300) {
-               this.bubble.show("§a§l300 Score!", "§fS+ reached");
-               if (c.partyChat) {
-                  Chat.command("pc 300 score reached!");
-               }
+               this.alert(300, "§a", "§fS+ reached");
             }
          }
       });
@@ -296,7 +310,10 @@ public final class ScoreCalculator extends Feature {
       public boolean alert270 = true;
       public boolean alert300 = true;
       public boolean partyChat = false;
-      public boolean paul = false;
+      /** For when Hypixel's election page doesn't show the perk (Jerry's Perkpocalypse). */
+      public boolean forcePaul = false;
+      public boolean chatAlert = true;
+      public boolean alertSound = true;
       public boolean spiritPet = true;
       public Bubble.Style bubble = new Bubble.Style();
       public HudPos bubblePos = new HudPos(0.40F, 0.18F);
@@ -333,11 +350,13 @@ public final class ScoreCalculator extends Feature {
          this.rows.add(new Toggle("Background box", () -> c.box, v -> c.box = v));
          this.rows.add(new Slider("Box opacity", 0, 100, 1, () -> c.opacity, v -> c.opacity = (int)Math.round(v), v -> Math.round(v) + "%"));
          this.rows.add(new Header("Score rules"));
-         this.rows.add(new Toggle("Paul's EZPZ (+10 bonus)", () -> c.paul, v -> c.paul = v));
+         this.rows.add(new Toggle("Always add Paul's +10", () -> c.forcePaul, v -> c.forcePaul = v));
          this.rows.add(new Toggle("First death has a Spirit pet", () -> c.spiritPet, v -> c.spiritPet = v));
          this.rows.add(new Header("Alerts"));
          this.rows.add(new Toggle("270 alert", () -> c.alert270, v -> c.alert270 = v));
          this.rows.add(new Toggle("300 alert", () -> c.alert300, v -> c.alert300 = v));
+         this.rows.add(new Toggle("Chat message (only you see it)", () -> c.chatAlert, v -> c.chatAlert = v));
+         this.rows.add(new Toggle("Sound", () -> c.alertSound, v -> c.alertSound = v));
          this.rows.add(new Toggle("Also say it in party chat", () -> c.partyChat, v -> c.partyChat = v));
          Bubble.rows(this, this.rows, c.bubble);
       }
