@@ -133,6 +133,12 @@ public class OptsScreen extends FluffyScreen {
       return this;
    }
 
+   /** A key saved as its number (-1 for none), for keys that only count inside a menu. */
+   public OptsScreen keyCode(String label, java.util.function.IntSupplier get, java.util.function.IntConsumer set) {
+      this.rows.add(new KeyCapture(label, get, set));
+      return this;
+   }
+
    public OptsScreen button(String label, String value, Runnable run) {
       this.rows.add(new Action(label, run) {
          @Override

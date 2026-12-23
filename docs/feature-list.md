@@ -278,6 +278,7 @@ Every module in the mod, read from the code on Dec 21 2026 (main after v1.21.30,
 | Toggle Sprint | Always sprint when moving forward |
 | Trade Value | Shows the total value of both sides of a player trade |
 | Wardrobe Keys | In the Wardrobe, press 1-9 to equip that slot |
+| Loadout Keys | In the Loadouts menu, press a number key to equip that loadout; every key can be changed |
 
 ### Lore (10)
 
