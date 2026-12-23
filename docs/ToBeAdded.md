@@ -334,7 +334,8 @@ Every SkyBlock feature from the mods we track, by category, and whether Fluffy-A
 | Smooth chat animation |  |  |  |  |  |  |  |  |  |  |  | ● |  | 1 |  |
 | Disable chat auto-scroll |  |  |  |  |  |  |  |  |  |  |  |  | Devonian | 1 |  |
 | Guild / party message formatter, friend join messages |  |  |  |  |  |  |  |  |  |  |  |  | Zen | 1 |  |
-| Chat tabs (All / Party / Guild / PM) and chat search (Ctrl+F) |  |  |  |  |  |  |  |  |  |  |  |  | Enhanced Chat | 1 |  |
+| Chat tabs (All / Party / Guild / PM) |  |  |  |  |  |  |  |  |  |  |  |  | Enhanced Chat | 1 |  |
+| Chat search (Ctrl+F) |  |  |  |  |  |  |  |  |  |  |  |  | Enhanced Chat | 1 | ✅ |
 | Player chat format: hide ranks, level colour, reorder parts |  |  |  | ● |  |  |  |  |  |  |  |  |  | 1 |  |
 | Chat translator |  |  |  | ● |  |  |  |  |  |  |  |  |  | 1 |  |
 | Chat colour bar by message type |  |  |  |  |  |  |  |  |  |  |  |  | SkyCubed | 1 |  |

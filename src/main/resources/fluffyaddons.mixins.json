@@ -42,6 +42,7 @@
 		"chatpeek.HudChatMixin",
 		"chatextender.ChatHistoryMixin",
 		"chatpeek.ChatHeightMixin",
+		"chatsearch.ChatSearchMixin",
 		"core.BundlePacketMixin",
 		"core.PacketProcessorMixin",
 		"core.PingMonitorMixin",

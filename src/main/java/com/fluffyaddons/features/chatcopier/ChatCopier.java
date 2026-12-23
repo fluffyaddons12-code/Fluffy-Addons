@@ -4,6 +4,7 @@ import com.fluffyaddons.core.util.Keys;
 
 import com.fluffyaddons.core.JsonConfig;
 import com.fluffyaddons.core.ui.HudMessage;
+import com.fluffyaddons.features.chatsearch.ChatSearch;
 import java.util.List;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents;
@@ -11,6 +12,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.ChatComponent;
 import net.minecraft.client.gui.screens.ChatScreen;
+import net.minecraft.client.multiplayer.chat.GuiMessage;
 import org.lwjgl.glfw.GLFW;
 
 /**
@@ -95,45 +97,33 @@ public final class ChatCopier {
       return null;
    }
 
-   /** Plain text of the whole chat message under the mouse, or null. */
-   static String messageAt(double mx, double my) {
-      try {
-         Minecraft mc = Minecraft.getInstance();
-         ChatComponent chat = chat(mc);
-         double scale = mc.options.chatScale().get();
-         int lineH = (int)(9.0 * (mc.options.chatLineSpacing().get() + 1.0));
-         int height = mc.getWindow().getGuiScaledHeight();
-         int width = ChatComponent.getWidth(mc.options.chatWidth().get());
-         double cx = mx / scale - 4.0;
-         double cy = (height - my - 40.0) / (scale * lineH);
-         if (cx < -4.0 || cx > width + 8.0 || cy < 0.0) {
-            return null;
-         }
-         List<?> lines = chat.trimmedMessages;
-         int idx = (int)Math.floor(cy) + chat.chatScrollbarPos;
-         if (idx < 0 || idx >= lines.size()) {
-            return null;
-         }
-         // Lines are newest-first; a message's last wrapped line (endOfEntry) comes first in the list.
-         int msg = -1;
-         for (int i = 0; i <= idx; i++) {
-            if (Boolean.TRUE.equals(call(lines.get(i), boolean.class))) {
-               msg++;
-            }
-         }
-         List<?> all = chat.allMessages;
-         if (msg < 0 || msg >= all.size()) {
-            return null;
-         }
-         Object content = call(all.get(msg), net.minecraft.network.chat.Component.class);
-         if (content == null) {
-            return null;
-         }
-         String text = ChatFormatting.stripFormatting(((net.minecraft.network.chat.Component)content).getString());
-         // Chat Tweaks' compact counter is not part of the real message.
-         return com.fluffyaddons.features.chattweaks.ChatTweaks.INSTANCE.isEnabled() ? text.replaceFirst(" \\(\\d+\\)$", "") : text;
-      } catch (Throwable t) {
+   /** The chat line under the mouse, or null. */
+   public static GuiMessage.Line lineAt(double mx, double my) {
+      Minecraft mc = Minecraft.getInstance();
+      ChatComponent chat = mc.gui.hud.getChat();
+      double scale = mc.options.chatScale().get();
+      int lineH = (int)(9.0 * (mc.options.chatLineSpacing().get() + 1.0));
+      int height = mc.getWindow().getGuiScaledHeight();
+      int width = ChatComponent.getWidth(mc.options.chatWidth().get());
+      double cx = mx / scale - 4.0;
+      double cy = (height - my - 40.0) / (scale * lineH);
+      if (cx < -4.0 || cx > width + 8.0 || cy < 0.0 || cy >= chat.getLinesPerPage()) {
          return null;
       }
+      // Newest first. While Chat Search is on, only the found lines are on screen.
+      List<GuiMessage.Line> lines = ChatSearch.lines(chat.trimmedMessages);
+      int idx = (int)Math.floor(cy) + chat.chatScrollbarPos;
+      return idx < lines.size() ? lines.get(idx) : null;
+   }
+
+   /** Plain text of the whole chat message under the mouse, or null. */
+   static String messageAt(double mx, double my) {
+      GuiMessage.Line line = lineAt(mx, my);
+      if (line == null) {
+         return null;
+      }
+      String text = ChatFormatting.stripFormatting(line.parent().content().getString());
+      // Chat Tweaks' compact counter is not part of the real message.
+      return com.fluffyaddons.features.chattweaks.ChatTweaks.INSTANCE.isEnabled() ? text.replaceFirst(" \\(\\d+\\)$", "") : text;
    }
 }
