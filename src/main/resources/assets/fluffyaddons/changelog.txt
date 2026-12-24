@@ -8,6 +8,7 @@
 * /pv, Party Finder and SkyBlock Wrapped are redone to match
 * Pictures instead of lists of names: skies, weather, shader looks, hand designs, crosshairs and your own pictures all show what you get before you pick
 * A new Wardrobe for hats, capes, cat ears and tail
+* Custom Pets Menu: fixes pets such as the Golden Dragon going missing from the grid and the search
 - Custom Sky, Custom Weather, Fluffy Shaders, GIF HUD, Hand Customization and Item Animations: a panel at the side, so you see the game change while you pick. Rarely used settings are under "More options"
 - GIF HUD: drag a picture on the screen to move it, scroll on it to resize it
 - Custom Weather: a compass for the wind
@@ -29,6 +30,9 @@
 - /pv: inventories have a list of pages beside them, items have a tint of their rarity, and dungeon floors switch between Normal and Master
 - Party Finder: bigger rows with the floor, the note and who is missing, new party and refresh in the title bar, and a Join button beside the party's members
 - SkyBlock Wrapped: how long you played each day at a glance, and arrows to look at other months
+- Custom Pets Menu: every page is read once each time you start the game, and again when pets have moved between pages. Before, a pet that moved to a remembered page could be missing until you pressed Refresh
+- Custom Pets Menu: pets with a mark in front of their name or extra tags around it are no longer left out
+- Custom Pets Menu: searching "gdrag" finds the Golden Dragon
 
 ## 1.21.85
 * Custom Sky has its own sun and moon, goes all the way around and follows the time of day
