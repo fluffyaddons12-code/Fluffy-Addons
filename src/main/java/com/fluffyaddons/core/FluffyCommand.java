@@ -18,6 +18,7 @@ public final class FluffyCommand {
       ClientCommandRegistrationCallback.EVENT.register((dispatcher, context) -> dispatcher.register(finder("finditem")));
       ClientCommandRegistrationCallback.EVENT.register((dispatcher, context) -> dispatcher.register(accessories("missingacc")));
       ClientCommandRegistrationCallback.EVENT.register((dispatcher, context) -> dispatcher.register(accessories("missingmp")));
+      ClientCommandRegistrationCallback.EVENT.register((dispatcher, context) -> dispatcher.register(museum("missingmuseum")));
       ClientCommandRegistrationCallback.EVENT.register((dispatcher, context) -> dispatcher.register(
          ClientCommands.literal("fluffy")
             .executes(ctx -> {
@@ -101,6 +102,7 @@ public final class FluffyCommand {
             }))
             .then(finder("find"))
             .then(accessories("accessories"))
+            .then(museum("museum"))
             .then(ClientCommands.literal("resetburrows").executes(ctx -> {
                com.fluffyaddons.features.diana.BurrowGuesser.INSTANCE.resetCommand();
                return 1;
@@ -131,6 +133,13 @@ public final class FluffyCommand {
    private static com.mojang.brigadier.builder.LiteralArgumentBuilder<FabricClientCommandSource> accessories(String name) {
       return ClientCommands.literal(name).executes(ctx -> {
          com.fluffyaddons.features.missingaccessories.MissingAccessories.request();
+         return 1;
+      });
+   }
+
+   private static com.mojang.brigadier.builder.LiteralArgumentBuilder<FabricClientCommandSource> museum(String name) {
+      return ClientCommands.literal(name).executes(ctx -> {
+         com.fluffyaddons.features.missingmuseum.MissingMuseum.request();
          return 1;
       });
    }
