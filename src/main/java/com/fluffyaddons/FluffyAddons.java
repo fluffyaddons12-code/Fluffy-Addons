@@ -104,6 +104,7 @@ public final class FluffyAddons implements ClientModInitializer {
       FeatureManager.register(RenderOptimiser.INSTANCE);
       FeatureManager.register(ItemAnimations.INSTANCE);
       FeatureManager.register(PlayerDisplay.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.hidearmorbar.HideArmorBar.INSTANCE);
       FeatureManager.register(ChatCommands.INSTANCE);
       FeatureManager.register(CommandKeybinds.INSTANCE);
       FeatureManager.register(EtherwarpOverlay.INSTANCE);
@@ -235,6 +236,7 @@ public final class FluffyAddons implements ClientModInitializer {
       FeatureManager.register(com.fluffyaddons.features.timechanger.TimeChanger.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.customweather.CustomWeather.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.customsky.CustomSky.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.connected.ConnectedTextures.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.autoclosechest.AutoCloseChest.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.nametags.NametagTweaks.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.floor7.F7Devices.INSTANCE);
