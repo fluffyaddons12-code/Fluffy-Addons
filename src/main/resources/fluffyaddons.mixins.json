@@ -11,6 +11,7 @@
 		"galaxyhand.ArmorRenderTypeMixin",
 		"dungeonmap.PlayerInformationMixin",
 		"motionblur.WorldDrawnMixin",
+		"shaders.VideoSettingsMixin",
 		"screenstretch.ProjectionMixin",
 		"timechanger.TimelineSamplerMixin",
 		"packdisabler.ItemModelResolverMixin",
