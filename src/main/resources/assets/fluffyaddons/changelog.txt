@@ -2,6 +2,10 @@
 # Each release starts with a line "##" + space + version. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top, BELOW these comment lines.
 
+## 1.21.86
+* Hub Map Picture comes with a Fluffy-Addons picture until you choose your own
+- Hub Map Picture: a built-in Fluffy-Addons picture is now the default and fills the map. A picture you already chose stays; "Back to the default picture" brings the built-in one back
+
 ## 1.21.85
 * Custom Sky has its own sun and moon, goes all the way around and follows the time of day
 * Cleaner menus: every screen of the mod has the same calm, simple look, and module settings slide in beside the list
