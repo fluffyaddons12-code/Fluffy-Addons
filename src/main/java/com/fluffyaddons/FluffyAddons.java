@@ -144,6 +144,7 @@ public final class FluffyAddons implements ClientModInitializer {
       FeatureManager.register(com.fluffyaddons.features.itemvalue.ItemValue.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.togglesprint.ToggleSprint.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.enchantcolors.EnchantColors.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.missingenchants.MissingEnchants.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.abilityalert.MiningAbilityAlert.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.lowhealth.LowHealthAlert.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.slayertimer.SlayerTimer.INSTANCE);
@@ -160,6 +161,7 @@ public final class FluffyAddons implements ClientModInitializer {
       FeatureManager.register(com.fluffyaddons.features.compactdamage.CompactDamage.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.breakticks.BreakTicks.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.profittracker.ProfitTracker.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.pickuplog.PickupLog.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.slayerprofit.SlayerProfit.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.partyslayer.PartySlayer.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.soundtoggles.SoundToggles.INSTANCE);
