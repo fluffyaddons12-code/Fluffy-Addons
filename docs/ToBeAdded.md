@@ -302,7 +302,8 @@ Every SkyBlock feature from the mods we track, by category, and whether Fluffy-A
 | AH / BZ search, auction browser |  |  |  |  |  |  | ● |  |  |  |  |  |  | 1 |  |
 | Hotbar lock, durability bar, slot text |  |  |  |  |  |  | ● |  |  |  |  |  |  | 1 |  |
 | Inventory history log |  |  |  |  |  |  |  |  |  |  |  |  | Devonian | 1 |  |
-| Show missing enchants, trash highlighter |  |  |  |  |  |  |  |  |  |  |  |  | Zen | 1 |  |
+| Show missing enchants |  |  |  |  |  |  |  |  |  |  |  |  | Zen | 1 | ✅ |
+| Trash highlighter |  |  |  |  |  |  |  |  |  |  |  |  | Zen | 1 |  |
 | Item pickup log |  |  |  |  |  |  |  |  |  |  |  |  | Zen | 1 |  |
 | Anvil combine helper |  |  |  | ● |  |  |  |  |  |  |  |  | CookiesMod | 2 |  |
 | Reforge helper / reforge filter |  |  |  | ● |  |  |  |  |  |  |  |  | SBT | 2 |  |
