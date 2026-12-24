@@ -19,6 +19,7 @@ import com.fluffyaddons.features.tunnelmaps.Area;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.regex.Pattern;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.multiplayer.PlayerInfo;
@@ -34,6 +35,7 @@ public final class ScoreCalculator extends Feature {
    public static final ScoreCalculator INSTANCE = new ScoreCalculator();
    private static final int S = 270;
    private static final int S_PLUS = 300;
+   private static final Pattern COLOUR_CODE = Pattern.compile("[&§][0-9a-fk-orA-FK-OR]");
    /** Rooms on a floor while the sidebar can't tell yet. */
    private static final int USUAL_ROOMS = 36;
 
@@ -383,13 +385,20 @@ public final class ScoreCalculator extends Feature {
       Config c = Config.get();
       if (!(score == S ? c.alert270 : c.alert300)) return;
       String colour = score == S ? "§e" : "§a";
-      this.bubble.show(colour + "§l" + score + " Score!", score == S ? "§fS rank reached" : "§fS+ reached");
+      String screen = (score == S ? c.screen270 : c.screen300).replace('&', '§').trim();
+      if (!Skyblock.strip(screen).isBlank()) this.bubble.show(screen, score == S ? "§fS rank reached" : "§fS+ reached");
       if (c.chatAlert) {
          int secs = this.run.seconds;
          Chat.mod(colour + score + " score §freached in §6" + (secs < 60 ? "" : secs / 60 + "m ") + secs % 60 + "s" + floorName());
       }
       if (c.alertSound) ModSounds.play("scorecalculator", SoundEvents.EXPERIENCE_ORB_PICKUP, 0.8F, 1.0F);
-      if (c.partyChat) Chat.command("pc " + score + " score reached!");
+      String party = partyText(score == S ? c.partyText270 : c.partyText300);
+      if ((score == S ? c.party270 : c.party300) && !party.isEmpty()) Chat.command("pc " + party);
+   }
+
+   /** Party chat takes no colours, and Hypixel kicks for a § in a message. */
+   static String partyText(String text) {
+      return COLOUR_CODE.matcher(text).replaceAll("").replace("§", "").trim();
    }
 
    private String floorName() {
@@ -447,7 +456,14 @@ public final class ScoreCalculator extends Feature {
       public HudPos pos = new HudPos(0.01F, 0.30F);
       public boolean alert270 = true;
       public boolean alert300 = true;
+      /** Older versions: one party switch for both scores. */
       public boolean partyChat = false;
+      public Boolean party270;
+      public Boolean party300;
+      public String screen270 = "&e&l270 Score!";
+      public String screen300 = "&a&l300 Score!";
+      public String partyText270 = "270 score reached!";
+      public String partyText300 = "300 score reached!";
       /** For when Hypixel's election page doesn't show the perk (Jerry's Perkpocalypse). */
       public boolean forcePaul = false;
       public boolean chatAlert = true;
@@ -463,6 +479,12 @@ public final class ScoreCalculator extends Feature {
             if (instance.pos == null) instance.pos = d.pos;
             if (instance.bubble == null) instance.bubble = d.bubble;
             if (instance.bubblePos == null) instance.bubblePos = d.bubblePos;
+            if (instance.party270 == null) instance.party270 = instance.partyChat;
+            if (instance.party300 == null) instance.party300 = instance.partyChat;
+            if (instance.screen270 == null) instance.screen270 = d.screen270;
+            if (instance.screen300 == null) instance.screen300 = d.screen300;
+            if (instance.partyText270 == null) instance.partyText270 = d.partyText270;
+            if (instance.partyText300 == null) instance.partyText300 = d.partyText300;
          }
          return instance;
       }
@@ -490,12 +512,19 @@ public final class ScoreCalculator extends Feature {
          this.rows.add(new Header("Score rules"));
          this.rows.add(new Toggle("Always add Paul's +10", () -> c.forcePaul, v -> c.forcePaul = v));
          this.rows.add(new Toggle("First death has a Spirit pet", () -> c.spiritPet, v -> c.spiritPet = v));
-         this.rows.add(new Header("Alerts"));
+         this.rows.add(new Header("At 270 score"));
          this.rows.add(new Toggle("270 alert", () -> c.alert270, v -> c.alert270 = v));
+         this.rows.add(new TextInput("Text on screen", "&e&l270 Score!", 60, () -> c.screen270, v -> c.screen270 = v));
+         this.rows.add(new Toggle("Send to party chat", () -> c.party270, v -> c.party270 = v));
+         this.rows.add(new TextInput("Party message", "270 score reached!", 100, () -> c.partyText270, v -> c.partyText270 = v));
+         this.rows.add(new Header("At 300 score"));
          this.rows.add(new Toggle("300 alert", () -> c.alert300, v -> c.alert300 = v));
+         this.rows.add(new TextInput("Text on screen", "&a&l300 Score!", 60, () -> c.screen300, v -> c.screen300 = v));
+         this.rows.add(new Toggle("Send to party chat", () -> c.party300, v -> c.party300 = v));
+         this.rows.add(new TextInput("Party message", "300 score reached!", 100, () -> c.partyText300, v -> c.partyText300 = v));
+         this.rows.add(new Header("Both alerts"));
          this.rows.add(new Toggle("Chat message (only you see it)", () -> c.chatAlert, v -> c.chatAlert = v));
          this.rows.add(new Toggle("Sound", () -> c.alertSound, v -> c.alertSound = v));
-         this.rows.add(new Toggle("Also say it in party chat", () -> c.partyChat, v -> c.partyChat = v));
          Bubble.rows(this, this.rows, c.bubble);
       }
 
