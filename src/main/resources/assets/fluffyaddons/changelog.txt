@@ -2,6 +2,13 @@
 # Each release starts with a line "##" + space + version. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top, BELOW these comment lines.
 
+## 1.21.84
+* Runs lighter: Custom Weather, Custom Sky, Item Pickup Log and Fairy Soul waypoints
+- Custom Weather: rain puddles take about half as long to draw, and ground effects and falling weather no longer create temporary memory every frame
+- Custom Sky: the part of the sky that has faded out below the horizon is no longer worked out
+- Item Pickup Log: only the inventory slot that changed is read again
+- Fairy Soul waypoints: less work every frame
+
 ## 1.21.83
 * Misc is tidied up: new Inventory, Trading, Helpers and Alerts categories
 * Custom Sky: nebulas, a galaxy, a black hole, aurora and more over your world
