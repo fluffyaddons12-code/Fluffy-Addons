@@ -6,12 +6,14 @@
 * Auto Messages: blocks now only work where you made them (F7 blocks stay in F7/M7), with a setting to use them everywhere
 * Fluffy Pack covers every item and block, with new gems, ingots, hoes and detailed armor
 * The update button stays in the menu, also when you're up to date
+* Smooth edges now rounds Minecraft's own buttons and sliders too
 - Auto Messages: a block made in a dungeon shows and sends only on that floor (Master Mode counts as the same floor); a block made on an island only on that island. Saved blocks in the F7 boss room are fixed without adding them again
 - Fluffy Pack: every item and block in the game is now in the pack's style, not only the PvP ones
 - Fluffy Pack: new ingots, diamond, emerald and ender pearl. Diamond gear fades from ice blue to violet
 - Fluffy Pack: armor has trims, gems, knee plates and mesh, both as an item and when worn
 - Fluffy Pack: new hoes, simpler arrows, and crossbows, spears and bait rods with the dark handle
 - Menu: the button above Edit GUI is always there. It says "Up to date" when there's nothing new, and clicking it checks again
+- Menus: with Smooth edges on (and Corner roundness above 0), Minecraft's buttons and sliders on every screen get rounded corners in your accent color's tones. Turn Smooth edges off to get your resource pack's own back
 
 ## 1.21.88
 * Missing Museum: everything you haven't donated yet, cheapest SkyBlock XP first (/missingmuseum)

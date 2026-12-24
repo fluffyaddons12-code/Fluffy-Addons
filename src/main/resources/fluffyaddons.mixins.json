@@ -4,6 +4,7 @@
 	"compatibilityLevel": "JAVA_25",
 	"client": [
 		"core.ButtonLookMixin",
+		"core.SliderLookMixin",
 		"pictures.MenuBackgroundMixin",
 		"core.EditBoxLookMixin",
 		"core.KeepChatMixin",
