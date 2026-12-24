@@ -21,7 +21,7 @@ public final class CustomWeather extends Feature {
    static final int CLEAR = 0, CLOUDY = 1, RAIN = 2, STORM = 3, SNOW = 4, BLIZZARD = 5, FOG = 6, PETALS = 7, LEAVES = 8, ASH = 9;
    private static final String[] TYPES = {"Clear", "Cloudy", "Rainy", "Thunderstorm", "Snowy", "Blizzard", "Foggy", "Cherry petals", "Falling leaves", "Ash"};
    private static final String[] QUALITY = {"Low (weak PCs)", "Medium", "High"};
-   private static final String[] WIND = {"North", "East", "South", "West"};
+   private static final String[] COMPASS = {"North", "North-east", "East", "South-east", "South", "South-west", "West", "North-west"};
 
    // How each type looks: sky darkness, thunder darkness, fog, particles.
    private static final float[] SKY = {0f, 0.75f, 0.9f, 1f, 0.8f, 1f, 0.6f, 0f, 0.15f, 0.7f};
@@ -30,8 +30,9 @@ public final class CustomWeather extends Feature {
    // Read by the mixins and the drawing code.
    static boolean on;
    static int type, quality = 1;
-   static float amount, size, speed, wind, windX, windZ, opacity, fog, groundRange, snowDepth, puddleAmount, soundVolume, cloudAmount;
-   static boolean splashes, sounds, lightning, snowGround, buildUp, puddles, ripples, clouds;
+   static float intensity, density, size, speed, wind, windX, windZ, opacity, fog, groundRange, groundDensity, soundVolume, cloudAmount, shine;
+   static int snowLayers;
+   static boolean ground, splashes, sounds, lightning, snowGround, buildUp, puddles, ripples, clouds;
    static int rainColor, snowColor, puddleColor;
    /** What the sky is drawn with, eased towards the chosen weather. */
    private static float sky, oldSky, thunder, oldThunder;
@@ -70,7 +71,7 @@ public final class CustomWeather extends Feature {
       on = true;
       oldSky = sky;
       oldThunder = thunder;
-      sky += (SKY[type] * Math.min(1f, 0.4f + cloudAmount * 0.6f) - sky) * 0.05f;
+      sky += (Math.min(1f, SKY[type] * (0.5f + 0.5f * intensity)) * Math.min(1f, 0.4f + cloudAmount * 0.6f) - sky) * 0.05f;
       thunder += ((type == STORM ? 1f : type == BLIZZARD ? 0.4f : 0f) - thunder) * 0.05f;
       if (!mc.isPaused()) WeatherRenderer.tick(mc);
    }
@@ -84,26 +85,31 @@ public final class CustomWeather extends Feature {
          type = (int) Math.floorMod(mix >>> 29, (long) TYPES.length);
       }
       quality = Math.max(0, Math.min(2, Opts.i(ID, "quality", 1)));
-      amount = (float) Opts.n(ID, "amount", 1);
+      intensity = (float) Opts.n(ID, "intensity", 1);
+      density = (float) Opts.n(ID, "density", 1);
       size = (float) Opts.n(ID, "size", 1);
       speed = (float) Opts.n(ID, "speed", 1);
       opacity = (float) Opts.n(ID, "opacity", 0.8);
       wind = (float) Opts.n(ID, "wind", 1);
-      int from = Opts.i(ID, "windFrom", 3);
-      windX = from == 1 ? -wind : from == 3 ? wind : 0f;
-      windZ = from == 0 ? wind : from == 2 ? -wind : 0f;
-      fog = FOGGY[type] * (float) Opts.n(ID, "fog", 1);
+      // The compass direction the wind comes from: north is -Z, east is +X.
+      double from = Math.toRadians(Opts.n(ID, "windDirection", 270));
+      windX = (float) -Math.sin(from) * wind;
+      windZ = (float) Math.cos(from) * wind;
+      fog = Math.min(1f, FOGGY[type] * (float) Opts.n(ID, "fog", 1) * (0.5f + 0.5f * intensity));
       cloudAmount = (float) Opts.n(ID, "cloudAmount", 1);
       clouds = Opts.b(ID, "clouds", true);
       splashes = Opts.b(ID, "splashes", true);
       sounds = Opts.b(ID, "sounds", true);
-      soundVolume = (float) Opts.n(ID, "volume", 0.6);
+      soundVolume = (float) Opts.n(ID, "volume", 0.6) * Math.min(1.4f, 0.5f + 0.5f * intensity);
       lightning = Opts.b(ID, "lightning", true);
+      ground = Opts.b(ID, "ground", true);
+      splashes &= ground;
       snowGround = Opts.b(ID, "snowGround", true);
       buildUp = Opts.b(ID, "buildUp", true);
-      snowDepth = (float) Opts.n(ID, "snowDepth", 2);
+      snowLayers = Math.max(1, Math.min(8, Opts.i(ID, "snowLayers", 3)));
       puddles = Opts.b(ID, "puddles", true);
-      puddleAmount = (float) Opts.n(ID, "puddleAmount", 0.5);
+      groundDensity = (float) Opts.n(ID, "groundDensity", 0.7);
+      shine = Opts.b(ID, "puddleShine", true) ? (float) Opts.n(ID, "shineStrength", 1) : 0f;
       ripples = Opts.b(ID, "ripples", true);
       groundRange = (float) Opts.n(ID, "range", quality == 0 ? 16 : quality == 1 ? 24 : 40);
       rainColor = Opts.color(ID, "rainColor", 0xFFA9C8FF);
@@ -153,38 +159,47 @@ public final class CustomWeather extends Feature {
       return Math.round(v * 100) + "%";
    }
 
+   private static String compass(double degrees) {
+      return COMPASS[(int) Math.round(degrees / 45.0) % 8] + " (" + Math.round(degrees) + "\u00B0)";
+   }
+
    @Override
    public Screen createSettingsScreen(Screen parent) {
       return new OptsScreen(parent, this, s -> s
          .header("Weather")
          .dropdown("type", "Weather", TYPES, RAIN)
+         .slider("intensity", "Intensity (how strong)", 0.25, 2, 0.05, 1, CustomWeather::percent)
+         .slider("density", "Density (how much is falling)", 0.1, 3, 0.1, 1, CustomWeather::percent)
+         .dropdown("quality", "Quality", QUALITY, 1)
          .toggle("cycle", "Change by itself", false)
          .slider("cycleMinutes", "Change every", 1, 30, 1, 5, v -> Math.round(v) + " min")
-         .dropdown("quality", "Quality", QUALITY, 1)
+         .header("Wind")
+         .slider("wind", "Wind strength", 0, 5, 0.25, 1, CustomWeather::times)
+         .slider("windDirection", "Wind comes from", 0, 345, 15, 270, CustomWeather::compass)
          .header("Falling")
-         .slider("amount", "Amount", 0.1, 3, 0.1, 1, CustomWeather::times)
          .slider("size", "Size", 0.5, 3, 0.1, 1, CustomWeather::times)
          .slider("speed", "Fall speed", 0.3, 3, 0.1, 1, CustomWeather::times)
          .slider("opacity", "Opacity", 0.2, 1, 0.05, 0.8, CustomWeather::percent)
-         .slider("wind", "Wind", 0, 5, 0.25, 1, CustomWeather::times)
-         .dropdown("windFrom", "Wind from", WIND, 3)
          .color("rainColor", "Rain colour", 0xFFA9C8FF)
          .color("snowColor", "Snow colour", 0xFFFFFFFF)
+         .header("Ground")
+         .toggle("ground", "Ground effects", true)
+         .slider("groundDensity", "Ground density", 0.1, 1, 0.05, 0.7, CustomWeather::percent)
+         .toggle("snowGround", "Snow on blocks", true)
+         .slider("snowLayers", "Snow layers", 1, 8, 1, 3, v -> String.valueOf(Math.round(v)))
+         .toggle("puddles", "Rain puddles", true)
+         .color("puddleColor", "Puddle colour", 0xFF5A7699)
+         .toggle("puddleShine", "Puddle shine and glimmer", true)
+         .slider("shineStrength", "Shine strength", 0.25, 2, 0.25, 1, CustomWeather::percent)
+         .toggle("ripples", "Ripples on puddles", true)
+         .toggle("splashes", "Rain splashes", true)
+         .toggle("buildUp", "Snow and puddles build up slowly", true)
+         .slider("range", "Ground effect range", 8, 56, 4, Opts.i(ID, "quality", 1) == 0 ? 16 : Opts.i(ID, "quality", 1) == 1 ? 24 : 40, v -> Math.round(v) + " blocks")
          .header("Sky")
          .toggle("clouds", "Cloud layer", true)
          .slider("cloudAmount", "Cloud cover", 0, 1, 0.05, 1, CustomWeather::percent)
          .slider("fog", "Fog thickness (foggy, blizzard, ash)", 0, 1.25, 0.05, 1, CustomWeather::percent)
          .toggle("lightning", "Lightning in thunderstorms", true)
-         .header("Ground")
-         .toggle("snowGround", "Snow on blocks", true)
-         .toggle("buildUp", "Snow and puddles build up slowly", true)
-         .slider("snowDepth", "Snow depth", 0, 4, 1, 2, v -> Math.round(v) + " px")
-         .toggle("puddles", "Rain puddles", true)
-         .slider("puddleAmount", "Puddle amount", 0.1, 1, 0.05, 0.5, CustomWeather::percent)
-         .color("puddleColor", "Puddle colour", 0xFF5A7699)
-         .toggle("ripples", "Ripples on puddles", true)
-         .toggle("splashes", "Rain splashes", true)
-         .slider("range", "Ground effect range", 8, 56, 4, Opts.i(ID, "quality", 1) == 0 ? 16 : Opts.i(ID, "quality", 1) == 1 ? 24 : 40, v -> Math.round(v) + " blocks")
          .header("Sound")
          .toggle("sounds", "Weather sounds", true)
          .slider("volume", "Volume", 0.05, 1, 0.05, 0.6, CustomWeather::percent));

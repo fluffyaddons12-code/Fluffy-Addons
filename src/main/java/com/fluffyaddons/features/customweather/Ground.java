@@ -21,6 +21,9 @@ final class Ground {
    final float[] top = new float[256];
    final int[] light = new int[256];
    long builtAt;
+   /** Snow layers lying on each column (0 to 8, an eighth of a block each), worked out again when the stamp changes. */
+   final byte[] snow = new byte[256];
+   long stamp = -1;
 
    Ground(int cx, int cz) {
       this.cx = cx;
@@ -55,5 +58,6 @@ final class Ground {
          this.light[i] = LightCoordsUtil.getLightCoords(level, p);
       }
       this.builtAt = now;
+      this.stamp = -1;
    }
 }

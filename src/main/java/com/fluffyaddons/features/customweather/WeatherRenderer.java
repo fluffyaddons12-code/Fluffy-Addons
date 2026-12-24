@@ -24,7 +24,7 @@ import org.joml.Vector3fc;
 /** Draws the falling particles, the splashes, the snow and puddles on the ground, the cloud layer and lightning. */
 final class WeatherRenderer {
    private static final RenderType RAIN = type("rain"), FLAKE = type("flake"), PETAL = type("petal"), LEAF = type("leaf"), ASH = type("ash"),
-      RING = type("ring"), SNOW = type("snowcover"), WATER = type("white"), CLOUD = type("cloud");
+      RING = type("ring"), SNOW = type("snowcover"), WATER = type("white"), CLOUD = type("cloud"), GLINT = type("glint");
    private static final int FULL_BRIGHT = 0xF000F0;
 
    private static RenderType type(String name) {
@@ -86,15 +86,17 @@ final class WeatherRenderer {
          coverType = t;
          cover = 0f;
       }
-      cover = CustomWeather.buildUp ? Math.min(1f, cover + (t == CustomWeather.BLIZZARD || t == CustomWeather.STORM ? 1f / 600 : 1f / 1200)) : 1f;
+      float build = (t == CustomWeather.BLIZZARD || t == CustomWeather.STORM ? 1f / 600 : 1f / 1200) * CustomWeather.intensity;
+      cover = CustomWeather.buildUp ? Math.min(1f, cover + build) : 1f;
       ground(mc, level);
+      if (CustomWeather.snowing() && CustomWeather.snowGround) layers();
       if (CustomWeather.sounds) sounds(mc, level);
       if (t == CustomWeather.STORM && CustomWeather.lightning && --flashIn <= 0) strike(mc, level);
-      if (CustomWeather.ripples && CustomWeather.puddles && CustomWeather.wet()) ripple();
+      if (CustomWeather.ripples && CustomWeather.ground && CustomWeather.puddles && CustomWeather.wet()) ripple();
    }
 
    private static boolean wantsGround() {
-      return CustomWeather.snowing() && CustomWeather.snowGround || CustomWeather.wet() && CustomWeather.puddles;
+      return CustomWeather.ground && (CustomWeather.snowing() && CustomWeather.snowGround || CustomWeather.wet() && CustomWeather.puddles);
    }
 
    /** Keeps the chunks around the player: builds a few missing ones a tick, then refreshes the stalest one. */
@@ -158,7 +160,7 @@ final class WeatherRenderer {
 
    private static void strike(Minecraft mc, ClientLevel level) {
       ThreadLocalRandom r = ThreadLocalRandom.current();
-      flashIn = r.nextInt(100, 400);
+      flashIn = (int) (r.nextInt(100, 400) / CustomWeather.intensity);
       double a = r.nextDouble(Math.PI * 2), d = r.nextDouble(24, 56);
       double x = mc.player.getX() + Math.cos(a) * d, z = mc.player.getZ() + Math.sin(a) * d;
       double y = level.getHeight(Heightmap.Types.MOTION_BLOCKING, (int) Math.floor(x), (int) Math.floor(z));
@@ -187,7 +189,7 @@ final class WeatherRenderer {
    private static void ripple() {
       if (NEAR.isEmpty() || cover < 0.3f) return;
       ThreadLocalRandom r = ThreadLocalRandom.current();
-      int tries = CustomWeather.quality == 0 ? 2 : CustomWeather.quality == 1 ? 5 : 10;
+      int tries = Math.max(1, Math.round((CustomWeather.quality == 0 ? 3 : CustomWeather.quality == 1 ? 7 : 14) * CustomWeather.groundDensity * CustomWeather.intensity));
       for (int n = 0; n < tries; n++) {
          Ground g = NEAR.get(r.nextInt(Math.min(NEAR.size(), 9)));
          int i = r.nextInt(256);
@@ -212,9 +214,12 @@ final class WeatherRenderer {
       Vector3fc look = mc.gameRenderer.mainCamera().forwardVector();
       PoseStack poses = ctx.poseStack();
 
-      if (!NEAR.isEmpty()) {
+      if (CustomWeather.ground && !NEAR.isEmpty()) {
          if (CustomWeather.snowing() && CustomWeather.snowGround) submit(ctx, poses, SNOW, (p, v) -> snow(p, v, cam, look));
-         else if (CustomWeather.wet() && CustomWeather.puddles) submit(ctx, poses, WATER, (p, v) -> water(p, v, cam, look));
+         else if (CustomWeather.wet() && CustomWeather.puddles) {
+            submit(ctx, poses, WATER, (p, v) -> water(p, v, cam, look));
+            if (CustomWeather.shine > 0f) submit(ctx, poses, GLINT, (p, v) -> glints(p, v, cam, look));
+         }
       }
       RenderType falling = falling(CustomWeather.type);
       if (falling != null) {
@@ -269,7 +274,7 @@ final class WeatherRenderer {
          case CustomWeather.LEAVES -> 1.4f;
          default -> 0.7f;
       };
-      return base * CustomWeather.speed;
+      return base * CustomWeather.speed * (0.5f + 0.5f * CustomWeather.intensity);
    }
 
    /** How hard the wind pushes this kind of particle sideways, in blocks a second per wind step. */
@@ -286,7 +291,7 @@ final class WeatherRenderer {
          default -> 240;
       };
       float q = CustomWeather.quality == 0 ? 0.45f : CustomWeather.quality == 1 ? 1f : 1.6f;
-      return Math.min(MAX, (int) (base * q * CustomWeather.amount));
+      return Math.min(MAX, (int) (base * q * CustomWeather.density));
    }
 
    /** The height the particle stops at, and its light there. Only read again when it crosses into another block. */
@@ -382,7 +387,7 @@ final class WeatherRenderer {
          int c = seed[i] > 0.5f ? argb : other;
          int l = light[i];
          if (rain) {
-            float w = 0.032f * size, len = 0.8f * size;
+            float w = 0.032f * size, len = 0.8f * size * (0.5f + 0.5f * CustomWeather.intensity);
             // The streak leans with the wind.
             float lx = -CustomWeather.windX * push / fall * len, lz = -CustomWeather.windZ * push / fall * len;
             float bottom = Math.max(y, (float) (floor[i] - cam.y));
@@ -394,8 +399,9 @@ final class WeatherRenderer {
          }
          float phase = seed[i] * 40f + (float) time * (type == CustomWeather.BLIZZARD ? 3f : 1.4f);
          float s = (type == CustomWeather.PETALS ? 0.085f : type == CustomWeather.LEAVES ? 0.13f : type == CustomWeather.ASH ? 0.035f : 0.055f) * size * (0.75f + seed[i] * 0.5f);
-         x += (float) Math.sin(phase) * 0.18f;
-         z += (float) Math.cos(phase * 0.7f) * 0.18f;
+         float sway = 0.18f * (0.5f + 0.5f * CustomWeather.intensity);
+         x += (float) Math.sin(phase) * sway;
+         z += (float) Math.cos(phase * 0.7f) * sway;
          // A square facing the camera; petals and leaves spin and flip on the way down.
          float cos = 1f, sin = 0f, squash = 1f;
          if (type == CustomWeather.PETALS || type == CustomWeather.LEAVES) {
@@ -459,12 +465,31 @@ final class WeatherRenderer {
 
    /** 0 where dry, 1 in the middle of a puddle. */
    private static float puddle(double x, double z) {
-      float level = 0.82f - CustomWeather.puddleAmount * 0.5f * (0.35f + 0.65f * cover);
+      float level = 0.82f - CustomWeather.groundDensity * 0.5f * (0.35f + 0.65f * cover);
       return Math.max(0f, Math.min(1f, (noise(x, z, 3.0) * 0.75f + noise(x + 31, z + 17, 1.3) * 0.25f - level) * 6f));
    }
 
-   private static float snowAt(int x, int z) {
-      return Math.max(0f, Math.min(1f, (cover * 1.7f - noise(x, z, 2.3) * 0.7f) * 2.2f));
+   /** How many layers lie at a block: bare patches at low density, then drifts that are deeper in some places. */
+   private static int layersAt(int x, int z) {
+      float thick = CustomWeather.groundDensity;
+      // At full density nothing is left bare. It spreads over the ground while it builds up.
+      if (noise(x, z, 3.1) > (0.12f + 0.88f * thick) * Math.min(1f, 0.25f + cover * 1.5f)) return 0;
+      float drift = 0.35f + 1.3f * noise(x + 57, z - 23, 4.2);
+      return Math.max(1, Math.min(8, Math.round(CustomWeather.snowLayers * cover * drift)));
+   }
+
+   /** Refreshes the layers of the chunks whose snow has changed: a few a tick, so it never stutters. */
+   private static void layers() {
+      long stamp = (long) (cover * 24) << 32 | (long) (CustomWeather.groundDensity * 100) << 8 | CustomWeather.snowLayers;
+      int budget = 8;
+      for (Ground g : NEAR) {
+         if (g.stamp == stamp) continue;
+         for (int i = 0; i < 256; i++) {
+            g.snow[i] = Float.isNaN(g.top[i]) ? 0 : (byte) layersAt((g.cx << 4) + (i & 15), (g.cz << 4) + (i >> 4));
+         }
+         g.stamp = stamp;
+         if (--budget == 0) return;
+      }
    }
 
    private static boolean seen(Ground g, Vec3 cam, Vector3fc look) {
@@ -475,47 +500,70 @@ final class WeatherRenderer {
       return d <= far * far && (d < 400f || x * look.x() + z * look.z() > -12f || Math.abs(look.y()) > 0.8f);
    }
 
+   /** Snow is drawn as real layers: a top at its height and sides wherever the snow next to it is lower. */
    private static void snow(PoseStack.Pose p, VertexConsumer v, Vec3 cam, Vector3fc look) {
-      float range = CustomWeather.groundRange, depth = CustomWeather.snowDepth / 16f * cover + 0.012f;
+      float range = CustomWeather.groundRange;
+      float sides = CustomWeather.quality == 0 ? Math.min(range, 14f) : range;
       int rgb = CustomWeather.snowColor;
       for (Ground g : NEAR) {
          if (!seen(g, cam, look)) continue;
          int bx = g.cx << 4, bz = g.cz << 4;
+         Ground west = CACHE.get(key(g.cx - 1, g.cz)), east = CACHE.get(key(g.cx + 1, g.cz));
+         Ground north = CACHE.get(key(g.cx, g.cz - 1)), south = CACHE.get(key(g.cx, g.cz + 1));
          for (int i = 0; i < 256; i++) {
+            int n = g.snow[i];
             float top = g.top[i];
-            if (Float.isNaN(top) || top > cam.y + 0.5) continue;
-            int wx = bx + (i & 15), wz = bz + (i >> 4);
-            float x = (float) (wx - cam.x), z = (float) (wz - cam.z);
+            if (n == 0 || Float.isNaN(top) || top > cam.y + 0.5) continue;
+            int cx = i & 15, cz = i >> 4;
+            float x = (float) (bx + cx - cam.x), z = (float) (bz + cz - cam.z);
             float d = (x + 0.5f) * (x + 0.5f) + (z + 0.5f) * (z + 0.5f);
             if (d > range * range) continue;
             // Fades out over the last few blocks instead of ending in a hard edge.
             float fade = Math.min(1f, (range - (float) Math.sqrt(d)) / 4f);
-            float a = snowAt(wx, wz) * fade, b = snowAt(wx, wz + 1) * fade, c = snowAt(wx + 1, wz + 1) * fade, e = snowAt(wx + 1, wz) * fade;
-            if (a + b + c + e <= 0.05f) continue;
-            float y = (float) (top - cam.y) + depth;
+            float base = (float) (top - cam.y), y = base + n * 0.125f + 0.004f;
             int l = g.light[i];
-            vertex(p, v, x, y, z, alpha(rgb, a), 0f, 0f, l);
-            vertex(p, v, x, y, z + 1, alpha(rgb, b), 0f, 1f, l);
-            vertex(p, v, x + 1, y, z + 1, alpha(rgb, c), 1f, 1f, l);
-            vertex(p, v, x + 1, y, z, alpha(rgb, e), 1f, 0f, l);
-            if (CustomWeather.quality == 0 || depth < 0.03f || d > 256f) continue;
-            // The visible side of the layer, only where the ground next to it is lower.
-            int side = alpha(rgb & 0xFEFEFE, 1f);
-            float low = y - depth;
-            int cx = i & 15, cz = i >> 4;
-            if (x > 0 && cx > 0 && !(g.top[i - 1] >= top) && a > 0.5f && b > 0.5f) side(p, v, x, z, x, z + 1, low, y, side, l);
-            if (x + 1 < 0 && cx < 15 && !(g.top[i + 1] >= top) && c > 0.5f && e > 0.5f) side(p, v, x + 1, z + 1, x + 1, z, low, y, side, l);
-            if (z > 0 && cz > 0 && !(g.top[i - 16] >= top) && a > 0.5f && e > 0.5f) side(p, v, x + 1, z, x, z, low, y, side, l);
-            if (z + 1 < 0 && cz < 15 && !(g.top[i + 16] >= top) && b > 0.5f && c > 0.5f) side(p, v, x, z + 1, x + 1, z + 1, low, y, side, l);
+            int color = alpha(rgb, fade);
+            vertex(p, v, x, y, z, color, 0f, 0f, l);
+            vertex(p, v, x, y, z + 1, color, 0f, 1f, l);
+            vertex(p, v, x + 1, y, z + 1, color, 1f, 1f, l);
+            vertex(p, v, x + 1, y, z, color, 1f, 0f, l);
+            if (d > sides * sides) continue;
+            // Only the sides that face the camera can be seen. A slightly darker tint makes the steps stand out.
+            int side = alpha(shade(rgb), fade);
+            float low;
+            if (x > 0 && (low = edge(cx > 0 ? g : west, cx > 0 ? i - 1 : i + 15, top, base, y, cam)) < y) side(p, v, x, z, x, z + 1, low, y, side, l, -1f, 0f);
+            if (x + 1 < 0 && (low = edge(cx < 15 ? g : east, cx < 15 ? i + 1 : i - 15, top, base, y, cam)) < y) side(p, v, x + 1, z + 1, x + 1, z, low, y, side, l, 1f, 0f);
+            if (z > 0 && (low = edge(cz > 0 ? g : north, cz > 0 ? i - 16 : i + 240, top, base, y, cam)) < y) side(p, v, x + 1, z, x, z, low, y, side, l, 0f, -1f);
+            if (z + 1 < 0 && (low = edge(cz < 15 ? g : south, cz < 15 ? i + 16 : i - 240, top, base, y, cam)) < y) side(p, v, x, z + 1, x + 1, z + 1, low, y, side, l, 0f, 1f);
          }
       }
    }
 
-   private static void side(PoseStack.Pose p, VertexConsumer v, float x0, float z0, float x1, float z1, float low, float high, int color, int l) {
-      vertex(p, v, x0, high, z0, color, 0f, 0f, l);
-      vertex(p, v, x0, low, z0, color, 0f, 0.125f, l);
-      vertex(p, v, x1, low, z1, color, 1f, 0.125f, l);
-      vertex(p, v, x1, high, z1, color, 1f, 0f, l);
+   /** How far down a side has to reach to meet the neighbouring column; {@code y} or more when there is none to see. */
+   private static float edge(Ground g, int i, float top, float base, float y, Vec3 cam) {
+      if (g == null) return y;
+      float other = g.top[i];
+      // A taller block next door hides the side; a drop or a gap shows the whole layer.
+      if (Float.isNaN(other)) return g.height[i] > Math.ceil(top) ? y : base;
+      if (other > top + 0.01f) return y;
+      if (other < top - 0.01f) return base;
+      return (float) (other - cam.y) + g.snow[i] * 0.125f + 0.004f;
+   }
+
+   private static int shade(int rgb) {
+      return (rgb >> 16 & 0xFF) * 224 / 255 << 16 | (rgb >> 8 & 0xFF) * 230 / 255 << 8 | (rgb & 0xFF) * 242 / 255;
+   }
+
+   private static void side(PoseStack.Pose p, VertexConsumer v, float x0, float z0, float x1, float z1, float low, float high, int color, int l, float nx, float nz) {
+      float h = high - low;
+      side(p, v, x0, high, z0, color, 0f, 0f, l, nx, nz);
+      side(p, v, x0, low, z0, color, 0f, h, l, nx, nz);
+      side(p, v, x1, low, z1, color, 1f, h, l, nx, nz);
+      side(p, v, x1, high, z1, color, 1f, 0f, l, nx, nz);
+   }
+
+   private static void side(PoseStack.Pose p, VertexConsumer v, float x, float y, float z, int argb, float u, float w, int l, float nx, float nz) {
+      v.addVertex(p, x, y, z).setColor(argb).setUv(u, w).setOverlay(OverlayTexture.NO_OVERLAY).setLight(l).setNormal(p, nx, 0f, nz);
    }
 
    private static void water(PoseStack.Pose p, VertexConsumer v, Vec3 cam, Vector3fc look) {
@@ -541,11 +589,67 @@ final class WeatherRenderer {
                float ox = (q % cut) * step, oz = (q / cut) * step;
                float a = puddle(wx + ox, wz + oz), b = puddle(wx + ox, wz + oz + step), c = puddle(wx + ox + step, wz + oz + step), e = puddle(wx + ox + step, wz + oz);
                if (a + b + c + e <= 0.05f) continue;
-               vertex(p, v, x + ox, y, z + oz, alpha(rgb, a * fade), 0f, 0f, l);
-               vertex(p, v, x + ox, y, z + oz + step, alpha(rgb, b * fade), 0f, 1f, l);
-               vertex(p, v, x + ox + step, y, z + oz + step, alpha(rgb, c * fade), 1f, 1f, l);
-               vertex(p, v, x + ox + step, y, z + oz, alpha(rgb, e * fade), 1f, 0f, l);
+               wet(p, v, x + ox, y, z + oz, wx + ox, wz + oz, a * fade, rgb, 0f, 0f, l);
+               wet(p, v, x + ox, y, z + oz + step, wx + ox, wz + oz + step, b * fade, rgb, 0f, 1f, l);
+               wet(p, v, x + ox + step, y, z + oz + step, wx + ox + step, wz + oz + step, c * fade, rgb, 1f, 1f, l);
+               wet(p, v, x + ox + step, y, z + oz, wx + ox + step, wz + oz, e * fade, rgb, 1f, 0f, l);
             }
+         }
+      }
+   }
+
+   /**
+    * One corner of a puddle. With shine on, water seen at a low angle turns pale like the sky it mirrors, and bright
+    * bands drift slowly across it.
+    */
+   private static void wet(PoseStack.Pose p, VertexConsumer v, float x, float y, float z, double wx, double wz, float a, int rgb, float u, float w, int l) {
+      float s = CustomWeather.shine;
+      if (s > 0f && a > 0f) {
+         float flat = x * x + z * z;
+         float grazing = flat / (flat + y * y * 9f + 0.01f);
+         float band = Math.max(0f, noise(wx + time * 0.55, wz + time * 0.35, 1.4) - 0.55f) * 2.2f;
+         float light = Math.min(0.85f, (grazing * 0.35f + band * band * 0.9f) * s);
+         rgb = mix(rgb, 0xDDF0FF, light);
+         a = Math.min(1f, a * (1f + light * 0.45f));
+      }
+      vertex(p, v, x, y, z, alpha(rgb, a), u, w, l);
+   }
+
+   private static int mix(int a, int b, float t) {
+      int r = (int) ((a >> 16 & 0xFF) + ((b >> 16 & 0xFF) - (a >> 16 & 0xFF)) * t);
+      int g = (int) ((a >> 8 & 0xFF) + ((b >> 8 & 0xFF) - (a >> 8 & 0xFF)) * t);
+      int bl = (int) ((a & 0xFF) + ((b & 0xFF) - (a & 0xFF)) * t);
+      return r << 16 | g << 8 | bl;
+   }
+
+   /** Little star-shaped glimmers that come and go at fixed spots on the puddles. */
+   private static void glints(PoseStack.Pose p, VertexConsumer v, Vec3 cam, Vector3fc look) {
+      float range = Math.min(CustomWeather.groundRange, CustomWeather.quality == 0 ? 12f : 24f);
+      for (Ground g : NEAR) {
+         if (!seen(g, cam, look)) continue;
+         int bx = g.cx << 4, bz = g.cz << 4;
+         for (int i = 0; i < 256; i++) {
+            float top = g.top[i];
+            if (Float.isNaN(top) || top > cam.y) continue;
+            int wx = bx + (i & 15), wz = bz + (i >> 4);
+            float spot = hash(wx * 7 + 3, wz * 5 + 11);
+            double gx = wx + 0.15 + 0.7 * hash(wx + 91, wz), gz = wz + 0.15 + 0.7 * hash(wx, wz + 47);
+            float x = (float) (gx - cam.x), z = (float) (gz - cam.z);
+            float d = x * x + z * z;
+            if (d > range * range) continue;
+            // Each spot flashes on its own beat, dark most of the time.
+            float beat = (float) Math.sin(time * (1.3 + spot * 1.7) + spot * 80f);
+            if (beat < 0.7f) continue;
+            float flash = (beat - 0.7f) / 0.3f;
+            float wetness = puddle(gx, gz);
+            if (wetness < 0.4f) continue;
+            float s = (0.05f + 0.09f * flash) * (0.7f + 0.3f * CustomWeather.shine);
+            float y = (float) (top - cam.y) + 0.03f;
+            int c = alpha(0xFFFFFF, flash * flash * Math.min(1f, CustomWeather.shine) * wetness * Math.min(1f, cover * 3f));
+            vertex(p, v, x - s, y, z - s, c, 0f, 0f, g.light[i]);
+            vertex(p, v, x - s, y, z + s, c, 0f, 1f, g.light[i]);
+            vertex(p, v, x + s, y, z + s, c, 1f, 1f, g.light[i]);
+            vertex(p, v, x + s, y, z - s, c, 1f, 0f, g.light[i]);
          }
       }
    }
