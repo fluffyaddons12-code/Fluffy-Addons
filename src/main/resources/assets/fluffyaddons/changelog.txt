@@ -3,13 +3,20 @@
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top, BELOW these comment lines.
 
 ## 1.21.82
+* Your own pictures and GIFs: on screen, behind menus and behind your inventory
 * NPC Finder: /findnpc shows you the way to any NPC
 * Menu Settings that did nothing now work, and the four look-alike menu styles are gone
+* Item Pickup Log and Fairy Soul Waypoints are lighter on your PC
+- GIF HUD (off by default): up to 5 of your own pictures or GIFs anywhere on screen; move and resize them in Edit GUI
+- Menu Backgrounds (off by default): your own picture or GIF behind the main menu, other menus and loading screens, with slideshow and effects
+- Inventory Backgrounds (off by default): your own picture or GIF behind your inventory, chests and SkyBlock menus
 - NPC Finder (off by default): /findnpc <name> draws a route around walls to any SkyBlock NPC, warping to its island first if needed; click [Stop] or type /findnpc stop to end it
 - HUD Font now changes the text in the mod's HUDs, and no longer takes over the menu font
 - Smooth Edges now works with the Pixel style
 - "One opacity for every HUD" now covers the dungeon map, inventory HUD and scoreboard too
 - Removed the Neon, Terminal, Minimal and Midnight menu styles (Modern, Bubble, Pixel and Soft stay; you are moved to the closest one)
+- Item Pickup Log only reads an item again when its slot changes
+- Fairy Soul Waypoints do less work every frame
 
 ## 1.21.81
 * Fluffy Shaders: stack screen filters like bloom, sharpen and color grading, from Video Settings
