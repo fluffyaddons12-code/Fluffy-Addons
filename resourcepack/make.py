@@ -511,6 +511,7 @@ def blocks():
     save("block/grass_block_side_overlay", over)
 
     tnt()
+    fluids()
     ladder = Image.new("RGBA", (16, 16))
     for y in range(16):
         for x, v in ((2, .72), (3, .45), (12, .72), (13, .45)):
@@ -525,6 +526,43 @@ def blocks():
     for name, seed, ramp in (("fire_0", 0, violet), ("fire_1", 1, violet),
                              ("soul_fire_0", 0, soul), ("soul_fire_1", 1, soul)):
         fire(name, seed, [rgb(c) for c in ramp.split()])
+
+
+def swell(x, y, t, waves):
+    """Slow rolling waves from -1 to 1. Whole numbers in waves keep it seamless in space and time."""
+    a, b = x / 16 * math.tau, y / 16 * math.tau
+    a, b = a + .55 * math.sin(b + t), b + .55 * math.sin(a - t)
+    return sum(w * math.sin(kx * a + ky * b + n * t + phase) for kx, ky, n, phase, w in waves)
+
+
+def fluid(name, colour, waves, fall):
+    """Still and flowing sheets with the frame counts and speed of the game's own, so they cost the same."""
+    for kind, size, frames, ticks in (("still", 16, 32, 2), ("flow", 32, 32, 1 if fall > 1 else 3)):
+        sheet = Image.new("RGBA", (size, size * frames))
+        px = sheet.load()
+        for f in range(frames):
+            t = f / frames * math.tau
+            for y in range(size):
+                for x in range(size):
+                    if kind == "still":
+                        v = swell(x, y, t, waves)
+                    else:  # the sheet slides down; whole tiles per loop, so it never jumps
+                        v = swell(x, y - f * fall / 2, 0, waves)
+                    px[x, y + f * size] = colour(max(0, min(1, .5 + v / 2)))
+        save(f"block/{name}_{kind}", sheet)
+        mcmeta(f"block/{name}_{kind}", {"animation": {"frametime": ticks}})
+
+
+def fluids():
+    # Clear, nearly flat water. It is grey because the game tints it with the biome's colour.
+    def water(v):
+        g = round(136 + 26 * v)
+        return g, g, g, 140
+
+    lava = [rgb(c) for c in "c03c0a d04c10 df5d18 ec7222 f68c34".split()]
+    fluid("water", water, ((1, 1, 1, 0, .4), (1, -2, -1, 2, .3), (0, 2, 1, 4, .3)), 2)
+    fluid("lava", lambda v: tone(lava, v), ((1, 0, 1, 1, .24), (0, 1, -1, 3, .24), (1, 1, 1, 5, .16), (1, -1, -1, 2, .16)), 1)
+    save("block/water_overlay", Image.new("RGBA", vanilla("block/water_overlay").size, water(.5)))
 
 
 def tnt():

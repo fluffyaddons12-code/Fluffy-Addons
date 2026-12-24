@@ -11,6 +11,7 @@
 - Shows what you already own and can donate for free, counts the lower tiers a higher one covers, and can be filtered by Museum category. Needs the Museum API turned on
 - Fluffy Pack: items and blocks are new, with no outlines and smooth shading in full 16x16 detail. Black and gray filler panes almost disappear in SkyBlock menus, other colors stay easy to tell apart, and menus are flat and neutral
 - Fluffy Pack: new shovels and hoes with short blades, a new fishing rod with a reel and bobber, and thicker bows and arrows
+- Fluffy Pack: clear, calm water and smooth lava
 - Fluffy Pack: health shows as cat heads, block colors match SkyBlock's islands, and ores stand out without a frame
 - Missing MP: a button in the top right of every Accessory Bag page opens the list (when Missing MP is on)
 - Hide Armor Bar (Visual, off by default): removes the armor icons above the hotbar on every server, without needing Player Display
