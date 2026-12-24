@@ -5,6 +5,7 @@
 	"client": [
 		"core.ButtonLookMixin",
 		"core.EditBoxLookMixin",
+		"core.KeepChatMixin",
 		"core.SharpItemsMixin",
 		"fancytab.TabOverlayAccessor",
 		"galaxyhand.ArmorRenderTypeMixin",
