@@ -137,6 +137,11 @@ public abstract class FluffyScreen extends FluffyBaseScreen {
       }
    }
 
+   /** Against the right edge instead of centred, for screens that leave the game visible beside them. */
+   protected boolean dockRight() {
+      return false;
+   }
+
    /** Width of the card on the right, or 0 for none. */
    protected int cardWidth() {
       return 0;
@@ -260,6 +265,9 @@ public abstract class FluffyScreen extends FluffyBaseScreen {
       // Fixed anchor: the panel's top-left never moves when rows are added/removed or the side card shows/hides.
       int total = PANEL_W + cardSpace;
       this.px = Math.max(4, (this.width - total) / 2);
+      if (this.dockRight()) {
+         this.px = Math.max(4, this.width - PANEL_W - 4);
+      }
       int fullH = HEADER + maxList + FOOTER + PAD + 2;
       this.py = Math.max(4, Math.min((this.height - fullH) / 2, this.height - this.panelH - 4));
       if (this.embedded) {
@@ -275,7 +283,7 @@ public abstract class FluffyScreen extends FluffyBaseScreen {
 
    /** Which panel edges are under the mouse (bit 1 = left/right edge, bit 2 = bottom edge), 0 = none. */
    private int edgeAt(double mx, double my) {
-      if (this.embedded || this.openDropdown != null) {
+      if (this.embedded || this.openDropdown != null || this.dockRight()) {
          return 0;
       }
       int e = 0;
@@ -292,7 +300,7 @@ public abstract class FluffyScreen extends FluffyBaseScreen {
 
    /** Thin accent marks on the edges you can drag, plus a grip in the bottom-right corner. */
    private void drawResize(GuiGraphicsExtractor g, int mx, int my) {
-      if (this.embedded) {
+      if (this.embedded || this.dockRight()) {
          return;
       }
       int e = this.resizing != 0 ? this.resizing : this.edgeAt(mx, my);

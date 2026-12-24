@@ -1,6 +1,7 @@
 package com.fluffyaddons.mixin.motionblur;
 
 import com.fluffyaddons.features.motionblur.MotionBlur;
+import com.fluffyaddons.features.shaders.Shaders;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.state.GameRenderState;
 import org.spongepowered.asm.mixin.Final;
@@ -10,7 +11,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** Motion Blur: the two moments it can work at, with and without the hand in the picture. */
+/** Motion Blur and Fluffy Shaders: the two moments it can work at, with and without the hand in the picture. */
 @Mixin(GameRenderer.class)
 public abstract class WorldDrawnMixin {
    @Shadow
@@ -25,5 +26,6 @@ public abstract class WorldDrawnMixin {
    @Inject(method = "applyPostEffects", at = @At("TAIL"))
    private void fluffy$afterHand(CallbackInfo ci) {
       MotionBlur.INSTANCE.afterHand(this.gameRenderState.levelRenderState.cameraRenderState);
+      Shaders.INSTANCE.afterHand(this.gameRenderState.levelRenderState.cameraRenderState);
    }
 }
