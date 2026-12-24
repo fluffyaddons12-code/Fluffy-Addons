@@ -17,9 +17,11 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -39,6 +41,12 @@ public final class PartyRequirements extends Feature {
    static final String[] CHECK = buildCheck();
    static final String[] PB_KIND = {"S+", "S", "Any completion"};
    private static final Pattern DUNGEON_JOIN = Pattern.compile("^Party Finder > (\\w{1,16}) joined the dungeon group! \\((\\w+) Level (\\d+)\\)$");
+   private static final Pattern SET_CLASS = Pattern.compile("^Party Finder > (\\w{1,16}) set their class to (\\w+) Level \\d+!");
+   private static final Pattern MY_CLASS = Pattern.compile("^You have selected the (\\w+) Dungeon Class!");
+   /** Party members' classes, as far as Party Finder chat has named them. */
+   private final Map<String, String> classes = new HashMap<>();
+   /** Your own class from chat, empty until you pick one while the game is open. */
+   private String myClass = "";
    private static final String[] BAGS = {"inv_contents", "ender_chest_contents", "wardrobe_contents", "equipment_contents", "inv_armor", "personal_vault_contents"};
 
    private static String[] buildCheck() {
@@ -49,7 +57,7 @@ public final class PartyRequirements extends Feature {
    }
 
    private PartyRequirements() {
-      super("partyrequirements", "Party Requirements", "Kicks Party Finder joiners who miss your Magical Power, PB or item requirements (per floor). Only works while you are the party leader", Category.DUNGEONS, false);
+      super("partyrequirements", "Party Requirements", "Kicks Party Finder joiners who miss your Magical Power, PB or item requirements (per floor) or join on a class you already have. Only works while you are the party leader", Category.DUNGEONS, false);
    }
 
    @Override
@@ -98,51 +106,139 @@ public final class PartyRequirements extends Feature {
          }
       });
       ChatBus.listen((message, overlay) -> {
-         if (overlay || !this.isEnabled()) {
+         if (overlay) {
             return;
          }
-         Matcher m = DUNGEON_JOIN.matcher(PlainText.trimmed(message));
+         String text = PlainText.trimmed(message);
+         Matcher set = SET_CLASS.matcher(text);
+         if (set.find()) {
+            this.learnClass(set.group(1), set.group(2));
+            return;
+         }
+         Matcher own = MY_CLASS.matcher(text);
+         if (own.find()) {
+            this.myClass = own.group(1);
+            return;
+         }
+         Matcher m = DUNGEON_JOIN.matcher(text);
          if (!m.find()) {
             return;
          }
          String name = m.group(1);
+         String clazz = m.group(2);
+         // Classes of players who have since left don't count.
+         this.classes.keySet().retainAll(PartyTracker.MEMBERS);
+         this.learnClass(name, clazz);
          Minecraft mc = Minecraft.getInstance();
-         if (mc.player != null && name.equalsIgnoreCase(mc.player.getName().getString())) {
+         if (!this.isEnabled() || mc.player == null || name.equalsIgnoreCase(mc.player.getName().getString())) {
             return;
          }
-         int fi = floorIndex();
-         if (fi < 0) {
-            PartyTracker.ifLeader(() -> msg("§eParty Requirements: no floor known yet. Pick one in the settings."));
-            return;
+         if (Config.get().kickDupes) {
+            String holder = this.holder(name, clazz);
+            if (holder != null) {
+               PartyTracker.ifLeader(() -> kick(name, holder + " is already " + clazz, "duplicate class: " + clazz));
+               return;
+            }
+            String me = mc.player.getName().getString();
+            if (this.myClass.isEmpty()) {
+               PartyTracker.ifLeader(() -> this.checkOwnClass(me, name, clazz, () -> this.requirements(name)));
+               return;
+            }
          }
-         Floor req = Config.get().floors.get(fi);
-         if (!req.enabled || (req.mp <= 0 && req.pb <= 0 && req.items.isBlank())) {
-            return;
-         }
-         PartyTracker.ifLeader(() -> check(name, fi, req));
+         this.requirements(name);
       });
+   }
+
+   private void learnClass(String name, String clazz) {
+      Minecraft mc = Minecraft.getInstance();
+      if (mc.player != null && name.equalsIgnoreCase(mc.player.getName().getString())) {
+         this.myClass = clazz;
+      } else {
+         this.classes.put(name, clazz);
+      }
+   }
+
+   /** Who already has this class, or null. */
+   private String holder(String joiner, String clazz) {
+      Minecraft mc = Minecraft.getInstance();
+      String me = mc.player.getName().getString();
+      if (this.myClass.equalsIgnoreCase(clazz)) {
+         return me;
+      }
+      for (Map.Entry<String, String> e : this.classes.entrySet()) {
+         if (!e.getKey().equals(joiner) && e.getValue().equalsIgnoreCase(clazz)) {
+            return e.getKey();
+         }
+      }
+      return null;
+   }
+
+   /** Chat hasn't named your class yet: take the one selected on your profile. */
+   private void checkOwnClass(String me, String joiner, String clazz, Runnable otherwise) {
+      ProfileLookup.get(me).whenComplete((res, err) -> {
+         JsonObject mem = err == null ? member(res.body()) : null;
+         String mine = mem == null ? null : str(mem, "dungeons.selected_dungeon_class");
+         Minecraft.getInstance().execute(() -> {
+            if (mine != null && this.myClass.isEmpty()) {
+               this.myClass = mine;
+            }
+            if (this.myClass.equalsIgnoreCase(clazz)) {
+               PartyTracker.ifLeader(() -> kick(joiner, me + " is already " + clazz, "duplicate class: " + clazz));
+            } else {
+               otherwise.run();
+            }
+         });
+      });
+   }
+
+   private void requirements(String name) {
+      int fi = floorIndex();
+      if (fi < 0) {
+         PartyTracker.ifLeader(() -> msg("§eParty Requirements: no floor known yet. Pick one in the settings."));
+         return;
+      }
+      Floor req = Config.get().floors.get(fi);
+      if (!req.enabled || (req.mp <= 0 && req.pb <= 0 && req.items.isBlank())) {
+         return;
+      }
+      PartyTracker.ifLeader(() -> check(name, fi, req));
+   }
+
+   private static void kick(String name, String reason, String partyReason) {
+      Minecraft mc = Minecraft.getInstance();
+      if (mc.getConnection() == null) {
+         return;
+      }
+      msg("§cKicking " + name + ": " + reason);
+      if (Config.get().tellParty) {
+         mc.getConnection().sendCommand("pc Kicking " + name + " (" + partyReason + ")");
+      }
+      mc.getConnection().sendCommand("party kick " + name);
+   }
+
+   /** The selected profile's data from a lookup answer, or null. */
+   private static JsonObject member(String body) {
+      JsonObject member = null;
+      try {
+         JsonObject o = JsonParser.parseString(body).getAsJsonObject();
+         if (o.has("ok") && o.get("ok").getAsBoolean()) {
+            for (JsonElement e : o.getAsJsonArray("profiles")) {
+               JsonObject p = e.getAsJsonObject();
+               if (member == null || p.has("selected") && p.get("selected").getAsBoolean()) {
+                  if (p.has("member") && p.get("member").isJsonObject()) {
+                     member = p.getAsJsonObject("member");
+                  }
+               }
+            }
+         }
+      } catch (Exception ignored) {
+      }
+      return member;
    }
 
    private void check(String name, int fi, Floor req) {
       ProfileLookup.get(name).whenComplete((res, err) -> {
-         JsonObject member = null;
-         try {
-            if (err == null) {
-               JsonObject o = JsonParser.parseString(res.body()).getAsJsonObject();
-               if (o.has("ok") && o.get("ok").getAsBoolean()) {
-                  for (JsonElement e : o.getAsJsonArray("profiles")) {
-                     JsonObject p = e.getAsJsonObject();
-                     if (member == null || p.has("selected") && p.get("selected").getAsBoolean()) {
-                        if (p.has("member") && p.get("member").isJsonObject()) {
-                           member = p.getAsJsonObject("member");
-                        }
-                     }
-                  }
-               }
-            }
-         } catch (Exception ignored) {
-         }
-         JsonObject mem = member;
+         JsonObject mem = err == null ? member(res.body()) : null;
          List<String> fails = mem == null ? null : this.fails(mem, fi, req);
          Minecraft.getInstance().execute(() -> {
             // The party may have been transferred while the profile was loading.
@@ -160,15 +256,7 @@ public final class PartyRequirements extends Feature {
                return;
             }
             String why = String.join(", ", fails);
-            Minecraft mc = Minecraft.getInstance();
-            if (mc.getConnection() == null) {
-               return;
-            }
-            msg("§cKicking " + name + ": " + why);
-            if (Config.get().tellParty) {
-               mc.getConnection().sendCommand("pc Kicking " + name + " (" + FLOORS[fi] + " reqs: " + why.replace("§", "") + ")");
-            }
-            mc.getConnection().sendCommand("party kick " + name);
+            kick(name, why, FLOORS[fi] + " reqs: " + why.replace("§", ""));
          });
       });
    }
@@ -303,6 +391,8 @@ public final class PartyRequirements extends Feature {
       public int checkFloor = 0;
       public int lastFloor = -1;
       public boolean tellParty = true;
+      /** Kick a joiner whose class someone in the party already has. */
+      public boolean kickDupes = false;
       public boolean announcePass = false;
       public List<Floor> floors = new ArrayList<>();
 
@@ -336,6 +426,7 @@ public final class PartyRequirements extends Feature {
          Config c = Config.get();
          this.rows.add(new Toggle("Enabled", INSTANCE::isEnabled, INSTANCE::setEnabled));
          this.rows.add(new Dropdown("Floor to check", CHECK, () -> c.checkFloor, v -> c.checkFloor = v));
+         this.rows.add(new Toggle("Kick duplicate classes", () -> c.kickDupes, v -> c.kickDupes = v));
          this.rows.add(new Toggle("Say the reason in party chat", () -> c.tellParty, v -> c.tellParty = v));
          this.rows.add(new Toggle("Tell me when someone passes", () -> c.announcePass, v -> c.announcePass = v));
          this.rows.add(new Header("Floors (click to open)"));
