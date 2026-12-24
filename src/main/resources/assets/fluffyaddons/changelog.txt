@@ -8,6 +8,7 @@
 * /pv, Party Finder and SkyBlock Wrapped are redone to match
 * Pictures instead of lists of names: skies, weather, shader looks, hand designs, crosshairs and your own pictures all show what you get before you pick
 * A new Wardrobe for hats, capes, cat ears and tail
+* Capes can now be picked from a file on your computer
 - Custom Sky, Custom Weather, Fluffy Shaders, GIF HUD, Hand Customization and Item Animations: a panel at the side, so you see the game change while you pick. Rarely used settings are under "More options"
 - GIF HUD: drag a picture on the screen to move it, scroll on it to resize it
 - Custom Weather: a compass for the wind
@@ -29,6 +30,7 @@
 - /pv: inventories have a list of pages beside them, items have a tint of their rarity, and dungeon floors switch between Normal and Master
 - Party Finder: bigger rows with the floor, the note and who is missing, new party and refresh in the title bar, and a Join button beside the party's members
 - SkyBlock Wrapped: how long you played each day at a glance, and arrows to look at other months
+- Cape: a new "Add a file" card takes a .png, .jpg or .gif from your computer. Other Fluffy-Addons users see it too (pictures of any size; GIFs up to 5 MB)
 
 ## 1.21.85
 * Custom Sky has its own sun and moon, goes all the way around and follows the time of day
