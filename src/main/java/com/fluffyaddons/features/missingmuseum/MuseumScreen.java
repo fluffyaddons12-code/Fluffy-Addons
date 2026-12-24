@@ -197,9 +197,21 @@ final class MuseumScreen extends WindowScreen {
          this.scroll.top();
       });
       int aw = this.w >= 440 ? 122 : 0;
-      int top = this.top(), h = this.bottom() - top;
+      // A narrow window has no room for the side panel: the category becomes one line that steps through them.
+      int top = this.top() + (aw == 0 ? 16 : 0), h = this.bottom() - top;
       int lx = this.left() - 4, lw = this.right() - lx - (aw == 0 ? 4 : aw + 14);
       ItemStack tip = ItemStack.EMPTY;
+      if (aw == 0) {
+         String label = LABELS[category] + (this.ready ? " (" + this.left[category] + ")" : "") + " >";
+         int cw = Fonts.width(this.font, label);
+         this.text(g, label, lx + 6, top - 14, this.over(lx, top - 17, cw + 12, 14) ? FluffyScreen.TEXT : FluffyScreen.ACCENT);
+         this.hit(lx, top - 17, cw + 12, 14, () -> {
+            category = (category + 1) % CATEGORIES.length;
+            this.filter();
+            this.scroll.top();
+         });
+         this.fit(g, MissingMuseum.INSTANCE.apiState, lx + cw + 20, top - 14, lw - cw - 24, FluffyScreen.TEXT_DIM);
+      }
       List<String> more = null;
       int y0 = this.beginScroll(g, this.scroll, lx, top, lw, h);
       for (int i = this.scroll.offset() / ROW; i < this.shown.size() && i * ROW - this.scroll.offset() < h; i++) {
@@ -219,8 +231,8 @@ final class MuseumScreen extends WindowScreen {
          String gain = m.xp() > 0 ? "+" + m.xp() + " XP" : "";
          int pw = Math.max(46, Fonts.width(this.font, price));
          this.rightText(g, price, lx + lw - 7, y + 11, m.have() ? Ui.OK : sold ? Ui.GOLD : FluffyScreen.TEXT_MUTED);
-         this.rightText(g, gain, lx + lw - 10 - pw, y + 11, FluffyScreen.ACCENT);
-         int room = lw - 29 - 16 - pw - Fonts.width(this.font, gain);
+         this.rightText(g, gain, lx + lw - 17 - pw, y + 11, FluffyScreen.ACCENT);
+         int room = lw - 29 - 23 - pw - Fonts.width(this.font, gain);
          this.fit(g, color(text(m.item(), "tier", "COMMON")) + name(m.id(), m.pieces()), lx + 29, y + 5, room, FluffyScreen.TEXT);
          String line;
          if (m.have()) line = "Donate it, it's already yours";
