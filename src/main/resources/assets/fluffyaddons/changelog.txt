@@ -49,6 +49,8 @@
 - The categories in the mod menu are sorted from A to Z, with All at the top
 * Missing Enchants uses the current enchant list
 - Missing Enchants: Divine Gift and other removed enchants are no longer listed, renamed ones show their new names (Drain, Gravity, Pyroclasm, Prismatic, the Vitality enchants), and newer ones are added
+* Hub Map Picture comes with a Fluffy-Addons picture until you choose your own
+- Hub Map Picture: a built-in Fluffy-Addons picture is now the default and fills the map. A picture you already chose stays; "Back to the default picture" brings the built-in one back
 
 ## 1.21.85
 * Custom Sky has its own sun and moon, goes all the way around and follows the time of day

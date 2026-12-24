@@ -12,6 +12,7 @@ import com.fluffyaddons.core.util.Skyblock;
 import com.fluffyaddons.features.cape.CapeLoader;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.vertex.PoseStack;
+import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -31,7 +32,7 @@ import org.joml.Matrix4f;
 import org.slf4j.LoggerFactory;
 
 /**
- * Your own picture or GIF in place of the big map in the SkyBlock Hub. The map is a text display drawn with the server
+ * A picture or GIF in place of the big map in the SkyBlock Hub: the mod's own art until you choose yours. The map is a text display drawn with the server
  * pack's "hypixel_skyblock:map" font; finding it and its size come from NoammAddons' Hub Map (CC0-1.0).
  */
 public final class HubMapPicture extends Feature {
@@ -41,17 +42,19 @@ public final class HubMapPicture extends Feature {
    /** A GIF keeps every frame in video memory, so it is kept smaller than a still picture. */
    private static final int MAX_SIDE = 1024, MAX_GIF_SIDE = 384, MAX_FRAMES = 60, MAX_BYTES = 40 * 1024 * 1024;
 
+   private static final String DEFAULT_PICTURE = "/assets/fluffyaddons/textures/fun/hub_map_default.jpg";
+
    private RenderType[] frames = new RenderType[0];
    private Identifier[] ids = new Identifier[0];
    private int[] ends = new int[0];
    private float aspect = 1F;
-   /** The saved file that is loaded, loading or failed to load; "" = none. */
-   private String loaded = "";
+   /** The saved file that is loaded, loading or failed to load; "" = the default picture, null = none. */
+   private String loaded;
    private volatile boolean loading;
    private String linkBefore = "";
 
    private HubMapPicture() {
-      super("hubmappicture", "Hub Map Picture", "Puts your own picture or GIF on the big map in the SkyBlock Hub. Only you see it", Category.FUN, false);
+      super("hubmappicture", "Hub Map Picture", "Puts a picture or GIF on the big map in the SkyBlock Hub: Fluffy-Addons art, or your own. Only you see it", Category.FUN, false);
    }
 
    @Override
@@ -87,7 +90,7 @@ public final class HubMapPicture extends Feature {
 
    /** Called for every text display before it is drawn. True = this was the map and the picture was drawn instead. */
    public boolean submit(TextDisplayEntityRenderState state, PoseStack poseStack, SubmitNodeCollector collector, int light) {
-      if (state.textRenderState == null || state.cachedInfo == null || !this.isEnabled() || Cfg.get().file.isEmpty()) return false;
+      if (state.textRenderState == null || state.cachedInfo == null || !this.isEnabled()) return false;
       List<Display.TextDisplay.CachedLine> lines = state.cachedInfo.lines();
       int first = -1, last = -1;
       for (int i = 0; i < lines.size(); i++) {
@@ -168,7 +171,13 @@ public final class HubMapPicture extends Feature {
       String f = Cfg.get().file;
       if (f.equals(this.loaded) || this.loading) return;
       this.loaded = f;
-      this.run(() -> Files.readAllBytes(FeatureConfig.dir().resolve(f)), false);
+      this.run(f.isEmpty() ? HubMapPicture::defaultPicture : () -> Files.readAllBytes(FeatureConfig.dir().resolve(f)), false);
+   }
+
+   private static byte[] defaultPicture() throws Exception {
+      try (InputStream in = HubMapPicture.class.getResourceAsStream(DEFAULT_PICTURE)) {
+         return in.readAllBytes();
+      }
    }
 
    private interface Source {
@@ -204,7 +213,7 @@ public final class HubMapPicture extends Feature {
                }
                // Turned off meanwhile: it loads again when it's needed.
                if (this.isEnabled()) this.upload(d);
-               else this.loaded = "";
+               else this.loaded = null;
             });
          } catch (Throwable e) {
             LoggerFactory.getLogger("fluffyaddons").warn("Hub map picture failed", e);
@@ -268,7 +277,7 @@ public final class HubMapPicture extends Feature {
 
    private void unload() {
       this.release();
-      this.loaded = "";
+      this.loaded = null;
    }
 
    private void pick(String path) {
@@ -301,7 +310,7 @@ public final class HubMapPicture extends Feature {
          .button("Picture or GIF", this::status, () -> FilePicker.picture(this::pick, () -> Chat.mod("§cCouldn't open the file picker. Paste a link to the picture instead.")))
          .text("Or a link", "https://...", 500, () -> c.link, v -> c.link = v)
          .dropdown("How it fits", () -> new String[]{"Fill (crop)", "Stretch", "Fit"}, () -> c.fit, v -> c.fit = v)
-         .button("Remove the picture", "Remove", this::remove)
+         .button("Back to the default picture", "Reset", this::remove)
          .onSave(() -> {
             c.link = c.link.trim();
             c.save();
