@@ -17,7 +17,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
  */
 public final class HudMessage {
    private static final long FADE_MS = 400L;
-   private static final String SAMPLE = "§dGalaxy Hand: §fAdded §rItem §fTo The Whitelist (Galaxy Off)";
+   private static final String SAMPLE = "§dHand Customization: §fAdded §rItem §fTo The Whitelist (Effect Off)";
    private static volatile String text;
    private static volatile long shownAt;
    private static volatile long duration;

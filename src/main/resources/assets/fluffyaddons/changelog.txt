@@ -6,8 +6,12 @@
 * Misc is tidied up: new Inventory, Trading, Helpers and Alerts categories
 * Custom Sky: nebulas, a galaxy, a black hole, aurora and more over your world
 * Custom Weather: rain, snow, storms and more, with 3D snow layers and shining puddles
+* Galaxy is now Hand Customization, with 8 new designs, 13 new colour themes and your own colours
 - 45 modules moved out of Misc into Inventory, Trading, Helpers, Alerts and Events. Your settings, keys and HUD positions stay the same
 - Custom Sky (Visual, off by default): Nebula, Galaxy, Black hole, Void, Starry night, Aurora and Gradient skies with your own colours, stars, shooting stars, animation and a quality setting for weak PCs; only your screen changes
+- Hand Customization: the Galaxy module has a new name. Your settings are kept, and /galaxy still opens it
+- Hand Customization: new "Design" setting with Lava, Water, Lightning, Aurora, Fire, Holographic, Matrix and Crystal besides the galaxy
+- Hand Customization: 13 new colour themes, and a "Custom" colour where you pick three colours yourself. Every design works with every colour
 - Custom Weather (Visual, off by default): clear, cloudy, rainy, thunderstorm, snowy, blizzard, foggy, petals, leaves or ash, with intensity, density, wind strength and direction. Snow piles up in layers you can't trip on and rain leaves shining puddles, never under a roof. All ground effects can be turned off; only your screen changes
 
 ## 1.21.82

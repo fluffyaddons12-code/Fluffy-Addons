@@ -1,5 +1,6 @@
 package com.fluffyaddons.features.galaxyhand;
 
+import com.fluffyaddons.core.ui.Palette;
 import com.fluffyaddons.core.util.Guard;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -163,6 +164,11 @@ public final class GalaxySync {
       a.add(s.outline ? 1 : 0);
       a.add(s.bodyOutline ? 1 : 0);
       a.add(s.outlineBrightness);
+      a.add(s.customColors ? 1 : 0);
+      a.add(Palette.rgb(s.color1));
+      a.add(Palette.rgb(s.color2));
+      a.add(Palette.rgb(s.color3));
+      a.add(s.design);
       return a;
    }
 
@@ -183,6 +189,13 @@ public final class GalaxySync {
       s.bodyOutline = a.get(12).getAsInt() != 0;
       if (a.size() > 13) {
          s.outlineBrightness = a.get(13).getAsFloat();
+      }
+      if (a.size() > 18) {
+         s.customColors = a.get(14).getAsInt() != 0;
+         s.color1 = Palette.custom(a.get(15).getAsInt());
+         s.color2 = Palette.custom(a.get(16).getAsInt());
+         s.color3 = Palette.custom(a.get(17).getAsInt());
+         s.design = a.get(18).getAsInt();
       }
       s.clamp();
       return s;

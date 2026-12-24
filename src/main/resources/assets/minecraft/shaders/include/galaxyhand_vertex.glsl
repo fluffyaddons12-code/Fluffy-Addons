@@ -38,6 +38,12 @@ float galaxy_shade(vec3 normal) {
     return clamp(0.35 + 0.55 * a + 0.25 * b, 0.0, 1.0);
 }
 
+vec3 galaxy_packed = vec3(0.0);   // own colours, one 24-bit RGB per float
+
+float galaxy_rgb(vec4 c) {
+    return floor(c.r * 255.0 + 0.5) * 65536.0 + floor(c.g * 255.0 + 0.5) * 256.0 + floor(c.b * 255.0 + 0.5);
+}
+
 void galaxy_default_settings(out vec4 A, out vec4 B, out vec4 C, out vec4 D) {
     A = vec4(1.0, 1.0, GameTime * 1200.0, 0.35);
     B = vec4(1.0, 0.0, 0.5, 1.0);
@@ -51,7 +57,7 @@ float galaxy_u16(float hi, float lo) {
     return (floor(hi * 255.0 + 0.5) * 256.0 + floor(lo * 255.0 + 0.5)) / 65535.0;
 }
 
-// A = (style, brightness, vaporPhase, vaporOpacity), B = (galaxyOpacity, yaw 0..1, pitch 0..1, cosmicEffects)
+// A = (style + 32 * design, brightness, vaporPhase, vaporOpacity), B = (galaxyOpacity, yaw 0..1, pitch 0..1, cosmicEffects)
 // C = (starDensity, vaporAngle 0..1, outline, followLook)
 // D = (twinkleAmount, twinkleOn, starDrift, outlineBrightness 0..2)
 void galaxy_read_settings(sampler2D overlay, out vec4 A, out vec4 B, out vec4 C, out vec4 D) {
@@ -69,7 +75,10 @@ void galaxy_read_settings(sampler2D overlay, out vec4 A, out vec4 B, out vec4 C,
         galaxy_default_settings(A, B, C, D);
         return;
     }
-    A = vec4(floor(galaxy_u16(t0.r, t0.g) * 31.0 + 0.5),
+    galaxy_packed = vec3(galaxy_rgb(texelFetch(overlay, ivec2(9, galaxy_row), 0)),
+                         galaxy_rgb(texelFetch(overlay, ivec2(10, galaxy_row), 0)),
+                         galaxy_rgb(texelFetch(overlay, ivec2(11, galaxy_row), 0)));
+    A = vec4(floor(galaxy_u16(t0.r, t0.g) * 511.0 + 0.5),
              galaxy_u16(t0.b, t0.a) * 3.0,
              galaxy_u16(t1.r, t1.g) * 600.0,
              galaxy_u16(t1.b, t1.a));

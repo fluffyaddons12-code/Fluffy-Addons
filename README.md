@@ -27,7 +27,7 @@ The whole mod needs a license key. Make keys on the Fluffy dashboard (License ke
 ## Features
 | Feature | Category | What it does |
 |---|---|---|
-| Galaxy (`galaxyhand`) | Visual | Animated galaxy texture on your hand and held items, and optionally your whole character (F5), with separate hand and body outlines. `/galaxy` for settings. |
+| Hand Customization (`galaxyhand`) | Cosmetics | Animated designs (galaxy, lava, water, lightning, aurora, fire, holographic, matrix, crystal) in any colour on your hand and held items, and optionally your whole character (F5), with separate hand and body outlines. `/galaxy` for settings. |
 | Tunnel Maps (`tunnelmaps`) | Mining | Glacite Tunnels navigation. Open your inventory in the tunnels to pick a destination, then follow the path. `/tunnelmaps` for settings. |
 | Render Optimiser (`renderoptimiser`) | Visual | Text shadow toggles, container background dim, no fog, full bright, and hide falling blocks, lightning, blindness, fire, particles, potion bubbles, and dungeon healer orbs, healer fairy and soul weaver skulls. Off by default. |
 | Item Animations (`itemanimations`) | Visual | Move, rotate and scale your held item, change swing speed, swing in place, no re-equip animation, optional third person. Only applies when holding an item, so an empty hand looks normal. |
@@ -43,7 +43,7 @@ The whole mod needs a license key. Make keys on the Fluffy dashboard (License ke
 | Auto Book Combine (`bookcombine`) | Inventory | In the Anvil, combines every pair of matching enchanted books (same enchant and level) in your inventory, one pair after another. Can turn itself off and close the Anvil when done. |
 | Chat Replacements (`chatreplacements`) | Misc | Shortens dungeon messages (blessings, keys, milestones, essence) and Party Finder messages, hides about 250 kinds of chat spam, and can hide party invites from players without a rank. Each part has its own toggle. |
 | Dark Mode (`darkmode`) | Visual | Adjustable black tint over the world, optionally the HUD too. |
-| Player ESP (`player_esp`) | Visual | Fills and outlines other real players through walls, in your Galaxy Hand style colours. Optional player name filter (comma separated, empty = everyone) and Party ESP to highlight your party. |
+| Player ESP (`player_esp`) | Visual | Fills and outlines other real players through walls, in your Hand Customization colours. Optional player name filter (comma separated, empty = everyone) and Party ESP to highlight your party. |
 | Armor Hider (`armor_hider`) | Visual | Hide your own armor, other players' armor, or just chosen pieces (helmet incl. skull heads, chestplate, leggings, boots). Client-side only. |
 | Kippy Hat (`kippy_hat`) | Visual | A woven straw hat on your own head in third person. Only you see it. |
 | Cape (`cape`) | Visual | Wear any image or GIF as a cape: paste a Discord, Giphy, Tenor, Imgur, Klipy (etc.) link in the Cape settings or run `/fluffy cape <link>` (`/fluffy cape off` removes it). The Cape settings screen has a fit editor: the Cape screen is a wardrobe (your character from behind, arrows to flip through saved capes, Save/Delete) with an Edit button that opens the fit editor: drag, resize or zoom a box over the image, or use the Horizontal, Vertical, Width and Height sliders, "Stretch whole image" and "Fit without stretching". Synced through the Fluffy API so other Fluffy-Addons users see it. |
