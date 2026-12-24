@@ -2,6 +2,10 @@
 # Each release starts with a line "##" + space + version. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top, BELOW these comment lines.
 
+## 1.21.86
+* Missing Enchants uses the current enchant list
+- Missing Enchants: Divine Gift and other removed enchants are no longer listed, renamed ones show their new names (Drain, Gravity, Pyroclasm, Prismatic, the Vitality enchants), and newer ones are added
+
 ## 1.21.85
 * Custom Sky has its own sun and moon, goes all the way around and follows the time of day
 * Cleaner menus: every screen of the mod has the same calm, simple look, and module settings slide in beside the list
