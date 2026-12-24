@@ -30,7 +30,7 @@ public final class CustomWeather extends Feature {
    // Read by the mixins and the drawing code.
    static boolean on;
    static int type, quality = 1;
-   static float intensity, density, size, speed, wind, windX, windZ, opacity, fog, groundRange, groundDensity, soundVolume, cloudAmount, shine;
+   static float intensity, density, size, speed, wind, windX, windZ, opacity, fog, groundRange, groundDensity, soundVolume, cloudAmount, shine, buildSpeed;
    static int snowLayers;
    static boolean ground, splashes, sounds, lightning, snowGround, buildUp, puddles, ripples, clouds;
    static int rainColor, snowColor, puddleColor;
@@ -106,6 +106,7 @@ public final class CustomWeather extends Feature {
       splashes &= ground;
       snowGround = Opts.b(ID, "snowGround", true);
       buildUp = Opts.b(ID, "buildUp", true);
+      buildSpeed = (float) Opts.n(ID, "buildSpeed", 1);
       snowLayers = Math.max(1, Math.min(8, Opts.i(ID, "snowLayers", 3)));
       puddles = Opts.b(ID, "puddles", true);
       groundDensity = (float) Opts.n(ID, "groundDensity", 0.7);
@@ -194,6 +195,7 @@ public final class CustomWeather extends Feature {
          .toggle("ripples", "Ripples on puddles", true)
          .toggle("splashes", "Rain splashes", true)
          .toggle("buildUp", "Snow and puddles build up slowly", true)
+         .slider("buildSpeed", "Collection speed", 0.25, 10, 0.25, 1, v -> String.format(Locale.ROOT, "%.2fx", v))
          .slider("range", "Ground effect range", 8, 56, 4, Opts.i(ID, "quality", 1) == 0 ? 16 : Opts.i(ID, "quality", 1) == 1 ? 24 : 40, v -> Math.round(v) + " blocks")
          .header("Sky")
          .toggle("clouds", "Cloud layer", true)

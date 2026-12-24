@@ -2,6 +2,10 @@
 # Each release starts with a line "##" + space + version. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top, BELOW these comment lines.
 
+## 1.21.86
+* Custom Weather: snow lies more evenly, with a new collection speed slider
+- Custom Weather: snow is now an even blanket of one depth (bare patches only when you lower Ground density, and then small and evenly spread), and "Collection speed" (0.25x to 10x) sets how fast snow and puddles build up
+
 ## 1.21.85
 * Custom Sky has its own sun and moon, goes all the way around and follows the time of day
 * Cleaner menus: every screen of the mod has the same calm, simple look, and module settings slide in beside the list

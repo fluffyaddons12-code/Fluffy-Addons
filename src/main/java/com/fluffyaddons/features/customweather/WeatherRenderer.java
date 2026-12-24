@@ -87,7 +87,7 @@ final class WeatherRenderer {
          coverType = t;
          cover = 0f;
       }
-      float build = (t == CustomWeather.BLIZZARD || t == CustomWeather.STORM ? 1f / 600 : 1f / 1200) * CustomWeather.intensity;
+      float build = (t == CustomWeather.BLIZZARD || t == CustomWeather.STORM ? 1f / 600 : 1f / 1200) * CustomWeather.intensity * CustomWeather.buildSpeed;
       cover = CustomWeather.buildUp ? Math.min(1f, cover + build) : 1f;
       ground(mc, level);
       if (CustomWeather.snowing() && CustomWeather.snowGround) layers();
@@ -509,13 +509,19 @@ final class WeatherRenderer {
    /** The drifting bright bands at the corners of the chunk being drawn, each worked out once a frame. */
    private static final float[] BAND = new float[CORNERS * CORNERS];
 
-   /** How many layers lie at a block: bare patches at low density, then drifts that are deeper in some places. */
+   /** About 0 to 1, changing every block or two: small patches, but the same amount of them everywhere. */
+   private static float speckle(int x, int z, int shift) {
+      float v = (noise(x + shift, z - shift, 1.7) - 0.5f) * 1.6f + 0.5f;
+      return Math.max(0f, Math.min(0.999f, v));
+   }
+
+   /** How many layers lie at a block: the same depth everywhere, filling up patch by patch while it collects. */
    private static int layersAt(int x, int z) {
-      float thick = CustomWeather.groundDensity;
-      // At full density nothing is left bare. It spreads over the ground while it builds up.
-      if (noise(x, z, 3.1) > (0.12f + 0.88f * thick) * Math.min(1f, 0.25f + cover * 1.5f)) return 0;
-      float drift = 0.35f + 1.3f * noise(x + 57, z - 23, 4.2);
-      return Math.max(1, Math.min(8, Math.round(CustomWeather.snowLayers * cover * drift)));
+      // A full blanket from the usual ground density up; below that, small bare patches spread evenly.
+      if (speckle(x, z, 0) >= CustomWeather.groundDensity / 0.7f) return 0;
+      float depth = CustomWeather.snowLayers * cover;
+      int whole = (int) depth;
+      return Math.min(8, speckle(x, z, 57) < depth - whole ? whole + 1 : whole);
    }
 
    /** Refreshes the layers of the chunks whose snow has changed: a few a tick, so it never stutters. */
