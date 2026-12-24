@@ -131,7 +131,7 @@ public final class FishingView {
       private int seen;
 
       private Lava() {
-         super(ID, "Lava to Water", "Makes lava look like see-through water in the Crimson Isle and Crystal Hollows, with a colour of your choice", Category.FISHING, false);
+         super(ID, "Lava to Water", "Makes lava look like see-through water in the Crimson Isle and Crystal Hollows, with a color of your choice", Category.FISHING, false);
       }
 
       @Override
@@ -191,8 +191,8 @@ public final class FishingView {
          return new OptsScreen(parent, this, s -> s
             .toggle("crimson", "In the Crimson Isle", true)
             .toggle("hollows", "In the Crystal Hollows", true)
-            .toggle("tint", "Own colour", false)
-            .color("color", "Colour", 0xFF3F76E4));
+            .toggle("tint", "Own color", false)
+            .color("color", "Color", 0xFF3F76E4));
       }
    }
 }

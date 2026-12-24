@@ -713,10 +713,10 @@ public final class SlayerProfit extends Feature {
          this.rows.add(new Header("HUD"));
          this.rows.add(new Toggle("Only during a slayer quest", () -> c.onlyDuringQuest, v -> c.onlyDuringQuest = v));
          this.rows.add(new Slider("Items shown", 0.0, 20.0, 1.0, () -> c.maxItems, v -> c.maxItems = (int)Math.round(v), v -> String.valueOf(Math.round(v))));
-         this.rows.add(new ColorPicker("Title colour", () -> c.titleColor, v -> c.titleColor = v));
-         this.rows.add(new ColorPicker("Item colour", () -> c.itemColor, v -> c.itemColor = v));
-         this.rows.add(new ColorPicker("Value colour", () -> c.valueColor, v -> c.valueColor = v));
-         this.rows.add(new ColorPicker("Total colour", () -> c.totalColor, v -> c.totalColor = v));
+         this.rows.add(new ColorPicker("Title color", () -> c.titleColor, v -> c.titleColor = v));
+         this.rows.add(new ColorPicker("Item color", () -> c.itemColor, v -> c.itemColor = v));
+         this.rows.add(new ColorPicker("Value color", () -> c.valueColor, v -> c.valueColor = v));
+         this.rows.add(new ColorPicker("Total color", () -> c.totalColor, v -> c.totalColor = v));
          this.rows.add(new Toggle("Background", () -> c.background, v -> c.background = v));
          this.rows.add(new Slider("Background opacity", 0.0, 100.0, 5.0, () -> c.opacity, v -> c.opacity = (int)Math.round(v), v -> Math.round(v) + "%"));
          this.rows.add(new Toggle("Outline", () -> c.outline, v -> c.outline = v));

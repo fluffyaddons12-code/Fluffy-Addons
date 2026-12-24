@@ -57,7 +57,7 @@ public final class EnchantColors extends Feature {
    private static boolean parsedNumbers;
 
    private EnchantColors() {
-      super("enchantcolors", "Enchant Colours", "Colours enchantments in item lore by how good the level is", Category.VISUAL, false);
+      super("enchantcolors", "Enchant Colors", "Colors enchantments in item lore by how good the level is", Category.VISUAL, false);
    }
 
    @Override
@@ -312,7 +312,7 @@ public final class EnchantColors extends Feature {
 
    static final class SettingsScreen extends FluffyScreen {
       SettingsScreen(Screen parent) {
-         super("Enchant Colours", parent);
+         super("Enchant Colors", parent);
       }
 
       @Override
@@ -324,7 +324,7 @@ public final class EnchantColors extends Feature {
          this.rows.add(new Toggle("Rainbow max level", () -> c.rainbowMax, v -> c.rainbowMax = v));
          this.rows.add(new Slider("Rainbow speed", 0.1, 3.0, 0.1, () -> c.rainbowSpeed, v -> c.rainbowSpeed = (float)v, v -> String.format("%.1fx", v)));
          this.rows.add(new Slider("Rainbow saturation", 0.0, 1.0, 0.05, () -> c.rainbowSaturation, v -> c.rainbowSaturation = (float)v, v -> Math.round(v * 100) + "%"));
-         this.rows.add(new Header("Colours"));
+         this.rows.add(new Header("Colors"));
          this.rows.add(new ColorPicker("Max level", () -> c.maxColor, v -> c.maxColor = v));
          this.rows.add(new ColorPicker("Above good level", () -> c.highColor, v -> c.highColor = v));
          this.rows.add(new ColorPicker("Good level", () -> c.normalColor, v -> c.normalColor = v));
@@ -335,7 +335,7 @@ public final class EnchantColors extends Feature {
          this.rows.add(new Toggle("Underline", () -> c.underline, v -> c.underline = v));
          this.rows.add(new Toggle("Strikethrough", () -> c.strike, v -> c.strike = v));
          this.rows.add(new Header("Ultimate enchants"));
-         this.rows.add(new ColorPicker("Ultimate colour", () -> c.ultColor, v -> c.ultColor = v));
+         this.rows.add(new ColorPicker("Ultimate color", () -> c.ultColor, v -> c.ultColor = v));
          this.rows.add(new ColorPicker("Ultimate at max level", () -> c.ultMaxColor, v -> c.ultMaxColor = v));
          this.rows.add(new Toggle("Rainbow ultimate", () -> c.ultRainbow, v -> c.ultRainbow = v));
          this.rows.add(new Toggle("Bold ultimate", () -> c.ultBold, v -> c.ultBold = v));

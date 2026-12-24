@@ -115,7 +115,7 @@ public final class CommissionHighlight extends Feature {
          this.rows.add(new Toggle("Enabled", INSTANCE::isEnabled, INSTANCE::setEnabled));
          this.rows.add(new Header("Highlight"));
          this.rows.add(new Dropdown("Style", STYLES, () -> c.style, v -> c.style = v));
-         this.rows.add(new ColorPicker("Colour", () -> c.color, v -> c.color = v));
+         this.rows.add(new ColorPicker("Color", () -> c.color, v -> c.color = v));
          this.rows.add(new Slider("Opacity", 0.0, 100.0, 5.0, () -> c.opacity, v -> c.opacity = (int)Math.round(v), v -> Math.round(v) + "%"));
       }
 

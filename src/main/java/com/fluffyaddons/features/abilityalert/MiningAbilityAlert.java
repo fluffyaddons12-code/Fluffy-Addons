@@ -582,9 +582,9 @@ public final class MiningAbilityAlert extends Feature {
          this.rows.add(new Toggle("Show ability name", () -> c.showName, v -> c.showName = v));
          this.rows.add(new Toggle("Hide when ready", () -> c.hideWhenReady, v -> c.hideWhenReady = v));
          this.rows.add(new Toggle("Only in mining areas", () -> c.miningOnly, v -> c.miningOnly = v));
-         this.rows.add(new ColorPicker("Name colour", () -> c.nameColor, v -> c.nameColor = v));
-         this.rows.add(new ColorPicker("Cooldown colour", () -> c.cooldownColor, v -> c.cooldownColor = v));
-         this.rows.add(new ColorPicker("Ready colour", () -> c.readyColor, v -> c.readyColor = v));
+         this.rows.add(new ColorPicker("Name color", () -> c.nameColor, v -> c.nameColor = v));
+         this.rows.add(new ColorPicker("Cooldown color", () -> c.cooldownColor, v -> c.cooldownColor = v));
+         this.rows.add(new ColorPicker("Ready color", () -> c.readyColor, v -> c.readyColor = v));
          this.rows.add(new Toggle("Background", () -> c.background, v -> c.background = v));
          this.rows.add(new Slider("Background opacity", 0.0, 100.0, 5.0, () -> c.opacity, v -> c.opacity = (int)Math.round(v), v -> Math.round(v) + "%"));
          this.rows.add(new Toggle("Outline", () -> c.outline, v -> c.outline = v));

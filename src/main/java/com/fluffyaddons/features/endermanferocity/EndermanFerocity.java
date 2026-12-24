@@ -465,8 +465,8 @@ public final class EndermanFerocity extends Feature {
          this.rows.add(new Toggle("Show Fatal Tempo", () -> c.showTempo, v -> c.showTempo = v));
          this.rows.add(new Toggle("Show session total", () -> c.showSession, v -> c.showSession = v));
          this.rows.add(new Toggle("Hide when idle", () -> c.hideIdle, v -> c.hideIdle = v));
-         this.rows.add(new ColorPicker("Procs colour", () -> c.bubble.titleColor, v -> c.bubble.titleColor = v));
-         this.rows.add(new ColorPicker("Details colour", () -> c.bubble.subColor, v -> c.bubble.subColor = v));
+         this.rows.add(new ColorPicker("Procs color", () -> c.bubble.titleColor, v -> c.bubble.titleColor = v));
+         this.rows.add(new ColorPicker("Details color", () -> c.bubble.subColor, v -> c.bubble.subColor = v));
          this.rows.add(new Toggle("Icon", () -> c.bubble.icon, v -> c.bubble.icon = v));
          this.rows.add(new Toggle("Accent bar", () -> c.bubble.accent, v -> c.bubble.accent = v));
          this.rows.add(new Slider("Opacity", 0.0, 100.0, 5.0, () -> c.bubble.opacity, v -> c.bubble.opacity = (int)Math.round(v), v -> Math.round(v) + "%"));

@@ -28,7 +28,7 @@ public final class FormatCodesScreen extends Screen {
    private long copiedAt;
 
    public FormatCodesScreen(Screen parent) {
-      super(Component.literal("Colour codes"));
+      super(Component.literal("Color codes"));
       this.parent = parent;
    }
 
@@ -67,7 +67,7 @@ public final class FormatCodesScreen extends Screen {
       int h = this.panelH();
       Theme.popup(g, x, y, w, h);
       int cy = y + PAD;
-      g.text(this.font, "§fColour codes §7(type & then the code)", x + PAD, cy, 0xFFFFFFFF, false);
+      g.text(this.font, "§fColor codes §7(type & then the code)", x + PAD, cy, 0xFFFFFFFF, false);
       cy += 12;
       for (int i = 0; i < COLOURS.length; i++) {
          int cx = x + PAD + (i % 2) * CELL_W;

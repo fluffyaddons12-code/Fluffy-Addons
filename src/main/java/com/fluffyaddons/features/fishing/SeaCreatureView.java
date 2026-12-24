@@ -149,7 +149,7 @@ public final class SeaCreatureView {
       private List<Fishing.Tag> last = List.of();
 
       private Glow() {
-         super(ID, "Sea Creature Glow", "Gives rare sea creatures an outline in their rarity colour so you find them in a crowd", Category.FISHING, false);
+         super(ID, "Sea Creature Glow", "Gives rare sea creatures an outline in their rarity color so you find them in a crowd", Category.FISHING, false);
       }
 
       @Override

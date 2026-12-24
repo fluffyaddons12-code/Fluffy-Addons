@@ -122,7 +122,7 @@ public final class HideonleafFinder extends Feature {
    public Screen createSettingsScreen(Screen parent) {
       return new OptsScreen(parent, this, s -> s.toggle("guide", "Mark the next spot", true)
          .toggle("glow", "Glow", true)
-         .color("color", "Colour", 18)
+         .color("color", "Color", 18)
          .slider("again", "Check an empty spot again after", 30, 600, 30, 60, v -> Math.round(v) + "s")
          .key("Skip this spot", this.skip));
    }

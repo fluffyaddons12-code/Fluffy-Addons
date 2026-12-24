@@ -23,8 +23,8 @@ public class CatScreen extends FluffyScreen {
       if (this.ears) {
          this.rows.add(new Toggle("Enabled", CatEars.INSTANCE::isEnabled, CatEars.INSTANCE::setEnabled));
          this.rows.add(new Header("Look"));
-         this.rows.add(new ColorPicker("Colour", () -> c.earColor, v -> c.earColor = v));
-         this.rows.add(new ColorPicker("Inner colour", () -> c.earInnerColor, v -> c.earInnerColor = v));
+         this.rows.add(new ColorPicker("Color", () -> c.earColor, v -> c.earColor = v));
+         this.rows.add(new ColorPicker("Inner color", () -> c.earInnerColor, v -> c.earInnerColor = v));
          this.rows.add(new Slider("Size", 0.5, 1.5, 0.05, () -> c.earSize, v -> c.earSize = (float)v, CatScreen::pct));
          this.rows.add(new Header("Movement"));
          this.rows.add(new Toggle("Physics", () -> c.earPhysics, v -> c.earPhysics = v));
@@ -35,9 +35,9 @@ public class CatScreen extends FluffyScreen {
       } else {
          this.rows.add(new Toggle("Enabled", CatTail.INSTANCE::isEnabled, CatTail.INSTANCE::setEnabled));
          this.rows.add(new Header("Look"));
-         this.rows.add(new ColorPicker("Colour", () -> c.tailColor, v -> c.tailColor = v));
-         this.rows.add(new Toggle("Coloured tip", () -> c.tailTip, v -> c.tailTip = v));
-         this.rows.add(new ColorPicker("Tip colour", () -> c.tailTipColor, v -> c.tailTipColor = v));
+         this.rows.add(new ColorPicker("Color", () -> c.tailColor, v -> c.tailColor = v));
+         this.rows.add(new Toggle("Colored tip", () -> c.tailTip, v -> c.tailTip = v));
+         this.rows.add(new ColorPicker("Tip color", () -> c.tailTipColor, v -> c.tailTipColor = v));
          this.rows.add(new Slider("Length", 0.5, 1.5, 0.05, () -> c.tailLength, v -> c.tailLength = (float)v, CatScreen::pct));
          this.rows.add(new Slider("Thickness", 0.5, 1.5, 0.05, () -> c.tailThickness, v -> c.tailThickness = (float)v, CatScreen::pct));
          this.rows.add(new Header("Movement"));

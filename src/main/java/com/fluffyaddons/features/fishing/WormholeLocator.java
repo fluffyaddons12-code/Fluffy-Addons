@@ -200,7 +200,7 @@ public final class WormholeLocator extends Feature {
          s.header("Waypoint")
             .toggle("line", "Line to it", true)
             .toggle("beam", "Beacon beam", true)
-            .color("color", "Colour", 0xFFFF77DD)
+            .color("color", "Color", 0xFFFF77DD)
             .header("Closing")
             .toggle("closed", "Title and sound when it closes", true);
          DianaSounds.options(s, ID, "closedSound", "Closing sound", DianaSounds.BELL, 0.8);

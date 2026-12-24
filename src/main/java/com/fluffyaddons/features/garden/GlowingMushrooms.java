@@ -79,6 +79,6 @@ public final class GlowingMushrooms extends Feature {
 
    @Override
    public Screen createSettingsScreen(Screen parent) {
-      return new OptsScreen(parent, this, s -> s.color("color", "Colour", 0xFF55FF55));
+      return new OptsScreen(parent, this, s -> s.color("color", "Color", 0xFF55FF55));
    }
 }

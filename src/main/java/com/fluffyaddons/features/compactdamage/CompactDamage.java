@@ -34,7 +34,7 @@ public final class CompactDamage extends Feature {
    private static final java.util.regex.Pattern RX_TRAILING_DOT = java.util.regex.Pattern.compile("\\.$");
    public static final CompactDamage INSTANCE = new CompactDamage();
    private static final String[] SUFFIX = {"", "k", "m", "b", "t"};
-   static final String[] COLOUR_MODES = {"Original", "Custom", "Custom (keep crit colours)"};
+   static final String[] COLOUR_MODES = {"Original", "Custom", "Custom (keep crit colors)"};
 
    /** Exact damage of stands this module rewrote, by entity id. */
    private final Map<Integer, Double> originals = new HashMap<>();
@@ -257,11 +257,11 @@ public final class CompactDamage extends Feature {
             v -> Math.round(v) + "  (" + format(3_865_659, (int)Math.round(v), c.trimZeros) + ")"));
          this.rows.add(new Toggle("Trim trailing zeros", () -> c.trimZeros, v -> c.trimZeros = v));
          this.rows.add(new Toggle("Uppercase suffix (M instead of m)", () -> c.uppercase, v -> c.uppercase = v));
-         this.rows.add(new Header("Colours"));
-         this.rows.add(new Dropdown("Colours", COLOUR_MODES, () -> c.colourMode, v -> c.colourMode = v));
-         this.rows.add(new ColorPicker("Number colour", () -> c.numberColor, v -> c.numberColor = v));
-         this.rows.add(new ColorPicker("Suffix colour (k/m/b)", () -> c.suffixColor, v -> c.suffixColor = v));
-         this.rows.add(new ColorPicker("Symbol colour", () -> c.symbolColor, v -> c.symbolColor = v));
+         this.rows.add(new Header("Colors"));
+         this.rows.add(new Dropdown("Colors", COLOUR_MODES, () -> c.colourMode, v -> c.colourMode = v));
+         this.rows.add(new ColorPicker("Number color", () -> c.numberColor, v -> c.numberColor = v));
+         this.rows.add(new ColorPicker("Suffix color (k/m/b)", () -> c.suffixColor, v -> c.suffixColor = v));
+         this.rows.add(new ColorPicker("Symbol color", () -> c.symbolColor, v -> c.symbolColor = v));
       }
 
       @Override

@@ -769,13 +769,13 @@ public final class PartySlayer extends Feature {
          this.rows.add(new Toggle("Filled in", () -> c.filled, v -> c.filled = v));
          this.rows.add(new Toggle("Wires", () -> c.wires, v -> c.wires = v));
          this.rows.add(new Toggle("Through walls", () -> c.throughWalls, v -> c.throughWalls = v));
-         this.rows.add(new ColorPicker("Outline colour", () -> c.color, v -> c.color = v));
-         this.rows.add(new ColorPicker("Fill colour", () -> c.fillColor, v -> c.fillColor = v));
+         this.rows.add(new ColorPicker("Outline color", () -> c.color, v -> c.color = v));
+         this.rows.add(new ColorPicker("Fill color", () -> c.fillColor, v -> c.fillColor = v));
          this.rows.add(new Slider("Fill opacity", 5.0, 100.0, 5.0, () -> c.fillOpacity, v -> c.fillOpacity = (int)v, v -> (int)v + "%"));
          this.rows.add(new Slider("Outline thickness", 0.5, 6.0, 0.5, () -> c.lineWidth, v -> c.lineWidth = (float)v, v -> String.format("%.1f", v)));
          this.rows.add(new Header("Tracer"));
          this.rows.add(new Dropdown("Tracer", TRACER, () -> c.tracerMode, v -> c.tracerMode = v));
-         this.rows.add(new ColorPicker("Tracer colour", () -> c.tracerColor, v -> c.tracerColor = v));
+         this.rows.add(new ColorPicker("Tracer color", () -> c.tracerColor, v -> c.tracerColor = v));
          this.rows.add(new Slider("Tracer thickness", 0.5, 6.0, 0.5, () -> c.tracerWidth, v -> c.tracerWidth = (float)v, v -> String.format("%.1f", v)));
          this.rows.add(new Header("Alerts"));
          this.rows.add(new Toggle("Title on screen", () -> c.title, v -> c.title = v));
@@ -787,7 +787,7 @@ public final class PartySlayer extends Feature {
          this.rows.add(new Toggle("Waypoint from party coords", () -> c.readShared, v -> c.readShared = v));
          this.rows.add(new Header("Minibosses"));
          this.rows.add(new Toggle("Miniboss tracers", () -> c.miniTracers, v -> c.miniTracers = v));
-         this.rows.add(new ColorPicker("Miniboss colour", () -> c.miniColor, v -> c.miniColor = v));
+         this.rows.add(new ColorPicker("Miniboss color", () -> c.miniColor, v -> c.miniColor = v));
          this.rows.add(new Link("Test alert", () -> "Test", () -> {
             PartySlayer.test();
             return null;

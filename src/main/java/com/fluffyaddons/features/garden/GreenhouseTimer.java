@@ -26,7 +26,7 @@ public final class GreenhouseTimer extends Feature {
    private static int water;
 
    private GreenhouseTimer() {
-      super(ID, "Greenhouse Timer", "Garden: counts down to your Greenhouse's next growth stage, and colours what to harvest or water in Crop Diagnostics (open that menu once)", Category.FARMING, false);
+      super(ID, "Greenhouse Timer", "Garden: counts down to your Greenhouse's next growth stage, and colors what to harvest or water in Crop Diagnostics (open that menu once)", Category.FARMING, false);
    }
 
    @Override
@@ -111,7 +111,7 @@ public final class GreenhouseTimer extends Feature {
    public Screen createSettingsScreen(Screen parent) {
       return new OptsScreen(parent, this, s -> {
          s.toggle("title", "Title when it grows", true)
-            .toggle("colors", "Colour Crop Diagnostics", true)
+            .toggle("colors", "Color Crop Diagnostics", true)
             .header("HUD");
          PanelHud.options(s, ID, ACCENT);
       });

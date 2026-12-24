@@ -489,8 +489,8 @@ public final class DpsMeter extends Feature {
          this.rows.add(new Toggle("Show total", () -> c.showTotal, v -> c.showTotal = v));
          this.rows.add(new Toggle("Show fight time", () -> c.showTime, v -> c.showTime = v));
          this.rows.add(new Toggle("Background (Simple style)", () -> c.background, v -> c.background = v));
-         this.rows.add(new ColorPicker("DPS colour", () -> c.bubble.titleColor, v -> c.bubble.titleColor = v));
-         this.rows.add(new ColorPicker("Details colour", () -> c.bubble.subColor, v -> c.bubble.subColor = v));
+         this.rows.add(new ColorPicker("DPS color", () -> c.bubble.titleColor, v -> c.bubble.titleColor = v));
+         this.rows.add(new ColorPicker("Details color", () -> c.bubble.subColor, v -> c.bubble.subColor = v));
          this.rows.add(new Toggle("Icon", () -> c.bubble.icon, v -> c.bubble.icon = v));
          this.rows.add(new Toggle("Accent bar", () -> c.bubble.accent, v -> c.bubble.accent = v));
          this.rows.add(new Slider("Opacity", 0.0, 100.0, 5.0, () -> c.bubble.opacity, v -> c.bubble.opacity = (int)Math.round(v), v -> Math.round(v) + "%"));

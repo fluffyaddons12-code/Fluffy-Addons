@@ -12,7 +12,7 @@ public class CommandKeybindsScreen extends FluffyScreen {
 
    @Override
    protected String headerHint() {
-      return "Esc Clears A Key";
+      return "Esc clears a key";
    }
 
    @Override

@@ -121,8 +121,8 @@ public final class HuntingHighlight extends Feature {
    @Override
    public Screen createSettingsScreen(Screen parent) {
       return new OptsScreen(parent, this, s -> s.toggle("bugs", "Invisibugs", true)
-         .color("bugColor", "Invisibug colour", 12)
+         .color("bugColor", "Invisibug color", 12)
          .toggle("bats", "Cinderbats", true)
-         .color("batColor", "Cinderbat colour", 10));
+         .color("batColor", "Cinderbat color", 10));
    }
 }

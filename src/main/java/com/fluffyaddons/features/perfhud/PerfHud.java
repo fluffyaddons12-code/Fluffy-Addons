@@ -286,9 +286,9 @@ public final class PerfHud extends Feature {
          this.rows.add(new Dropdown("Together as", DIRECTIONS, () -> c.direction, v -> c.direction = v));
          this.rows.add(new Header("Look"));
          this.rows.add(new Toggle("Labels", () -> c.showLabels, v -> c.showLabels = v));
-         this.rows.add(new Toggle("Colour by value", () -> c.colorByValue, v -> c.colorByValue = v));
-         this.rows.add(new ColorPicker("Label colour", () -> c.labelColor, v -> c.labelColor = v));
-         this.rows.add(new ColorPicker("Value colour", () -> c.valueColor, v -> c.valueColor = v));
+         this.rows.add(new Toggle("Color by value", () -> c.colorByValue, v -> c.colorByValue = v));
+         this.rows.add(new ColorPicker("Label color", () -> c.labelColor, v -> c.labelColor = v));
+         this.rows.add(new ColorPicker("Value color", () -> c.valueColor, v -> c.valueColor = v));
          this.rows.add(new Toggle("Background", () -> c.background, v -> c.background = v));
          this.rows.add(new Slider("Background opacity", 0.0, 100.0, 5.0, () -> c.opacity, v -> c.opacity = (int)Math.round(v), v -> Math.round(v) + "%"));
          this.rows.add(new Toggle("Outline", () -> c.outline, v -> c.outline = v));

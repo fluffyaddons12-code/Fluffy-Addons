@@ -116,7 +116,7 @@ public final class GolemHelper extends Feature {
       return new OptsScreen(parent, this, s -> s
          .header("Before the fight")
          .toggle("waypoint", "Waypoint at its spawn spot", true)
-         .color("color", "Waypoint colour", 11)
+         .color("color", "Waypoint color", 11)
          .toggle("stagemsg", "Chat message when the stage changes", true)
          .toggle("alert", "Alert and sound when it is about to rise", true)
          .header("During the fight")

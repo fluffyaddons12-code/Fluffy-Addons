@@ -19,7 +19,7 @@ public final class ChocolateParty extends Feature {
    private boolean factory;
 
    private ChocolateParty() {
-      super(ID, "Chocolate Factory Party Mode", "Rainbow lights all over the Chocolate Factory. Warning: moving bright colours, don't use it if you have epilepsy", Category.FUN, false);
+      super(ID, "Chocolate Factory Party Mode", "Rainbow lights all over the Chocolate Factory. Warning: moving bright colors, don't use it if you have epilepsy", Category.FUN, false);
    }
 
    @Override
@@ -58,9 +58,9 @@ public final class ChocolateParty extends Feature {
    @Override
    public Screen createSettingsScreen(Screen parent) {
       return new OptsScreen(parent, this, s -> s
-         .dropdown("style", "Style", new String[]{"Rainbow wave", "Disco floor", "One colour"}, 0)
-         .slider("cycle", "Time for all colours", 1, 10, 0.5, 3, v -> String.format(java.util.Locale.ROOT, "%.1fs", v))
-         .slider("strength", "Colour strength", 10, 100, 5, 70, v -> Math.round(v) + "%")
+         .dropdown("style", "Style", new String[]{"Rainbow wave", "Disco floor", "One color"}, 0)
+         .slider("cycle", "Time for all colors", 1, 10, 0.5, 3, v -> String.format(java.util.Locale.ROOT, "%.1fs", v))
+         .slider("strength", "Color strength", 10, 100, 5, 70, v -> Math.round(v) + "%")
          .toggle("inventory", "Your inventory slots too", true));
    }
 }

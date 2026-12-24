@@ -25,7 +25,7 @@ public final class DnaSolver extends Feature {
    private static int tick;
 
    private DnaSolver() {
-      super(ID, "DNA Solver", "Shows which two colours to swap in the Greenhouse's DNA Analyzer, with the fewest swaps", Category.FARMING, false);
+      super(ID, "DNA Solver", "Shows which two colors to swap in the Greenhouse's DNA Analyzer, with the fewest swaps", Category.FARMING, false);
    }
 
    @Override

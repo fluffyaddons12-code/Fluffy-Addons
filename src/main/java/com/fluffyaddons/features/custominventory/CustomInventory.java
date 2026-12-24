@@ -169,7 +169,7 @@ public final class CustomInventory extends Feature {
          this.rows.add(new Slider("Opacity", 20.0, 100.0, 2.0, () -> c.opacity, v -> c.opacity = (int)Math.round(v), v -> Math.round(v) + "%"));
          this.rows.add(new Slider("Corner roundness", 0.0, 10.0, 1.0, () -> c.radius, v -> c.radius = (int)Math.round(v), v -> String.valueOf(Math.round(v))));
          this.rows.add(new Toggle("Outline", () -> c.outline, v -> c.outline = v));
-         this.rows.add(new ColorPicker("Title colour", () -> c.labelColor, v -> c.labelColor = v));
+         this.rows.add(new ColorPicker("Title color", () -> c.labelColor, v -> c.labelColor = v));
          this.rows.add(new Toggle("Character frame", () -> c.playerFrame, v -> c.playerFrame = v));
          this.rows.add(new Header("Slots"));
          this.rows.add(new Dropdown("Slot style", SLOT_STYLES, () -> c.slotStyle, v -> c.slotStyle = v));

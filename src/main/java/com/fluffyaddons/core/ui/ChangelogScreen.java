@@ -10,14 +10,20 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 
 /** The menu's Changelog tab: each release's changes, newest first, read from assets/fluffyaddons/changelog.txt. */
-public class ChangelogScreen extends FluffyScreen {
+public class ChangelogScreen extends WindowScreen {
    private static List<String[]> entries;
-   /** Versions expanded this session; the newest starts open. */
-   private static final java.util.Set<String> OPEN = new java.util.HashSet<>();
-   private static boolean seeded;
+   private static final int VERSION_W = 58;
+
+   /** A line as it is drawn: its place, and whether it's a version, the bold start of a change, or plain text. */
+   private record Line(int y, int kind, String text) {
+   }
+
+   private final Scroll scroll = new Scroll();
+   private final List<Line> lines = new ArrayList<>();
+   private int contentH;
 
    public ChangelogScreen(Screen parent) {
-      super("Changelog", parent);
+      super("Changelog", parent, 410, 340);
    }
 
    /** Full patch notes live in the Discord's changelog channel. */
@@ -66,152 +72,62 @@ public class ChangelogScreen extends FluffyScreen {
    }
 
    @Override
-   protected void buildRows() {
-      this.rows.add(new Action("Full patch notes on Discord", () -> {
-         if (this.minecraft != null) {
-            net.minecraft.client.gui.screens.ConfirmLinkScreen.confirmLinkNow(this, java.net.URI.create(DISCORD));
+   protected void init() {
+      super.init();
+      // Split into lines once; drawing then only touches the ones in view.
+      this.lines.clear();
+      int width = this.w - 2 * Ui.PAD - VERSION_W - 6;
+      int ly = 4;
+      for (String[] e : entries()) {
+         if (e[0].equals("h")) {
+            ly += this.lines.isEmpty() ? 0 : 12;
+            this.lines.add(new Line(ly, 0, e[1]));
+            continue;
          }
-      }) {
-         @Override
-         protected String value() {
-            return "Open  ›";
+         String text = e[1];
+         int colon = text.indexOf(": ");
+         if (colon > 0 && colon < 30) {
+            this.lines.add(new Line(ly, 1, text.substring(0, colon)));
+            ly += 11;
+            text = Character.toUpperCase(text.charAt(colon + 2)) + text.substring(colon + 3);
          }
-      });
-      List<String[]> es = entries();
-      if (es.isEmpty()) {
-         this.rows.add(new Note("No changelog found.", false));
+         for (String part : Ui.wrap(this.font, text, width, 99)) {
+            this.lines.add(new Line(ly, 2, part));
+            ly += 11;
+         }
+         ly += 5;
+      }
+      this.contentH = ly;
+   }
+
+   @Override
+   protected void draw(GuiGraphicsExtractor g) {
+      String notes = this.w > 330 ? "Full notes on Discord" : "Discord";
+      int bw = this.buttonW(notes, PixelIcons.DISCORD);
+      this.button(g, this.headRight - bw, this.y + 9, bw, 19, notes, PixelIcons.DISCORD, false,
+         () -> net.minecraft.client.gui.screens.ConfirmLinkScreen.confirmLinkNow(this, java.net.URI.create(DISCORD)));
+      if (this.lines.isEmpty()) {
+         this.centerText(g, "No changelog found", this.x, this.y + this.h / 2, this.w, FluffyScreen.TEXT_DIM);
          return;
       }
-      int width = PANEL_W - 2 * PAD - 22;
-      if (!seeded) {
-         seeded = true;
-         OPEN.add(es.getFirst()[1]);
-      }
-      String version = null;
-      for (int i = 0; i < es.size(); i++) {
-         String[] e = es.get(i);
-         if (e[0].equals("h")) {
-            version = e[1];
-            int n = 0;
-            for (int j = i + 1; j < es.size() && !es.get(j)[0].equals("h"); j++) {
-               n++;
+      int vh = this.bottom() - this.top() + 4;
+      int top = this.beginScroll(g, this.scroll, this.left(), this.top(), this.w - 2 * Ui.PAD, vh);
+      int tx = this.left() + VERSION_W;
+      boolean first = true;
+      for (Line l : this.lines) {
+         int ly = top + l.y;
+         if (l.kind == 0) {
+            if (ly > this.top() - 30 && ly < this.top() + vh) {
+               Fonts.title(g, this.font, l.text, this.left(), ly - 1, 1.1F, first ? FluffyScreen.TEXT : FluffyScreen.TEXT_DIM);
+               if (first) {
+                  Ui.chip(g, this.font, this.left(), ly + 14, "Newest", FluffyScreen.ACCENT);
+               }
             }
-            this.rows.add(new Version(version, n));
-            continue;
-         }
-         if (version == null || !OPEN.contains(version)) {
-            continue;
-         }
-         boolean first = true;
-         for (String part : this.wrap(e[1], width)) {
-            this.rows.add(new Note(part, first));
             first = false;
+         } else if (ly > this.top() - 10 && ly < this.top() + vh) {
+            Fonts.text(g, this.font, l.text, tx, ly, l.kind == 1 ? FluffyScreen.ACCENT : 0xFFD8D1E8, false);
          }
       }
-   }
-
-   private List<String> wrap(String text, int width) {
-      List<String> out = new ArrayList<>();
-      StringBuilder line = new StringBuilder();
-      for (String word : text.split(" ")) {
-         String next = line.isEmpty() ? word : line + " " + word;
-         if (line.isEmpty() || Fonts.width(this.font, next) <= width) {
-            line.setLength(0);
-            line.append(next);
-         } else {
-            out.add(line.toString());
-            line.setLength(0);
-            line.append(word);
-         }
-      }
-      if (!line.isEmpty()) {
-         out.add(line.toString());
-      }
-      return out;
-   }
-
-   /** A release heading you click to show or hide its changes. */
-   private class Version extends Row {
-      private final String version;
-      private final int count;
-
-      Version(String version, int count) {
-         super("V" + version);
-         this.version = version;
-         this.count = count;
-      }
-
-      @Override
-      protected String value() {
-         return "";
-      }
-
-      @Override
-      protected void click(double mx, double my) {
-         if (!OPEN.remove(this.version)) {
-            OPEN.add(this.version);
-         }
-         ChangelogScreen.this.rebuild();
-      }
-
-      @Override
-      protected int pitch() {
-         return this.h + 4;
-      }
-
-      @Override
-      protected boolean grouped() {
-         return false;
-      }
-
-      @Override
-      protected void draw(GuiGraphicsExtractor g) {
-         boolean open = OPEN.contains(this.version);
-         Draw.roundFill(g, this.x, this.y, this.w, this.h, Theme.radius(), Theme.mix(0x0EE4DCFF, 0x20E4DCFF, this.hoverAnim));
-         int ty = this.textY();
-         (open ? PixelIcons.DOWN : PixelIcons.RIGHT).centered(g, this.x + 5, this.y, 9, this.h, open ? ACCENT : TEXT_MUTED);
-         Fonts.text(g, ChangelogScreen.this.font, this.label, this.x + 18, ty, open ? ACCENT : TEXT, false);
-         String n = this.count + (this.count == 1 ? " change" : " changes");
-         Fonts.text(g, ChangelogScreen.this.font, n, this.x + this.w - 8 - Fonts.width(ChangelogScreen.this.font, n), ty, TEXT_MUTED, false);
-      }
-   }
-
-   /** One line of a change: a bullet on its first line, plain text, no background. */
-   private class Note extends Row {
-      private final boolean bullet;
-
-      Note(String text, boolean bullet) {
-         super(text);
-         this.bullet = bullet;
-         this.h = 12;
-      }
-
-      @Override
-      protected int pitch() {
-         return this.h;
-      }
-
-      @Override
-      protected boolean grouped() {
-         return false;
-      }
-
-      @Override
-      protected String value() {
-         return "";
-      }
-
-      @Override
-      protected void tickHover(boolean hover) {
-      }
-
-      @Override
-      protected void draw(GuiGraphicsExtractor g) {
-         int ty = this.y + 2;
-         if (this.bullet) {
-            g.fill(this.x + 9, ty + 3, this.x + 11, ty + 5, Theme.accent());
-         }
-         Fonts.text(g, ChangelogScreen.this.font, this.label, this.x + 18, ty, this.bullet ? TEXT : TEXT_DIM, false);
-      }
+      this.endScroll(g, this.scroll, this.contentH);
    }
 }

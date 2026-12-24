@@ -95,6 +95,6 @@ public final class LotumHelper extends Feature {
    public Screen createSettingsScreen(Screen parent) {
       return new OptsScreen(parent, this, s -> s.toggle("glow", "Glow", true)
          .toggle("line", "Line to the nearest one", true)
-         .color("color", "Colour", 10));
+         .color("color", "Color", 10));
    }
 }

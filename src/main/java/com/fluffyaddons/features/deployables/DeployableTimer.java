@@ -510,9 +510,9 @@ public final class DeployableTimer extends Feature {
          this.rows.add(new Link("Move / resize", () -> "Edit GUI", () -> new HudEditorScreen(this)));
          this.rows.add(new Toggle("Show every deployable", () -> c.showAll, v -> c.showAll = v));
          this.rows.add(new Toggle("Show name", () -> c.showName, v -> c.showName = v));
-         this.rows.add(new ColorPicker("Name colour", () -> c.nameColor, v -> c.nameColor = v));
-         this.rows.add(new ColorPicker("Time colour", () -> c.timeColor, v -> c.timeColor = v));
-         this.rows.add(new ColorPicker("Expiring colour", () -> c.expiringColor, v -> c.expiringColor = v));
+         this.rows.add(new ColorPicker("Name color", () -> c.nameColor, v -> c.nameColor = v));
+         this.rows.add(new ColorPicker("Time color", () -> c.timeColor, v -> c.timeColor = v));
+         this.rows.add(new ColorPicker("Expiring color", () -> c.expiringColor, v -> c.expiringColor = v));
          this.rows.add(new Toggle("Background", () -> c.background, v -> c.background = v));
          this.rows.add(new Slider("Background opacity", 0.0, 100.0, 5.0, () -> c.opacity, v -> c.opacity = (int)Math.round(v), v -> Math.round(v) + "%"));
          this.rows.add(new Toggle("Outline", () -> c.outline, v -> c.outline = v));

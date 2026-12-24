@@ -23,10 +23,10 @@ public final class Theme {
    }
 
    public static final StyleDef[] STYLE_DEFS = {
-      new StyleDef("Modern", Fonts.SLEEK, 6, true, 0x12E4DCFF, 0x22E4DCFF, 0.20F, 1.0F, 0x10E4DCFF, 0x30E4DCFF, 0.65F, false, false),
+      new StyleDef("Modern", Fonts.SLEEK, 6, true, 0x08E4DCFF, 0x1CE4DCFF, 0.12F, 1.0F, 0, 0, 0.0F, false, false),
       new StyleDef("Bubble", Fonts.SLEEK, 6, true, 0xA0101014, 0xB01A1A22, 0.35F, 0.25F, 0x30FFFFFF, 0x60FFFFFF, 0.85F, true, true),
-      new StyleDef("Pixel", Fonts.MINECRAFT, 2, false, 0xD10C0C10, 0xD1201828, 0.55F, 0.70F, 0x40FFFFFF, 0x60FFFFFF, 1.0F, false, false),
-      new StyleDef("Soft", Fonts.SLEEK, 10, true, 0x26FFFFFF, 0x36FFFFFF, 0.35F, 0.80F, 0, 0x30FFFFFF, 0.5F, false, false)
+      new StyleDef("Pixel", Fonts.MINECRAFT, 0, false, 0x66000000, 0x1CE4DCFF, 0.30F, 0.70F, 0x14FFFFFF, 0x30FFFFFF, 0.55F, false, false),
+      new StyleDef("Soft", Fonts.SLEEK, 10, true, 0x12FFFFFF, 0x26FFFFFF, 0.24F, 0.80F, 0, 0, 0.0F, false, false)
    };
    public static final String[] STYLES = java.util.Arrays.stream(STYLE_DEFS).map(StyleDef::name).toArray(String[]::new);
 
@@ -214,6 +214,11 @@ public final class Theme {
       return mix(0xFF1F1C28, accent(), 0.15F);
    }
 
+   /** A side panel inside a window, between {@link #bg()} and {@link #card()}, opaque. */
+   public static int side() {
+      return mix(bg(), card(), 0.5F);
+   }
+
    /** Hairlines and borders, opaque. */
    public static int line() {
       return mix(0xFF29263A, accent(), 0.12F);
@@ -242,24 +247,49 @@ public final class Theme {
       Draw.roundOutline(g, x, y, w, h, r, border);
    }
 
-   /** A small button on a panel: quiet until the mouse is over it, solid accent when it's the main one. */
+   /** A button: a quiet tone that brightens under the mouse, solid accent when it's the main one. */
    public static void button(GuiGraphicsExtractor g, int x, int y, int w, int h, float hover, boolean primary) {
       int r = Math.min(radius(), h / 2);
-      if (primary) {
-         Draw.roundFill(g, x, y, w, h, r, mix(accent(), 0xFFFFFFFF, 0.14F * hover));
-      } else {
-         Draw.roundFill(g, x, y, w, h, r, mix(card(), cardHover(), hover));
-         Draw.roundOutline(g, x, y, w, h, r, mix(line(), accent(), 0.7F * hover));
-      }
+      Draw.roundFill(g, x, y, w, h, r, primary ? mix(accent(), 0xFFFFFFFF, 0.14F * hover) : mix(cardHover(), raised(), hover));
    }
 
-   public static final int SWITCH_W = 18;
-   public static final int SWITCH_H = 10;
+   /** The brightest quiet tone: a button under the mouse. */
+   public static int raised() {
+      return mix(0xFF2C2838, accent(), 0.18F);
+   }
+
+   /** The groove of a switch that's off, a slider or a progress bar. */
+   public static int groove() {
+      return mix(0xFF332F42, accent(), 0.10F);
+   }
+
+   public static final int SWITCH_W = 20;
+   public static final int SWITCH_H = 11;
 
    /** On/off switch; t runs from 0 (off) to 1 (on). The knob is grey while off, so only what's on stands out. */
    public static void toggle(GuiGraphicsExtractor g, int x, int y, float t) {
-      Draw.roundFill(g, x, y, SWITCH_W, SWITCH_H, 5, mix(0x24E4DCFF, accent(), t));
-      Draw.roundFill(g, x + 1 + Math.round((SWITCH_W - 10) * FluffyScreen.ease(t)), y + 1, 8, 8, 4, mix(0xFF958CA8, onAccent(), t));
+      int r = Math.min(radius(), 5);
+      Draw.roundFill(g, x, y, SWITCH_W, SWITCH_H, r, mix(groove(), accent(), t));
+      Draw.roundFill(g, x + 2 + Math.round((SWITCH_W - 11) * FluffyScreen.ease(t)), y + 2, 7, 7, Math.min(r, 3), mix(FluffyScreen.TEXT_DIM, onAccent(), t));
+   }
+
+   /** A slider's groove, filled part and knob; frac runs from 0 to 1. */
+   public static void slider(GuiGraphicsExtractor g, int x, int y, int w, double frac, float hover) {
+      int r = Math.min(radius(), 1);
+      int at = (int)Math.round((w - 7) * Math.max(0.0, Math.min(1.0, frac)));
+      Draw.roundFill(g, x, y + 2, w, 3, r, groove());
+      Draw.roundFill(g, x, y + 2, at + 3, 3, r, accent());
+      Draw.roundFill(g, x + at, y, 7, 7, Math.min(radius(), 3), mix(0xFFFFFFFF, accentLight(), hover));
+   }
+
+   /** Progress bar, full at frac 1. */
+   public static void bar(GuiGraphicsExtractor g, int x, int y, int w, int h, double frac, int color) {
+      int r = Math.min(radius(), h / 2);
+      Draw.roundFill(g, x, y, w, h, r, groove());
+      int fw = (int)Math.round(w * Math.max(0.0, Math.min(1.0, frac)));
+      if (fw > 0) {
+         Draw.roundFill(g, x, y, Math.max(Math.min(w, h), fw), h, r, color);
+      }
    }
 
    /** Soft shadow around a window: a few fading outlines, so nothing big is drawn twice. */

@@ -38,7 +38,7 @@ public final class MoongladeBeacon extends Feature {
    private static final List<String> PITCHES = List.of("low", "normal", "high");
    private static final float[] PITCH = {0.0952381F, 0.7936508F, 1.4920635F};
    private static final Pattern CURRENT = Pattern.compile("Current (color|speed|pitch): ([\\w ]+)");
-   private static final String[] NAMES = {"Colour", "Speed", "Pitch"};
+   private static final String[] NAMES = {"Color", "Speed", "Pitch"};
    private static final int[] SIZES = {COLORS.size(), SPEEDS.length, PITCHES.size()};
 
    /** One signal: the pane to match (top row), yours (bottom row) and your three buttons. */

@@ -71,7 +71,7 @@ public final class MageBeam extends Feature {
    private long tick;
 
    private MageBeam() {
-      super("magebeam", "Mage Beam", "Draws the Mage beam as a clean coloured line and hides its particles and sheep", Category.DUNGEONS, false);
+      super("magebeam", "Mage Beam", "Draws the Mage beam as a clean colored line and hides its particles and sheep", Category.DUNGEONS, false);
    }
 
    @Override

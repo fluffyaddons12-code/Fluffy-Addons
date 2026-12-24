@@ -119,7 +119,7 @@ public final class NpcFinder extends Feature {
          .toggle("autowarp", "Warp automatically (off: click in chat)", true)
          .toggle("scrolls", "Use travel scroll warps", false)
          .dropdown("style", "Route style", new String[]{"Follow the ground", "Straight line"}, 0)
-         .color("color", "Line colour", 0xFF55FFFF)
+         .color("color", "Line color", 0xFF55FFFF)
          .slider("width", "Line width", 1, 8, 0.5, 3, v -> String.valueOf(v))
          .toggle("walls", "Show through walls", true)
          .toggle("label", "Name and distance over the NPC", true)

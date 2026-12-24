@@ -461,7 +461,7 @@ public final class CustomScoreboard extends Feature {
       }
    }
 
-   static final String[] BG_TYPES = {"Default", "Picture", "Solid colour", "Gradient"};
+   static final String[] BG_TYPES = {"Default", "Picture", "Solid color", "Gradient"};
    static final String[] GRAD_DIRS = {"Top to bottom", "Left to right"};
 
    static final class SettingsScreen extends FluffyScreen {
@@ -503,7 +503,7 @@ public final class CustomScoreboard extends Feature {
             }));
          }
          if (c.bgMode == 2 || c.bgMode == 3) {
-            this.rows.add(new ColorPicker(c.bgMode == 2 ? "Background colour" : "Gradient start", () -> c.bgColor1, v -> c.bgColor1 = v));
+            this.rows.add(new ColorPicker(c.bgMode == 2 ? "Background color" : "Gradient start", () -> c.bgColor1, v -> c.bgColor1 = v));
             if (c.bgMode == 3) {
                this.rows.add(new ColorPicker("Gradient end", () -> c.bgColor2, v -> c.bgColor2 = v));
                this.rows.add(new Dropdown("Gradient direction", GRAD_DIRS, () -> c.gradDir, v -> c.gradDir = v));
@@ -520,7 +520,7 @@ public final class CustomScoreboard extends Feature {
          this.rows.add(new Toggle("Red score numbers", () -> c.numbers, v -> c.numbers = v));
          this.rows.add(new TextInput("Title text", "SKYBLOCK", 64, () -> c.customTitle, v -> c.customTitle = v).codes());
          this.rows.add(new TextInput("Bottom line text", "www.hypixel.net", 64, () -> c.customFooter, v -> c.customFooter = v).codes());
-         this.rows.add(new Link("Colour & format codes", () -> "&a &l ...", () -> new com.fluffyaddons.core.ui.FormatCodesScreen(this)));
+         this.rows.add(new Link("Color & format codes", () -> "&a &l ...", () -> new com.fluffyaddons.core.ui.FormatCodesScreen(this)));
          this.rows.add(new Toggle("Compact purse & bits (1.2M)", () -> c.compactNumbers, v -> c.compactNumbers = v));
          this.rows.add(new Toggle("Hide bottom line", () -> c.hideServerAd, v -> c.hideServerAd = v));
          this.rows.add(new Toggle("Text shadow", () -> c.textShadow, v -> c.textShadow = v));

@@ -55,7 +55,7 @@ public class GalaxyScreen extends FluffyScreen {
          s.design = v;
          this.rebuild();
       });
-      this.colourDropdown = new Dropdown("Colour", colours, () -> s.customColors ? custom : s.style, v -> {
+      this.colourDropdown = new Dropdown("Color", colours, () -> s.customColors ? custom : s.style, v -> {
          s.customColors = v == custom;
          if (v < custom) s.style = v;
          this.rebuild();
@@ -67,9 +67,9 @@ public class GalaxyScreen extends FluffyScreen {
       this.rows.add(this.designDropdown);
       this.rows.add(this.colourDropdown);
       if (s.customColors) {
-         this.rows.add(new ColorPicker("Colour 1", false, () -> s.color1, v -> s.color1 = v));
-         this.rows.add(new ColorPicker("Colour 2", false, () -> s.color2, v -> s.color2 = v));
-         this.rows.add(new ColorPicker("Glow colour", false, () -> s.color3, v -> s.color3 = v));
+         this.rows.add(new ColorPicker("Color 1", false, () -> s.color1, v -> s.color1 = v));
+         this.rows.add(new ColorPicker("Color 2", false, () -> s.color2, v -> s.color2 = v));
+         this.rows.add(new ColorPicker("Glow color", false, () -> s.color3, v -> s.color3 = v));
       }
       this.rows.add(new Dropdown("Background Direction", GalaxySettings.BACKGROUND_MODES, () -> s.backgroundMode, v -> s.backgroundMode = v));
       if (galaxy) {

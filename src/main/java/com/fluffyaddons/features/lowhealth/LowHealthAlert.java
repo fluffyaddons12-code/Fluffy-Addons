@@ -226,7 +226,7 @@ public final class LowHealthAlert extends Feature {
          this.rows.add(new Toggle("Only on SkyBlock", () -> c.skyblockOnly, v -> c.skyblockOnly = v));
          this.rows.add(new Header("Text"));
          this.rows.add(new TextInput("Text", "LOW HEALTH", 24, () -> c.text, v -> c.text = v));
-         this.rows.add(new ColorPicker("Colour", () -> c.color, v -> c.color = v));
+         this.rows.add(new ColorPicker("Color", () -> c.color, v -> c.color = v));
          this.rows.add(new Slider("Size", 1.0, 8.0, 0.5, () -> c.size, v -> c.size = (float)v, v -> String.format(Locale.ROOT, "%.1fx", v)));
          this.rows.add(new Slider("Height", 10.0, 90.0, 5.0, () -> c.height, v -> c.height = (int)Math.round(v), v -> Math.round(v) + "% from top"));
          this.rows.add(new Toggle("Pulse", () -> c.pulse, v -> c.pulse = v));

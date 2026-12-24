@@ -53,7 +53,7 @@ public final class RescueMission extends Feature {
    public Screen createSettingsScreen(Screen parent) {
       return new OptsScreen(parent, this, s -> s.slider("ahead", "Look ahead", 1, 10, 1, 2, v -> String.valueOf((int) v))
          .dropdown("variant", "Barbarian S path variant", new String[]{"1", "2"}, 0)
-         .color("color", "Path colour", 0xFF5555FF));
+         .color("color", "Path color", 0xFF5555FF));
    }
 
    private static void load(JsonObject o, Map<String, List<Vec3>> out) {

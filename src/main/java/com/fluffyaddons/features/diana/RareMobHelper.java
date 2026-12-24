@@ -466,7 +466,7 @@ public final class RareMobHelper extends Feature {
             .toggle("killParty", "Tell your party", false)
             .header("Seeing the mob")
             .dropdown("boxes", "Boxes around", new String[]{"Nothing", "Common mobs you dug out", "Those and every rare mob"}, 1)
-            .color("boxColor", "Box colour", 10)
+            .color("boxColor", "Box color", 10)
             .toggle("boxWalls", "Boxes through walls", false)
             .toggle("lynx", "Glow on the Lynx you can hit", true)
             .dropdown("players", "Players next to a rare mob", new String[]{"Normal", "See-through", "Hidden"}, 1)

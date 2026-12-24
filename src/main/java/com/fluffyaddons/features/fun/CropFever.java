@@ -67,7 +67,7 @@ public final class CropFever extends Feature {
    }
 
    private CropFever() {
-      super(ID, "Crop Fever Effects", "Jackpot sound, raining coins, music and a colour-cycling screen while you have a Crop Fever", Category.FUN, false);
+      super(ID, "Crop Fever Effects", "Jackpot sound, raining coins, music and a color-cycling screen while you have a Crop Fever", Category.FUN, false);
    }
 
    @Override
@@ -173,9 +173,9 @@ public final class CropFever extends Feature {
       self[0] = new OptsScreen(parent, this, s -> s
          .button("Test", "▶ Play", () -> this.test(self[0]))
          .header("Screen")
-         .toggle("colors", "Colour-cycling screen", true)
-         .slider("strength", "Colour strength", 10, 100, 5, 60, v -> Math.round(v) + "%")
-         .slider("cycle", "Time for all colours", 2, 20, 1, 5, v -> Math.round(v) + "s")
+         .toggle("colors", "Color-cycling screen", true)
+         .slider("strength", "Color strength", 10, 100, 5, 60, v -> Math.round(v) + "%")
+         .slider("cycle", "Time for all colors", 2, 20, 1, 5, v -> Math.round(v) + "s")
          .toggle("coins", "Coins raining", true)
          .slider("coinSeconds", "Coins fall for", 2, 60, 1, 6, v -> Math.round(v) + "s")
          .slider("coinAmount", "Coins a second", 5, 60, 5, 25, v -> String.valueOf(Math.round(v)))

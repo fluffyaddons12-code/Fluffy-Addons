@@ -156,8 +156,8 @@ public final class Bubble {
       rows.add(screen.new Dropdown("Slide in from", SLIDES, () -> s.slideFrom, v -> s.slideFrom = v));
       rows.add(screen.new Slider("Bubble time", 1.0, 10.0, 0.5, () -> s.seconds, v -> s.seconds = (float)v, v -> String.format("%.1fs", v)));
       rows.add(screen.new Toggle("Bubble icon", () -> s.icon, v -> s.icon = v));
-      rows.add(screen.new ColorPicker("Bubble title colour", () -> s.titleColor, v -> s.titleColor = v));
-      rows.add(screen.new ColorPicker("Bubble text colour", () -> s.subColor, v -> s.subColor = v));
+      rows.add(screen.new ColorPicker("Bubble title color", () -> s.titleColor, v -> s.titleColor = v));
+      rows.add(screen.new ColorPicker("Bubble text color", () -> s.subColor, v -> s.subColor = v));
       rows.add(screen.new Slider("Bubble opacity", 0.0, 100.0, 5.0, () -> s.opacity, v -> s.opacity = (int)Math.round(v), v -> Math.round(v) + "%"));
       rows.add(screen.new Toggle("Bubble outline", () -> s.outline, v -> s.outline = v));
       rows.add(screen.new Toggle("Bubble text shadow", () -> s.textShadow, v -> s.textShadow = v));

@@ -226,17 +226,17 @@ public final class SecretWaypoints extends Feature {
          this.rows.add(new Slider("Line width", 1.0, 6.0, 0.5, () -> c.lineWidth, v -> c.lineWidth = (float)v, v -> String.format(java.util.Locale.ROOT, "%.1f", v)));
          this.rows.add(new Header("Secrets"));
          this.rows.add(new Toggle("Chests", () -> c.chests, v -> c.chests = v));
-         this.rows.add(new ColorPicker("Chest colour", () -> c.chestColor, v -> c.chestColor = v));
+         this.rows.add(new ColorPicker("Chest color", () -> c.chestColor, v -> c.chestColor = v));
          this.rows.add(new Toggle("Items", () -> c.items, v -> c.items = v));
-         this.rows.add(new ColorPicker("Item colour", () -> c.itemColor, v -> c.itemColor = v));
+         this.rows.add(new ColorPicker("Item color", () -> c.itemColor, v -> c.itemColor = v));
          this.rows.add(new Toggle("Bats", () -> c.bats, v -> c.bats = v));
-         this.rows.add(new ColorPicker("Bat colour", () -> c.batColor, v -> c.batColor = v));
+         this.rows.add(new ColorPicker("Bat color", () -> c.batColor, v -> c.batColor = v));
          this.rows.add(new Toggle("Wither essence", () -> c.essence, v -> c.essence = v));
-         this.rows.add(new ColorPicker("Essence colour", () -> c.essenceColor, v -> c.essenceColor = v));
+         this.rows.add(new ColorPicker("Essence color", () -> c.essenceColor, v -> c.essenceColor = v));
          this.rows.add(new Toggle("Redstone keys", () -> c.keys, v -> c.keys = v));
-         this.rows.add(new ColorPicker("Key colour", () -> c.keyColor, v -> c.keyColor = v));
+         this.rows.add(new ColorPicker("Key color", () -> c.keyColor, v -> c.keyColor = v));
          this.rows.add(new Toggle("Levers", () -> c.levers, v -> c.levers = v));
-         this.rows.add(new ColorPicker("Lever colour", () -> c.leverColor, v -> c.leverColor = v));
+         this.rows.add(new ColorPicker("Lever color", () -> c.leverColor, v -> c.leverColor = v));
          this.rows.add(new Header("Room data"));
          this.rows.add(new Link("Room data", RoomDb::status, () -> null));
       }

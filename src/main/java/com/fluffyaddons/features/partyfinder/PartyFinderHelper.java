@@ -365,11 +365,11 @@ public final class PartyFinderHelper extends Feature {
          this.rows.add(new Toggle("Level requirement", () -> c.levelReq, v -> c.levelReq = v));
          this.rows.add(new Toggle("Class letters", () -> c.missingLetters, v -> c.missingLetters = v));
          this.rows.add(new Toggle("Highlight parties that need you", () -> c.highlight, v -> c.highlight = v));
-         this.rows.add(new ColorPicker("Highlight colour", () -> c.color, v -> c.color = v));
+         this.rows.add(new ColorPicker("Highlight color", () -> c.color, v -> c.color = v));
          this.rows.add(new Slider("Highlight opacity", 0, 100, 1, () -> c.alpha, v -> c.alpha = (int)Math.round(v), v -> Math.round(v) + "%"));
          this.rows.add(new Toggle("Dim parties you can't join", () -> c.dimBlocked, v -> c.dimBlocked = v));
          this.rows.add(new Header("Normal menu tooltip"));
-         this.rows.add(new Toggle("Colour members by class level", () -> c.recolor, v -> c.recolor = v));
+         this.rows.add(new Toggle("Color members by class level", () -> c.recolor, v -> c.recolor = v));
          this.rows.add(new Toggle("Missing classes list", () -> c.missingTooltip, v -> c.missingTooltip = v));
       }
 
