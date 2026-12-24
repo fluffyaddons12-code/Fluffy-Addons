@@ -4,8 +4,10 @@
 
 ## 1.21.89
 * Auto Messages: blocks now only work where you made them (F7 blocks stay in F7/M7), with a setting to use them everywhere
+* The update button stays in the menu, also when you're up to date
 - Auto Messages: a block made in a dungeon shows and sends only on that floor (Master Mode counts as the same floor); a block made on an island only on that island. Saved blocks in the F7 boss room are fixed without adding them again
 - Fluffy Pack: hoe blades now sit at a right angle to the handle
+- Menu: the button above Edit GUI is always there. It says "Up to date" when there's nothing new, and clicking it checks again
 
 ## 1.21.88
 * Missing Museum: everything you haven't donated yet, cheapest SkyBlock XP first (/missingmuseum)

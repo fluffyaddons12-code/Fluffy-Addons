@@ -413,7 +413,7 @@ public class FluffyMenuScreen extends FluffyBaseScreen {
 
    /** Height available to the category list, above the bottom buttons. */
    private int catAreaH() {
-      return Math.max(20, this.wh - CAT_TOP - BTN_H - 13 - (this.updateButton() ? BTN_H + 4 : 0));
+      return Math.max(20, this.wh - CAT_TOP - 2 * BTN_H - 17);
    }
 
    private int catContentH() {
@@ -573,17 +573,21 @@ public class FluffyMenuScreen extends FluffyBaseScreen {
       }
       g.disableScissor();
       Ui.scrollbar(g, this.wx + SIDEBAR_W - 4, this.wy + CAT_TOP, view, this.catContentH(), this.catScroll);
-      if (this.updateButton()) {
-         int[] u = this.updateBox();
-         String s = switch (Updater.state()) {
-            case READY -> "Restart to update";
-            case DOWNLOADING -> "Downloading...";
-            default -> "Update to " + Updater.latestVersion();
-         };
-         Ui.button(g, f, u[0], u[1], u[2], BTN_H, s, PixelIcons.DOWNLOAD, over(u, mx, my), true);
-      }
+      // The update button is always there; it stands out only while an update waits.
+      boolean waiting = this.updateWaiting();
+      int[] u = this.updateBox();
+      String s = switch (Updater.state()) {
+         case AVAILABLE -> "Update to " + Updater.latestVersion();
+         case READY -> "Restart to update";
+         case DOWNLOADING -> "Downloading...";
+         case CHECKING -> "Checking...";
+         case UP_TO_DATE -> "Up to date";
+         case FAILED -> "Check failed";
+         case IDLE -> "Check updates";
+      };
+      Ui.button(g, f, u[0], u[1], u[2], BTN_H, s, PixelIcons.DOWNLOAD, over(u, mx, my), waiting);
       int[] eb = this.editBox();
-      Ui.button(g, f, eb[0], eb[1], eb[2], BTN_H, "Edit GUI", PixelIcons.LAYOUT, over(eb, mx, my), !this.updateButton());
+      Ui.button(g, f, eb[0], eb[1], eb[2], BTN_H, "Edit GUI", PixelIcons.LAYOUT, over(eb, mx, my), !waiting);
       int[] sb = this.settingsBox();
       Ui.iconButton(g, sb[0], sb[1], BTN_H, PixelIcons.GEAR, over(sb, mx, my), true);
       int[] cb = this.changelogBox();
@@ -618,8 +622,8 @@ public class FluffyMenuScreen extends FluffyBaseScreen {
       };
    }
 
-   /** An update waits: its button sits above Edit GUI. */
-   private boolean updateButton() {
+   /** An update waits to be installed. */
+   private boolean updateWaiting() {
       Updater.State s = Updater.state();
       return s == Updater.State.AVAILABLE || s == Updater.State.READY || s == Updater.State.DOWNLOADING;
    }
@@ -865,7 +869,7 @@ public class FluffyMenuScreen extends FluffyBaseScreen {
          this.minecraft.gui.setScreen(new com.fluffyaddons.core.hud.HudEditorScreen(this));
          return true;
       }
-      if (this.updateButton() && over(this.updateBox(), mx, my) || this.overStatus(mx, my)) {
+      if (over(this.updateBox(), mx, my) || this.overStatus(mx, my)) {
          clickUpdate();
          return true;
       }
