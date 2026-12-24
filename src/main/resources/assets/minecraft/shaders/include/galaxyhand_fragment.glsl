@@ -4,7 +4,7 @@
 // Live settings come from the mod (see galaxyhand_vertex.glsl):
 //   A = (style, brightness, vaporPhase, vaporOpacity)
 //   B = (galaxyOpacity, yaw 0..1, pitch 0..1, cosmicEffects 0/1)
-//   D = (twinkleAmount 0..1, twinkleOn 0/1, starDrift 0..9 (0-7 = N..NW, 8 = random, 9 = still), outlineBrightness 0..2)
+//   D = (twinkleAmount 0..1, patternSize 0.2..2, starDrift 0..9 (0-7 = N..NW, 8 = random, 9 = still), outlineBrightness 0..2)
 //   C = (starDensity 0..0.5, vaporAngle 0..1 (0 = up, clockwise; 1.0 = random/multi), outline 0/1, followLook 0/1)
 
 #define GALAXY_LINE_PX 1.25        // outline thickness in screen pixels
@@ -445,7 +445,9 @@ vec3 galaxy_color(vec4 clip, vec4 A, vec4 B, vec4 C, vec4 D) {
     // Follow look: turning right scrolls to the part of the galaxy on your right,
     // looking up shows the part above. Still: fixed like a looping gif.
     vec2 look = C.w > 0.5 ? vec2(B.y * GALAXY_PERIOD, (0.5 - B.z) * 6.0) : vec2(0.0);
-    vec2 p = uv + look;
+    float size = D.y;                 // pattern size: smaller shows more of the design on the hand
+    vec2 p = uv / size + look;        // look is added after, so the sideways repeat stays 12 units
+    vec2 sv = uv / size;
 
     galaxy_load_palette(st);
     int design = galaxy_design(A);
@@ -472,7 +474,7 @@ vec3 galaxy_color(vec4 clip, vec4 A, vec4 B, vec4 C, vec4 D) {
     }
 
     float dens = C.x;
-    float tw = D.y > 0.5 ? D.x : 0.0;
+    float tw = D.x;
     float drift = D.z;
     float s = 0.0;
     if (dens > 0.001) {
@@ -493,10 +495,10 @@ vec3 galaxy_color(vec4 clip, vec4 A, vec4 B, vec4 C, vec4 D) {
             float fi = float(i);
             float ang = fract(0.13 + fi * 0.37 + 0.06 * sin(t * (0.05 + fi * 0.021) + fi * 2.1));
             vec2 off = vec2(fi * 7.3, fi * 3.1);
-            vap = max(vap, g_vapor(uv + off, A.z * (0.8 + fi * 0.2), ang) * (1.0 - fi * 0.15));
+            vap = max(vap, g_vapor(sv + off, A.z * (0.8 + fi * 0.2), ang) * (1.0 - fi * 0.15));
         }
     } else {
-        vap = g_vapor(uv, A.z, C.y);
+        vap = g_vapor(sv, A.z, C.y);
     }
     col = mix(col, gVapor, vap * A.w);
     }

@@ -169,6 +169,7 @@ public final class GalaxySync {
       a.add(Palette.rgb(s.color2));
       a.add(Palette.rgb(s.color3));
       a.add(s.design);
+      a.add(s.patternSize);
       return a;
    }
 
@@ -196,6 +197,9 @@ public final class GalaxySync {
          s.color2 = Palette.custom(a.get(16).getAsInt());
          s.color3 = Palette.custom(a.get(17).getAsInt());
          s.design = a.get(18).getAsInt();
+      }
+      if (a.size() > 19) {
+         s.patternSize = a.get(19).getAsFloat();
       }
       s.clamp();
       return s;

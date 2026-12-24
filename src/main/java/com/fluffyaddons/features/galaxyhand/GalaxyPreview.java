@@ -363,8 +363,10 @@ public final class GalaxyPreview {
          lookY = (0.5 - pitch01) * 6.0;
       }
 
-      double px = ux + lookX;
-      double py = uy + lookY;
+      double sx = ux / s.patternSize;
+      double sy = uy / s.patternSize;
+      double px = sx + lookX;
+      double py = sy + lookY;
       if (s.design != 0) {
          double[] d = design(s.design, P, px, py, uy, phase);
          if (st == 7) {
@@ -427,10 +429,10 @@ public final class GalaxyPreview {
 
          for (int i = 0; i < 3; i++) {
             double ang = fract(0.13 + i * 0.37 + 0.06 * Math.sin(t * (0.05 + i * 0.021) + i * 2.1));
-            vap = Math.max(vap, vapor(ux + i * 7.3, uy + i * 3.1, phase * (0.8 + i * 0.2), ang) * (1.0 - i * 0.15));
+            vap = Math.max(vap, vapor(sx + i * 7.3, sy + i * 3.1, phase * (0.8 + i * 0.2), ang) * (1.0 - i * 0.15));
          }
       } else {
-         vap = vapor(ux, uy, phase, vaporAngle);
+         vap = vapor(sx, sy, phase, vaporAngle);
       }
 
       m = vap * s.vaporOpacity;
