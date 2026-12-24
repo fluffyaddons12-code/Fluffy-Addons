@@ -2,6 +2,12 @@
 # Each release starts with a line "##" + space + version. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top, BELOW these comment lines.
 
+## 1.21.86
+* The mod menu opens where you closed it: the same category or module settings, scrolled to the same place, also after a restart
+* Item Rename, skins, dyes and item models have the new clean look
+- Item Rename: your worn items and inventory in one place, color and style buttons under the name, and a big live preview with the item's text
+- Skins, dyes and item models are in one picker with a search
+
 ## 1.21.85
 * Custom Sky has its own sun and moon, goes all the way around and follows the time of day
 * Cleaner menus: every screen of the mod has the same calm, simple look, and module settings slide in beside the list

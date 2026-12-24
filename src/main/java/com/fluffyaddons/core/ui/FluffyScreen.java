@@ -461,6 +461,16 @@ public abstract class FluffyScreen extends FluffyBaseScreen {
       }
    }
 
+   /** How far down the list is, to open it there again. */
+   int scrolled() {
+      return (int)Math.round(this.scrollTo);
+   }
+
+   void scrollTo(int y) {
+      this.scroll = this.scrollTo = Math.max(0.0, Math.min(y, this.contentH - this.listH));
+      this.layout();
+   }
+
    /** The time since the last frame, for a screen the mod menu draws. */
    void frame(float dt) {
       this.dt = dt;

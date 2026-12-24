@@ -70,6 +70,13 @@ public final class Theme {
       public boolean categoryCounts = true;
       /** The little symbols next to each category / tab name. */
       public boolean categoryIcons = true;
+      /** Where the mod menu was when it closed: it opens there again. */
+      public String lastCategory = "";
+      public boolean lastOnlyOn = false;
+      public int lastScroll = 0;
+      /** Id of the module whose settings were open, or "". */
+      public String lastModule = "";
+      public int lastModuleScroll = 0;
    }
 
    private static Config config;

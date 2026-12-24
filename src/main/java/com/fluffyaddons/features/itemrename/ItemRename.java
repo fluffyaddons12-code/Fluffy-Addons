@@ -152,6 +152,11 @@ public final class ItemRename extends Feature {
       Look l = look(st);
       if (l == null) return;
       if (key(st) != null) ORIGINAL.computeIfAbsent(key(st), k -> new Object[]{st.get(DataComponents.CUSTOM_NAME), st.get(DataComponents.DYED_COLOR), st.get(DataComponents.ITEM_MODEL), st.get(DataComponents.PROFILE)});
+      paint(st, l);
+   }
+
+   /** Gives a stack this look. */
+   static void paint(ItemStack st, Look l) {
       if (!l.name.isBlank()) {
          Component want = Component.literal("§r" + l.name.replace('&', '§'));
          Component has = st.get(DataComponents.CUSTOM_NAME);

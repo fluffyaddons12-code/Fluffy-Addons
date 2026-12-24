@@ -1,17 +1,18 @@
 package com.fluffyaddons.features.itemrename;
 
+import com.fluffyaddons.core.ui.Draw;
+import com.fluffyaddons.core.ui.FluffyScreen;
 import com.fluffyaddons.core.ui.Theme;
+import com.fluffyaddons.core.ui.WindowScreen;
 import com.fluffyaddons.features.itemlist.ItemRepo;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
-import net.minecraft.client.Minecraft;
+import java.util.Map;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -19,10 +20,10 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
-/** A searchable list of helmet skins, dyes or item models. Clicking one fills that field in the rename menu. */
-public final class PickerScreen extends Screen {
+/** Every helmet skin, dye and item model as tiles, with a search. Clicking one fills that field in the rename menu. */
+public final class PickerScreen extends WindowScreen {
    public enum Mode {
-      SKINS("Helmet Skins"), DYES("Dyes"), MODELS("Item Models");
+      SKINS("Helmet skins"), DYES("Dyes"), MODELS("Item models");
 
       final String title;
 
@@ -31,57 +32,55 @@ public final class PickerScreen extends Screen {
       }
    }
 
-   /** One row: icon, name, description, the value it fills in, and a colour swatch (-1 = none, dyes use value). */
+   /** One tile: icon, name, what the search looks in, description and the value it fills in. */
    private record Row(ItemStack icon, String name, String plain, String desc, String value) {
    }
 
-   private static final int CELL = 20;
-   private int W = 300;
-   private final ItemRenameScreen parent;
-   private final Mode mode;
-   private final List<Row> all = new ArrayList<>();
-   private List<Row> shown = new ArrayList<>();
-   private EditBox search;
-   private int scroll, px, py, ph, repoSize = -1;
+   private static final int TILE_H = 54;
+   private final ItemRenameScreen rename;
+   private Mode mode;
+   private final Map<Mode, List<Row>> all = new EnumMap<>(Mode.class);
+   private List<Row> shown = List.of();
+   private String query = "";
+   private final Scroll scroll = new Scroll();
+   private int repoSize = -1;
 
    PickerScreen(ItemRenameScreen parent, Mode mode) {
-      super(Component.literal(mode.title));
-      this.parent = parent;
+      super("Choose a look", parent, 500, 320);
+      this.rename = parent;
       this.mode = mode;
    }
 
-   private void build() {
-      this.all.clear();
-      if (this.mode == Mode.MODELS) {
+   private static List<Row> build(Mode mode) {
+      List<Row> out = new ArrayList<>();
+      if (mode == Mode.MODELS) {
          for (Item it : BuiltInRegistries.ITEM) {
             if (it == Items.AIR) continue;
             Identifier id = BuiltInRegistries.ITEM.getKey(it);
             ItemStack st = new ItemStack(it);
             String name = st.getHoverName().getString();
             String value = id.getNamespace().equals("minecraft") ? "minecraft_" + id.getPath() : id.toString();
-            this.all.add(new Row(st, "§f" + name, (name + " " + id.getPath()).toLowerCase(Locale.ROOT), "§7" + id, value));
+            out.add(new Row(st, "§f" + name, (name + " " + id.getPath()).toLowerCase(Locale.ROOT), "§7" + id, value));
          }
       } else {
-         List<ItemRepo.Entry> repo = ItemRepo.all();
-         this.repoSize = repo.size();
-         for (ItemRepo.Entry e : repo) {
-            if (this.mode == Mode.DYES) {
+         for (ItemRepo.Entry e : ItemRepo.all()) {
+            if (mode == Mode.DYES) {
                if (!e.id.startsWith("DYE_")) continue;
                String v = ItemRenameScreen.dyeValue(e);
                if (v.isEmpty()) continue;
-               this.all.add(new Row(e.stack(), e.name, e.plainName, (v.contains("-") ? "§dAnimated §7" : "§7") + v, v));
+               out.add(new Row(e.stack(), e.name, e.plainName, (v.contains("-") ? "§dAnimated §7" : "§7") + v, v));
             } else {
                if (e.texture == null || !(e.id.contains("SKIN") || e.plainName.contains("skin"))) continue;
                if (e.id.startsWith("PET_SKIN") || e.id.contains("MINION") || e.plainName.contains("minion")) continue;
                boolean pet = false;
                for (String l : e.lore) if (l.contains("Pet skins") || l.contains(" pets.") || l.contains("Minion Skin")) pet = true;
                if (pet) continue;
-               this.all.add(new Row(e.stack(), e.name, e.plainName, skinDesc(e), e.texture));
+               out.add(new Row(e.stack(), e.name, e.plainName, skinDesc(e), e.texture));
             }
          }
       }
-      this.all.sort(Comparator.comparing(Row::plain));
-      filter();
+      out.sort(Comparator.comparing(Row::plain));
+      return out;
    }
 
    private static String skinDesc(ItemRepo.Entry e) {
@@ -97,124 +96,87 @@ public final class PickerScreen extends Screen {
    }
 
    private void filter() {
-      String q = this.search == null ? "" : this.search.getValue().trim().toLowerCase(Locale.ROOT);
-      List<Row> out = new ArrayList<>();
-      for (Row r : this.all) if (q.isEmpty() || r.plain().contains(q)) out.add(r);
-      this.shown = out;
-      this.scroll = Math.min(this.scroll, maxScroll());
+      List<Row> rows = this.all.computeIfAbsent(this.mode, PickerScreen::build);
+      String q = this.query.trim().toLowerCase(Locale.ROOT);
+      this.shown = q.isEmpty() ? rows : rows.stream().filter(r -> r.plain.contains(q)).toList();
+      this.scroll.top();
    }
 
-   private int listY() {
-      return this.py + 40;
-   }
-
-   private int listH() {
-      return this.ph - 68;
-   }
-
-   private int cols() {
-      return Math.max(1, (W - 16) / CELL);
-   }
-
-   private int gridX() {
-      return this.px + (W - cols() * CELL) / 2;
-   }
-
-   private int maxScroll() {
-      int rows = (this.shown.size() + cols() - 1) / cols();
-      return Math.max(0, rows * CELL - listH());
-   }
-
-   private int cellAt(double mx, double my) {
-      if (my < listY() || my >= listY() + listH()) return -1;
-      int c = (int) Math.floor((mx - gridX()) / CELL);
-      if (c < 0 || c >= cols()) return -1;
-      int r = (int) ((my - listY() + this.scroll) / CELL);
-      int i = r * cols() + c;
-      return i < this.shown.size() ? i : -1;
+   @Override
+   protected String sub() {
+      return this.w < 380 ? "" : String.format(Locale.ROOT, "%,d", this.shown.size()) + (this.mode == Mode.SKINS ? " skins" : this.mode == Mode.DYES ? " dyes" : " models");
    }
 
    @Override
    protected void init() {
-      this.ph = Math.min(this.height - 20, 320);
-      this.W = Math.min(this.width - 40, 16 + 18 * CELL);
-      this.px = (this.width - W) / 2;
-      this.py = (this.height - this.ph) / 2;
-      String q = this.search == null ? "" : this.search.getValue();
-      this.search = new EditBox(this.font, this.px + 8, this.py + 20, W - 16, 14, Component.literal("Search"));
-      this.search.setHint(Component.literal("§8Search " + this.mode.title.toLowerCase(Locale.ROOT) + " by name..."));
-      this.search.setValue(q);
-      this.search.setResponder(t -> {
-         this.scroll = 0;
-         filter();
-      });
-      this.addRenderableWidget(this.search);
-      this.setInitialFocus(this.search);
-      this.addRenderableWidget(Button.builder(Component.literal("Back"), b -> this.onClose()).bounds(this.px + W - 68, this.py + this.ph - 24, 60, 18).build());
-      build();
+      super.init();
+      this.setInitialFocus(this.searchBox("Search by name", this.query, s -> {
+         this.query = s;
+         this.filter();
+      }));
+      this.filter();
    }
 
    @Override
-   public void onClose() {
-      Minecraft.getInstance().gui.setScreen(this.parent);
-   }
-
-   @Override
-   public boolean mouseScrolled(double mx, double my, double sx, double sy) {
-      this.scroll = Math.max(0, Math.min(maxScroll(), this.scroll - (int) (sy * CELL * 2)));
-      return true;
-   }
-
-   @Override
-   public boolean mouseClicked(MouseButtonEvent e, boolean doubled) {
-      {
-         int idx = cellAt(e.x(), e.y());
-         if (idx >= 0) {
-            Row r = this.shown.get(idx);
-            this.parent.picked(this.mode, r.value(), r.name());
-            this.onClose();
-            return true;
-         }
+   protected void draw(GuiGraphicsExtractor g) {
+      // The item data may still be on its way when this opens.
+      if (this.repoSize != ItemRepo.all().size()) {
+         this.repoSize = ItemRepo.all().size();
+         this.all.clear();
+         this.filter();
       }
-      return super.mouseClicked(e, doubled);
-   }
-
-   @Override
-   public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float dt) {
-      if (this.mode != Mode.MODELS && this.repoSize != ItemRepo.all().size()) build();
-      Theme.panel(g, this.px, this.py, W, this.ph);
-      g.text(this.font, this.mode.title + " §7(" + this.shown.size() + ")", this.px + 8, this.py + 7, 0xFFFFFFFF, true);
-      g.enableScissor(this.px, listY(), this.px + W, listY() + listH());
-      Row hovered = null;
-      int hi = cellAt(mx, my);
-      int cols = cols();
-      int firstRow = this.scroll / CELL;
-      for (int i = firstRow * cols; i < this.shown.size() && i < (firstRow + listH() / CELL + 2) * cols; i++) {
-         Row r = this.shown.get(i);
-         int cx = gridX() + (i % cols) * CELL, cy = listY() + (i / cols) * CELL - this.scroll;
-         if (i == hi) g.fill(cx + 1, cy + 1, cx + CELL - 1, cy + CELL - 1, 0x30E4DCFF);
-         g.item(r.icon(), cx + 2, cy + 2);
-         if (i == hi) hovered = r;
+      int nw = 84;
+      int ny = this.top() + 2;
+      for (Mode m : Mode.values()) {
+         this.nav(g, this.x + 6, ny, nw, 19, m.title, m == this.mode, () -> {
+            this.mode = m;
+            this.filter();
+         });
+         ny += 20;
       }
-      g.disableScissor();
+      int lx = this.x + 6 + nw + 12;
+      int lw = this.right() - 4 - lx;
+      int vh = this.bottom() - this.top();
+      int cols = Math.max(2, (lw + 4) / 78);
+      int tw = (lw - 4 * (cols - 1)) / cols;
+      int rows = (this.shown.size() + cols - 1) / cols;
       if (this.shown.isEmpty()) {
-         g.text(this.font, this.mode != Mode.MODELS && ItemRepo.all().isEmpty() ? "§7Loading..." : "§7Nothing found", this.px + 10, listY() + 4, 0xFFFFFFFF, false);
+         this.centerText(g, this.mode != Mode.MODELS && ItemRepo.all().isEmpty() ? "Loading..." : "Nothing is called that", lx, this.top() + vh / 2 - 4, lw, FluffyScreen.TEXT_DIM);
       }
-      g.text(this.font, "§7Click one to use it", this.px + 8, this.py + this.ph - 19, 0xFFFFFFFF, false);
-      super.extractRenderState(g, mx, my, dt);
-      if (hovered != null) {
-         if (this.mode == Mode.MODELS) {
-            g.setComponentTooltipForNextFrame(this.font, List.of(Component.literal(hovered.name()), Component.literal(hovered.desc())), mx, my);
-         } else {
-            List<Component> tip = new ArrayList<>(Screen.getTooltipFromItem(Minecraft.getInstance(), hovered.icon()));
-            if (!hovered.desc().isEmpty()) tip.add(1, Component.literal(hovered.desc()));
-            g.setComponentTooltipForNextFrame(this.font, tip, mx, my);
+      int top = this.beginScroll(g, this.scroll, lx, this.top(), lw, vh);
+      int from = Math.max(0, this.scroll.offset() / (TILE_H + 4));
+      Row over = null;
+      for (int i = from * cols; i < this.shown.size() && i < (from + vh / (TILE_H + 4) + 2) * cols; i++) {
+         Row r = this.shown.get(i);
+         int tx = lx + i % cols * (tw + 4);
+         int ty = top + i / cols * (TILE_H + 4);
+         boolean hov = this.over(tx, ty, tw, TILE_H);
+         Draw.roundFill(g, tx, ty, tw, TILE_H, Math.min(Theme.radius(), 6), hov ? Theme.cardHover() : Theme.card());
+         if (hov) {
+            over = r;
+            Draw.roundOutline(g, tx, ty, tw, TILE_H, Math.min(Theme.radius(), 6), Theme.accent());
          }
+         g.pose().pushMatrix();
+         g.pose().translate(tx + tw / 2.0F - 12, ty + 8);
+         g.pose().scale(1.5F, 1.5F);
+         g.item(r.icon, 0, 0);
+         g.pose().popMatrix();
+         this.centerText(g, r.name.replaceAll("§.", ""), tx + 4, ty + 40, tw - 8, hov ? FluffyScreen.TEXT : 0xFFD8D1E8);
+         this.hit(tx, ty, tw, TILE_H, () -> {
+            this.rename.picked(this.mode, r.value, r.name);
+            this.onClose();
+         });
       }
-   }
-
-   @Override
-   public boolean isPauseScreen() {
-      return false;
+      this.endScroll(g, this.scroll, rows * (TILE_H + 4) - 4);
+      if (over != null) {
+         List<Component> tip = new ArrayList<>();
+         if (this.mode == Mode.MODELS) {
+            tip.add(Component.literal(over.name));
+         } else {
+            tip.addAll(Screen.getTooltipFromItem(this.minecraft, over.icon));
+         }
+         if (!over.desc.isEmpty()) tip.add(1, Component.literal(over.desc));
+         g.setComponentTooltipForNextFrame(this.font, tip, this.mx, this.my);
+      }
    }
 }

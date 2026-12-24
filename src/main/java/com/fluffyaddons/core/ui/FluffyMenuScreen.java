@@ -103,14 +103,49 @@ public class FluffyMenuScreen extends FluffyBaseScreen {
       super(Component.literal(FluffyAddons.NAME), parent);
       this.parent = parent;
       if (selected == null) {
-         selected = Category.values()[0];
+         onlyOn = Theme.get().lastOnlyOn;
          for (Category c : Category.values()) {
-            if (!FeatureManager.in(c).isEmpty()) {
+            if (!FeatureManager.in(c).isEmpty() && (selected == null || c.name().equals(Theme.get().lastCategory))) {
                selected = c;
-               break;
             }
          }
+         if (selected == null) {
+            selected = Category.values()[0];
+         }
       }
+   }
+
+   private boolean restored;
+
+   /** Opens the menu where it was closed: the same list and settings, scrolled to the same place. */
+   private void restore() {
+      this.restored = true;
+      Theme.Config t = Theme.get();
+      this.scroll = this.scrollTo = t.lastScroll;
+      this.clampScroll();
+      for (Feature f : FeatureManager.all()) {
+         if (f.id.equals(t.lastModule) && f.createSettingsScreen(this) instanceof FluffyScreen s && s.embeddable()) {
+            this.show(f, s);
+            this.slide = 1.0F;
+            this.place();
+            s.scrollTo(t.lastModuleScroll);
+            // The list got narrower, so its place may have moved with it.
+            this.scroll = this.scrollTo = t.lastScroll;
+            this.clampScroll();
+            return;
+         }
+      }
+   }
+
+   private void remember() {
+      Theme.Config t = Theme.get();
+      t.lastCategory = selected.name();
+      t.lastOnlyOn = onlyOn;
+      t.lastScroll = this.searching() ? 0 : (int)Math.round(this.scrollTo);
+      boolean open = this.panel != null && this.panelOpen;
+      t.lastModule = open ? this.panelOf.id : "";
+      t.lastModuleScroll = open ? this.panel.scrolled() : 0;
+      Theme.save();
    }
 
    @Override
@@ -131,6 +166,9 @@ public class FluffyMenuScreen extends FluffyBaseScreen {
          this.panel.init();
       }
       this.place();
+      if (!this.restored) {
+         this.restore();
+      }
    }
 
    /** Window size and position: the saved size, centred, clamped to the screen. */
@@ -320,19 +358,23 @@ public class FluffyMenuScreen extends FluffyBaseScreen {
             fs.highlight(setting);
          }
          if (fs.embeddable()) {
-            if (this.panel != null) {
-               this.panel.leave();
-            }
-            this.panel = fs.of(c.feature);
-            this.panelOf = c.feature;
-            this.panelOpen = true;
-            this.search.setFocused(false);
-            this.setFocused(null);
+            this.show(c.feature, fs);
             this.place();
             return;
          }
       }
       this.minecraft.gui.setScreen(s);
+   }
+
+   private void show(Feature f, FluffyScreen settings) {
+      if (this.panel != null) {
+         this.panel.leave();
+      }
+      this.panel = settings.of(f);
+      this.panelOf = f;
+      this.panelOpen = true;
+      this.search.setFocused(false);
+      this.setFocused(null);
    }
 
    /** Slides the settings away again. */
@@ -935,10 +977,6 @@ public class FluffyMenuScreen extends FluffyBaseScreen {
       if (this.panel != null && this.panelOpen && this.panel.wantsKeys()) {
          return this.panel.keyPressed(e);
       }
-      if (e.key() == com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE && this.panelOpen) {
-         this.panel.onClose();
-         return true;
-      }
       if (e.key() == com.mojang.blaze3d.platform.InputConstants.KEY_F && (e.modifiers() & GLFW.GLFW_MOD_CONTROL) != 0) {
          this.setFocused(this.search);
          this.search.setFocused(true);
@@ -965,6 +1003,7 @@ public class FluffyMenuScreen extends FluffyBaseScreen {
 
    @Override
    public void removed() {
+      this.remember();
       if (this.panel != null && this.panelOpen) {
          this.panel.leave();
       }

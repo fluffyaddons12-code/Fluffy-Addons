@@ -390,7 +390,12 @@ public abstract class WindowScreen extends FluffyBaseScreen {
       int in = search ? 20 : 7;
       b.setX(x + in);
       b.setY(y + (h - 8) / 2 + (h % 2 == 0 ? 0 : 1));
-      b.setWidth(w - in - 6);
+      if (b.getWidth() != w - in - 6) {
+         // The box shows the part of the text around the cursor, worked out for its old width.
+         b.setWidth(w - in - 6);
+         b.setCursorPosition(b.getCursorPosition());
+         b.setHighlightPos(b.getCursorPosition());
+      }
       b.extractRenderState(g, this.mx, this.my, 0.0F);
       this.hitAny(x, y, w, h, btn -> {
          this.setFocused(b);
