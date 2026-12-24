@@ -86,6 +86,7 @@ public final class FluffyAddons implements ClientModInitializer {
       FeatureManager.register(com.fluffyaddons.features.itemquality.ItemQuality.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.itemlist.ItemList.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.itemfinder.ItemFinder.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.missingaccessories.MissingAccessories.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.waypoints.Waypoints.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.croesus.ChestProfit.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.mobhighlight.MobHighlight.INSTANCE);

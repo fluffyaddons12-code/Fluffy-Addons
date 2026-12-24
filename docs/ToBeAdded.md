@@ -291,6 +291,7 @@ Every SkyBlock feature from the mods we track, by category, and whether Fluffy-A
 | Separate inventory / tooltip scale |  |  |  |  |  |  |  |  |  |  |  | ● |  | 1 |  |
 | Inventory search |  | ● | ● | ● |  |  | ● |  | ● |  |  |  |  | 5 | ✅ |
 | Find any item: one search across storage, sacks, wardrobe, accessory bag and island chests |  |  |  |  |  |  |  |  |  |  |  |  | StorageLens (own license, *idea only*) | 1 | ✅ |
+| Missing accessory helper: what you don't own and the cheapest Magical Power to buy next |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 | ✅ |
 | Wardrobe / loadout / pet keybinds | ● | ● | ● |  |  |  |  |  |  |  |  |  |  | 3 | ✅ |
 | Experiment solvers |  |  |  | ● | ● |  | ● |  |  |  |  |  |  | 3 | ✅ |
 | Sack value / display |  |  |  | ● |  |  |  |  |  |  | ● |  |  | 2 | ✅ |
