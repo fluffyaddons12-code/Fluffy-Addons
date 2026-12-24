@@ -93,6 +93,7 @@ public final class FluffyAddons implements ClientModInitializer {
       FeatureManager.register(com.fluffyaddons.features.dwarven.PuzzlerFetchur.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.dwarven.MetalDetector.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.experiments.ExperimentSolver.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.harp.HarpHelper.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.kuudra.KuudraWaypoints.INSTANCE);
       FeatureManager.register(RenderOptimiser.INSTANCE);
       FeatureManager.register(ItemAnimations.INSTANCE);
@@ -263,6 +264,7 @@ public final class FluffyAddons implements ClientModInitializer {
       FeatureManager.register(com.fluffyaddons.features.rift.RiftWaypoints.Souls.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.rift.RiftWaypoints.Effigies.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.rift.RiftWaypoints.Parkour.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.rift.CraftRoom.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.crimson.RescueMission.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.fairysouls.FairySouls.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.clock.Clock.INSTANCE);

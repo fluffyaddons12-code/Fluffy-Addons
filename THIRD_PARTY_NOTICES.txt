@@ -34,7 +34,8 @@ Fonts: SIL Open Font License, texts in src/main/resources/licenses/fonts/.
   Some fonts without a Reserved Font Name are cut down to the characters the mod uses (and variable
   fonts fixed to one weight); fonts with a Reserved Font Name ship unmodified.
 
-Crop, milestone and armor drop numbers (features/garden/Crop.java), rescue mission routes (Crimson Isle), wormhole positions (Lotus Atoll, Crimson Isle), Hideonleaf spots (Galatea), the Glacite Tunnels map and Rift waypoint positions (Enigma Souls, Blood Effigies, Mirrorverse lava maze and upside-down parkour) come from
+Crop, milestone and armor drop numbers (features/garden/Crop.java), rescue mission routes (Crimson Isle), wormhole positions (Lotus Atoll, Crimson Isle), Hideonleaf spots (Galatea), the Glacite Tunnels map and Rift waypoint positions (Enigma Souls, Blood Effigies, Mirrorverse lava maze,
+  upside-down parkour and Turbulator) come from
   SkyHanni-REPO (https://github.com/hannibal002/SkyHanni-REPO), MIT License, see licenses/LICENSE-SkyHanni-REPO-MIT.txt.
 
 ------------------------------------------------------------------------
