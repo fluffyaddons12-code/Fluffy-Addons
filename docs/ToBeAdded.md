@@ -4,7 +4,7 @@ Every SkyBlock feature from the mods we track, by category, and whether Fluffy-A
 
 **Fluffy column:** ✅ = added, ◐ = partly added, ✖ = Akame passed on it or had it removed, empty = not added yet. ● = that mod has it, # = how many mods have it. "Other mods" names mods outside the 12 columns (licenses in the mod tables at the bottom; *idea only* = never copy the code).
 
-**Totals:** 359 features. Added 224, partly 6, passed / removed 9, not added yet 120.
+**Totals:** 360 features. Added 225, partly 6, passed / removed 9, not added yet 120.
 
 ## Mining
 
@@ -389,6 +389,7 @@ Every SkyBlock feature from the mods we track, by category, and whether Fluffy-A
 | Nick / name hider | ● |  | ● |  |  | ● |  |  |  |  |  |  |  | 3 | ✖ |
 | Waypoints | ● |  | ● | ● | ● |  | ● |  |  |  |  |  |  | 5 | ✅ |
 | Time changer |  | ● |  |  |  |  |  |  |  |  |  |  |  | 1 | ✅ |
+| Custom sky |  |  |  |  |  |  |  |  |  |  |  |  | Nebula (*idea only*) | 1 | ✅ |
 | Block overlay |  | ● |  |  |  |  |  |  |  |  |  |  |  | 1 |  |
 | Glass pane sync |  |  |  |  |  | ● |  |  |  |  |  |  |  | 1 |  |
 | 1.8 hitboxes |  |  |  |  |  |  | ● |  |  |  |  |  |  | 1 |  |
