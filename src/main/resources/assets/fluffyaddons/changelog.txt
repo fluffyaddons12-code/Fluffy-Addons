@@ -2,6 +2,17 @@
 # Each release starts with a line "##" + space + version. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top, BELOW these comment lines.
 
+## 1.21.80
+* Missing Enchants: hover an item to see which enchants it still lacks
+* Item Pickup Log, Forge & Daily Reminders and Missing Accessory Helper (/missingacc)
+* Slayer RNG Meter and Slayer Warnings
+- Missing Enchants (Lore, on by default): hover an item to see which enchants it still lacks
+- Item Pickup Log (off by default): shows what you just gained or lost from your inventory, sacks and purse, and what it's worth
+- Forge & Daily Reminders: tells you when forge items and Kat upgrades are ready and Century Cake buffs run out, on any island
+- Missing Accessory Helper (off by default): /missingacc lists the accessories you don't own with price and coins per Magical Power; click a row to search the Auction House
+- Slayer RNG Meter (off by default): your selected drop, XP progress and bosses left; open the RNG Meter menu once per slayer
+- Slayer Warnings (off by default): wrong slayer quest for the area you fight in, and a Hyperion that stopped giving kills
+
 ## 1.21.79
 * The up arrow with chat open only goes through your sent messages, without selecting the chat buttons
 - Chat: the up arrow and Tab no longer select the search button, search box or channel buttons above the chat line

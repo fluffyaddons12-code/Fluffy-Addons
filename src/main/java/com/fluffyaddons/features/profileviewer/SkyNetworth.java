@@ -53,6 +53,16 @@ public final class SkyNetworth {
       return !items.isEmpty() && (!prices.isEmpty() || ItemValue.coflPrice("RECOMBOBULATOR_3000") > 0);
    }
 
+   /** Hypixel's item list by id (empty until loaded). */
+   public static Map<String, JsonObject> itemList() {
+      return items;
+   }
+
+   /** What one of this item costs to buy, 0 when unknown. */
+   public static double price(String id) {
+      return p(id);
+   }
+
    static boolean itemsLoaded() {
       return !items.isEmpty();
    }
