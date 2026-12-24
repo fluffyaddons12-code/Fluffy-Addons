@@ -4,7 +4,7 @@
     python3 resourcepack/make.py <26.3 client.jar>
 
 Items, blocks and the HUD are drawn here: art.py holds the shapes and shade()
-lights them, with no outlines. Menus and worn armour recolour the client's own
+lights them, with no outlines except on the swords. Menus and worn armour recolour the client's own
 textures, so the jar is needed to build (it also gives the list of files each
 set must cover).
 """
@@ -125,24 +125,21 @@ def mcmeta(name, data):
 
 
 # ---------------------------------------------------------------- items
+SWORDS = {  # light, mid, dark
+    "wooden": "d9a877 a8764c 6f4a30", "stone": "c3c0cc 8d8a99 5b5868", "copper": "ffb08a dd7653 9c4a37",
+    "iron": "ffffff d7d5e2 9b98ab", "golden": "fff3a0 ffcc3d cf8a1c", "diamond": "d8f4ff 7fcdfa 7c6cf0",
+    "netherite": "8a6a93 55405f 2f2238",
+}
+
+
 def sword(material):
-    """A short beveled blade on a dark hilt, with a small violet stone in the guard."""
+    """The one outlined set in the pack: a stout blade with a paw pommel."""
+    colours = dict(zip("LMD", map(rgb, SWORDS[material].split())))
+    colours |= {"o": rgb("17101f"), "k": rgb("2a2038"), "K": rgb("584477"), "a": ACCENT, "A": rgb("5b3bc4"),
+                "l": LIGHT, "p": rgb("ff9ecb"), "P": rgb("d96aa3")}
     im = Image.new("RGBA", (16, 16))
-    ramp = RAMPS[material]
-    deep = mix(ramp[1], RAMPS["violet"][2], .55 if material == "diamond" else 0)
-    for y in range(16):
-        for x in range(16):
-            along, across = x - y, x + y
-            if -1 <= along <= 12 and 14 <= across <= 17 and not (along >= 11 and across in (14, 17)):
-                base = tone(ramp, (.72, 1.0, .62, .34)[across - 14])
-                im.putpixel((x, y), mix(deep, base, min(1, .45 + (along + 1) / 11)))
-    guard = {(4, 6), (4, 7), (5, 7), (5, 8), (6, 8), (6, 9), (7, 9), (7, 10), (8, 10), (8, 11), (9, 11), (9, 12), (10, 12),
-             (3, 6), (10, 13)}
-    hilt = {(x, y) for y in range(10, 15) for x in range(1, 7) if 15 <= x + y <= 17 and -12 <= x - y <= -4}
-    for part, ramp_name in ((hilt - guard, "hilt"), (guard, "hilt")):
-        im.alpha_composite(shade({p: "h" for p in part}, {"h": ramp_name}))
-    for p, v in (((6, 9), .75), ((7, 9), .95), ((7, 10), .5)):
-        im.putpixel(p, tone("violet", v))
+    for p, c in cells(art.SWORD).items():
+        im.putpixel(p, colours[c])
     return im
 
 

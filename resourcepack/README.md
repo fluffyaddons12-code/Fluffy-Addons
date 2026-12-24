@@ -8,7 +8,7 @@ and turn on Fluffy Pack. It is off until you do.
 Without the mod, download `Fluffy-Pack-26.3.zip` and put it in the resource pack
 folder.
 
-Outline-free 16x16 art with smooth shading: short sleek swords that sit small in
+Smooth 16x16 art without outlines, apart from the swords: short swords that sit small in
 your hand, low fire, bright ores in calm stone, clear glass, and flat, quiet menus
 where SkyBlock's black and gray filler panes almost disappear. Panes in other
 colours stay easy to tell apart. Block colours follow the game's own, so SkyBlock

@@ -4,10 +4,10 @@
 
 ## 1.21.88
 * Missing Museum: everything you haven't donated yet, cheapest SkyBlock XP first (/missingmuseum)
-* Fluffy Pack is redrawn: no outlines, clear glass, sleek items and calm SkyBlock menus
+* Fluffy Pack is redrawn: smooth items and blocks, clear glass and calm SkyBlock menus
 - New module in Helpers, off by default. Each missing item or armor set shows its price, its XP and the coins per XP, and clicking it searches the Auction House
 - Shows what you already own and can donate for free, counts the lower tiers a higher one covers, and can be filtered by Museum category. Needs the Museum API turned on
-- Fluffy Pack: every item and block is new, with smooth shading in full 16x16 detail. Black and gray filler panes almost disappear in SkyBlock menus, other colors stay easy to tell apart, and menus are flat and neutral
+- Fluffy Pack: items and blocks are new (the swords stay as they were), with smooth shading in full 16x16 detail. Black and gray filler panes almost disappear in SkyBlock menus, other colors stay easy to tell apart, and menus are flat and neutral
 - Fluffy Pack: health shows as cat heads, block colors match SkyBlock's islands, and ores stand out without a frame
 
 ## 1.21.87
