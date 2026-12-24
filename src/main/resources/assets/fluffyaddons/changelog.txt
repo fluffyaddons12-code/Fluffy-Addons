@@ -3,7 +3,7 @@
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top, BELOW these comment lines.
 
 ## 1.21.85
-* Custom Sky has its own moon, goes all the way around and follows the time of day
+* Custom Sky has its own sun and moon, goes all the way around and follows the time of day
 * Cleaner menus: every screen of the mod has the same calm, simple look, and module settings slide in beside the list
 * Custom Weather: snow now has walls from every side
 * Hand Customization has a Pattern size slider
@@ -11,12 +11,15 @@
 - Module settings open beside the module list, with the module's switch and what it does at the top. Short choices show side by side instead of in a list
 - Menu settings: pages for Look, Fonts, HUD, Behavior and Chat Copier, pictures of the four styles, every font written in itself, a search and a live preview
 - Changelog: easier to read, with a button to the full notes on Discord
+- Edit GUI: one slim bar at the top instead of panels all over the screen. It opens a list to show or hide HUDs, turns the grid and snapping on or off, and can put every HUD back
+- Edit GUI: click a HUD for a small panel beside it with its size, settings, reset and hide
 - Text boxes on the mod's own screens use your menu font
 - All your settings, keybinds and HUD positions stay the same
 - Custom Sky: its own moon (Cratered, Glowing orb, Blood moon, Ringed planet or Minecraft's) with size, color, glow and phases
 - Custom Sky: covers the whole view below the horizon too, distant land fades into the sky's color and Minecraft's clouds are out of the way; day, sunset and night follow the time you see, including Time Changer
 - Custom Weather: fixed missing sides on the 3D snow next to covered spots, on ledges above eye level and, on Low quality, further than a few blocks away
 - Hand Customization: new "Pattern size" slider (20% to 200%) for every design; smaller fits more of it on your hand and items
+- Custom Sky: its own sun (Blazing star, Soft glow, Eclipse, Retro stripes or Minecraft's) with size, color and glow
 
 ## 1.21.84
 * Runs lighter: Custom Weather, Custom Sky, Item Pickup Log and Fairy Soul waypoints

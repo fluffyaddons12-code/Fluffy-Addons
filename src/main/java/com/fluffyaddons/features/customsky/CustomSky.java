@@ -40,6 +40,9 @@ public final class CustomSky extends Feature {
    private static final String[] MOONS = {"Cratered", "Glowing orb", "Blood moon", "Ringed planet", "Minecraft's"};
    static final int VANILLA_MOON = 4;
    static final int MOON_COLOUR = 0xFFC9B8FF;
+   private static final String[] SUNS = {"Blazing star", "Soft glow", "Eclipse", "Retro stripes", "Minecraft's"};
+   static final int VANILLA_SUN = 4;
+   static final int SUN_COLOUR = 0xFFFFB347;
    private static final String[] WHEN = {"Always", "Stronger at night", "Only at night"};
 
    private SkyDraw draw;
@@ -101,6 +104,10 @@ public final class CustomSky extends Feature {
       return Math.floorMod(Opts.i(ID, "moon", 0), MOONS.length);
    }
 
+   static int sun() {
+      return Math.floorMod(Opts.i(ID, "sunStyle", 0), SUNS.length);
+   }
+
    static int width() {
       return WIDTHS[Math.floorMod(Opts.i(ID, "quality", 1), WIDTHS.length)];
    }
@@ -119,9 +126,9 @@ public final class CustomSky extends Feature {
       return hidesSun() || hidesDarkDisc() && moon() != VANILLA_MOON;
    }
 
-   /** The sun under your feet, now that nothing covers the lower half. */
+   /** The game's sun gives way to the module's own, and is hidden under your feet now that nothing covers the lower half. */
    public static boolean hidesLowSun() {
-      return hidesDarkDisc() && INSTANCE.draw.sunUp < -0.15F;
+      return hidesDarkDisc() && (sun() != VANILLA_SUN || INSTANCE.draw.sunUp < -0.15F);
    }
 
    public static boolean hidesStars() {
@@ -208,6 +215,11 @@ public final class CustomSky extends Feature {
          .slider("holeTurn", "Direction", 0, 355, 5, 200, v -> Math.round(v) + "°")
          .slider("holeHeight", "Height", -20, 90, 5, 35, v -> Math.round(v) + "°")
          .slider("spin", "Disc spin", 0, 200, 10, 60, CustomSky::percent)
+         .header("Sun")
+         .dropdown("sunStyle", "Sun", SUNS, 0)
+         .slider("sunSize", "Sun size", 2, 15, 0.5, 5, v -> String.format(java.util.Locale.ROOT, "%.1f", v))
+         .color("sunColour", "Sun color", SUN_COLOUR)
+         .slider("sunGlow", "Sun glow", 0, 100, 5, 50, CustomSky::percent)
          .header("Moon")
          .dropdown("moon", "Moon", MOONS, 0)
          .slider("moonSize", "Moon size", 2, 15, 0.5, 5, v -> String.format(java.util.Locale.ROOT, "%.1f", v))

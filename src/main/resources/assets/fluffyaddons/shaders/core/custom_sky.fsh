@@ -18,6 +18,8 @@ layout(std140) uniform SkyConfig {
     vec4 Day;     // the game's sky colour, moon phase
     vec4 Moon;    // moon direction x and y, radius in radians, style (0 = the game's moon)
     vec4 MoonLook; // tint, glow
+    vec4 Disc;    // sun direction x and y, radius in radians, style (0 = the game's sun)
+    vec4 DiscLook; // tint, glow
 };
 
 layout(location = 0) in vec2 texCoord;
@@ -180,6 +182,49 @@ vec3 moon(vec3 world, vec3 colour, float pixel) {
     return colour;
 }
 
+// The sun, drawn over whatever is behind it.
+vec3 sun(vec3 world, vec3 colour, float pixel) {
+    vec3 at = vec3(Disc.x, Disc.y, 0.0);
+    float up = smoothstep(-0.15, 0.02, at.y);
+    if (up <= 0.0 || dot(world, at) <= 0.0) return colour;
+    vec3 right = vec3(0.0, 0.0, 1.0);
+    vec3 top = cross(right, at);
+    vec2 p = vec2(dot(world, right), dot(world, top)) / Disc.z;
+    float far = length(p);
+    if (far > 7.0) return colour;
+    int style = int(Disc.w + 0.5) - 1;
+    float soft = max(pixel / Disc.z, 0.02);
+    vec3 tint = DiscLook.rgb;
+    float out1 = max(far - 1.0, 0.0);
+    // Fades to nothing before the cut at seven radii.
+    float edge = 1.0 - smoothstep(4.5, 7.0, far);
+    float halo = (exp(-out1 * 2.0) * 0.6 + exp(-far * 0.55) * 0.3) * DiscLook.w * edge;
+    float ball = smoothstep(1.0 + soft, 1.0 - soft, far) * up;
+    float angle = atan(p.y, p.x) / (2.0 * PI);
+    if (style == 2) { // eclipse: a black disc inside a thin ragged crown
+        float flare = textureLod(CloudSampler, vec2(angle * 3.0 + Info.y * 0.004, 0.4), 0.0).g;
+        colour += mix(tint, vec3(1.0), exp(-out1 * 8.0)) * (exp(-out1 * (2.5 + 5.0 * (1.0 - flare))) * edge + halo * 0.4) * up;
+        return mix(colour, vec3(0.012, 0.008, 0.02), ball);
+    }
+    colour += tint * halo * up;
+    vec3 face;
+    if (style == 0) { // slowly boiling surface with rays
+        vec2 flow = vec2(Info.y * 0.006, 0.0);
+        float a = textureLod(CloudSampler, p * 0.11 + vec2(0.4, 0.5) + flow, 0.0).r;
+        float b = textureLod(CloudSampler, p * 0.23 + vec2(0.7, 0.45) - flow, 0.0).g;
+        face = mix(tint * 0.85, vec3(1.0, 0.97, 0.85), clamp(0.25 + a * 0.8 + b * 0.5 - far * far * 0.35, 0.0, 1.0));
+        float rays = 0.5 + 0.3 * sin(angle * 2.0 * PI * 9.0 + Info.y * 0.3) + 0.2 * sin(angle * 2.0 * PI * 17.0 - Info.y * 0.5);
+        colour += tint * rays * exp(-out1 * 1.3) * DiscLook.w * edge * (1.0 - ball) * up;
+    } else if (style == 1) {
+        face = mix(tint, vec3(1.0), 0.85 - 0.6 * min(far * far, 1.0));
+    } else { // yellow above, the colour below, cut by dark stripes that widen downwards
+        face = mix(tint * vec3(1.0, 0.45, 1.1), mix(tint, vec3(1.0, 0.95, 0.5), 0.6), clamp(p.y * 0.55 + 0.5, 0.0, 1.0));
+        float below = clamp(-p.y + 0.15, 0.0, 1.0);
+        ball *= below <= 0.0 ? 1.0 : smoothstep(below * 0.55 - 0.08, below * 0.55 + 0.08, fract(p.y * 4.5 - Info.y * 0.15));
+    }
+    return mix(colour, face, ball);
+}
+
 void main() {
     vec4 far = ToWorld * vec4(texCoord * 2.0 - 1.0, 0.5, 1.0);
     vec3 world = normalize(far.xyz / far.w);
@@ -240,6 +285,7 @@ void main() {
         colour = mix(colour, Glow.rgb, Glow.a * low * (0.25 + 0.75 * side * side));
     }
 
+    if (Disc.w > 0.5) colour = sun(world, colour, pixel);
     if (Moon.w > 0.5) colour = moon(world, colour, pixel);
 
     if (style == 2 && away < 12.0) {
