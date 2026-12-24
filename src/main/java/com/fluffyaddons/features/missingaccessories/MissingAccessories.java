@@ -94,7 +94,7 @@ public final class MissingAccessories extends Feature {
    /** Opens the list, from a command. */
    public static void request() {
       if (!INSTANCE.isEnabled()) {
-         Chat.mod("§7Turn on §fMissing MP §7in the Misc category first.");
+         Chat.mod("§7Turn on §fMissing MP §7in the Helpers category first.");
          return;
       }
       INSTANCE.opening = true;
