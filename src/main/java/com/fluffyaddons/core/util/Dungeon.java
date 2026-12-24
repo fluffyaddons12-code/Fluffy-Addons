@@ -43,6 +43,10 @@ public final class Dungeon {
    private static boolean inDungeon;
    private static int floor = -1;
    private static boolean master;
+   /** The world the sidebar last named a floor in, and that floor. */
+   private static Object knownLevel;
+   private static int knownFloor;
+   private static boolean knownMaster;
    private static final Pattern FLOOR = Pattern.compile("\\((?:([FM])(\\d)|E)\\)");
    private static final Pattern TAB_AREA = Pattern.compile("(?:Area|Dungeon):\\s*(?:The\\s*)?Catacombs", Pattern.CASE_INSENSITIVE);
 
@@ -59,15 +63,24 @@ public final class Dungeon {
       return b.toString();
    }
 
+   /**
+    * A run keeps its world from start to end, so once the sidebar has named the floor it counts until the world changes or
+    * another place is named. The line isn't always there: with the Wither King's dragons listed the sidebar runs out of room.
+    */
    private static void refreshLocation() {
       long now = System.currentTimeMillis();
-      if (now - locAt < 1000L) {
+      Minecraft mc = Minecraft.getInstance();
+      if (now - locAt < 1000L && (knownLevel == null || knownLevel == mc.level)) {
          return;
       }
       locAt = now;
+      if (knownLevel != mc.level) {
+         knownLevel = null;
+      }
       boolean in = false;
+      boolean elsewhere = false;
       int f = -1;
-      boolean m7 = false;
+      boolean mm = false;
       try {
          for (String raw : com.fluffyaddons.features.tunnelmaps.Area.sidebarLines()) {
             String l = letters(raw);
@@ -78,12 +91,13 @@ public final class Dungeon {
                Matcher m = FLOOR.matcher(l.replace(" ", ""));
                if (m.find()) {
                   f = m.group(2) == null ? 0 : m.group(2).charAt(0) - '0';
-                  m7 = "M".equals(m.group(1));
+                  mm = "M".equals(m.group(1));
                }
+            } else if (raw.indexOf('⏣') >= 0 || raw.indexOf('ф') >= 0 || raw.indexOf('\uE067') >= 0) {
+               elsewhere = true;
             }
          }
          if (!in) {
-            Minecraft mc = Minecraft.getInstance();
             if (mc.getConnection() != null) {
                for (PlayerInfo p : mc.getConnection().getOnlinePlayers()) {
                   Component name = p.getTabListDisplayName();
@@ -93,12 +107,23 @@ public final class Dungeon {
                   }
                }
             }
+            if (!in && TabLines.find("Area:") != null) {
+               elsewhere = true;
+            }
          }
       } catch (Throwable ignored) {
       }
-      inDungeon = in;
-      floor = in ? f : -1;
-      master = in && m7;
+      if (f >= 0) {
+         knownLevel = mc.level;
+         knownFloor = f;
+         knownMaster = mm;
+      } else if (!in && (elsewhere || !Skyblock.inSkyblock())) {
+         knownLevel = null;
+      }
+      boolean known = knownLevel != null;
+      inDungeon = in || known;
+      floor = known ? knownFloor : -1;
+      master = known && knownMaster;
    }
 
    /** Master Mode run (from "The Catacombs (M7)"). */
@@ -204,7 +229,7 @@ public final class Dungeon {
    public static void dump() {
       locAt = 0L;
       teamAt = 0L;
-      Chat.mod("§7In dungeon: §f" + inDungeon() + " §7floor: §f" + floor() + " §7boss: §f" + inBoss());
+      Chat.mod("§7In dungeon: §f" + inDungeon() + " §7floor: §f" + floor() + " §7master: §f" + master() + " §7boss: §f" + inBoss() + " §7F7 phase: §f" + F7.phase());
       for (String raw : com.fluffyaddons.features.tunnelmaps.Area.sidebarLines()) {
          String l = Skyblock.strip(raw).trim();
          if (!l.isEmpty()) {
