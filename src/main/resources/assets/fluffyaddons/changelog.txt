@@ -3,8 +3,10 @@
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top, BELOW these comment lines.
 
 ## 1.21.83
+* Misc is tidied up: new Inventory, Trading, Helpers and Alerts categories
 * Custom Sky: nebulas, a galaxy, a black hole, aurora and more over your world
 * Galaxy is now Hand Customization, with 8 new designs, 13 new colour themes and your own colours
+- 45 modules moved out of Misc into Inventory, Trading, Helpers, Alerts and Events. Your settings, keys and HUD positions stay the same
 - Custom Sky (Visual, off by default): Nebula, Galaxy, Black hole, Void, Starry night, Aurora and Gradient skies with your own colours, stars, shooting stars, animation and a quality setting for weak PCs; only your screen changes
 - Hand Customization: the Galaxy module has a new name. Your settings are kept, and /galaxy still opens it
 - Hand Customization: new "Design" setting with Lava, Water, Lightning, Aurora, Fire, Holographic, Matrix and Crystal besides the galaxy

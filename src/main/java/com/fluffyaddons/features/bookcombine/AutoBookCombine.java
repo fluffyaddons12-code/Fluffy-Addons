@@ -40,7 +40,7 @@ public final class AutoBookCombine extends Feature {
    private boolean done;
 
    private AutoBookCombine() {
-      super("bookcombine", "Auto Book Combine", "Combines matching enchanted books in the Anvil for you", Category.MISC, false);
+      super("bookcombine", "Auto Book Combine", "Combines matching enchanted books in the Anvil for you", Category.INVENTORY, false);
    }
 
    @Override

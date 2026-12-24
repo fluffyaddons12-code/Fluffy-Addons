@@ -60,7 +60,7 @@ public final class MissingAccessories extends Feature {
    int version;
 
    private MissingAccessories() {
-      super("missingaccessories", "Missing Accessory Helper", "Lists the accessories you don't own and the cheapest Magical Power to buy next (/missingacc)", Category.MISC, false);
+      super("missingaccessories", "Missing Accessory Helper", "Lists the accessories you don't own and the cheapest Magical Power to buy next (/missingacc)", Category.HELPERS, false);
    }
 
    @Override

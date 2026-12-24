@@ -31,7 +31,7 @@ public final class PetsMenu extends Feature {
    private static int pages = 1;
 
    private PetsMenu() {
-      super("petsmenu", "Custom Pets Menu", "All your pets in one menu: search, sorting, favourites and your Exp Share pets", Category.MISC, false);
+      super("petsmenu", "Custom Pets Menu", "All your pets in one menu: search, sorting, favourites and your Exp Share pets", Category.INVENTORY, false);
    }
 
    @Override

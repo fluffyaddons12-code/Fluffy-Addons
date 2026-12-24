@@ -21,7 +21,7 @@ public final class FullInventory extends Feature {
    private long shownAt;
 
    private FullInventory() {
-      super("fullinventory", "Full Inventory Warning", "Warns you with a title and a sound when your inventory fills up", Category.MISC, false);
+      super("fullinventory", "Full Inventory Warning", "Warns you with a title and a sound when your inventory fills up", Category.ALERTS, false);
    }
 
    @Override

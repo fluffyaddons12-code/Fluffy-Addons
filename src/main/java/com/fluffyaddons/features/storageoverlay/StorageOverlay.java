@@ -72,7 +72,7 @@ public final class StorageOverlay extends Feature {
    private final StringBuilder editBuf = new StringBuilder();
 
    private StorageOverlay() {
-      super("storageoverlay", "Storage Overlay", "Replaces /storage with a full-screen view of every ender chest page and backpack", Category.MISC, false);
+      super("storageoverlay", "Storage Overlay", "Replaces /storage with a full-screen view of every ender chest page and backpack", Category.INVENTORY, false);
    }
 
    private static int compareKeys(String a, String b) {

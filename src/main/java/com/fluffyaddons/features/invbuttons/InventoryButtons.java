@@ -22,7 +22,7 @@ public final class InventoryButtons extends Feature {
    private static final int BW = 70, BH = 14;
 
    private InventoryButtons() {
-      super("inventorybuttons", "Inventory Buttons", "Buttons beside your inventory that run your own commands. /invbutton add <label> | <command>, /invbutton remove <number>, /invbutton list", Category.MISC, false);
+      super("inventorybuttons", "Inventory Buttons", "Buttons beside your inventory that run your own commands. /invbutton add <label> | <command>, /invbutton remove <number>, /invbutton list", Category.INVENTORY, false);
    }
 
    @Override

@@ -35,7 +35,7 @@ public final class SkyblockKick extends Feature {
    private long warpAt;
 
    private SkyblockKick() {
-      super("skyblockkick", "Skyblock Kick", "Countdown until you can rejoin SkyBlock after a kick, plus a warp cooldown timer", Category.MISC, false);
+      super("skyblockkick", "Skyblock Kick", "Countdown until you can rejoin SkyBlock after a kick, plus a warp cooldown timer", Category.ALERTS, false);
    }
 
    @Override

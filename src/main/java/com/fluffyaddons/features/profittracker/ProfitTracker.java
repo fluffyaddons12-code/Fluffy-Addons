@@ -86,7 +86,7 @@ public final class ProfitTracker extends Feature {
    private static volatile long retryAt;
 
    private ProfitTracker() {
-      super("profittracker", "Profit Tracker", "Tracks everything you gain and your profit per hour", Category.MISC, false);
+      super("profittracker", "Profit Tracker", "Tracks everything you gain and your profit per hour", Category.TRADING, false);
    }
 
    @Override

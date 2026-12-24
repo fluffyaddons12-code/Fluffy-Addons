@@ -22,7 +22,7 @@ public final class ProfileViewer extends Feature {
    public static final ProfileViewer INSTANCE = new ProfileViewer();
 
    private ProfileViewer() {
-      super("profileviewer", "Profile Viewer", "/pv <name>: skills, dungeons, slayers, gear, inventory, pets and collections of any player", Category.MISC, true);
+      super("profileviewer", "Profile Viewer", "/pv <name>: skills, dungeons, slayers, gear, inventory, pets and collections of any player", Category.HELPERS, true);
    }
 
    @Override

@@ -26,7 +26,7 @@ public final class RestartWarning extends Feature {
    private boolean warned, lastCall;
 
    private RestartWarning() {
-      super("serverrestart", "Server Restart Warning", "Warns when the server you are on is about to restart, and again shortly before it closes", Category.MISC, false);
+      super("serverrestart", "Server Restart Warning", "Warns when the server you are on is about to restart, and again shortly before it closes", Category.ALERTS, false);
    }
 
    @Override

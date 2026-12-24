@@ -25,7 +25,7 @@ public final class ChocolateFactory extends Feature {
    private long bestAt;
 
    private ChocolateFactory() {
-      super("chocolatefactory", "Chocolate Factory Helper", "Marks the best-value rabbit upgrade and highlights stray rabbits", Category.MISC, false);
+      super("chocolatefactory", "Chocolate Factory Helper", "Marks the best-value rabbit upgrade and highlights stray rabbits", Category.HELPERS, false);
    }
 
    @Override

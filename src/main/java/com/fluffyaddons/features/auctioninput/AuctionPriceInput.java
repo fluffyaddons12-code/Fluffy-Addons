@@ -47,7 +47,7 @@ public final class AuctionPriceInput extends Feature {
    private static String lastInput = "";
 
    private AuctionPriceInput() {
-      super(ID, "Auction Price Input", "A price box instead of the auction sign: type 10m or 5k, or let Undercut fill in just below the lowest BIN", Category.MISC, false);
+      super(ID, "Auction Price Input", "A price box instead of the auction sign: type 10m or 5k, or let Undercut fill in just below the lowest BIN", Category.TRADING, false);
    }
 
    @Override

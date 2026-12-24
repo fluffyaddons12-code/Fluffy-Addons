@@ -67,7 +67,7 @@ public final class PickupLog extends Feature {
    private Object level;
 
    private PickupLog() {
-      super("pickuplog", "Item Pickup Log", "Shows what you just gained or lost, and its value", Category.MISC, false);
+      super("pickuplog", "Item Pickup Log", "Shows what you just gained or lost, and its value", Category.INVENTORY, false);
    }
 
    @Override

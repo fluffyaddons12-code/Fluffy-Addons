@@ -23,7 +23,7 @@ public final class MinionHelper extends Feature {
    private static final Pattern MENU = Pattern.compile(".+ Minion [IVX]+");
 
    private MinionHelper() {
-      super("minionhelper", "Minion Helper", "In a minion's menu, shows the bazaar value of its stored items and how full its storage is", Category.MISC, false);
+      super("minionhelper", "Minion Helper", "In a minion's menu, shows the bazaar value of its stored items and how full its storage is", Category.HELPERS, false);
    }
 
    @Override

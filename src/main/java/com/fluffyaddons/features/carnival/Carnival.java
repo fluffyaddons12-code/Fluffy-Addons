@@ -18,7 +18,7 @@ public final class Carnival extends Feature {
    public static final Carnival INSTANCE = new Carnival();
 
    private Carnival() {
-      super("carnivalhelper", "Carnival Helper", "Zombie Shootout: outlines zombies by helmet tier (diamond gives the most points) with the tier above them", Category.MISC, false);
+      super("carnivalhelper", "Carnival Helper", "Zombie Shootout: outlines zombies by helmet tier (diamond gives the most points) with the tier above them", Category.EVENTS, false);
    }
 
    @Override

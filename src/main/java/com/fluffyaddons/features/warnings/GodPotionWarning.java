@@ -34,7 +34,7 @@ public final class GodPotionWarning extends Feature {
    private boolean warned, lastCall;
 
    private GodPotionWarning() {
-      super("godpotion", "God Potion Warning", "Warns before your God Potion runs out, and when it has", Category.MISC, false);
+      super("godpotion", "God Potion Warning", "Warns before your God Potion runs out, and when it has", Category.ALERTS, false);
    }
 
    @Override

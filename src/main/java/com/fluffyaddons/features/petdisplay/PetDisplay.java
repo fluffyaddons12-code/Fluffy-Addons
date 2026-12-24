@@ -55,7 +55,7 @@ public final class PetDisplay extends Feature {
    private int tick;
 
    private PetDisplay() {
-      super("petdisplay", "Pet Display", "Shows your active pet and its level in a HUD", Category.MISC, false);
+      super("petdisplay", "Pet Display", "Shows your active pet and its level in a HUD", Category.INVENTORY, false);
    }
 
    @Override

@@ -90,7 +90,7 @@ public final class TradingHelpers {
       }
 
       private TradeValue() {
-         super("tradevalue", "Trade Value", "Shows the total value of both sides of a player trade", Category.MISC, false);
+         super("tradevalue", "Trade Value", "Shows the total value of both sides of a player trade", Category.TRADING, false);
       }
 
       @Override
@@ -129,7 +129,7 @@ public final class TradingHelpers {
       private long warnedAt;
 
       private SellProtection() {
-         super("sellprotect", "Sell Protection", "Stops you selling valuable items to NPC shops by accident (hold Ctrl to sell anyway)", Category.MISC, false);
+         super("sellprotect", "Sell Protection", "Stops you selling valuable items to NPC shops by accident (hold Ctrl to sell anyway)", Category.TRADING, false);
       }
 
       @Override
@@ -181,7 +181,7 @@ public final class TradingHelpers {
       private long lastWarn;
 
       private CookieWarning() {
-         super("cookiewarn", "Cookie Warning", "Warns when your Booster Cookie has run out or is about to", Category.MISC, false);
+         super("cookiewarn", "Cookie Warning", "Warns when your Booster Cookie has run out or is about to", Category.ALERTS, false);
       }
 
       @Override
