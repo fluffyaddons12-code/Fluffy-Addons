@@ -78,6 +78,11 @@ public final class PetsMenuScreen {
    private static int scroll;
    private static int maxScroll;
    private static int cell = 44;
+   /** How much the menu was enlarged when last drawn; {@link #SPOTS} are in its own, unscaled points. */
+   private static float scale = 1.0F;
+   /** The real mouse, where tooltips go. */
+   private static int tipX;
+   private static int tipY;
 
    private PetsMenuScreen() {
    }
@@ -206,21 +211,33 @@ public final class PetsMenuScreen {
       int side = s.width - 12 - PAD * 2 - SIDE - 10 >= cols * 20 ? SIDE + 10 : 0;
       int room = s.width - 12 - PAD * 2 - 4 - side;
       cell = Math.max(18, Math.min(44, room / cols));
-      cols = Math.min(cols, room / cell);
+      // Size widens or narrows the window in whole pets and makes it taller or shorter; the pets stay as large.
+      cols = Math.min(Math.max(5, Math.round(cols * c.size / 100.0F)), room / cell);
       int gridW = cols * cell;
       int pw = gridW + PAD * 2 + 4 + side;
+      // Everything below is laid out and drawn unscaled, in a screen that is smaller by the chosen size.
+      scale = fit(c.scale / 100.0F, s.width, s.height, pw);
+      int sw = (int)(s.width / scale);
+      int sh = (int)(s.height / scale);
+      tipX = mx;
+      tipY = my;
+      mx = (int)(mx / scale);
+      my = (int)(my / scale);
 
       List<Pet> pets = PetStore.view(SEARCH.value, edit);
       int foot = footer(g, font, 0, 0, gridW, -1, -1, false);
       int all = Math.max(1, (Math.max(pets.size(), PetStore.size() - (edit ? 0 : c.hidden.size())) + cols - 1) / cols);
-      int maxH = Math.min(s.height - 12, 330);
+      // A smaller Size never cuts off the Exp Share pets beside the grid.
+      int maxH = Math.min(sh - 12, Math.max(Math.round(330 * c.size / 100.0F), side > 0 && sharing ? 236 : 0));
       int gridH = Math.min(all * cell, maxH - Ui.HEAD - foot - 9 - PAD);
       if (side > 0) {
          gridH = Math.max(gridH, Math.min(maxH - Ui.HEAD - foot - 9 - PAD, (sharing ? 192 : 84) - foot - 9));
       }
       int ph = Ui.HEAD + gridH + 9 + foot + PAD;
-      int px = (s.width - pw) / 2;
-      int py = (s.height - ph) / 2;
+      int px = (sw - pw) / 2;
+      int py = (sh - ph) / 2;
+      g.pose().pushMatrix();
+      g.pose().scale(scale, scale);
       Theme.panel(g, px, py, pw, ph);
 
       Pet over = grid(g, font, c, pets, px + PAD, py + Ui.HEAD, cols, gridH, mx, my);
@@ -235,13 +252,23 @@ public final class PetsMenuScreen {
             share(g, font, sx, sy, SIDE, bottom, mx, my);
          }
       }
+      g.pose().popMatrix();
       if (over != null) {
-         g.setTooltipForNextFrame(font, over.stack, mx, my);
+         g.setTooltipForNextFrame(font, over.stack, tipX, tipY);
       }
    }
 
-   private static void tip(GuiGraphicsExtractor g, Font font, String text, int mx, int my) {
-      g.setTooltipForNextFrame(font, Component.literal(text), mx, my);
+   /**
+    * The chosen size, but never so large that the window of width {@code pw} leaves the screen. A tall menu just shows
+    * fewer rows and scrolls, down to the height the side panel needs.
+    */
+   private static float fit(float wanted, int width, int height, int pw) {
+      float most = Math.min(width / (pw + 12.0F), height / 248.0F);
+      return Math.min(wanted, Math.max(1.0F, most));
+   }
+
+   private static void tip(GuiGraphicsExtractor g, Font font, String text) {
+      g.setTooltipForNextFrame(font, Component.literal(text), tipX, tipY);
    }
 
    private static void header(GuiGraphicsExtractor g, Font font, int px, int py, int pw, int mx, int my) {
@@ -306,11 +333,11 @@ public final class PetsMenuScreen {
       }
 
       if (e.has(mx, my) && !edit) {
-         tip(g, font, "Pick favorites and hide pets", mx, my);
+         tip(g, font, "Pick favorites and hide pets");
       } else if (r.has(mx, my)) {
-         tip(g, font, PetPages.busy() ? "Reading your pets..." : PetStore.stale() ? "Refresh: some pages may be out of date" : "Refresh", mx, my);
+         tip(g, font, PetPages.busy() ? "Reading your pets..." : PetStore.stale() ? "Refresh: some pages may be out of date" : "Refresh");
       } else if (o.has(mx, my)) {
-         tip(g, font, "Sorted by " + sort.toLowerCase(Locale.ROOT) + ". Click for the next order", mx, my);
+         tip(g, font, "Sorted by " + sort.toLowerCase(Locale.ROOT) + ". Click for the next order");
       }
    }
 
@@ -408,7 +435,7 @@ public final class PetsMenuScreen {
             Spot b = spot(cx, cy, cw, BUTTON, (s, button) -> PetPages.slot(s, t.slot(), button));
             Ui.button(g, font, cx, cy, cw, BUTTON, t.label(), null, b.has(mx, my), false);
             if (b.has(mx, my)) {
-               g.setTooltipForNextFrame(font, t.item(), mx, my);
+               g.setTooltipForNextFrame(font, t.item(), tipX, tipY);
             }
          }
          cx += cw + 4;
@@ -463,7 +490,7 @@ public final class PetsMenuScreen {
          }
          Fonts.text(g, font, FluffyScreen.fit(font, state, w - 34), x + 28, cy + 14, p == null ? FluffyScreen.TEXT_MUTED : on ? Ui.OK : Ui.BAD, false);
          if (over && p != null) {
-            g.setTooltipForNextFrame(font, p.stack, mx, my);
+            g.setTooltipForNextFrame(font, p.stack, tipX, tipY);
          }
       }
    }
@@ -494,7 +521,7 @@ public final class PetsMenuScreen {
          return true;
       }
       for (Spot spot : SPOTS) {
-         if (spot.has(e.x(), e.y())) {
+         if (spot.has(e.x() / scale, e.y() / scale)) {
             Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
             spot.press().on(s, button);
             break;

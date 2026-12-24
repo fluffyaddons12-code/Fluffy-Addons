@@ -105,6 +105,10 @@ public final class PetsMenu extends Feature {
    public static final class Config {
       private static Config instance;
       public int sort = 0;
+      /** How big the window is (how many pets fit), in percent. */
+      public int size = 100;
+      /** How large everything in the window is drawn, in percent. */
+      public int scale = 100;
       public int columns = 9;
       public boolean levels = false;
       public boolean rarity = false;
@@ -146,6 +150,8 @@ public final class PetsMenu extends Feature {
          this.rows.add(new Toggle("Rarity background", () -> c.rarity, v -> c.rarity = v));
          this.rows.add(new ColorPicker("Active pet color", () -> c.activeColor, v -> c.activeColor = v));
          this.rows.add(new Header("Menu"));
+         this.rows.add(new Slider("Size", 60, 160, 10, () -> c.size, v -> c.size = (int)Math.round(v), v -> Math.round(v) + "%"));
+         this.rows.add(new Slider("Scale", 50, 150, 5, () -> c.scale, v -> c.scale = (int)Math.round(v), v -> Math.round(v) + "%"));
          this.rows.add(new Toggle("Exp Share panel", () -> c.expShare, v -> c.expShare = v));
          this.rows.add(new Toggle("Turn pages for me", () -> c.turnPages, v -> c.turnPages = v));
       }
