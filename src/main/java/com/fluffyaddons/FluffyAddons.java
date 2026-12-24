@@ -104,6 +104,7 @@ public final class FluffyAddons implements ClientModInitializer {
       FeatureManager.register(RenderOptimiser.INSTANCE);
       FeatureManager.register(ItemAnimations.INSTANCE);
       FeatureManager.register(PlayerDisplay.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.hidearmorbar.HideArmorBar.INSTANCE);
       FeatureManager.register(ChatCommands.INSTANCE);
       FeatureManager.register(CommandKeybinds.INSTANCE);
       FeatureManager.register(EtherwarpOverlay.INSTANCE);

@@ -2,6 +2,7 @@
 package com.fluffyaddons.mixin.playerdisplay;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import com.fluffyaddons.features.hidearmorbar.HideArmorBar;
 import com.fluffyaddons.features.playerdisplay.PlayerDisplay;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.Hud;
@@ -15,7 +16,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public class HudMixin {
    @Inject(method = "extractArmor", at = @At("HEAD"), cancellable = true)
    private static void fluffy$armor(GuiGraphicsExtractor g, Player player, int a, int b, int c, int d, CallbackInfo ci) {
-      if (PlayerDisplay.cancel(PlayerDisplay.Overlay.ARMOR)) ci.cancel();
+      if (HideArmorBar.INSTANCE.isEnabled() || PlayerDisplay.cancel(PlayerDisplay.Overlay.ARMOR)) ci.cancel();
    }
 
    @Inject(method = "extractHearts", at = @At("HEAD"), cancellable = true)
