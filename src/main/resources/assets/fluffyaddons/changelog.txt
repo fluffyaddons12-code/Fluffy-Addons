@@ -2,6 +2,15 @@
 # Each release starts with a line "##" + space + version. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top, BELOW these comment lines.
 
+## 1.21.73
+* The profile viewer (/pv) has a new, cleaner look, and you can write your own 270 and 300 score messages
+- Profile Viewer: redesigned as one window, with a sidebar for the player, the categories and the profile picker, and page tabs and player search at the top
+- Profile Viewer: the Overview leads with SkyBlock level, networth, skill average, Catacombs, slayer XP and magical power; click most of them to open their page
+- Profile Viewer: Networth shows how much each part adds and lists the most valuable items with their prices
+- Profile Viewer: long pages have a scroll bar you can drag, and hovering over a shortened name shows all of it
+- Score Calculator: 270 and 300 score each have their own text on screen, party chat switch and party message
+- Loadout Keys: the menu closes the moment you pick a loadout
+
 ## 1.21.72
 * The open doorway into the fairy room is highlighted more reliably
 - Door & Key ESP: the fairy room doorway is found from the blocks themselves, so it also shows when the dungeon map draws it as a Wither door or something is built above it
