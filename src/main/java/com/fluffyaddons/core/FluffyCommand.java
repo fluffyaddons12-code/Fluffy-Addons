@@ -17,6 +17,7 @@ public final class FluffyCommand {
    public static void register() {
       ClientCommandRegistrationCallback.EVENT.register((dispatcher, context) -> dispatcher.register(finder("finditem")));
       ClientCommandRegistrationCallback.EVENT.register((dispatcher, context) -> dispatcher.register(accessories("missingacc")));
+      ClientCommandRegistrationCallback.EVENT.register((dispatcher, context) -> dispatcher.register(accessories("missingmp")));
       ClientCommandRegistrationCallback.EVENT.register((dispatcher, context) -> dispatcher.register(
          ClientCommands.literal("fluffy")
             .executes(ctx -> {

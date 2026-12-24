@@ -17,9 +17,10 @@ import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.CompletableFuture;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 
-/** The list. Click a row to look for it on the Auction House. */
+/** The list. Click a row to look for it on the Auction House (recombobulator rows: the Bazaar). */
 final class MissingScreen extends WindowScreen {
    private static final int ROW = 33;
    /** The item repo's upgrade families; read once a game. */
@@ -39,7 +40,7 @@ final class MissingScreen extends WindowScreen {
    private final Scroll scroll = new Scroll();
 
    MissingScreen() {
-      super("Missing Accessories", null, 490, 300);
+      super("Missing MP", null, 490, 300);
    }
 
    @Override
@@ -123,7 +124,7 @@ final class MissingScreen extends WindowScreen {
 
    private void search(AccessoryMath.Missing m) {
       this.minecraft.gui.setScreen(null);
-      this.minecraft.player.connection.sendCommand("ahs " + m.name());
+      this.minecraft.player.connection.sendCommand(m.owned().isEmpty() ? "ahs " + m.name() : "bz Recombobulator 3000");
    }
 
    @Override
@@ -139,6 +140,7 @@ final class MissingScreen extends WindowScreen {
       int top = this.top(), h = this.bottom() - top;
       int lx = this.left() - 4, lw = this.right() - lx - (aw == 0 ? 4 : aw + 14);
       ItemStack tip = ItemStack.EMPTY;
+      List<String> names = null;
       int y0 = this.beginScroll(g, this.scroll, lx, top, lw, h);
       for (int i = this.scroll.offset() / ROW; i < this.shown.size() && i * ROW - this.scroll.offset() < h; i++) {
          AccessoryMath.Missing m = this.shown.get(i);
@@ -146,7 +148,8 @@ final class MissingScreen extends WindowScreen {
          boolean sold = m.price() > 0;
          if (sold && this.over(lx, y, lw, ROW - 2)) Draw.roundFill(g, lx, y, lw, ROW - 2, Math.min(Theme.radius(), 6), Theme.card());
          ItemRepo.Entry entry = ItemRepo.get(m.id());
-         ItemStack icon = entry != null ? entry.stack() : null;
+         // Hypixel's item list covers what the item repo lacks.
+         ItemStack icon = entry != null ? entry.stack() : SkyNetworth.look(m.id());
          if (icon != null) {
             item(g, icon, lx + 6, y + 7, 16);
             if (this.over(lx + 4, y + 5, 20, 20)) tip = icon;
@@ -162,7 +165,9 @@ final class MissingScreen extends WindowScreen {
             ItemRepo.Entry from = ItemRepo.get(m.from());
             line = "Upgrades your " + (from != null ? from.name.replaceAll("§.", "") : m.from()) + (line.isEmpty() ? "" : ", " + line);
          }
+         if (!m.owned().isEmpty()) line += ", hover to see which";
          this.fit(g, line.isEmpty() ? "Earned, not bought" : line, lx + 29, y + 16, room, FluffyScreen.TEXT_DIM);
+         if (!m.owned().isEmpty() && this.over(lx, y, lw, ROW - 2)) names = m.owned();
          if (sold) this.hit(lx, y, lw, ROW - 2, () -> this.search(m));
       }
       this.endScroll(g, this.scroll, this.shown.size() * ROW - 2);
@@ -177,13 +182,21 @@ final class MissingScreen extends WindowScreen {
          this.pair(g, ax + 10, top + 82, aw - 20, "Best 5", "+" + this.bestMp + " MP", FluffyScreen.ACCENT);
          this.pair(g, ax + 10, top + 97, aw - 20, "Cost", coins(this.bestCost), Ui.GOLD);
          String foot = MissingAccessories.INSTANCE.apiState;
-         if (foot.isEmpty()) foot = MissingAccessories.INSTANCE.knowsBag() ? "Click a row to search for it on the Auction House." : "Open your Accessory Bag once, so it knows what you have.";
+         if (foot.isEmpty()) foot = MissingAccessories.INSTANCE.knowsBag() ? "Click a row to search the Auction House or Bazaar." : "Open your Accessory Bag once, so it knows what you have.";
          int fy = top + 126;
          for (String l : Ui.wrap(this.font, foot, aw - 4, 5)) {
             this.text(g, l, ax + 2, fy, FluffyScreen.TEXT_DIM);
             fy += 11;
          }
       }
-      if (!tip.isEmpty()) g.setTooltipForNextFrame(this.font, tip, this.mx, this.my);
+      if (names != null) {
+         int fits = Math.min(names.size(), Math.max(3, this.height / 10 - 4));
+         List<Component> lines = new ArrayList<>();
+         names.subList(0, fits).forEach(n -> lines.add(Component.literal(n)));
+         if (fits < names.size()) lines.add(Component.literal("§7and " + (names.size() - fits) + " more"));
+         g.setComponentTooltipForNextFrame(this.font, lines, this.mx, this.my);
+      } else if (!tip.isEmpty()) {
+         g.setTooltipForNextFrame(this.font, tip, this.mx, this.my);
+      }
    }
 }
