@@ -18,6 +18,11 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.blaze3d.platform.InputConstants;
+import com.fluffyaddons.core.ui.Theme;
+import com.fluffyaddons.core.util.ContainerHooks;
+import com.fluffyaddons.core.util.Keys;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.input.MouseButtonEvent;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashMap;
@@ -45,7 +50,13 @@ public final class MissingAccessories extends Feature {
    private static final Pattern PROFILE = Pattern.compile("Profile: ([A-Za-z]+)");
    private static final long API_MS = 600_000L;
 
+   private static final int BUTTON_H = 11;
+
    private KeyMapping key;
+   /** The menu the button was last worked out for, and its text there (null on menus without one). */
+   private AbstractContainerScreen<?> titled;
+   private String label;
+   private int labelW;
    private boolean opening;
    private AbstractContainerScreen<?> watched;
    /** Ids from the profile on the server, and whose they are. */
@@ -89,6 +100,42 @@ public final class MissingAccessories extends Feature {
       ScreenEvents.AFTER_INIT.register((mc, screen, w, h) -> {
          if (screen instanceof AbstractContainerScreen<?> s && this.isEnabled() && Skyblock.inSkyblock()) this.watch(s);
       });
+      ContainerHooks.OVERLAYS.add(this::drawButton);
+      ContainerHooks.CLICKS.add(this::click);
+   }
+
+   /** The button in the title row of an Accessory Bag page: x, y, width, or null on other menus. */
+   private int[] button(AbstractContainerScreen<?> s) {
+      if (!this.isEnabled() || !Skyblock.inSkyblock()) return null;
+      if (s != this.titled) {
+         this.titled = s;
+         this.label = null;
+         if (BAG.matcher(PlainText.trimmed(s.getTitle())).find()) {
+            var font = Minecraft.getInstance().font;
+            // A wide font leaves less room beside the title.
+            this.label = 8 + font.width(s.getTitle()) + 2 + font.width("Missing MP") + 4 <= 171 ? "Missing MP" : "MP";
+            this.labelW = font.width(this.label) + 4;
+         }
+      }
+      return this.label == null ? null : new int[]{ContainerHooks.left(s) + 171 - this.labelW, ContainerHooks.top(s) + 4, this.labelW};
+   }
+
+   private void drawButton(AbstractContainerScreen<?> s, GuiGraphicsExtractor g, int mx, int my) {
+      int[] b = this.button(s);
+      if (b == null) return;
+      Theme.button(g, b[0], b[1], b[2], BUTTON_H, over(b, mx, my) ? 1.0F : 0.0F, false);
+      g.text(Minecraft.getInstance().font, this.label, b[0] + 2, b[1] + 2, 0xFFFFFFFF, true);
+   }
+
+   private boolean click(AbstractContainerScreen<?> s, MouseButtonEvent e) {
+      int[] b = this.button(s);
+      if (b == null || Keys.button(e) != 0 || !over(b, e.x(), e.y())) return false;
+      this.opening = true;
+      return true;
+   }
+
+   private static boolean over(int[] b, double mx, double my) {
+      return mx >= b[0] && mx < b[0] + b[2] && my >= b[1] && my < b[1] + BUTTON_H;
    }
 
    /** Opens the list, from a command. */

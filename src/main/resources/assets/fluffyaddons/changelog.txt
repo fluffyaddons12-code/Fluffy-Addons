@@ -4,8 +4,10 @@
 
 ## 1.21.88
 * Missing Museum: everything you haven't donated yet, cheapest SkyBlock XP first (/missingmuseum)
+* Missing MP has a button in the top right of the Accessory Bag
 - New module in Helpers, off by default. Each missing item or armor set shows its price, its XP and the coins per XP, and clicking it searches the Auction House
 - Shows what you already own and can donate for free, counts the lower tiers a higher one covers, and can be filtered by Museum category. Needs the Museum API turned on
+- Missing MP: a button in the top right of every Accessory Bag page opens the list (when Missing MP is on)
 
 ## 1.21.87
 * Custom Sky is lighter to draw and looks the same
