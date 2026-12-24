@@ -2,6 +2,11 @@
 # Each release starts with a line "##" + space + version. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top, BELOW these comment lines.
 
+## 1.21.90
+* Fixed Wither Dragons and Relics Helper turning off in M7 when the sidebar doesn't show the floor
+- M7: the mod remembers which floor you're on for the whole run, so Wither Dragons and Relics Helper no longer turn off when the sidebar stops showing the floor.
+- /fluffy dungeondebug also shows Master Mode and the F7 boss phase.
+
 ## 1.21.89
 * Auto Messages: blocks now only work where you made them (F7 blocks stay in F7/M7), with a setting to use them everywhere
 * Fluffy Pack covers every item and block, with new gems, ingots, hoes and detailed armor
