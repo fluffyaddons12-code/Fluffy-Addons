@@ -2,6 +2,14 @@
 # Each release starts with a line "##" + space + version. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top, BELOW these comment lines.
 
+## 1.21.74
+* New dungeon helpers: Room Alerts, Architect Draft and a Livid Solver of its own
+- Room Alerts (new, Dungeons category, off by default): shows and plays a sound when the room you are in is cleared and when its secrets are done
+- Architect Draft (new, Dungeons category, off by default): tells your party which puzzle you reset with an Architect's First Draft and shows it on screen. You can change the message
+- Livid Solver: now a module of its own instead of a part of Puzzle Solvers. If you had it on, it stays on
+- Livid Solver: shows the real Livid's health, can hide the wrong Livids, and says when Livid can be hurt
+- Tick Timers: new countdown until Maxor starts
+
 ## 1.21.73
 * The profile viewer (/pv) has a new, cleaner look, and you can write your own 270 and 300 score messages
 - Profile Viewer: redesigned as one window, with a sidebar for the player, the categories and the profile picker, and page tabs and player search at the top
