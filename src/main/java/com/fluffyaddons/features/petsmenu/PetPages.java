@@ -150,16 +150,12 @@ final class PetPages {
             selected = m.group(1);
          }
       }
-      PetStore.page(PetsMenu.page(), PetsMenu.pages(), now, selected);
+      boolean moved = PetStore.page(PetsMenu.page(), PetsMenu.pages(), now, selected);
       if (round != null) {
          round.add(PetsMenu.page());
-      } else if (wanted == null && PetsMenu.c().turnPages) {
-         for (int p = 1; p <= PetsMenu.pages(); p++) {
-            if (!PetStore.knows(p)) {
-               refresh();
-               break;
-            }
-         }
+      } else if (wanted == null && PetsMenu.c().turnPages && (moved || PetStore.stale())) {
+         // Saved pages can be out of date: a new or moved pet would be missing until its page is read again.
+         refresh();
       }
    }
 

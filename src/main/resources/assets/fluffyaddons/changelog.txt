@@ -3,16 +3,21 @@
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top, BELOW these comment lines.
 
 ## 1.21.86
-* Missing Accessory Helper is now Missing MP, and it includes recombobulators (/missingmp)
-- Missing Accessory Helper is renamed to Missing MP (/missingmp; /missingacc still works)
-- Missing MP also lists "Recomb <rarity> Accessories (number)" rows for the accessories you own without a recombobulator, sorted by coins per Magical Power with the rest. Hover a row for the names, click it for the Bazaar
 * The mod menu opens where you closed it: the same category or module settings, scrolled to the same place, also after a restart
-* All item menus have the new clean look: Item Rename, Item List, recipes, Item Finder, pets, storage, Missing Accessories and the auction boxes
+* All item menus have the new clean look: Item Rename, Item List, recipes, Item Finder, pets, storage, Missing MP and the auction boxes
 * /pv, Party Finder and SkyBlock Wrapped are redone to match
 * Pictures instead of lists of names: skies, weather, shader looks, hand designs, crosshairs and your own pictures all show what you get before you pick
 * A new Wardrobe for hats, capes, cat ears and tail
 * Waypoints, NPC Finder and Command Shortcuts have new windows
+* Missing Accessory Helper is now Missing MP, and it includes recombobulators (/missingmp)
 * Capes can now be picked from a file on your computer
+* Custom Pets Menu: fixes pets such as the Golden Dragon going missing from the grid and the search
+* Fluffy Pack: a cat-themed PvP texture pack comes with the mod. Turn it on in Options > Resource Packs
+* Custom Weather: snow lies more evenly, with new collection speed and falling range sliders
+* Menu categories are now in alphabetical order
+* Missing Enchants uses the current enchant list
+* Hub Map Picture comes with a Fluffy-Addons picture until you choose your own
+* New: Hide Witherborn, hides the small wither your Necron, Storm, Maxor or Goldor armor spawns
 - Custom Sky, Custom Weather, Fluffy Shaders, GIF HUD, Hand Customization and Item Animations: a panel at the side, so you see the game change while you pick. Rarely used settings are under "More options"
 - GIF HUD: drag a picture on the screen to move it, scroll on it to resize it
 - Custom Weather: a compass for the wind
@@ -28,7 +33,7 @@
 - Item Finder: every place an item is in has a button to go there
 - Custom Pets Menu: bigger pets, and the pet that is out beside the list
 - Storage Overlay: a search through every page, by name or lore
-- Missing Accessories: sort by best value, cheapest or most power, with what everything would cost
+- Missing MP: sort by best value, cheapest or most power, with what everything would cost
 - Auction Price Input: buttons for 1% or 5% under the lowest BIN, or the same price
 - /pv: the overview shows the player with their armor, equipment and class, and skills, dungeons, slayers and money next to each other. Click a card to open its page
 - /pv: inventories have a list of pages beside them, items have a tint of their rarity, and dungeon floors switch between Normal and Master
@@ -39,20 +44,19 @@
 - NPC Finder: /findnpc without a name opens a window with every NPC, closest first, and a bar on the screen shows who you're going to and how far it is
 - Command Shortcuts: your own shortcuts in folders and the ready-made ones by kind, in one window with a search
 - Leap Menu, Diana events, Mogblock ranks, Storage Value, the color codes and the terminal simulator match the new look
+- Missing Accessory Helper is renamed to Missing MP (/missingmp; /missingacc still works)
+- Missing MP also lists "Recomb <rarity> Accessories (number)" rows for the accessories you own without a recombobulator, sorted by coins per Magical Power with the rest. Hover a row for the names, click it for the Bazaar
 - Cape: a new "Add a file" card takes a .png, .jpg or .gif from your computer. Other Fluffy-Addons users see it too (a GIF over 5 MB moves for you and shows as a still picture to others)
-* Fluffy Pack: a cat-themed PvP texture pack comes with the mod. Turn it on in Options > Resource Packs
 - Fluffy Pack (16x, off until you turn it on): short cat-handle swords that sit small in your hand, low fire, paw-print ores, a yarn-ball ender pearl, lucky-cat totem, cat hearts and hunger, cat sun and moon, and purple hotbar, menus and buttons
-* Custom Weather: snow lies more evenly, with new collection speed and falling range sliders
 - Custom Weather: snow is now an even blanket of one depth (bare patches only when you lower Ground density, and then small and evenly spread), and "Collection speed" (0.25x to 10x) sets how fast snow and puddles build up
 - Custom Weather: "Falling range" (6 to 48 blocks) sets how far around you the rain, snow and other particles fall
-* Menu categories are now in alphabetical order
 - The categories in the mod menu are sorted from A to Z, with All at the top
-* Missing Enchants uses the current enchant list
 - Missing Enchants: Divine Gift and other removed enchants are no longer listed, renamed ones show their new names (Drain, Gravity, Pyroclasm, Prismatic, the Vitality enchants), and newer ones are added
-* Hub Map Picture comes with a Fluffy-Addons picture until you choose your own
 - Hub Map Picture: a built-in Fluffy-Addons picture is now the default and fills the map. A picture you already chose stays; "Back to the default picture" brings the built-in one back
-* New: Hide Witherborn, hides the small wither your Necron, Storm, Maxor or Goldor armor spawns
 - Hide Witherborn (Dungeons): hides your Witherborn and other players', with its smoke and boss bar. The floor bosses and other withers stay
+- Custom Pets Menu: every page is read once each time you start the game, and again when pets have moved between pages. Before, a pet that moved to a remembered page could be missing until you pressed Refresh
+- Custom Pets Menu: pets with a mark in front of their name or extra tags around it are no longer left out
+- Custom Pets Menu: searching "gdrag" finds the Golden Dragon
 
 ## 1.21.85
 * Custom Sky has its own sun and moon, goes all the way around and follows the time of day

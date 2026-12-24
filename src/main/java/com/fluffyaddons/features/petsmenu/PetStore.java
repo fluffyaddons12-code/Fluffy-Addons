@@ -22,7 +22,8 @@ import net.minecraft.world.item.ItemStack;
 
 /** The pets seen in the Pets menu, kept between games so the whole grid is there as soon as the menu opens. */
 final class PetStore {
-   private static final Pattern NAME = Pattern.compile("^\\[Lvl ([\\d,]+)] (?:\\[[^]]*] )?(.+?)(?: ✦)?$");
+   /** A pet's name. Marks in front of "[Lvl" (such as a star) and extra tags or skin marks around the name are allowed. */
+   private static final Pattern NAME = Pattern.compile("^[^\\[\\p{L}\\p{N}]*\\[Lvl ([\\d,]+)] (?:\\[[^]]*] )*(.+?)(?: ✦)*$");
    /** Colour codes of the rarities, lowest first. */
    private static final String RARITIES = "fa956dbc4";
 
@@ -195,6 +196,9 @@ final class PetStore {
       int color = at < 2 ? -1 : formatted.lastIndexOf('§', at - 1);
       char code = color < 0 ? 'f' : formatted.charAt(color + 1);
       String text = (plain + " " + held.replace("PET_ITEM_", "").replace('_', ' ')).toLowerCase(Locale.ROOT);
+      if (name.equals("Golden Dragon")) {
+         text = "gdrag " + text; // added in front: the text ends with the held item
+      }
       Pet p = new Pet(uuid.isEmpty() ? plain + "@" + page + "/" + slot : uuid, st.copy(), "§" + code + name,
          Integer.parseInt(m.group(1).replace(",", "")), RARITIES.indexOf(code), text);
       p.page = page;
@@ -207,8 +211,11 @@ final class PetStore {
       return p;
    }
 
-   /** A page of the real menu as it is now. {@code selected} is the pet the menu says is out, or null if it doesn't say. */
-   static void page(int page, int of, List<Pet> now, String selected) {
+   /**
+    * A page of the real menu as it is now. {@code selected} is the pet the menu says is out, or null if it doesn't say.
+    * Returns whether its pets are others than the ones remembered for it, which means pets have moved between pages.
+    */
+   static boolean page(int page, int of, List<Pet> now, String selected) {
       Set<String> keys = new HashSet<>();
       int known = 0;
       for (Pet p : now) {
@@ -216,9 +223,14 @@ final class PetStore {
          known += PETS.containsKey(p.key) ? 1 : 0;
       }
       int before = 0;
+      int stayed = 0;
       for (Pet p : PETS.values()) {
-         before += p.page == page ? 1 : 0;
+         if (p.page == page) {
+            before++;
+            stayed += keys.contains(p.key) ? 1 : 0;
+         }
       }
+      boolean moved = before > 0 && (before != stayed || before != keys.size());
       if (known == 0 && before >= 3) { // not one pet in common: another profile or account
          PETS.clear();
          SEEN.clear();
@@ -248,6 +260,7 @@ final class PetStore {
       }
       unsaved = true;
       dirty = true;
+      return moved;
    }
 
    static void share(Pet[] now) {
@@ -288,18 +301,6 @@ final class PetStore {
 
    static boolean seen(int page) {
       return SEEN.contains(page);
-   }
-
-   static boolean knows(int page) {
-      if (SEEN.contains(page)) {
-         return true;
-      }
-      for (Pet p : PETS.values()) {
-         if (p.page == page) {
-            return true;
-         }
-      }
-      return false;
    }
 
    /** Whether some page hasn't been read since the game started, so its pets may be out of date. */
