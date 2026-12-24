@@ -93,8 +93,8 @@ def shade(text, ramps, size=16, form="flat"):
     grid = cells(text) if isinstance(text, str) else text
     im = Image.new("RGBA", (size, size))
     for (x, y), part in grid.items():
-        def same(dx, dy):
-            return grid.get((x + dx, y + dy)) == part
+        def same(dx, dy):  # both sides of a folded blade are one piece
+            return (grid.get((x + dx, y + dy)) or ".").replace("D", "B") == part.replace("D", "B")
         peers = [p for p, c in grid.items() if c == part]
         x0, x1 = min(p[0] for p in peers), max(p[0] for p in peers)
         y0, y1 = min(p[1] for p in peers), max(p[1] for p in peers)
@@ -148,19 +148,70 @@ def line(a, b):
     return [(round(a[0] + (b[0] - a[0]) * i / n), round(a[1] + (b[1] - a[1]) * i / n)) for i in range(n + 1)]
 
 
+# Long items run from the lower left to the upper right corner. "along" is x - y,
+# "across" is x + y, and 15 is the middle line.
 def bow(pull):
+    limb = {}
+    for y, x0, x1 in ((1, 9, 12), (2, 6, 14), (3, 4, 14), (4, 4, 8), (5, 5, 6)):
+        for x in range(x0, x1 + 1):  # the lower limb mirrors the upper one
+            limb[x, y] = limb[y, x] = "g" if x - y <= 2 else "h"
     im = Image.new("RGBA", (16, 16))
     top, bottom = (13, 4), (4, 13)
-    nock = (8 + pull, 8 + pull) if pull else None
+    nock = (8 + pull, 8 + pull)
     points = line(top, nock) + line(nock, bottom) if pull else line(top, bottom)
     for i, p in enumerate(points):
-        im.putpixel(p, tone("string", 1 - .6 * i / len(points)))
+        im.putpixel(p, tone("string", 1 - .5 * i / len(points)))
     if pull:
-        arrow = line(nock, (nock[0] - 7, nock[1] - 7))
-        for i, p in enumerate(arrow):
-            im.putpixel(p, tone("violet", .8) if i < 2 else tone("iron", .9) if i > 5 else tone("wooden", .7))
-    im.alpha_composite(shade(art.BOW, {"h": "hilt", "g": "violet"}))
+        for i in range(9):
+            x = y = nock[0] - i
+            ramp, v = ("string", .8) if i < 2 else ("iron", .95) if i > 6 else ("wooden", .75)
+            im.putpixel((x, y), tone(ramp, v))
+            im.putpixel((x, y - 1), tone(ramp, v - .25))
+    im.alpha_composite(shade(limb, {"h": "hilt", "g": "violet"}))
     return im
+
+
+def spade():
+    """A square-shouldered blade folded along its middle, B the lit half and D the shaded one."""
+    grid = {}
+    for y in range(16):
+        for x in range(16):
+            along, across = x - y, x + y - 15
+            if 1 <= along <= 13 and abs(across) <= min(4, 14 - along):
+                grid[x, y] = "B" if across <= 0 else "D"
+            elif abs(across) <= 1 and -12 <= along <= 2:
+                grid[x, y] = "g" if along >= -1 or along <= -10 else "h"
+    return grid
+
+
+def rod(cast):
+    grid = {}
+    for y in range(16):
+        for x in range(16):
+            along, across = x - y, x + y
+            low, high = (13, 17) if along <= -4 else (14, 17) if along <= 4 else (14, 16)
+            if -13 <= along <= 11 and low <= across <= high:
+                grid[x, y] = "g" if -4 <= along <= -1 else "h"
+    for y in range(3, 4 if cast else 11):
+        grid[14, y] = "s"
+    if not cast:  # hook
+        for p in ((14, 11), (14, 12), (13, 13), (12, 13), (11, 12), (13, 12), (11, 11)):
+            grid[p] = "f"
+    return shade(grid, {"h": "hilt", "g": "violet", "s": "string", "f": "iron"})
+
+
+def arrow(head):
+    grid = {}
+    for y in range(1, 15):
+        for x in range(1, 15):
+            along, across = x - y, x + y
+            if along >= 9:
+                grid[x, y] = "B"
+            elif 14 <= across <= 16 and along >= -11:
+                grid[x, y] = "h"
+            elif 12 <= across <= 18 and -11 <= along <= -5:
+                grid[x, y] = "f"
+    return shade(grid, {"B": head, "h": "wooden", "f": "string"})
 
 
 def orb(ramp, radius, cx=7.5, cy=7.5):
@@ -174,7 +225,7 @@ def orb(ramp, radius, cx=7.5, cy=7.5):
 
 
 def items():
-    shapes = {"pickaxe": art.PICKAXE, "axe": art.AXE, "shovel": art.SHOVEL, "hoe": art.HOE,
+    shapes = {"pickaxe": art.PICKAXE, "axe": art.AXE, "shovel": spade(), "hoe": art.HOE,
               "spear": art.SPEAR, "helmet": art.HELMET, "chestplate": art.CHESTPLATE,
               "leggings": art.LEGGINGS, "boots": art.BOOTS}
     materials = ("wooden", "stone", "copper", "iron", "golden", "diamond", "netherite", "leather", "chainmail")
@@ -190,16 +241,16 @@ def items():
                 save(name, shade(shape, {"M": grey}))
                 save(name + "_overlay", Image.new("RGBA", (16, 16)))
             else:
-                save(name, shade(shape, {"M": mat, "B": mat, "h": "hilt", "g": "violet"}))
+                shaded = [mix(c, BLACK, .3) for c in RAMPS[mat]]
+                save(name, shade(shape, {"M": mat, "B": mat, "D": shaded, "h": "hilt", "g": "violet"}))
 
     save("item/bow", bow(0))
     for i in range(3):
         save(f"item/bow_pulling_{i}", bow(i + 1))
-    rod = {"h": "hilt", "g": "violet", "s": "string", "f": "iron"}
-    save("item/fishing_rod", shade(art.ROD, rod))
-    save("item/fishing_rod_cast", shade({p: c for p, c in cells(art.ROD).items() if c in "hg" or p[1] < 4}, rod))
-    save("item/arrow", shade(art.ARROW, {"B": "iron", "h": "wooden", "f": "string"}))
-    save("item/spectral_arrow", shade(art.ARROW, {"B": "golden", "h": "wooden", "f": "golden"}))
+    save("item/fishing_rod", rod(False))
+    save("item/fishing_rod_cast", rod(True))
+    save("item/arrow", arrow("iron"))
+    save("item/spectral_arrow", arrow("golden"))
 
     pearl = orb("pearl", 6.3)
     for y, half in ((5, 0), (6, 1), (7, 1), (8, 1), (9, 1), (10, 0)):  # a cat's pupil
