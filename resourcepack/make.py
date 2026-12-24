@@ -184,6 +184,19 @@ def spade():
     return grid
 
 
+def hoe():
+    """A short straight blade at a right angle to the shaft."""
+    grid = {}
+    for y in range(16):
+        for x in range(16):
+            along, across = x - y, x + y - 15
+            if 5 <= along <= 7 and -10 <= across <= -2:
+                grid[x, y] = "B"
+            elif abs(across) <= 1 and -12 <= along <= 8:
+                grid[x, y] = "g" if along >= 5 or -8 <= along <= -5 else "h"
+    return grid
+
+
 def rod(cast):
     """An even rod with a wooden grip and a small reel; the bobber is gone while the line is out."""
     grid = {}
@@ -229,7 +242,7 @@ def orb(ramp, radius, cx=7.5, cy=7.5):
 
 
 def items():
-    shapes = {"pickaxe": art.PICKAXE, "axe": art.AXE, "shovel": spade(), "hoe": art.HOE,
+    shapes = {"pickaxe": art.PICKAXE, "axe": art.AXE, "shovel": spade(), "hoe": hoe(),
               "spear": art.SPEAR, "helmet": art.HELMET, "chestplate": art.CHESTPLATE,
               "leggings": art.LEGGINGS, "boots": art.BOOTS}
     materials = ("wooden", "stone", "copper", "iron", "golden", "diamond", "netherite", "leather", "chainmail")
