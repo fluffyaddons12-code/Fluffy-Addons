@@ -302,7 +302,7 @@ public final class BurrowWarp extends Feature {
             .key("Warp to rare mob key", this.mobKey)
             .toggle("text", "Show the nearest warp on screen", true)
             .toggle("world", "Show its name at the warp itself", true)
-            .color("color", "Warp name colour", 19)
+            .color("color", "Warp name color", 19)
             .slider("min", "Only warp if it saves", 0, 100, 5, 10, v -> Math.round(v) + " blocks")
             .header("Warps to use");
          for (Warp w : Warp.values()) {

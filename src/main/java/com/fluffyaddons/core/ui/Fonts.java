@@ -167,6 +167,63 @@ public final class Fonts {
       return w;
    }
 
+   /** The font of window titles: the pixel title font next to the default fonts, otherwise the font that was picked. */
+   private static int titleFont() {
+      int f = active();
+      return f == MINECRAFT || f == SLEEK ? 2 : f;
+   }
+
+   /** A window or section title. Size 1 is as tall as normal text; the fonts are drawn sharp at any size. */
+   public static void title(GuiGraphicsExtractor g, Font f, String s, int x, int y, float size, int color) {
+      if ((color >>> 24) == 0) {
+         return;
+      }
+      g.pose().pushMatrix();
+      g.pose().translate(x, y);
+      g.pose().scale(size, size);
+      g.text(f, title(s), 0, 0, color, false);
+      g.pose().popMatrix();
+   }
+
+   /** A font's name written in that font (index 0 stands for the font in use), cut to w. */
+   public static void sample(GuiGraphicsExtractor g, Font f, String s, int font, int x, int y, int w, int color) {
+      FontDescription d = desc(font == MATCH ? active() : font);
+      Component c = d == null ? Component.literal(s) : Component.literal(s).withStyle(st -> st.withFont(d));
+      if (f.width(c) > w) {
+         String cut = f.plainSubstrByWidth(s, w - 6);
+         c = d == null ? Component.literal(cut + "..") : Component.literal(cut + "..").withStyle(st -> st.withFont(d));
+      }
+      g.text(f, c, x, y, color, false);
+   }
+
+   private static Component title(String s) {
+      int i = titleFont();
+      java.util.Map<String, Component> cache = COMPONENTS[i];
+      if (cache.size() > 2048) {
+         cache.clear();
+      }
+      Component c = cache.get(s);
+      if (c == null) {
+         FontDescription d = desc(i);
+         c = d == null ? Component.literal(s) : Component.literal(s).withStyle(st -> st.withFont(d));
+         cache.put(s, c);
+      }
+      return c;
+   }
+
+   public static int titleWidth(Font f, String s, float size) {
+      java.util.Map<String, Integer> cache = WIDTHS[titleFont()];
+      if (cache.size() > 2048) {
+         cache.clear();
+      }
+      Integer w = cache.get(s);
+      if (w == null) {
+         w = f.width(title(s));
+         cache.put(s, w);
+      }
+      return (int)Math.ceil(w * size);
+   }
+
    /**
     * The font that replaces the Minecraft one for the text being worked on: everywhere with "Use font everywhere",
     * otherwise only in the mod's own HUDs. Null to leave the text alone.

@@ -2,6 +2,15 @@
 # Each release starts with a line "##" + space + version. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top, BELOW these comment lines.
 
+## 1.21.85
+* Cleaner menus: every screen of the mod has the same calm, simple look, and module settings slide in beside the list
+- Mod menu: categories with icons on the left, one line about each module, a filter for what's on, and search that also finds settings
+- Module settings open beside the module list, with the module's switch and what it does at the top. Short choices show side by side instead of in a list
+- Menu settings: pages for Look, Fonts, HUD, Behavior and Chat Copier, pictures of the four styles, every font written in itself, a search and a live preview
+- Changelog: easier to read, with a button to the full notes on Discord
+- Text boxes on the mod's own screens use your menu font
+- All your settings, keybinds and HUD positions stay the same
+
 ## 1.21.84
 * Runs lighter: Custom Weather, Custom Sky, Item Pickup Log and Fairy Soul waypoints
 - Custom Weather: rain puddles take about half as long to draw, and ground effects and falling weather no longer create temporary memory every frame

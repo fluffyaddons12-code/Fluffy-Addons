@@ -3,7 +3,7 @@ package com.fluffyaddons.core.ui;
 import com.fluffyaddons.core.opts.SoundOptions;
 import com.fluffyaddons.core.util.Keys;
 
-import com.fluffyaddons.FluffyAddons;
+import com.fluffyaddons.core.Feature;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BooleanSupplier;
@@ -20,9 +20,10 @@ import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 
 /**
- * Shared look for every Fluffy-Addons screen: a rounded panel of rows (toggles, sliders, dropdowns, links)
- * with Reset/Done buttons at the bottom and an optional card on the right (e.g. a live preview).
- * Module settings screens extend this and add their rows in {@link #buildRows()}.
+ * Shared look for every Fluffy-Addons settings screen: a window of rows (toggles, sliders, dropdowns, links) under the
+ * module's name, its on/off switch and what it does, with Reset/Done at the bottom and an optional card on the right
+ * (e.g. a live preview). Module settings screens extend this and add their rows in {@link #buildRows()}. The mod menu
+ * shows the same screen beside its module list (see {@link #embed}).
  */
 public abstract class FluffyScreen extends FluffyBaseScreen {
    public static final int PANEL = 0xF0000000;
@@ -44,10 +45,10 @@ public abstract class FluffyScreen extends FluffyBaseScreen {
    protected static final int DEFAULT_H = 340;
    protected static final int ROW_H = 22;
    protected static final int GAP = 1;
-   protected static final int PAD = 10;
-   protected static final int HEADER = 30;
+   protected static final int PAD = 6;
+   protected static final int HEADER = Ui.HEAD;
    /** Space the Reset / Done row takes under the list. */
-   private static final int FOOTER = ROW_H + 8;
+   private static final int FOOTER = ROW_H + 6;
    protected static final int CARD_GAP = 12;
 
    protected final Screen parent;
@@ -58,6 +59,8 @@ public abstract class FluffyScreen extends FluffyBaseScreen {
    private float openAnim;
    private float closeAnim;
    private Row dragging;
+   /** Something changed that moves the rows (a choice list got other options). */
+   private boolean relayout;
    private long lastFrame = System.nanoTime();
    protected float dt;
    private double mouseX;
@@ -65,11 +68,16 @@ public abstract class FluffyScreen extends FluffyBaseScreen {
    protected int px;
    protected int py;
    protected int panelH;
+   /** This screen's own width; {@link #PANEL_W} belongs to whichever was laid out last. */
+   private int panelW;
+   private int headH = HEADER;
    protected int cardX;
    private int listTop;
    private int listH;
    private int contentH;
    private double scroll;
+   /** Where the list is scrolling to; it glides there. */
+   private double scrollTo;
    /** Edge being dragged to resize the panel: bit 1 = left/right, bit 2 = bottom; sign of the drag in resizeDir. */
    private int resizing;
    private int resizeDirX;
@@ -122,8 +130,51 @@ public abstract class FluffyScreen extends FluffyBaseScreen {
       return SoundOptions.byName(this.title.getString());
    }
 
+   /** The module's own switch, taken out of the list and shown beside its name. */
+   private Toggle power;
+   /** The module this screen belongs to, or null; its description stands under the name. */
+   private Feature module;
+   private boolean moduleKnown;
+   private List<String> about = List.of();
+   /** The name's font size and text, so a long name still fits beside the switch. */
+   private float headingSize = Ui.H1;
+   private String heading = "";
+   private int fontUsed = -1;
+
+   private Feature module() {
+      if (!this.moduleKnown) {
+         this.moduleKnown = true;
+         String name = this.title.getString();
+         for (Feature f : com.fluffyaddons.core.FeatureManager.all()) {
+            if (f.name.equalsIgnoreCase(name)) {
+               this.module = f;
+               break;
+            }
+         }
+      }
+      return this.module;
+   }
+
+   /** Tells the screen its module, for screens named differently. */
+   public FluffyScreen of(Feature f) {
+      this.module = f;
+      this.moduleKnown = true;
+      return this;
+   }
+
+   /** One or two sentences under the title, or "". */
+   protected String about() {
+      Feature f = this.module();
+      return f == null ? "" : f.description;
+   }
+
    private void allRows() {
+      this.power = null;
       this.buildRows();
+      if (!this.rows.isEmpty() && this.rows.getFirst() instanceof Toggle t && "Enabled".equalsIgnoreCase(t.label)) {
+         this.power = t;
+         this.rows.removeFirst();
+      }
       String module = this.soundModule();
       if (module != null) {
          SoundOptions.rows(this, this.rows, module);
@@ -150,8 +201,9 @@ public abstract class FluffyScreen extends FluffyBaseScreen {
    protected void drawCard(GuiGraphicsExtractor g, int x, int y, int w, int h, int mx, int my) {
    }
 
+   /** How to use the screen, after what the module does, or "". */
    protected String headerHint() {
-      return "V" + FluffyAddons.version();
+      return "";
    }
 
    /** Called when the screen closes. Save settings here. */
@@ -176,35 +228,32 @@ public abstract class FluffyScreen extends FluffyBaseScreen {
    boolean embedded;
    int embedX;
    int embedY;
+   int embedW;
    int embedH;
-   /** Right edge of the host's area; the card (e.g. the cape wardrobe) is drawn there when it fits. */
-   int embedRight;
+   /** The mod menu this screen is shown in, or null. */
+   private FluffyMenuScreen host;
 
-   /** Width of the card as drawn now: embedded screens keep it only when it fits beside the panel. */
-   int shownCard() {
-      int card = this.cardWidth();
-      if (!this.embedded || card <= 0) {
-         return card;
-      }
-      return this.embedX + PANEL_W + CARD_GAP + card <= this.embedRight ? card : 0;
+   /** Whether the mod menu can show this screen beside its list. The others open as their own window. */
+   boolean embeddable() {
+      return this.cardWidth() == 0 && !this.dockRight();
    }
 
-   /** True when this screen has a card that would not fit in the given embedded area. */
-   boolean cardWouldNotFit(int x, int right) {
-      int card = this.cardWidth();
-      return card > 0 && x + PANEL_W + CARD_GAP + card > right;
-   }
-
-   /** Lays this screen out inside a parent screen's area. */
-   void embed(Screen host, int x, int y, int h, int right) {
+   /** Lays this screen out inside the mod menu. */
+   void embed(FluffyMenuScreen host, int x, int y, int w, int h) {
       this.embedded = true;
+      this.host = host;
       this.embedX = x;
       this.embedY = y;
+      this.embedW = w;
       this.embedH = h;
-      this.embedRight = right;
       this.width = host.width;
       this.height = host.height;
-      this.init();
+      if (this.buttons == null) {
+         this.init();
+      } else {
+         this.place();
+         this.layout();
+      }
    }
 
    /** Behind the panels: a light tint so the game stays visible around the window. */
@@ -228,7 +277,7 @@ public abstract class FluffyScreen extends FluffyBaseScreen {
       this.allRows();
       this.buttons = new Buttons();
       this.place();
-      this.scroll = Math.max(0.0, Math.min(this.scroll, this.contentH - this.listH));
+
       if (this.highlight != null && !this.highlightScrolled) {
          this.highlightScrolled = true;
          this.highlightAt = System.currentTimeMillis();
@@ -239,7 +288,7 @@ public abstract class FluffyScreen extends FluffyBaseScreen {
                   top += this.rows.get(j).pitch();
                }
                double target = top - (this.listH - ROW_H) / 2.0;
-               this.scroll = Math.max(0.0, Math.min(target, Math.max(0, this.contentH - this.listH)));
+               this.scroll = this.scrollTo = Math.max(0.0, Math.min(target, Math.max(0, this.contentH - this.listH)));
                break;
             }
          }
@@ -250,35 +299,123 @@ public abstract class FluffyScreen extends FluffyBaseScreen {
    /** Panel size and position from the saved size; the panel grows around the screen's centre. */
    private void place() {
       Theme.Config tc = Theme.get();
-      int card = Math.max(this.shownCard(), this.cardWidth());
+      this.fontUsed = Fonts.active();
+      int card = this.embedded ? 0 : this.cardWidth();
       int cardSpace = card > 0 ? CARD_GAP + card : 0;
-      PANEL_W = Math.max(220, Math.min(Math.min(520, this.width - 8 - cardSpace), tc.settingsW > 0 ? tc.settingsW : DEFAULT_W));
+      PANEL_W = this.embedded ? this.embedW : Math.max(220, Math.min(Math.min(520, this.width - 8 - cardSpace), tc.settingsW > 0 ? tc.settingsW : DEFAULT_W));
+      this.panelW = PANEL_W;
+      this.placeHead();
       int targetH = tc.settingsH > 0 ? tc.settingsH : DEFAULT_H;
       this.contentH = 0;
       for (Row r : this.rows) {
+         r.w = this.panelW - 2 * PAD;
+         r.measure();
          this.contentH += r.pitch();
       }
-      int avail = this.embedded ? this.embedH : Math.min(this.height - 20, Math.max(140, targetH));
-      int maxList = Math.max(ROW_H + GAP, avail - HEADER - FOOTER - PAD - 2);
-      this.listH = Math.min(this.contentH, maxList);
-      this.panelH = HEADER + this.listH + FOOTER + PAD + 2;
+      int avail = this.embedded ? this.embedH : this.dockRight() ? this.height - 8 : Math.min(this.height - 20, Math.max(140, targetH));
+      int maxList = Math.max(ROW_H + GAP, avail - this.headH - FOOTER - Ui.PAD);
+      this.listH = this.embedded ? maxList : Math.min(this.contentH, maxList);
+      this.panelH = this.headH + this.listH + FOOTER + Ui.PAD;
       // Fixed anchor: the panel's top-left never moves when rows are added/removed or the side card shows/hides.
       int total = PANEL_W + cardSpace;
       this.px = Math.max(4, (this.width - total) / 2);
       if (this.dockRight()) {
          this.px = Math.max(4, this.width - PANEL_W - 4);
       }
-      int fullH = HEADER + maxList + FOOTER + PAD + 2;
+      int fullH = this.headH + maxList + FOOTER + Ui.PAD;
       this.py = Math.max(4, Math.min((this.height - fullH) / 2, this.height - this.panelH - 4));
       if (this.embedded) {
          this.px = this.embedX;
          this.py = this.embedY;
       }
       this.cardX = this.px + PANEL_W + CARD_GAP;
-      this.listTop = this.py + HEADER;
-      this.buttons.x = this.px + PAD;
-      this.buttons.y = this.listTop + this.listH + 8;
-      this.buttons.w = PANEL_W - 2 * PAD;
+      this.listTop = this.py + this.headH;
+      this.buttons.x = this.px + Ui.PAD;
+      this.buttons.y = this.listTop + this.listH + 6;
+      this.buttons.w = this.panelW - 2 * Ui.PAD;
+      this.buttons.h = 20;
+      this.scroll = Math.max(0.0, Math.min(this.scroll, this.contentH - this.listH));
+      this.scrollTo = Math.max(0.0, Math.min(this.scrollTo, this.contentH - this.listH));
+   }
+
+   /** Name, switch and description: how much room they take for the current width and font. */
+   private void placeHead() {
+      int right = this.headRight();
+      int left = this.embedded ? Ui.PAD : Ui.PAD + (this.parent != null ? Ui.ICON + 8 : 20);
+      this.heading = Draw.title(this.title.getString());
+      this.headingSize = Ui.H1;
+      int room = this.panelW - left - right - 6;
+      while (this.headingSize > 0.85F && Fonts.titleWidth(this.font, this.heading, this.headingSize) > room) {
+         this.headingSize -= 0.1F;
+      }
+      if (Fonts.titleWidth(this.font, this.heading, this.headingSize) > room) {
+         String h = this.heading;
+         while (h.length() > 1 && Fonts.titleWidth(this.font, h + "...", this.headingSize) > room) {
+            h = h.substring(0, h.length() - 1);
+         }
+         this.heading = h.trim() + "...";
+      }
+      String text = this.about();
+      String hint = this.headerHint();
+      if (!hint.isEmpty()) {
+         text = text.isEmpty() ? hint : text + (text.endsWith(".") ? " " : ". ") + hint;
+      }
+      this.about = text == null || text.isBlank() ? List.of() : Ui.wrap(this.font, text, this.panelW - 2 * Ui.PAD, this.height < 320 ? 2 : 3);
+      this.headH = HEADER + (this.about.isEmpty() ? 0 : this.about.size() * 10 + 5);
+   }
+
+   /** Room the switch and the close button take at the right of the title. */
+   private int headRight() {
+      int w = Ui.PAD;
+      if (this.embedded) {
+         w += Ui.ICON - 3;
+      }
+      if (this.power != null) {
+         w += Theme.SWITCH_W + (this.embedded ? 5 : 0);
+      }
+      return w;
+   }
+
+   private int powerX() {
+      return this.px + this.panelW - Ui.PAD - Theme.SWITCH_W - (this.embedded ? Ui.ICON + 2 : 0);
+   }
+
+   private boolean overPower(double mx, double my) {
+      return this.power != null && Ui.in(mx, my, this.powerX() - 3, this.py + 9, Theme.SWITCH_W + 6, Ui.ICON);
+   }
+
+   private boolean overClose(double mx, double my) {
+      return this.embedded && Ui.in(mx, my, this.px + this.panelW - Ui.PAD - Ui.ICON + 3, this.py + 9, Ui.ICON, Ui.ICON);
+   }
+
+   private boolean overBack(double mx, double my) {
+      return !this.embedded && this.parent != null && Ui.overBack(this.px, this.py, mx, my);
+   }
+
+   private void drawHead(GuiGraphicsExtractor g, int mx, int my) {
+      boolean free = this.openDropdown == null;
+      int tx = this.px + Ui.PAD;
+      if (!this.embedded) {
+         if (this.parent != null) {
+            Ui.iconButton(g, tx, this.py + 9, Ui.ICON, PixelIcons.BACK, free && this.overBack(mx, my), true);
+            tx += Ui.ICON + 8;
+         } else {
+            PixelIcons.CAT.draw(g, tx, this.py + 13, Theme.accent());
+            tx += 20;
+         }
+      }
+      Fonts.title(g, this.font, this.heading, tx, this.py + 13 + Math.round((Ui.H1 - this.headingSize) * 5), this.headingSize, TEXT);
+      if (this.power != null) {
+         this.power.y = this.py + 9;
+         this.power.h = Ui.ICON;
+         this.power.drawBox(g, this.powerX() + Theme.SWITCH_W - 10);
+      }
+      if (this.embedded) {
+         Ui.iconButton(g, this.px + this.panelW - Ui.PAD - Ui.ICON + 3, this.py + 9, Ui.ICON, PixelIcons.X, free && this.overClose(mx, my), false);
+      }
+      for (int i = 0; i < this.about.size(); i++) {
+         Fonts.text(g, this.font, this.about.get(i), this.px + Ui.PAD, this.py + HEADER - 2 + i * 10, TEXT_DIM, false);
+      }
    }
 
    /** Which panel edges are under the mouse (bit 1 = left/right edge, bit 2 = bottom edge), 0 = none. */
@@ -312,14 +449,6 @@ public abstract class FluffyScreen extends FluffyBaseScreen {
       if ((e & 2) != 0) {
          g.fill(this.px + 6, this.py + this.panelH - 1, this.px + PANEL_W - 6, this.py + this.panelH, col);
       }
-      int gx = this.px + PANEL_W - 4;
-      int gy = this.py + this.panelH - 4;
-      int gc = e != 0 ? col : 0x40FFFFFF;
-      for (int i = 0; i < 3; i++) {
-         for (int j = 0; j <= i; j++) {
-            g.fill(gx - j * 3, gy - (i - j) * 3, gx - j * 3 + 1, gy - (i - j) * 3 + 1, gc);
-         }
-      }
    }
 
    private void layout() {
@@ -327,9 +456,14 @@ public abstract class FluffyScreen extends FluffyBaseScreen {
       for (Row r : this.rows) {
          r.x = this.px + PAD;
          r.y = y;
-         r.w = PANEL_W - 2 * PAD;
+         r.w = this.panelW - 2 * PAD;
          y += r.pitch();
       }
+   }
+
+   /** The time since the last frame, for a screen the mod menu draws. */
+   void frame(float dt) {
+      this.dt = dt;
    }
 
    private boolean inList(double mx, double my) {
@@ -370,11 +504,19 @@ public abstract class FluffyScreen extends FluffyBaseScreen {
       this.dt = Math.min(0.1F, (float)(now - this.lastFrame) / 1.0E9F);
       this.lastFrame = now;
       Theme.refresh();
+      if (this.returning) {
+         return;
+      }
       this.drawScreenBackground(g);
    }
 
    @Override
    public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float partialTick) {
+      if (this.returning) {
+         this.returning = false;
+         this.minecraft.gui.setScreen(this.host);
+         return;
+      }
       this.mouseX = mx;
       this.mouseY = my;
       super.extractRenderState(g, mx, my, partialTick);
@@ -388,18 +530,23 @@ public abstract class FluffyScreen extends FluffyBaseScreen {
          }
       }
 
+      if (this.fontUsed != Fonts.active() || this.relayout) {
+         this.relayout = false;
+         this.place();
+      }
       if (!this.embedded) {
          this.panelBackdrop(g, this.px, this.py, PANEL_W, this.panelH);
       }
-      String heading = Draw.title(this.title.getString());
-      Fonts.text(g, this.font, heading, this.px + PAD + 1, this.py + PAD + 1, -1, false);
-      String hint = fit(this.font, this.headerHint(), PANEL_W - 2 * PAD - 14 - Fonts.width(this.font, heading));
-      Fonts.text(g, this.font, hint, this.px + PANEL_W - PAD - 1 - Fonts.width(this.font, hint), this.py + PAD + 1, TEXT_MUTED, false);
+      if (Math.abs(this.scrollTo - this.scroll) < 0.4) {
+         this.scroll = this.scrollTo;
+      } else {
+         this.scroll += (this.scrollTo - this.scroll) * Theme.lerp(this.dt, 20.0F);
+      }
+      this.drawHead(g, mx, my);
 
       boolean overList = this.openDropdown != null && this.openDropdown.hoveredItem(mx, my) >= 0;
       this.layout();
       g.enableScissor(this.px, this.listTop, this.px + PANEL_W, this.listTop + this.listH);
-      this.drawGroups(g);
       for (Row r : this.rows) {
          boolean hover = this.dragging == r || this.dragging == null && !overList && this.inList(mx, my) && r.contains(mx, my);
          r.tickHover(hover && !r.locked.getAsBoolean());
@@ -413,18 +560,13 @@ public abstract class FluffyScreen extends FluffyBaseScreen {
       }
       g.disableScissor();
 
-      if (this.contentH > this.listH) {
-         int trackX = this.px + PANEL_W - 6;
-         int thumbH = Math.max(12, this.listH * this.listH / this.contentH);
-         int thumbY = this.listTop + (int)Math.round((this.listH - thumbH) * (this.scroll / (this.contentH - this.listH)));
-         Draw.roundFill(g, trackX, thumbY, 2, thumbH, 1, Theme.accent(0.6F));
-      }
+      Ui.scrollbar(g, this.px + this.panelW - 4, this.listTop, this.listH, this.contentH, this.scroll);
 
       this.buttons.tickHover(false);
       this.buttons.draw(g);
       this.drawResize(g, mx, my);
 
-      int card = this.shownCard();
+      int card = this.embedded ? 0 : this.cardWidth();
       if (card > 0) {
          this.panelBackdrop(g, this.cardX, this.py, card, this.panelH);
          this.drawCard(g, this.cardX, this.py, card, this.panelH, mx, my);
@@ -438,37 +580,6 @@ public abstract class FluffyScreen extends FluffyBaseScreen {
       }
       if (this.openDropdown != null) {
          this.openDropdown.drawList(g, this.openAnim, mx, my, true);
-      }
-   }
-
-   /** Rows between two headings share one card, split by hairlines. */
-   private void drawGroups(GuiGraphicsExtractor g) {
-      int r = Theme.radius();
-      int card = 0x0EE4DCFF;
-      int hair = 0x10E4DCFF;
-      int n = this.rows.size();
-      for (int i = 0; i < n; i++) {
-         if (!this.rows.get(i).grouped()) {
-            continue;
-         }
-         Row first = this.rows.get(i);
-         while (i + 1 < n && this.rows.get(i + 1).grouped()) {
-            i++;
-         }
-         Row last = this.rows.get(i);
-         int bottom = last.y + last.h;
-         if (bottom <= this.listTop || first.y >= this.listTop + this.listH) {
-            continue;
-         }
-         Draw.roundFill(g, first.x, first.y, first.w, bottom - first.y, r, card);
-         QuadBatch lines = QuadBatch.begin();
-         for (int j = i; this.rows.get(j) != first; j--) {
-            Row row = this.rows.get(j);
-            if (row.y >= this.listTop && row.y <= this.listTop + this.listH) {
-               lines.fill(row.x + 8, row.y - 1, row.x + row.w - 8, row.y, hair);
-            }
-         }
-         lines.submit(g);
       }
    }
 
@@ -519,7 +630,7 @@ public abstract class FluffyScreen extends FluffyBaseScreen {
       if (this.minecraft == null) {
          return;
       }
-      boolean want = this.typing != null || this.openDropdown instanceof ColorPicker cp && cp.hexFocused;
+      boolean want = this.typing != null || this.openDropdown instanceof ColorPicker cp && cp.pane.typing();
       if (want) {
          this.minecraft.textInputManager().startTextInput(this);
       } else {
@@ -537,8 +648,8 @@ public abstract class FluffyScreen extends FluffyBaseScreen {
 
    @Override
    public boolean charTyped(net.minecraft.client.input.CharacterEvent e) {
-      if (this.openDropdown instanceof ColorPicker cp && cp.hexFocused) {
-         cp.typeHex(e.codepoint());
+      if (this.openDropdown instanceof ColorPicker cp && cp.pane.typing()) {
+         cp.pane.type(e.codepoint());
          return true;
       }
       if (this.typing != null) {
@@ -550,13 +661,8 @@ public abstract class FluffyScreen extends FluffyBaseScreen {
 
    @Override
    public boolean keyPressed(net.minecraft.client.input.KeyEvent e) {
-      if (this.openDropdown instanceof ColorPicker cp && cp.hexFocused) {
-         int k = e.key();
-         if (k == com.mojang.blaze3d.platform.InputConstants.KEY_BACKSPACE) {
-            cp.backspaceHex();
-         } else if (k == com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE || k == com.mojang.blaze3d.platform.InputConstants.KEY_RETURN || k == com.mojang.blaze3d.platform.InputConstants.KEY_NUMPADENTER) {
-            cp.hexFocused = false;
-         }
+      if (this.openDropdown instanceof ColorPicker cp && cp.pane.typing()) {
+         cp.pane.key(e);
          return true;
       }
       if (this.typing != null) {
@@ -593,7 +699,7 @@ public abstract class FluffyScreen extends FluffyBaseScreen {
          this.resizeX = mx;
          this.resizeY = my;
          this.resizeW = PANEL_W;
-         this.resizeH = HEADER + this.listH + FOOTER + PAD + 2;
+         this.resizeH = this.panelH;
          return true;
       }
       if (this.listening != null && Keys.button(e) > 1) {
@@ -612,6 +718,14 @@ public abstract class FluffyScreen extends FluffyBaseScreen {
          if (handled) {
             return true;
          }
+      }
+      if (this.overPower(mx, my)) {
+         this.power.click(mx, my);
+         return true;
+      }
+      if (this.overClose(mx, my) || this.overBack(mx, my)) {
+         this.onClose();
+         return true;
       }
       if (this.buttons.contains(mx, my)) {
          this.buttons.click(mx, my);
@@ -637,7 +751,7 @@ public abstract class FluffyScreen extends FluffyBaseScreen {
             tc.settingsW = Math.max(220, Math.min(520, this.resizeW + (int)Math.round((e.x() - this.resizeX) * 2 * this.resizeDirX)));
          }
          if ((this.resizing & 2) != 0) {
-            int needed = HEADER + this.contentH + FOOTER + PAD + 2;
+            int needed = this.headH + this.contentH + FOOTER + Ui.PAD;
             tc.settingsH = Math.max(140, Math.min(Math.min(this.height - 20, needed), this.resizeH + (int)Math.round((e.y() - this.resizeY) * 2)));
          }
          this.place();
@@ -648,8 +762,8 @@ public abstract class FluffyScreen extends FluffyBaseScreen {
          this.dragging.drag(e.x());
          return true;
       }
-      if (this.openDropdown instanceof ColorPicker cp && cp.dragPart != 0) {
-         cp.dragTo(e.x(), e.y(), false);
+      if (this.openDropdown instanceof ColorPicker cp && cp.pane.dragging()) {
+         cp.pane.drag(e.x(), e.y());
          return true;
       }
       return super.mouseDragged(e, dx, dy);
@@ -666,7 +780,7 @@ public abstract class FluffyScreen extends FluffyBaseScreen {
       }
       this.dragging = null;
       if (this.openDropdown instanceof ColorPicker cp) {
-         cp.dragPart = 0;
+         cp.pane.release();
       }
       return super.mouseReleased(e);
    }
@@ -674,7 +788,7 @@ public abstract class FluffyScreen extends FluffyBaseScreen {
    @Override
    public boolean mouseScrolled(double mx, double my, double sx, double sy) {
       if (this.contentH > this.listH && this.openDropdown == null) {
-         this.scroll = Math.max(0.0, Math.min(this.contentH - this.listH, this.scroll - sy * (ROW_H + GAP)));
+         this.scrollTo = Math.max(0.0, Math.min(this.contentH - this.listH, this.scrollTo - sy * (ROW_H + GAP)));
          return true;
       }
       return super.mouseScrolled(mx, my, sx, sy);
@@ -682,17 +796,40 @@ public abstract class FluffyScreen extends FluffyBaseScreen {
 
    @Override
    public void added() {
-      // Opened as a real screen (e.g. back from a Link): lay out normally again.
-      if (this.embedded) {
-         this.embedded = false;
-      }
       super.added();
+      if (this.embedded) {
+         // A screen opened from here went back to it: it lives in the mod menu, so show that.
+         this.returning = true;
+      }
    }
 
+   private boolean returning;
+
+   /** Closes this screen: back to the screen before it, or shut the panel in the mod menu. */
    @Override
    public void onClose() {
       this.saveAll();
-      this.minecraft.gui.setScreen(this.parent);
+      if (this.embedded && this.host != null) {
+         this.host.closeSettings(this);
+      } else {
+         this.minecraft.gui.setScreen(this.parent);
+      }
+   }
+
+   /** Called when the mod menu shows another panel or closes. */
+   void leave() {
+      this.saveAll();
+      this.typing = null;
+      this.listening = null;
+      this.openDropdown = null;
+      if (this.minecraft != null) {
+         this.minecraft.textInputManager().stopTextInput(this);
+      }
+   }
+
+   /** Whether keys belong to a text box, a colour code or a key row here. */
+   boolean wantsKeys() {
+      return this.typing != null || this.listening != null || this.openDropdown instanceof ColorPicker cp && cp.pane.typing();
    }
 
    @Override
@@ -729,6 +866,42 @@ public abstract class FluffyScreen extends FluffyBaseScreen {
       protected void click(double mx, double my) {
       }
 
+      /** The label split over two lines when it doesn't fit beside the value, or null. */
+      private List<String> split;
+
+      /** Room the right end needs next to the label. */
+      protected int valueWidth() {
+         return 0;
+      }
+
+      /** Works out the row's height for its width. */
+      protected void measure() {
+         int room = this.w - 16 - this.valueWidth();
+         this.split = null;
+         String t = this.title();
+         if (this.wraps() && room > 40 && Fonts.width(FluffyScreen.this.font, t) > room) {
+            this.split = Ui.wrap(FluffyScreen.this.font, t, room, 2);
+            this.h = ROW_H + 8;
+         } else if (this.wraps()) {
+            this.h = ROW_H;
+         }
+      }
+
+      /** Rows with a fixed height of their own keep it. */
+      protected boolean wraps() {
+         return false;
+      }
+
+      protected void drawLabel(GuiGraphicsExtractor g, int ty) {
+         if (this.split == null) {
+            Fonts.text(g, FluffyScreen.this.font, this.title(), this.x + 8, ty, TEXT, false);
+            return;
+         }
+         for (int i = 0; i < this.split.size(); i++) {
+            Fonts.text(g, FluffyScreen.this.font, this.split.get(i), this.x + 8, this.y + (this.h - 17) / 2 + i * 10, TEXT, false);
+         }
+      }
+
       protected void drag(double mx) {
       }
 
@@ -762,14 +935,14 @@ public abstract class FluffyScreen extends FluffyBaseScreen {
          return false;
       }
 
-      /** Hover and "in use" fill, inset so it sits inside the card. */
+      /** Hover and "in use" fill. */
       protected void drawBack(GuiGraphicsExtractor g) {
-         int r = Math.max(0, Theme.radius() - 2);
+         int r = Math.min(Theme.radius(), 5);
          if (this.enabled()) {
-            Draw.roundFill(g, this.x + 2, this.y + 2, this.w - 4, this.h - 4, r, ENABLED);
+            Draw.roundFill(g, this.x, this.y, this.w, this.h, r, ENABLED);
          }
          if (this.hoverAnim > 0.01F) {
-            Draw.roundFill(g, this.x + 2, this.y + 2, this.w - 4, this.h - 4, r, alpha(0x18E4DCFF, this.hoverAnim));
+            Draw.roundFill(g, this.x, this.y, this.w, this.h, r, alpha(0x0EE4DCFF, this.hoverAnim));
          }
       }
 
@@ -781,23 +954,27 @@ public abstract class FluffyScreen extends FluffyBaseScreen {
          this.drawBack(g);
          net.minecraft.client.gui.Font f = FluffyScreen.this.font;
          int ty = this.textY();
-         Fonts.text(g, f, this.title(), this.x + 8, ty, TEXT, false);
+         this.drawLabel(g, ty);
          String v = Draw.title(this.value());
          if (v.isEmpty()) {
             return;
          }
          int col = this.hoverAnim > 0.5F ? TEXT : TEXT_DIM;
-         int vw = Fonts.width(f, v);
-         int vx = this.x + this.w - 8 - this.endSpace() - vw;
+         int right = this.x + this.w - 8 - this.endSpace();
          if (v.equals("↺")) {
-            PixelIcons.REFRESH.draw(g, this.x + this.w - 17, this.y + (this.h - 9) / 2, col);
+            Ui.iconButton(g, right - 16, this.y + (this.h - 16) / 2, 16, PixelIcons.REFRESH, this.hoverAnim > 0.5F, true);
             return;
          }
          if (this.boxedValue()) {
-            vx -= 5;
-            field(g, vx - 5, this.y + 3, vw + 10, this.h - 6, this.enabled());
+            v = fit(f, v, Math.max(40, this.w / 2));
+            int vw = Fonts.width(f, v) + 14;
+            Draw.roundFill(g, right - vw, this.y + (this.h - 16) / 2, vw, 16, Math.min(Theme.radius(), 5),
+               this.enabled() ? Theme.accent() : Theme.mix(Theme.cardHover(), Theme.raised(), this.hoverAnim));
+            Fonts.text(g, f, v, right - vw + 7, this.y + (this.h - 7) / 2, this.enabled() ? Theme.onAccent() : TEXT, false);
+            return;
          }
-         Fonts.text(g, f, v, vx, ty, col, false);
+         v = fit(f, v, Math.max(40, this.w - 24 - this.endSpace() - (this.split == null ? Fonts.width(f, this.title()) : this.w / 2)));
+         Fonts.text(g, f, v, right - Fonts.width(f, v), ty, col, false);
       }
    }
 
@@ -805,7 +982,9 @@ public abstract class FluffyScreen extends FluffyBaseScreen {
    public static void field(GuiGraphicsExtractor g, int x, int y, int w, int h, boolean active) {
       int r = Math.min(Theme.radius(), 5);
       Draw.roundFill(g, x, y, w, h, r, Theme.sunken());
-      Draw.roundOutline(g, x, y, w, h, r, active ? Theme.accent() : Theme.line());
+      if (active) {
+         Draw.roundOutline(g, x, y, w, h, r, Theme.accent());
+      }
    }
 
    /** Section heading inside the list. */
@@ -825,7 +1004,7 @@ public abstract class FluffyScreen extends FluffyBaseScreen {
 
       @Override
       protected void draw(GuiGraphicsExtractor g) {
-         Fonts.text(g, FluffyScreen.this.font, Draw.title(this.label), this.x + 2, this.y + this.h - 12, ACCENT, false);
+         Fonts.text(g, FluffyScreen.this.font, Draw.title(this.label), this.x + 8, this.y + this.h - 12, ACCENT, false);
       }
 
       @Override
@@ -849,6 +1028,7 @@ public abstract class FluffyScreen extends FluffyBaseScreen {
       /** step &gt; 0 snaps the value to multiples of step. */
       public Slider(String label, double min, double max, double step, DoubleSupplier get, DoubleConsumer set, DoubleFunction<String> fmt) {
          super(label);
+         this.h = 28;
          this.step = step;
          this.min = min;
          this.max = max;
@@ -874,7 +1054,7 @@ public abstract class FluffyScreen extends FluffyBaseScreen {
 
       @Override
       protected void drag(double mx) {
-         double f = Math.max(0.0, Math.min(1.0, (mx - this.x - 8.0) / (this.w - 16 - this.endSpace())));
+         double f = Math.max(0.0, Math.min(1.0, (mx - this.x - 11.0) / (this.w - 23)));
          double v = this.min + (this.max - this.min) * f;
          if (this.step > 0.0) {
             v = Math.max(this.min, Math.min(this.max, Math.round(v / this.step) * this.step));
@@ -885,17 +1065,12 @@ public abstract class FluffyScreen extends FluffyBaseScreen {
       @Override
       protected void draw(GuiGraphicsExtractor g) {
          super.draw(g);
-         int ty = this.y + this.h - 6;
-         int tw = this.w - 16 - this.endSpace();
-         Draw.roundFill(g, this.x + 8, ty, tw, 2, 1, 0x24E4DCFF);
-         int fw = (int)Math.round(tw * Math.max(0.0, Math.min(1.0, this.frac())));
-         Draw.roundFill(g, this.x + 8, ty, Math.max(2, fw), 2, 1, Theme.accent());
-         Draw.roundFill(g, this.x + 8 + Math.max(0, Math.min(tw - 6, fw - 3)), ty - 2, 6, 6, 3, Theme.mix(ACCENT, 0xFFFFFFFF, this.hoverAnim));
+         Theme.slider(g, this.x + 8, this.y + this.h - 11, this.w - 16, this.frac(), this.hoverAnim);
       }
 
       @Override
       protected int textY() {
-         return this.y + 4;
+         return this.y + 5;
       }
    }
 
@@ -945,7 +1120,7 @@ public abstract class FluffyScreen extends FluffyBaseScreen {
 
       @Override
       protected void click(double mx, double my) {
-         if (mx >= this.x + this.w - 8 - Theme.SWITCH_W - 4) {
+         if (my < this.y + 16 && mx >= this.x + this.w - 8 - Theme.SWITCH_W - 4) {
             this.setOn.accept(!this.on.getAsBoolean());
          } else {
             super.click(mx, my);
@@ -956,7 +1131,7 @@ public abstract class FluffyScreen extends FluffyBaseScreen {
       protected void draw(GuiGraphicsExtractor g) {
          super.draw(g);
          this.fillAnim += ((this.on.getAsBoolean() ? 1.0F : 0.0F) - this.fillAnim) * Theme.lerp(FluffyScreen.this.dt, 16.0F);
-         Theme.toggle(g, this.x + this.w - 8 - Theme.SWITCH_W, this.y + (this.h - Theme.SWITCH_H) / 2, this.fillAnim);
+         Theme.toggle(g, this.x + this.w - 8 - Theme.SWITCH_W, this.y + 3, this.fillAnim);
       }
    }
 
@@ -975,6 +1150,16 @@ public abstract class FluffyScreen extends FluffyBaseScreen {
       @Override
       protected String value() {
          return "";
+      }
+
+      @Override
+      protected boolean wraps() {
+         return true;
+      }
+
+      @Override
+      protected int valueWidth() {
+         return Theme.SWITCH_W + 8;
       }
 
       @Override
@@ -1006,7 +1191,7 @@ public abstract class FluffyScreen extends FluffyBaseScreen {
       @Override
       protected String value() {
          if (FluffyScreen.this.listening == this) {
-            return "> Press A Key <";
+            return "Press a key";
          }
          return this.mapping.getTranslatedKeyMessage().getString();
       }
@@ -1019,6 +1204,16 @@ public abstract class FluffyScreen extends FluffyBaseScreen {
       @Override
       protected boolean boxedValue() {
          return true;
+      }
+
+      @Override
+      protected boolean wraps() {
+         return true;
+      }
+
+      @Override
+      protected int valueWidth() {
+         return 80;
       }
 
       @Override
@@ -1047,7 +1242,7 @@ public abstract class FluffyScreen extends FluffyBaseScreen {
       @Override
       protected String value() {
          if (FluffyScreen.this.listening == this) {
-            return "> Press A Key <";
+            return "Press a key";
          }
          int k = this.get.getAsInt();
          return k < 0 ? "None" : com.mojang.blaze3d.platform.InputConstants.Type.KEYSYM.getOrCreate(k).getDisplayName().getString();
@@ -1139,14 +1334,14 @@ public abstract class FluffyScreen extends FluffyBaseScreen {
          if (this.focused() && System.currentTimeMillis() / 500L % 2L == 0L) {
             shown = shown + "_";
          }
-         int room = this.w - 32 - Fonts.width(FluffyScreen.this.font, label);
+         int room = this.w - 36 - Fonts.width(FluffyScreen.this.font, label);
          while (shown.length() > 1 && Fonts.width(FluffyScreen.this.font, shown) > room) {
             shown = shown.substring(1);
          }
          int col = empty && !this.focused() ? TEXT_MUTED : TEXT;
          int fw = Math.min(room, Math.max(80, Fonts.width(FluffyScreen.this.font, shown))) + 10;
-         int fx = this.x + this.w - 5 - fw;
-         field(g, fx, this.y + 3, fw, this.h - 6, this.focused());
+         int fx = this.x + this.w - 8 - fw;
+         field(g, fx, this.y + 3, fw, this.h - 5, this.focused());
          Fonts.text(g, FluffyScreen.this.font, shown, fx + 5, ty, col, false);
       }
    }
@@ -1163,6 +1358,21 @@ public abstract class FluffyScreen extends FluffyBaseScreen {
       @Override
       protected String value() {
          return "↺";
+      }
+
+      @Override
+      protected boolean boxedValue() {
+         return true;
+      }
+
+      @Override
+      protected boolean wraps() {
+         return true;
+      }
+
+      @Override
+      protected int valueWidth() {
+         return Math.min(this.w / 2, Fonts.width(FluffyScreen.this.font, Draw.title(this.value())) + 22);
       }
 
       @Override
@@ -1184,7 +1394,22 @@ public abstract class FluffyScreen extends FluffyBaseScreen {
 
       @Override
       protected String value() {
-         return this.value.get() + "  ›";
+         return (this.value.get() + "  ›").trim();
+      }
+
+      @Override
+      protected boolean boxedValue() {
+         return true;
+      }
+
+      @Override
+      protected boolean wraps() {
+         return true;
+      }
+
+      @Override
+      protected int valueWidth() {
+         return Math.min(this.w / 2, Fonts.width(FluffyScreen.this.font, Draw.title(this.value())) + 22);
       }
 
       @Override
@@ -1202,7 +1427,7 @@ public abstract class FluffyScreen extends FluffyBaseScreen {
       final IntSupplier get;
       final IntConsumer set;
       protected String[] options;
-      static final int ITEM_H = 15;
+      static final int ITEM_H = 16;
 
       public Dropdown(String label, String[] options, IntSupplier get, IntConsumer set) {
          this(label, () -> options, get, set);
@@ -1227,6 +1452,60 @@ public abstract class FluffyScreen extends FluffyBaseScreen {
          return this.current() + (FluffyScreen.this.openDropdown == this ? "  ▴" : "  ▾");
       }
 
+      /** 0 = a list that opens, 1 = every choice side by side, 2 = the same on a line below the name. */
+      private int bar;
+
+      @Override
+      protected void measure() {
+         this.options = this.optionsSupplier.get();
+         this.bar = 0;
+         this.h = ROW_H;
+         // Two to four short choices all show at once, so picking one takes a single click.
+         if (this.getClass() == Dropdown.class && this.options.length >= 2 && this.options.length <= 4) {
+            net.minecraft.client.gui.Font f = FluffyScreen.this.font;
+            int room = this.w - 16;
+            int sw = Ui.segWidth(f, this.options);
+            if (Fonts.width(f, this.title()) + 10 + sw <= room) {
+               this.bar = 1;
+               this.h = ROW_H + 2;
+               return;
+            }
+            if (sw <= room) {
+               this.bar = 2;
+               this.h = 40;
+               return;
+            }
+         }
+         super.measure();
+      }
+
+      @Override
+      protected boolean wraps() {
+         return this.bar == 0;
+      }
+
+      /** Widest the picked value may get beside a long name. */
+      private int valueRoom() {
+         return Math.max(60, Math.max(this.w / 2 - 8, this.w - 16 - Fonts.width(FluffyScreen.this.font, this.title()) - 8));
+      }
+
+      @Override
+      protected int valueWidth() {
+         return Math.min(this.valueRoom(), Fonts.width(FluffyScreen.this.font, Draw.title(this.current())) + this.dot() + 24) + 6;
+      }
+
+      private int barX() {
+         return this.bar == 1 ? this.x + this.w - 8 - Ui.segWidth(FluffyScreen.this.font, this.options) : this.x + 8;
+      }
+
+      private int barW() {
+         return this.bar == 1 ? Ui.segWidth(FluffyScreen.this.font, this.options) : this.w - 16;
+      }
+
+      private int barY() {
+         return this.bar == 1 ? this.y + 3 : this.y + 19;
+      }
+
       /** Space for a colour dot left of the value. */
       protected int dot() {
          return 0;
@@ -1237,24 +1516,41 @@ public abstract class FluffyScreen extends FluffyBaseScreen {
 
       @Override
       protected void draw(GuiGraphicsExtractor g) {
-         this.options = this.optionsSupplier.get();
-         this.drawBack(g);
+         String[] now = this.optionsSupplier.get();
+         if (now != this.options && !java.util.Arrays.equals(now, this.options)) {
+            FluffyScreen.this.relayout = true;
+         }
+         this.options = now;
          net.minecraft.client.gui.Font f = FluffyScreen.this.font;
-         String l = Draw.title(this.label);
-         Fonts.text(g, f, l, this.x + 8, this.textY(), TEXT, false);
+         if (this.bar > 0) {
+            Fonts.text(g, f, this.title(), this.x + 8, this.bar == 1 ? this.textY() : this.y + 6, TEXT, false);
+            boolean free = this.hoverAnim > 0.01F;
+            Ui.seg(g, f, this.barX(), this.barY(), this.barW(), 18, this.options, this.get.getAsInt(), free ? FluffyScreen.this.mouseX : -1, free ? FluffyScreen.this.mouseY : -1);
+            return;
+         }
+         this.drawBack(g);
+         this.drawLabel(g, this.textY());
          boolean open = FluffyScreen.this.openDropdown == this;
-         String v = fit(f, Draw.title(this.current()), Math.max(30, this.w - 44 - this.dot() - Fonts.width(f, l)));
-         int fw = Fonts.width(f, v) + this.dot() + 21;
-         int fx = this.x + this.w - 5 - fw;
-         field(g, fx, this.y + 3, fw, this.h - 6, open);
+         String v = fit(f, Draw.title(this.current()), this.valueRoom() - this.dot() - 24);
+         int fw = Fonts.width(f, v) + this.dot() + 24;
+         int fx = this.x + this.w - 8 - fw;
+         int fy = this.y + (this.h - 16) / 2;
+         Draw.roundFill(g, fx, fy, fw, 16, Math.min(Theme.radius(), 5), open ? Theme.raised() : Theme.mix(Theme.cardHover(), Theme.raised(), this.hoverAnim));
          this.drawDot(g, fx + 5);
-         Fonts.text(g, f, v, fx + 5 + this.dot(), this.textY(), this.hoverAnim > 0.5F || open ? TEXT : TEXT_DIM, false);
-         (open ? PixelIcons.UP : PixelIcons.DOWN).draw(g, fx + fw - 10, this.y + (this.h - 3) / 2, open ? ACCENT : TEXT_MUTED);
+         Fonts.text(g, f, v, fx + 7 + this.dot(), this.y + (this.h - 7) / 2, TEXT, false);
+         (open ? PixelIcons.UP : PixelIcons.DOWN).draw(g, fx + fw - 12, this.y + (this.h - 3) / 2, open ? ACCENT : TEXT_DIM);
       }
 
       @Override
       protected void click(double mx, double my) {
          this.options = this.optionsSupplier.get();
+         if (this.bar > 0) {
+            int i = Ui.segAt(FluffyScreen.this.font, this.barX(), this.barY(), this.barW(), 18, this.options, mx, my);
+            if (i >= 0) {
+               this.set.accept(i);
+            }
+            return;
+         }
          if (FluffyScreen.this.openDropdown == this) {
             FluffyScreen.this.closeDropdown();
          } else if (this.options.length > 0) {
@@ -1316,23 +1612,21 @@ public abstract class FluffyScreen extends FluffyBaseScreen {
          int lw = this.listW();
          int rows = this.rows();
          int slide = Math.round((1.0F - e) * -6.0F);
-         Draw.roundFill(g, lx, ly, lw, vis, Theme.radius(), alpha(Theme.bg(), e));
-         Draw.roundOutline(g, lx, ly, lw, vis, Theme.radius(), alpha(Theme.line(), e));
+         int r = Math.min(Theme.radius(), 7);
+         Draw.roundFill(g, lx, ly, lw, vis, r, alpha(Theme.card(), e));
+         Draw.roundOutline(g, lx, ly, lw, vis, r, alpha(Theme.line(), e));
          g.enableScissor(lx, ly, lx + lw, ly + vis);
          int hov = interactive ? this.hoveredItem(mx, my) : -1;
          for (int i = 0; i < this.options.length; i++) {
             int ix = lx + i / rows * this.w;
             int iy = ly + 2 + i % rows * ITEM_H + slide;
             boolean sel = i == this.get.getAsInt();
-            if (sel) {
-               Draw.roundFill(g, ix + 2, iy, this.w - 4, ITEM_H, 3, alpha(ENABLED, e));
-            }
             if (i == hov) {
-               Draw.roundFill(g, ix + 2, iy, this.w - 4, ITEM_H, 3, alpha(HOVER, e));
+               Draw.roundFill(g, ix + 2, iy, this.w - 4, ITEM_H, Math.min(r, 4), alpha(Theme.raised(), e));
             }
-            Fonts.text(g, FluffyScreen.this.font, Draw.title(this.options[i]), ix + 10, iy + 4, alpha(!sel && i != hov ? TEXT_DIM : TEXT, e), false);
+            Fonts.text(g, FluffyScreen.this.font, Draw.title(this.options[i]), ix + 9, iy + 4, alpha(!sel && i != hov ? TEXT_DIM : TEXT, e), false);
             if (sel) {
-               PixelIcons.CHECK.draw(g, ix + this.w - 15, iy + 5, alpha(ACCENT, e));
+               PixelIcons.CHECK.draw(g, ix + this.w - 15, iy + 5, alpha(Theme.accentLight(), e));
             }
          }
          g.disableScissor();
@@ -1342,6 +1636,7 @@ public abstract class FluffyScreen extends FluffyBaseScreen {
          int i = this.hoveredItem(mx, my);
          if (i >= 0 && i < this.options.length) {
             this.set.accept(i);
+            FluffyScreen.this.relayout = true;
             return true;
          }
          return false;
@@ -1349,23 +1644,12 @@ public abstract class FluffyScreen extends FluffyBaseScreen {
    }
 
    /**
-    * Colour choice: preset swatches from the shared {@link Palette}, plus a colour wheel with a brightness bar
-    * and a hex code box for any custom colour. get/set use Palette values (see {@link Palette#custom(int)}).
-    * Pass chroma=false for things that can't animate.
+    * Color choice, opened as a {@link ColorPane}. get/set use Palette values (see {@link Palette#custom(int)}). Pass
+    * chroma=false for things that can't animate.
     */
    public class ColorPicker extends Dropdown {
-      static final int COLS = 8;
-      static final int CELL_H = 14;
-      static final int WHEEL = 56;
-      static final int WHEEL_AREA = WHEEL + 10;
-      final boolean chroma;
-      float hue;
-      float sat;
-      float val = 1.0F;
-      /** 0 = none, 1 = wheel, 2 = brightness bar. */
-      int dragPart;
-      boolean hexFocused;
-      String hex = "";
+      private static final int IN = 8;
+      private final ColorPane pane;
 
       public ColorPicker(String label, IntSupplier get, IntConsumer set) {
          this(label, true, get, set);
@@ -1373,7 +1657,7 @@ public abstract class FluffyScreen extends FluffyBaseScreen {
 
       public ColorPicker(String label, boolean chroma, IntSupplier get, IntConsumer set) {
          super(label, chroma ? Palette.NAMES : java.util.Arrays.copyOf(Palette.NAMES, Palette.CHROMA), get, set);
-         this.chroma = chroma;
+         this.pane = new ColorPane(chroma, get, set);
       }
 
       @Override
@@ -1383,262 +1667,83 @@ public abstract class FluffyScreen extends FluffyBaseScreen {
 
       @Override
       protected void click(double mx, double my) {
-         boolean opening = FluffyScreen.this.openDropdown != this;
          super.click(mx, my);
-         if (opening) {
-            this.syncFromValue();
-         }
-      }
-
-      void syncFromValue() {
-         int rgb = Palette.rgb(this.get.getAsInt());
-         float[] hsb = java.awt.Color.RGBtoHSB(rgb >> 16 & 0xFF, rgb >> 8 & 0xFF, rgb & 0xFF, null);
-         this.hue = hsb[0];
-         this.sat = hsb[1];
-         this.val = hsb[2];
-         this.hex = Palette.hex(rgb).substring(1);
-         this.hexFocused = false;
-      }
-
-      void applyHsv() {
-         int rgb = java.awt.Color.HSBtoRGB(this.hue, this.sat, this.val) & 0xFFFFFF;
-         this.set.accept(Palette.custom(rgb));
-         this.hex = Palette.hex(rgb).substring(1);
+         this.pane.sync();
       }
 
       @Override
       protected int dot() {
-         return 12;
+         return 13;
       }
 
       @Override
       protected void drawDot(GuiGraphicsExtractor g, int dx) {
-         int dy = this.y + (this.h - 8) / 2;
-         Draw.roundFill(g, dx, dy, 8, 8, 4, Palette.argb(this.get.getAsInt()));
-         Draw.roundOutline(g, dx, dy, 8, 8, 4, 0x40FFFFFF);
+         Draw.roundFill(g, dx, this.y + (this.h - 10) / 2, 12, 10, Math.min(Theme.radius(), 3), Palette.argb(this.get.getAsInt()));
       }
 
-      int cellW() {
-         return (this.w - 8) / COLS;
+      @Override
+      int listW() {
+         return Math.max(176, Math.min(this.w, 230));
       }
 
-      int gridRows() {
-         return (this.options.length + COLS - 1) / COLS;
-      }
-
-      int gridH() {
-         return this.gridRows() * CELL_H + 4;
+      @Override
+      int listX() {
+         return Math.max(4, Math.min(this.x + this.w - this.listW(), FluffyScreen.this.width - 4 - this.listW()));
       }
 
       @Override
       int listH() {
-         return this.gridH() + 4 + WHEEL_AREA + 4;
+         this.pane.w = this.listW() - 2 * IN;
+         return this.pane.height() + 2 * IN;
       }
 
       /** Opens upward when there isn't room below. */
       @Override
       int listY() {
          int below = this.y + this.h + 2;
-         return below + this.listH() > FluffyScreen.this.height - 4 ? Math.max(4, this.y - this.listH() - 2) : below;
+         int all = this.listH();
+         int bottom = FluffyScreen.this.height - 4;
+         return below + all <= bottom ? below : this.y - all - 2 >= 4 ? this.y - all - 2 : Math.max(4, bottom - all);
       }
 
-      int wheelX() {
-         return this.x + 8;
-      }
-
-      int wheelY() {
-         return this.listY() + this.gridH() + 8;
-      }
-
-      int barX() {
-         return this.wheelX() + WHEEL + 8;
-      }
-
-      int hexX() {
-         return this.barX() + 16;
-      }
-
-      boolean overHex(double mx, double my) {
-         int hy = this.wheelY() + 22;
-         return mx >= this.hexX() && mx < this.x + this.w - 6 && my >= hy && my < hy + 14;
+      private ColorPane place() {
+         this.pane.w = this.listW() - 2 * IN;
+         this.pane.x = this.listX() + IN;
+         this.pane.y = this.listY() + IN;
+         return this.pane;
       }
 
       @Override
       public int hoveredItem(double mx, double my) {
-         int gx = this.x + 4;
-         int gy = this.listY() + 4;
-         if (mx < gx || mx >= gx + COLS * this.cellW() || my < gy || my >= gy + this.gridRows() * CELL_H) {
-            return -1;
-         }
-         int i = (int)((my - gy) / CELL_H) * COLS + (int)((mx - gx) / this.cellW());
-         return i < this.options.length ? i : -1;
+         return Ui.in(mx, my, this.listX(), this.listY(), this.listW(), this.listH()) ? 0 : -1;
       }
 
       @Override
       boolean clickList(double mx, double my) {
-         int i = this.hoveredItem(mx, my);
-         if (i >= 0) {
-            this.set.accept(i);
-            return true;
-         }
          return false;
       }
 
-      /** Clicks in the wheel, bar or hex box keep the picker open. */
+      /** Clicks anywhere in the picker keep it open, so shades can be compared. */
       boolean clickInside(double mx, double my) {
-         int ly = this.listY();
-         if (mx < this.x || mx >= this.x + this.w || my < ly + this.gridH() || my >= ly + this.listH()) {
+         if (this.hoveredItem(mx, my) < 0) {
             return false;
          }
-         this.hexFocused = this.overHex(mx, my);
-         if (!this.hexFocused) {
-            this.dragTo(mx, my, true);
-         }
+         this.place().click(mx, my);
+         FluffyScreen.this.syncTextInput();
          return true;
-      }
-
-      void dragTo(double mx, double my, boolean start) {
-         double cx = this.wheelX() + WHEEL / 2.0;
-         double cy = this.wheelY() + WHEEL / 2.0;
-         if (start) {
-            boolean inWheel = Math.hypot(mx - cx, my - cy) <= WHEEL / 2.0 + 2;
-            boolean inBar = mx >= this.barX() - 2 && mx < this.barX() + 10 && my >= this.wheelY() - 2 && my < this.wheelY() + WHEEL + 2;
-            this.dragPart = inWheel ? 1 : (inBar ? 2 : 0);
-         }
-         if (this.dragPart == 1) {
-            double dx = mx - cx;
-            double dy = my - cy;
-            this.hue = (float)((Math.atan2(dy, dx) / (2 * Math.PI) + 1.0) % 1.0);
-            this.sat = (float)Math.min(1.0, Math.hypot(dx, dy) / (WHEEL / 2.0));
-            if (this.val < 0.05F) {
-               this.val = 1.0F;
-            }
-            this.applyHsv();
-         } else if (this.dragPart == 2) {
-            this.val = (float)Math.max(0.0, Math.min(1.0, 1.0 - (my - this.wheelY()) / WHEEL));
-            this.applyHsv();
-         }
-      }
-
-      void typeHex(int cp) {
-         char c = Character.toUpperCase((char)cp);
-         if (c == '#') {
-            return;
-         }
-         if (this.hex.length() < 6 && (c >= '0' && c <= '9' || c >= 'A' && c <= 'F')) {
-            this.hex = this.hex + c;
-            this.applyHex();
-         }
-      }
-
-      void backspaceHex() {
-         if (!this.hex.isEmpty()) {
-            this.hex = this.hex.substring(0, this.hex.length() - 1);
-         }
-      }
-
-      void applyHex() {
-         if (this.hex.length() == 6) {
-            int rgb = Integer.parseInt(this.hex, 16);
-            this.set.accept(Palette.custom(rgb));
-            float[] hsb = java.awt.Color.RGBtoHSB(rgb >> 16 & 0xFF, rgb >> 8 & 0xFF, rgb & 0xFF, null);
-            this.hue = hsb[0];
-            this.sat = hsb[1];
-            this.val = hsb[2];
-         }
-      }
-
-      /** Wheel pixel colours (0 = outside the circle), recomputed only when the brightness changes. */
-      private int[] wheel;
-      private float wheelVal = Float.NaN;
-
-      int[] wheelColors() {
-         if (this.wheel == null || Float.floatToIntBits(this.wheelVal) != Float.floatToIntBits(this.val)) {
-            int[] out = this.wheel != null ? this.wheel : new int[WHEEL * WHEEL];
-            float rad = WHEEL / 2.0F;
-            for (int py = 0; py < WHEEL; py++) {
-               float dy = py + 0.5F - rad;
-               for (int px = 0; px < WHEEL; px++) {
-                  float dx = px + 0.5F - rad;
-                  float d = (float)Math.sqrt(dx * dx + dy * dy);
-                  if (d > rad) {
-                     out[py * WHEEL + px] = 0;
-                     continue;
-                  }
-                  float h = (float)((Math.atan2(dy, dx) / (2 * Math.PI) + 1.0) % 1.0);
-                  out[py * WHEEL + px] = 0xFF000000 | java.awt.Color.HSBtoRGB(h, d / rad, this.val) & 0xFFFFFF;
-               }
-            }
-            this.wheel = out;
-            this.wheelVal = this.val;
-         }
-         return this.wheel;
       }
 
       @Override
       void drawList(GuiGraphicsExtractor g, float anim, int mx, int my, boolean interactive) {
-         float e = ease(anim);
-         int vis = Math.max(1, Math.round(this.listH() * e));
+         int lx = this.listX();
          int ly = this.listY();
-         Draw.roundFill(g, this.x, ly, this.w, vis, 6, alpha(Theme.bg(), e));
-         Draw.roundOutline(g, this.x, ly, this.w, vis, 6, alpha(Theme.line(), e));
-         g.enableScissor(this.x, ly, this.x + this.w, ly + vis);
-         int hov = interactive ? this.hoveredItem(mx, my) : -1;
-         int sel = this.get.getAsInt();
-         int cw = this.cellW();
-         for (int i = 0; i < this.options.length; i++) {
-            int cx = this.x + 4 + i % COLS * cw;
-            int cy = ly + 4 + i / COLS * CELL_H;
-            int sw = Math.min(cw - 4, CELL_H - 4);
-            int sx = cx + (cw - sw) / 2;
-            int sy = cy + 2;
-            if (i == sel || i == hov) {
-               Draw.roundOutline(g, sx - 2, sy - 2, sw + 4, sw + 4, (sw + 4) / 2, alpha(i == sel ? 0xFFFFFFFF : 0x90FFFFFF, e));
-            }
-            Draw.roundFill(g, sx, sy, sw, sw, sw / 2, alpha(Palette.argb(i, i * 0.04F), e));
-         }
-         g.fill(this.x + 6, ly + this.gridH() + 3, this.x + this.w - 6, ly + this.gridH() + 4, alpha(0x18FFFFFF, e));
-         // Colour wheel (hue around, saturation outward) at the current brightness.
-         int wx = this.wheelX();
-         int wy = this.wheelY();
-         float rad = WHEEL / 2.0F;
-         int[] wheel = this.wheelColors();
-         QuadBatch wb = QuadBatch.begin();
-         for (int py = 0; py < WHEEL; py++) {
-            for (int px = 0; px < WHEEL; px++) {
-               int col = wheel[py * WHEEL + px];
-               if (col != 0) {
-                  wb.fill(wx + px, wy + py, wx + px + 1, wy + py + 1, alpha(col, e));
-               }
-            }
-         }
-         wb.submit(g);
-         double ang = this.hue * 2 * Math.PI;
-         int kx = wx + (int)Math.round(rad + Math.cos(ang) * this.sat * rad);
-         int ky = wy + (int)Math.round(rad + Math.sin(ang) * this.sat * rad);
-         Draw.roundOutline(g, kx - 3, ky - 3, 6, 6, 3, alpha(0xFFFFFFFF, e));
-         // Brightness bar.
-         int bx = this.barX();
-         int top = 0xFF000000 | java.awt.Color.HSBtoRGB(this.hue, this.sat, 1.0F) & 0xFFFFFF;
-         Draw.roundGradient(g, bx, wy, 8, WHEEL, 4, alpha(top, e), alpha(0xFF000000, e));
-         int vy = wy + Math.round((1.0F - this.val) * (WHEEL - 3));
-         Draw.roundFill(g, bx - 1, vy, 10, 3, 1, alpha(0xFFFFFFFF, e));
-         // Preview, hex box and name.
-         int hx = this.hexX();
-         int hw = this.x + this.w - 6 - hx;
-         Draw.roundFill(g, hx, wy, hw, 16, 4, alpha(Palette.argb(sel), e));
-         int hy = wy + 22;
-         boolean hh = interactive && this.overHex(mx, my);
-         Draw.roundFill(g, hx, hy, hw, 14, 4, alpha(this.hexFocused ? 0x30FFFFFF : (hh ? 0x22FFFFFF : 0x14FFFFFF), e));
-         if (this.hexFocused) {
-            Draw.roundOutline(g, hx, hy, hw, 14, 4, alpha(Theme.accent(), e));
-         }
-         String shown = "#" + this.hex + (this.hexFocused && System.currentTimeMillis() / 500L % 2L == 0L ? "_" : "");
-         Fonts.text(g, FluffyScreen.this.font, shown, hx + 5, hy + 3, alpha(this.hex.length() == 6 || this.hexFocused ? TEXT : TEXT_DIM, e), false);
-         int shownIdx = hov >= 0 ? hov : sel;
-         String name = Draw.title(Palette.name(shownIdx));
-         Fonts.text(g, FluffyScreen.this.font, name, hx, hy + 20, alpha(TEXT_DIM, e), false);
-         Fonts.text(g, FluffyScreen.this.font, "Type a hex code", hx, hy + 32, alpha(TEXT_MUTED, e), false);
+         int lw = this.listW();
+         int vis = Math.max(1, Math.round(this.listH() * ease(anim)));
+         int r = Math.min(Theme.radius(), 8);
+         Draw.roundFill(g, lx, ly, lw, vis, r, Theme.card());
+         Draw.roundOutline(g, lx, ly, lw, vis, r, Theme.line());
+         g.enableScissor(lx, ly, lx + lw, ly + vis);
+         this.place().draw(g, FluffyScreen.this.font, interactive ? mx : -999, my);
          g.disableScissor();
       }
    }

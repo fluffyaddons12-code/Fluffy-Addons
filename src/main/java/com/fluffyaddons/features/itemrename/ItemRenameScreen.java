@@ -76,7 +76,7 @@ public final class ItemRenameScreen extends Screen {
       this.gy = this.height / 2 - 70;
       this.fx = this.gx + 9 * CELL + 20;
       int y = this.gy + 12;
-      this.name = box(y, "Name (& colours)", 128);
+      this.name = box(y, "Name (& colors)", 128);
       this.name.setWidth(172);
       this.addRenderableWidget(Button.builder(Component.literal("§c&"), b -> {
          this.pop = !this.pop;
@@ -161,7 +161,7 @@ public final class ItemRenameScreen extends Screen {
          return;
       }
       if (!this.dye.getValue().isBlank() && ItemRename.dyeNow(this.dye.getValue()) < 0) {
-         this.status = "§cDye must be a hex colour like #ff66cc (or #aa0000-#0000aa)";
+         this.status = "§cDye must be a hex color like #ff66cc (or #aa0000-#0000aa)";
          return;
       }
       if (!this.model.getValue().isBlank() && ItemRename.modelId(this.model.getValue()) == null) {
@@ -270,7 +270,7 @@ public final class ItemRenameScreen extends Screen {
          g.nextStratum();
          Theme.panel(g, this.popX, this.popY, POP_W, POP_H);
          g.fill(this.popX, this.popY, this.popX + POP_W, this.popY + 12, 0x18E4DCFF);
-         g.text(this.font, "§fColour codes §8(drag)", this.popX + 4, this.popY + 2, 0xFFFFFFFF, false);
+         g.text(this.font, "§fColor codes §8(drag)", this.popX + 4, this.popY + 2, 0xFFFFFFFF, false);
          g.text(this.font, "§c✕", this.popX + POP_W - 10, this.popY + 2, 0xFFFFFFFF, false);
          String tip = null;
          for (int i = 0; i < CODES.length(); i++) {

@@ -144,7 +144,7 @@ public final class PetsMenu extends Feature {
          this.rows.add(new Slider("Pets per row", 7, 14, 1, () -> c.columns, v -> c.columns = (int)Math.round(v), v -> String.valueOf(Math.round(v))));
          this.rows.add(new Toggle("Show levels", () -> c.levels, v -> c.levels = v));
          this.rows.add(new Toggle("Rarity background", () -> c.rarity, v -> c.rarity = v));
-         this.rows.add(new ColorPicker("Active pet colour", () -> c.activeColor, v -> c.activeColor = v));
+         this.rows.add(new ColorPicker("Active pet color", () -> c.activeColor, v -> c.activeColor = v));
          this.rows.add(new Header("Menu"));
          this.rows.add(new Toggle("Exp Share panel", () -> c.expShare, v -> c.expShare = v));
          this.rows.add(new Toggle("Turn pages for me", () -> c.turnPages, v -> c.turnPages = v));

@@ -59,7 +59,7 @@ public final class PickedHelpers {
       public static final Teammates INSTANCE = new Teammates();
 
       private Teammates() {
-         super("teammatehighlight", "Teammate Highlight", "Outlines your dungeon teammates in their class colour, with their class above them", Category.DUNGEONS, false);
+         super("teammatehighlight", "Teammate Highlight", "Outlines your dungeon teammates in their class color, with their class above them", Category.DUNGEONS, false);
       }
 
       @Override

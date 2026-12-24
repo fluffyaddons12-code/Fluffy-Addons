@@ -73,6 +73,6 @@ public final class CropStart extends Feature {
       return new OptsScreen(parent, this, s -> s.button("Save the start of the crop in hand", "Set here", () -> set(false))
          .button("Forget the start of the crop in hand", "Remove", () -> set(true))
          .toggle("beam", "Beam", true)
-         .color("color", "Colour", 0xFF9CE37D));
+         .color("color", "Color", 0xFF9CE37D));
    }
 }

@@ -654,7 +654,7 @@ public final class Mogslayers extends Feature {
          .toggle("othersAura", "Show other players' aura", true)
          .header("Screen")
          .dropdown("quality", "Effects", new String[]{"Crazy", "Light (weak PCs)"}, 0)
-         .slider("intensity", "Colour strength", 20, 100, 5, 100, v -> Math.round(v) + "%")
+         .slider("intensity", "Color strength", 20, 100, 5, 100, v -> Math.round(v) + "%")
          .slider("shake", "Screen shake", 0, 100, 5, 60, v -> Math.round(v) + "%")
          .toggle("flashes", "Flashing lights", true)
          .header("Sound")

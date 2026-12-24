@@ -212,7 +212,7 @@ public final class PanelHud {
    /** Settings rows every Diana HUD has. */
    public static void options(OptsScreen s, String id, int accent) {
       s.toggle(id + "Hud", "Show the HUD", true)
-         .color(id + "Accent", "Title colour", accent)
+         .color(id + "Accent", "Title color", accent)
          .toggle(id + "Box", "Background", true)
          .slider(id + "Opacity", "Background opacity", 10, 100, 5, 60, v -> Math.round(v) + "%");
    }

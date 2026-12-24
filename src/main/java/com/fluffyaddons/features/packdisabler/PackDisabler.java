@@ -455,7 +455,7 @@ public final class PackDisabler extends Feature {
       protected void buildRows() {
          Config c = Config.get();
          this.rows.add(new Toggle("Enabled", INSTANCE::isEnabled, INSTANCE::setEnabled));
-         this.rows.add(new Toggle("SkyBlock text colours", () -> c.newTextColors, v -> {
+         this.rows.add(new Toggle("SkyBlock text colors", () -> c.newTextColors, v -> {
             c.newTextColors = v;
             c.save();
             Minecraft.getInstance().reloadResourcePacks();

@@ -112,7 +112,7 @@ public final class MiningHelpers {
 
       @Override
       public net.minecraft.client.gui.screens.Screen createSettingsScreen(net.minecraft.client.gui.screens.Screen parent) {
-         return new OptsScreen(parent, this, s -> s.toggle("ghosts", "Ghosts", true).color("ghostColor", "Ghost colour", 0xFF55AAFF).toggle("creepers", "Creepers", true).color("creeperColor", "Creeper colour", 0xFF55FF55));
+         return new OptsScreen(parent, this, s -> s.toggle("ghosts", "Ghosts", true).color("ghostColor", "Ghost color", 0xFF55AAFF).toggle("creepers", "Creepers", true).color("creeperColor", "Creeper color", 0xFF55FF55));
       }
 
       @Override

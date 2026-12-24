@@ -195,12 +195,12 @@ public final class ForestHighlight extends Feature {
    @Override
    public Screen createSettingsScreen(Screen parent) {
       return new OptsScreen(parent, this, s -> s.toggle("lilac", "Lushlilacs", true)
-         .color("lilacColor", "Lushlilac colour", 13)
+         .color("lilacColor", "Lushlilac color", 13)
          .toggle("lumies", "Sea Lumies", true)
-         .color("lumiesColor", "Sea Lumies colour", 11)
+         .color("lumiesColor", "Sea Lumies color", 11)
          .slider("count", "Sea Lumies in one spot, at least", 1, 4, 1, 3, v -> Long.toString(Math.round(v)))
          .slider("range", "Range for plants", 16, 128, 8, 48, v -> Math.round(v) + " blocks")
          .toggle("nodes", "Forest nodes", true)
-         .color("nodeColor", "Forest node colour", 14));
+         .color("nodeColor", "Forest node color", 14));
    }
 }

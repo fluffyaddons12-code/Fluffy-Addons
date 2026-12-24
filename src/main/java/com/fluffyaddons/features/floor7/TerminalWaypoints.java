@@ -164,14 +164,14 @@ public final class TerminalWaypoints extends Feature {
          Config c = Config.get();
          this.rows.add(new Toggle("Enabled", INSTANCE::isEnabled, INSTANCE::setEnabled));
          this.rows.add(new Dropdown("Style", new String[]{"Outline", "Fill", "Fill + outline"}, () -> c.mode, v -> c.mode = v));
-         this.rows.add(new ColorPicker("Colour", () -> c.color, v -> c.color = v));
+         this.rows.add(new ColorPicker("Color", () -> c.color, v -> c.color = v));
          this.rows.add(new Slider("Fill opacity", 0, 100, 1, () -> c.alpha, v -> c.alpha = (int)Math.round(v), v -> Math.round(v) + "%"));
          this.rows.add(new Slider("Line width", 1, 10, 0.5, () -> c.lineWidth, v -> c.lineWidth = (float)v, v -> String.format("%.1f", v)));
          this.rows.add(new Toggle("Through walls", () -> c.throughWalls, v -> c.throughWalls = v));
          this.rows.add(new Toggle("\"Terminal\" label", () -> c.label, v -> c.label = v));
          this.rows.add(new Toggle("Only your section", () -> c.onlySection, v -> c.onlySection = v));
          this.rows.add(new Toggle("Flash on click", () -> c.flash, v -> c.flash = v));
-         this.rows.add(new ColorPicker("Flash colour", () -> c.flashColor, v -> c.flashColor = v));
+         this.rows.add(new ColorPicker("Flash color", () -> c.flashColor, v -> c.flashColor = v));
       }
 
       @Override

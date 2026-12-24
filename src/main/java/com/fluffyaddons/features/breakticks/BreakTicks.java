@@ -561,8 +561,8 @@ public final class BreakTicks extends Feature {
          this.rows.add(new Toggle("Keep counting after letting go", () -> c.keepOnRelease, v -> c.keepOnRelease = v));
          this.rows.add(new Toggle("Click sound at 0 (break)", () -> c.swipeSound, v -> c.swipeSound = v));
          this.rows.add(new Toggle("Progress bar", () -> c.countBar, v -> c.countBar = v));
-         this.rows.add(new ColorPicker("Countdown colour", () -> c.countColor, v -> c.countColor = v));
-         this.rows.add(new ColorPicker("BREAK colour", () -> c.swipeColor, v -> c.swipeColor = v));
+         this.rows.add(new ColorPicker("Countdown color", () -> c.countColor, v -> c.countColor = v));
+         this.rows.add(new ColorPicker("BREAK color", () -> c.swipeColor, v -> c.swipeColor = v));
          this.rows.add(new Header("Mining speed"));
          this.rows.add(new Link("From tab list", () -> INSTANCE.tabSpeed > 0 ? String.format(Locale.ROOT, "%,d", INSTANCE.tabSpeed) : "not found", () -> null));
          this.rows.add(new Slider("Manual speed (0 = off)", 0.0, 15000.0, 50.0, () -> c.manualSpeed, v -> c.manualSpeed = (int)Math.round(v), v -> v <= 0 ? "Off" : String.format(Locale.ROOT, "%,d", Math.round(v))));
@@ -574,8 +574,8 @@ public final class BreakTicks extends Feature {
          this.rows.add(new Toggle("Strength and speed", () -> c.showDetails, v -> c.showDetails = v));
          this.rows.add(new Toggle("Unknown blocks too", () -> c.showUnknown, v -> c.showUnknown = v));
          this.rows.add(new Header("Look"));
-         this.rows.add(new ColorPicker("Label colour", () -> c.nameColor, v -> c.nameColor = v));
-         this.rows.add(new ColorPicker("Value colour", () -> c.valueColor, v -> c.valueColor = v));
+         this.rows.add(new ColorPicker("Label color", () -> c.nameColor, v -> c.nameColor = v));
+         this.rows.add(new ColorPicker("Value color", () -> c.valueColor, v -> c.valueColor = v));
          this.rows.add(new Toggle("Background", () -> c.background, v -> c.background = v));
          this.rows.add(new Slider("Background opacity", 0.0, 100.0, 5.0, () -> c.opacity, v -> c.opacity = (int)Math.round(v), v -> Math.round(v) + "%"));
          this.rows.add(new Toggle("Outline", () -> c.outline, v -> c.outline = v));

@@ -331,9 +331,9 @@ public final class Arrows extends Feature {
          this.rows.add(new Link("Move / resize", () -> "Edit GUI", () -> new HudEditorScreen(this)));
          this.rows.add(new Toggle("Show arrow type", () -> c.showType, v -> c.showType = v));
          this.rows.add(new Toggle("Only while holding a bow", () -> c.bowOnly, v -> c.bowOnly = v));
-         this.rows.add(new ColorPicker("Type colour", () -> c.typeColor, v -> c.typeColor = v));
-         this.rows.add(new ColorPicker("Count colour", () -> c.countColor, v -> c.countColor = v));
-         this.rows.add(new ColorPicker("Low colour", () -> c.lowColor, v -> c.lowColor = v));
+         this.rows.add(new ColorPicker("Type color", () -> c.typeColor, v -> c.typeColor = v));
+         this.rows.add(new ColorPicker("Count color", () -> c.countColor, v -> c.countColor = v));
+         this.rows.add(new ColorPicker("Low color", () -> c.lowColor, v -> c.lowColor = v));
          this.rows.add(new Toggle("Background", () -> c.background, v -> c.background = v));
          this.rows.add(new Slider("Background opacity", 0.0, 100.0, 5.0, () -> c.opacity, v -> c.opacity = (int)Math.round(v), v -> Math.round(v) + "%"));
          this.rows.add(new Toggle("Outline", () -> c.outline, v -> c.outline = v));

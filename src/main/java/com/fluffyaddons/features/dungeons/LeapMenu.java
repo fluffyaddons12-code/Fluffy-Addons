@@ -484,7 +484,7 @@ public final class LeapMenu extends Feature {
          this.rows.add(new Slider("Scale", 0.6, 2.0, 0.1, () -> c.scale, v -> c.scale = (float)v, v -> String.format(Locale.ROOT, "%.1fx", v)));
          this.rows.add(new Dropdown("Sorting", SORTS, () -> c.sort, v -> c.sort = v));
          this.rows.add(new TextInput("Custom order", "mage, archer, Name...", 120, () -> c.customOrder, v -> c.customOrder = v));
-         this.rows.add(new Toggle("Class colours on names", () -> c.classColors, v -> c.classColors = v));
+         this.rows.add(new Toggle("Class colors on names", () -> c.classColors, v -> c.classColors = v));
          this.rows.add(new Toggle("Tint dead players", () -> c.tintDead, v -> c.tintDead = v));
          this.rows.add(new Toggle("Left click only", () -> c.leftClickOnly, v -> c.leftClickOnly = v));
          this.rows.add(new Header("Leap keys"));

@@ -188,7 +188,7 @@ public final class LightsDevice extends Feature {
          this.rows.add(new Toggle("Enabled", INSTANCE::isEnabled, INSTANCE::setEnabled));
          this.rows.add(new Toggle("Hide useless levers", () -> c.hideUseless, v -> c.hideUseless = v));
          this.rows.add(new Toggle("Highlight levers still off", () -> c.highlight, v -> c.highlight = v));
-         this.rows.add(new ColorPicker("Highlight colour", () -> c.color, v -> c.color = v));
+         this.rows.add(new ColorPicker("Highlight color", () -> c.color, v -> c.color = v));
          this.rows.add(new Toggle("Triggerbot", () -> c.triggerbot, v -> c.triggerbot = v));
          this.rows.add(new Slider("Triggerbot delay", 70, 500, 10, () -> c.delay, v -> c.delay = (int)Math.round(v), v -> Math.round(v) + "ms"));
       }

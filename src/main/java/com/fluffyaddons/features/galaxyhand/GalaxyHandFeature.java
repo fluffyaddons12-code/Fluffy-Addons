@@ -22,7 +22,7 @@ public final class GalaxyHandFeature extends Feature {
    private KeyMapping menuKey;
 
    private GalaxyHandFeature() {
-      super("galaxyhand", "Hand Customization", "Animated designs and colours on your hand, held items and (optionally) your whole character", Category.COSMETICS, true);
+      super("galaxyhand", "Hand Customization", "Animated designs and colors on your hand, held items and (optionally) your whole character", Category.COSMETICS, true);
    }
 
    @Override

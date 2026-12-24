@@ -187,7 +187,7 @@ public final class LoreModifications {
       static final DyeHex INSTANCE = new DyeHex();
 
       private DyeHex() {
-         super("lore_dyehex", "Dye Hex", "Shows the hex colour of dyed leather armour");
+         super("lore_dyehex", "Dye Hex", "Shows the hex color of dyed leather armour");
       }
 
       @Override

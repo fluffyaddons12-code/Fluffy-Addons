@@ -293,7 +293,7 @@ public final class Rift {
 
       @Override
       public net.minecraft.client.gui.screens.Screen createSettingsScreen(net.minecraft.client.gui.screens.Screen parent) {
-         return new OptsScreen(parent, this, s -> s.color("color", "Box colour", 0xFFFF55FF));
+         return new OptsScreen(parent, this, s -> s.color("color", "Box color", 0xFFFF55FF));
       }
 
       @Override

@@ -376,8 +376,8 @@ public final class SlayerTimer extends Feature {
          this.rows.add(new Toggle("Show HUD", () -> c.hud, v -> c.hud = v));
          this.rows.add(new Link("Move / resize", () -> "Edit GUI", () -> new HudEditorScreen(this)));
          this.rows.add(new Toggle("Hide when no quest", () -> c.hideIdle, v -> c.hideIdle = v));
-         this.rows.add(new ColorPicker("Title colour", () -> c.titleColor, v -> c.titleColor = v));
-         this.rows.add(new ColorPicker("Text colour", () -> c.textColor, v -> c.textColor = v));
+         this.rows.add(new ColorPicker("Title color", () -> c.titleColor, v -> c.titleColor = v));
+         this.rows.add(new ColorPicker("Text color", () -> c.textColor, v -> c.textColor = v));
          this.rows.add(new Toggle("Background", () -> c.background, v -> c.background = v));
          this.rows.add(new Slider("Background opacity", 0.0, 100.0, 5.0, () -> c.opacity, v -> c.opacity = (int)Math.round(v), v -> Math.round(v) + "%"));
          this.rows.add(new Toggle("Outline", () -> c.outline, v -> c.outline = v));

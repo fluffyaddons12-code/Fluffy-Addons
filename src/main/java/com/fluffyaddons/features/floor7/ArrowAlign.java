@@ -216,8 +216,8 @@ public final class ArrowAlign extends Feature {
          this.rows.add(new Toggle("Block wrong clicks", () -> c.blockWrongClicks, v -> c.blockWrongClicks = v));
          this.rows.add(new Toggle("Crouching lets wrong clicks through", () -> c.sneakAllows, v -> c.sneakAllows = v));
          this.rows.add(new Header("Look"));
-         this.rows.add(new Toggle("Colour by clicks left", () -> c.gradient, v -> c.gradient = v));
-         this.rows.add(new ColorPicker("Colour (when not by clicks)", () -> c.color, v -> c.color = v));
+         this.rows.add(new Toggle("Color by clicks left", () -> c.gradient, v -> c.gradient = v));
+         this.rows.add(new ColorPicker("Color (when not by clicks)", () -> c.color, v -> c.color = v));
          this.rows.add(new Toggle("Highlight frames", () -> c.boxes, v -> c.boxes = v));
          this.rows.add(new Slider("Number size", 0.5, 3.0, 0.1, () -> c.scale, v -> c.scale = (float)v, v -> String.format("%.1fx", v)));
       }

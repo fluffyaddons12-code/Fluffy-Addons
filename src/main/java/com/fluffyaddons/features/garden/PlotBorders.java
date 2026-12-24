@@ -124,8 +124,8 @@ public final class PlotBorders extends Feature {
    public Screen createSettingsScreen(Screen parent) {
       return new OptsScreen(parent, this, s -> s.key("Show or hide", key)
          .slider("gap", "Space between the upright lines", 4, 48, 4, 12, v -> Math.round(v) + " blocks")
-         .color("color", "Colour", 0xFFFFD166)
+         .color("color", "Color", 0xFFFFD166)
          .toggle("pests", "Also around plots with pests", true)
-         .color("pestColor", "Colour with pests", 0xFFFF5555));
+         .color("pestColor", "Color with pests", 0xFFFF5555));
    }
 }

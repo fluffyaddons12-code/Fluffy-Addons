@@ -28,9 +28,9 @@ public class CustomNamesScreen extends FluffyScreen {
 
       this.rows.add(new Header("Your Name"));
       this.rows.add(new TextInput("Custom name", "Your Minecraft name", 600, () -> c.name, v -> c.name = v));
-      this.rows.add(new ColorPicker("Colour", false, () -> c.nameColor, v -> c.nameColor = v));
+      this.rows.add(new ColorPicker("Color", false, () -> c.nameColor, v -> c.nameColor = v));
       this.rows.add(new Toggle("Gradient", () -> c.nameGradient, v -> c.nameGradient = v));
-      this.rows.add(new ColorPicker("Gradient end colour", false, () -> c.nameColor2, v -> c.nameColor2 = v));
+      this.rows.add(new ColorPicker("Gradient end color", false, () -> c.nameColor2, v -> c.nameColor2 = v));
       this.rows.add(new Toggle("Bold", () -> c.nameBold, v -> c.nameBold = v));
       this.rows.add(new Toggle("Italic", () -> c.nameItalic, v -> c.nameItalic = v));
       this.rows.add(new Toggle("Underline", () -> c.nameUnderline, v -> c.nameUnderline = v));
@@ -40,13 +40,13 @@ public class CustomNamesScreen extends FluffyScreen {
       this.rows.add(new Header("Your Prefix (Replaces Your Hypixel Rank)"));
       this.rows.add(new TextInput("Prefix", "e.g. OWNER, empty keeps your rank", 600, () -> c.rank, v -> c.rank = v));
       this.rows.add(new Toggle("Wrap in [brackets]", () -> c.rankBrackets, v -> c.rankBrackets = v));
-      this.rows.add(new ColorPicker("Colour", false, () -> c.rankColor, v -> c.rankColor = v));
+      this.rows.add(new ColorPicker("Color", false, () -> c.rankColor, v -> c.rankColor = v));
       this.rows.add(new Toggle("Gradient", () -> c.rankGradient, v -> c.rankGradient = v));
-      this.rows.add(new ColorPicker("Gradient end colour", false, () -> c.rankColor2, v -> c.rankColor2 = v));
+      this.rows.add(new ColorPicker("Gradient end color", false, () -> c.rankColor2, v -> c.rankColor2 = v));
       this.rows.add(new Toggle("Bold", () -> c.rankBold, v -> c.rankBold = v));
       this.rows.add(new Toggle("Italic", () -> c.rankItalic, v -> c.rankItalic = v));
       this.rows.add(new Toggle("Underline", () -> c.rankUnderline, v -> c.rankUnderline = v));
-      this.rows.add(new Status("Tip", () -> "& codes in the text override the colours (styles from the website show up here as codes)"));
+      this.rows.add(new Status("Tip", () -> "& codes in the text override the colors (styles from the website show up here as codes)"));
 
       this.rows.add(new Header("Name Key"));
       this.rows.add(new Status("Name keys", () -> License.nameKeysRequired() ? "Needed to set a name" : "Not needed right now"));

@@ -135,7 +135,7 @@ public final class ExperimentSolver extends Feature {
             this.rows.add(new Toggle("Enabled", INSTANCE::isEnabled, INSTANCE::setEnabled));
             this.rows.add(new Header("Chronomatron"));
             this.rows.add(new Toggle("Solve Chronomatron", () -> c.chronomatron, v -> c.chronomatron = v));
-            this.rows.add(new Toggle("Show the colour after next", () -> c.chronoShowNext, v -> c.chronoShowNext = v));
+            this.rows.add(new Toggle("Show the color after next", () -> c.chronoShowNext, v -> c.chronoShowNext = v));
             this.rows.add(new Header("Ultrasequencer"));
             this.rows.add(new Toggle("Solve Ultrasequencer", () -> c.ultrasequencer, v -> c.ultrasequencer = v));
             this.rows.add(new Toggle("Show numbers on slots", () -> c.ultraNumbers, v -> c.ultraNumbers = v));

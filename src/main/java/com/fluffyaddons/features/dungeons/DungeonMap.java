@@ -333,8 +333,8 @@ public final class DungeonMap extends Feature {
          this.rows.add(new Slider("Head size", 0.5, 3.0, 0.1, () -> c.headScale, v -> c.headScale = (float)v, v -> String.format(Locale.ROOT, "%.1fx", v)));
          this.rows.add(new Slider("Name size", 0.2, 1.5, 0.05, () -> c.nameScale, v -> c.nameScale = (float)v, v -> String.format(Locale.ROOT, "%.2fx", v)));
          this.rows.add(new Slider("Head border", 0, 6, 1, () -> c.headBorder, v -> c.headBorder = (int)Math.round(v), v -> Math.round(v) + "px"));
-         this.rows.add(new Toggle("Class coloured border", () -> c.classBorder, v -> c.classBorder = v));
-         this.rows.add(new Toggle("Class coloured names", () -> c.classNames, v -> c.classNames = v));
+         this.rows.add(new Toggle("Class colored border", () -> c.classBorder, v -> c.classBorder = v));
+         this.rows.add(new Toggle("Class colored names", () -> c.classNames, v -> c.classNames = v));
          this.rows.add(new Header("Look"));
          this.rows.add(new Slider("Background opacity", 0, 100, 5, () -> (c.background >>> 24) * 100.0 / 255.0,
             v -> c.background = Math.round((float)(v * 2.55)) << 24, v -> Math.round(v) + "%"));

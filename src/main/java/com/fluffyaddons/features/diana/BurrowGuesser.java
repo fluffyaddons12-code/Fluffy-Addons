@@ -940,7 +940,7 @@ public final class BurrowGuesser extends Feature {
             .color("color1", "Start burrow", COLORS[1])
             .color("color2", "Mob burrow", COLORS[2])
             .color("color3", "Treasure burrow", COLORS[3])
-            .toggle("lastColor", "Own colour for a chain's last one", true)
+            .toggle("lastColor", "Own color for a chain's last one", true)
             .color("colorLast", "Last burrow", LAST_COLOR)
             .header("Chat")
             .toggle("hideBurrows", "Hide burrow messages", false)

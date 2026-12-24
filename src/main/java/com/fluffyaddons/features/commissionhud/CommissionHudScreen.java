@@ -28,11 +28,11 @@ public class CommissionHudScreen extends FluffyScreen {
          this.rows.add(new Dropdown("Layout", CommissionHud.LAYOUTS, () -> c.layout, v -> c.layout = v));
       } else {
          this.rows.add(new Toggle("Show header", () -> c.showHeader, v -> c.showHeader = v));
-         this.rows.add(new Toggle("Progress colours", () -> c.progressColors, v -> c.progressColors = v));
-         this.rows.add(new ColorPicker("Header colour", () -> c.headerColor, v -> c.headerColor = v));
-         this.rows.add(new ColorPicker("Name colour", () -> c.nameColor, v -> c.nameColor = v));
-         this.rows.add(new ColorPicker("Percent colour", () -> c.percentColor, v -> c.percentColor = v));
-         this.rows.add(new ColorPicker("Done colour", () -> c.doneColor, v -> c.doneColor = v));
+         this.rows.add(new Toggle("Progress colors", () -> c.progressColors, v -> c.progressColors = v));
+         this.rows.add(new ColorPicker("Header color", () -> c.headerColor, v -> c.headerColor = v));
+         this.rows.add(new ColorPicker("Name color", () -> c.nameColor, v -> c.nameColor = v));
+         this.rows.add(new ColorPicker("Percent color", () -> c.percentColor, v -> c.percentColor = v));
+         this.rows.add(new ColorPicker("Done color", () -> c.doneColor, v -> c.doneColor = v));
       }
       this.rows.add(new Header("When to show"));
       this.rows.add(new Toggle("Show over Commissions menu", () -> c.showOverMenus, v -> c.showOverMenus = v));
