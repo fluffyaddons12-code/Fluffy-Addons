@@ -23,6 +23,13 @@ layout(std140) uniform SkyConfig {
 };
 
 layout(location = 0) in vec2 texCoord;
+// Worked out once for the whole sky by the vertex shader.
+layout(location = 1) flat in vec4 Lean;   // cos and sin of the tilt, cos and sin of the turning
+layout(location = 2) flat in vec2 Rise;   // cos and sin of the star angle
+layout(location = 3) flat in vec4 Tail0;  // shooting star: tail, 1 while it flies
+layout(location = 4) flat in vec4 Line0;  // tail to head, how bright
+layout(location = 5) flat in vec4 Tail1;
+layout(location = 6) flat in vec4 Line1;
 
 layout(location = 0) out vec4 fragColor;
 
@@ -38,11 +45,9 @@ vec2 around(vec3 d) {
     return vec2(atan(d.z, d.x) / (2.0 * PI) + 0.5, clamp(acos(clamp(d.y, -1.0, 1.0)) / PI, 0.001, 0.999));
 }
 
-// One possible star in each cell of a grid on the six sides of a cube, so they don't bunch up at the top.
-vec3 starLayer(vec3 d, float cells, float amount, float size, float pixel) {
+// Which side of a cube a direction goes through, and where on it.
+void cube(vec3 d, out vec2 uv, out float face) {
     vec3 a = abs(d);
-    float face;
-    vec2 uv;
     if (a.x >= a.y && a.x >= a.z) {
         uv = d.yz / a.x;
         face = d.x > 0.0 ? 0.0 : 1.0;
@@ -53,11 +58,17 @@ vec3 starLayer(vec3 d, float cells, float amount, float size, float pixel) {
         uv = d.xy / a.z;
         face = d.z > 0.0 ? 4.0 : 5.0;
     }
+}
+
+// One possible star in each cell of a grid on the six sides of a cube, so they don't bunch up at the top.
+vec3 starLayer(vec2 uv, float face, float cells, float amount, float size, float pixel) {
     vec2 at = uv * cells;
     vec3 id = vec3(floor(at), face + cells);
     if (hash(id) > amount) return vec3(0.0);
     vec2 middle = 0.2 + 0.6 * vec2(hash(id + 17.0), hash(id + 41.0));
     float far = length(fract(at) - middle) / cells;
+    // Past the widest a star here could be: nothing to add.
+    if (far >= max(size * 1.5, pixel * 0.7)) return vec3(0.0);
     float strength = 0.35 + 0.65 * hash(id + 5.0);
     float radius = max(size * (0.5 + strength), pixel * 0.7);
     float light = smoothstep(radius, radius * 0.2, far) * strength;
@@ -67,25 +78,10 @@ vec3 starLayer(vec3 d, float cells, float amount, float size, float pixel) {
     return tint * light;
 }
 
-vec3 shooting(vec3 d) {
-    vec3 sum = vec3(0.0);
-    for (int i = 0; i < 2; i++) {
-        float every = 22.0 / Stars.w + float(i) * 1.7;
-        float n = floor(Info.y / every);
-        float t = fract(Info.y / every) * every; // seconds into this one
-        if (t > 1.2) continue;
-        vec3 seed = vec3(mod(n, 997.0), float(i) * 13.0, 7.0);
-        float turn = hash(seed) * 2.0 * PI;
-        vec3 from = normalize(vec3(cos(turn), 0.35 + hash(seed + 1.0), sin(turn)));
-        vec3 way = normalize(cross(from, vec3(hash(seed + 2.0) - 0.5, 1.0, hash(seed + 3.0) - 0.5)));
-        vec3 head = normalize(from + way * t * 0.45);
-        vec3 tail = normalize(from + way * max(0.0, t * 0.45 - 0.16));
-        vec3 line = head - tail;
-        float k = clamp(dot(d - tail, line) / max(dot(line, line), 1e-6), 0.0, 1.0);
-        float far = length(d - tail - line * k);
-        sum += vec3(smoothstep(0.0025 * (0.3 + k), 0.0, far) * k * (1.0 - smoothstep(0.8, 1.2, t)));
-    }
-    return sum;
+float shootingStar(vec3 d, vec4 tail, vec4 line) {
+    float k = clamp(dot(d - tail.xyz, line.xyz) / max(dot(line.xyz, line.xyz), 1e-6), 0.0, 1.0);
+    float far = length(d - tail.xyz - line.xyz * k);
+    return smoothstep(0.0025 * (0.3 + k), 0.0, far) * k * line.w;
 }
 
 vec3 clouds(vec3 d, int style) {
@@ -97,7 +93,8 @@ vec3 clouds(vec3 d, int style) {
     float churn = min(Motion.y * 2.0, 0.45);
     float r = mix(one.r, one.r * (0.45 + 1.1 * two.g), churn);
     float g = mix(one.g, one.g * (0.45 + 1.1 * two.r), churn);
-    float strength = First.w * (1.0 - Motion.z * (0.5 + 0.5 * sin(Info.y * 1.3 + uv.x * 12.566)) * 0.6);
+    float strength = First.w;
+    if (Motion.z > 0.0) strength *= 1.0 - Motion.z * (0.5 + 0.5 * sin(Info.y * 1.3 + uv.x * 12.566)) * 0.6;
 
     vec3 c = Back.rgb;
     if (style == 6) { // gradient: background at the top, first colour at the horizon, second below
@@ -235,11 +232,6 @@ void main() {
     float fade = Extra.x <= 0.0 ? 1.0 : smoothstep(-Extra.x * 0.35, Extra.x * 0.6, world.y);
     if (fade <= 0.0) discard;
 
-    // The sky leans by the tilt and turns slowly about its own axis.
-    float ct = cos(Motion.w), st = sin(Motion.w);
-    float spin = Info.y * Motion.x * 0.02;
-    float sa = sin(Sun.w), ca = cos(Sun.w);
-    float cs = cos(spin), ss = sin(spin);
     vec3 look = world;
     float bend = 0.0;
     float away = 100.0; // how far from the hole, in hole radii
@@ -255,6 +247,9 @@ void main() {
         }
     }
     // Clouds and stars rise and set with the time, as the game's stars do.
+    // The sky leans by the tilt and turns slowly about its own axis.
+    float ct = Lean.x, st = Lean.y, cs = Lean.z, ss = Lean.w;
+    float ca = Rise.x, sa = Rise.y;
     vec3 timed = vec3(ca * look.x + sa * look.y, ca * look.y - sa * look.x, look.z);
     vec3 d = vec3(timed.x, ct * timed.y - st * timed.z, st * timed.y + ct * timed.z);
     d = vec3(cs * d.x - ss * d.z, d.y, ss * d.x + cs * d.z);
@@ -273,10 +268,15 @@ void main() {
     float dark = 1.0 - 0.92 * day;
     if (Stars.x > 0.0) {
         float size = 0.0016 * Stars.y;
-        colour += starLayer(d, 60.0, Stars.x * 0.55, size, pixel) * dark;
-        colour += starLayer(d, 140.0, Stars.x * 0.35, size * 0.55, pixel) * 0.7 * dark;
+        vec2 uv;
+        float face;
+        cube(d, uv, face);
+        colour += starLayer(uv, face, 60.0, Stars.x * 0.55, size, pixel) * dark;
+        colour += starLayer(uv, face, 140.0, Stars.x * 0.35, size * 0.55, pixel) * 0.7 * dark;
     }
-    if (Stars.w > 0.5) colour += shooting(world) * dark;
+    // Most of the time none is flying.
+    if (Tail0.w > 0.5) colour += shootingStar(world, Tail0, Line0) * dark;
+    if (Tail1.w > 0.5) colour += shootingStar(world, Tail1, Line1) * dark;
 
     if (Glow.a > 0.0) {
         // Strongest along the horizon on the sun's side, with a faint ring all the way round.

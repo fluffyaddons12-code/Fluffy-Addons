@@ -2,6 +2,10 @@
 # Each release starts with a line "##" + space + version. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top, BELOW these comment lines.
 
+## 1.21.87
+* Custom Sky is lighter to draw and looks the same
+- The sky works out its turning and its shooting stars once a frame instead of for every pixel, and skips star math where no star can show, about 15% less drawing work for the sky in testing
+
 ## 1.21.86
 * The mod menu opens where you closed it: the same category or module settings, scrolled to the same place, also after a restart
 * All item menus have the new clean look: Item Rename, Item List, recipes, Item Finder, pets, storage, Missing MP and the auction boxes

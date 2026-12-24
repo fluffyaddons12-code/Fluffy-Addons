@@ -34,7 +34,7 @@ final class SkyDraw implements AutoCloseable {
 
    private static final RenderPipeline PIPELINE = RenderPipeline.builder()
       .withLocation(FluffyAddons.id("pipeline/custom_sky"))
-      .withVertexShader("core/screenquad")
+      .withVertexShader(FluffyAddons.id("core/custom_sky"))
       .withFragmentShader(FluffyAddons.id("core/custom_sky"))
       .withBindGroupLayout(
          BindGroupLayout.builder()
