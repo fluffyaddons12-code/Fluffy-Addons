@@ -5,7 +5,7 @@ import java.util.List;
 
 /** Ready-made stacks to start from. */
 final class Looks {
-   static final String[] NAMES = {"Vivid", "Cinematic", "Golden Hour", "Cold Night", "Fantasy Glow", "Old Film", "Noir", "Retro"};
+   static final String[] NAMES = {"Vivid", "Cinema", "Golden", "Cold", "Fantasy", "Old Film", "Noir", "Retro"};
 
    static List<Layer> get(int i) {
       List<Layer> look = switch (i) {

@@ -17,7 +17,6 @@ import net.minecraft.client.gui.screens.TitleScreen;
 /** Menu Backgrounds: your own picture or GIF behind Minecraft's menus. */
 public final class MenuBackgrounds extends Feature {
    public static final MenuBackgrounds INSTANCE = new MenuBackgrounds();
-   private static final String[] PLACES = {"Main menu", "Other menus", "Loading screens", "Menus while in a world"};
    private static final long FADE_MS = 1200L;
    private int editing;
 
@@ -127,14 +126,19 @@ public final class MenuBackgrounds extends Feature {
    }
 
    @Override
-   public net.minecraft.client.gui.screens.Screen createSettingsScreen(Screen parent) {
-      this.editing = 0;
-      return new OptsScreen(parent, this, s -> {
-         s.dropdown("Editing", () -> PLACES, () -> this.editing, v -> this.editing = v)
-            .toggle("Custom background here", () -> this.place().on, v -> this.place().on = v)
-            .toggle("Same as main menu", () -> this.editing == 0 || this.place().sameAsMain, v -> this.place().sameAsMain = v)
-            .toggle("Slideshow of all your pictures", () -> this.place().slideshow, v -> this.place().slideshow = v)
-            .slider("Slideshow: seconds each", 5, 120, 5, () -> this.place().seconds, v -> this.place().seconds = (int)Math.round(v), v -> Math.round(v) + "s");
+   public Screen createSettingsScreen(Screen parent) {
+      return this.settings(parent, 0);
+   }
+
+   Screen settings(Screen parent, int which) {
+      this.editing = which;
+      return new BackgroundScreen(parent, this, which, () -> (which == 0 || !this.place().sameAsMain ? this.place() : Cfg.get().places[0]).look, () -> this.place().sameAsMain = false, s -> {
+         s.toggle("Show it here", () -> this.place().on, v -> this.place().on = v);
+         if (which != 0) {
+            s.toggle("Same as main menu", () -> this.place().sameAsMain, v -> this.place().sameAsMain = v);
+         }
+         s.toggle("Slideshow of all your pictures", () -> this.place().slideshow, v -> this.place().slideshow = v)
+            .slider("Seconds each", 5, 120, 5, () -> this.place().seconds, v -> this.place().seconds = (int)Math.round(v), v -> Math.round(v) + "s");
          Look.rows(s, () -> this.place().look);
          Look.quality(s);
       }).onSave(() -> Cfg.get().save()).onReset(() -> JsonConfig.assign(Cfg.get(), new Cfg()));

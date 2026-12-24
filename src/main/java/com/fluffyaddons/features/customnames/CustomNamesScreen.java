@@ -2,7 +2,11 @@ package com.fluffyaddons.features.customnames;
 
 import com.fluffyaddons.core.License;
 import com.fluffyaddons.core.ui.FluffyScreen;
-import com.fluffyaddons.core.ui.Fonts;
+import com.fluffyaddons.core.ui.Draw;
+import com.fluffyaddons.core.ui.Mannequin;
+import com.fluffyaddons.core.ui.Scenery;
+import com.fluffyaddons.core.ui.Theme;
+import com.fluffyaddons.core.ui.Thumbs;
 import java.util.List;
 import java.util.function.Supplier;
 import net.minecraft.client.Minecraft;
@@ -20,7 +24,6 @@ public class CustomNamesScreen extends FluffyScreen {
    protected void buildRows() {
       CustomNamesConfig c = CustomNamesConfig.get();
       this.rows.add(new Toggle("Enabled", CustomNames.INSTANCE::isEnabled, CustomNames.INSTANCE::setEnabled));
-      this.rows.add(new Preview());
       this.rows.add(new Status("Account", () -> {
          Minecraft mc = Minecraft.getInstance();
          return mc.player != null ? mc.player.getGameProfile().name() : mc.getUser().getName();
@@ -58,6 +61,73 @@ public class CustomNamesScreen extends FluffyScreen {
       this.rows.add(new Toggle("Show prefixes instead of ranks", () -> c.showPrefixes, v -> c.showPrefixes = v));
       this.rows.add(new Toggle("Prefix players with no rank", () -> c.prefixWithoutRank, v -> c.prefixWithoutRank = v));
       this.rows.add(new Toggle("Show your own name and prefix", () -> c.showOwn, v -> c.showOwn = v));
+   }
+
+   @Override
+   protected int stageWidth() {
+      return 300;
+   }
+
+   /** Your character with the name over it, and a chat line, the way others will see them. */
+   @Override
+   protected void drawStage(GuiGraphicsExtractor g, int x, int y, int w, int h, int mx, int my) {
+      int ph = h - 30;
+      if (!Thumbs.draw(g, "scenery night", x, y, w, ph, () -> new Thumbs.Pixels(night(160, 120), 160, 120))) {
+         g.fill(x, y, x + w, y + ph, Theme.sunken());
+      }
+      Mannequin.draw(g, this.font, x, y + 34, w, ph - 36, 0.44F, 0.55F, 180.0F, 0.0F, s -> null);
+      List<NameFormat.Glyph> name = this.name();
+      int nw = Math.min(w - 12, width(name));
+      int nx = x + (w - nw) / 2;
+      g.fill(nx - 4, y + 16, nx + nw + 4, y + 30, 0x90000000);
+      draw(g, name, nx, y + 19, x + w - 6);
+      Draw.roundFill(g, x, y + h - 24, w, 24, Math.min(Theme.radius(), 6), Theme.sunken());
+      List<NameFormat.Glyph> chat = new java.util.ArrayList<>(name);
+      chat.addAll(NameFormat.parse("&f: hi!"));
+      draw(g, chat, x + 8, y + h - 16, x + w - 6);
+   }
+
+   private static int[] night(int w, int h) {
+      int[] px = Scenery.land(w, h, true);
+      for (int i = 0; i < px.length; i++) {
+         if (px[i] == 0) {
+            px[i] = Scenery.mix(0xFF16122E, 0xFF4A3A78, (double)(i / w) / h / 0.6);
+         }
+      }
+      return px;
+   }
+
+   private List<NameFormat.Glyph> name() {
+      CustomNamesConfig c = CustomNamesConfig.get();
+      Minecraft mc = Minecraft.getInstance();
+      String ign = mc.player != null ? mc.player.getGameProfile().name() : "You";
+      String rank = c.rankCodes();
+      String name = c.nameCodes();
+      List<NameFormat.Glyph> glyphs = new java.util.ArrayList<>(NameFormat.parse(rank.isEmpty() ? "&b[MVP&c+&b]" : rank));
+      glyphs.addAll(NameFormat.parse("&r " + (name.isEmpty() ? "&b" + ign : name)));
+      return glyphs;
+   }
+
+   private int width(List<NameFormat.Glyph> glyphs) {
+      int total = 0;
+      for (NameFormat.Glyph gl : glyphs) {
+         total += this.font.width(new String(Character.toChars(gl.codePoint())));
+      }
+      return total;
+   }
+
+   /** Minecraft's own font, since that is what names in the game use. */
+   private void draw(GuiGraphicsExtractor g, List<NameFormat.Glyph> glyphs, int x, int y, int right) {
+      for (NameFormat.Glyph gl : glyphs) {
+         String ch = new String(Character.toChars(gl.codePoint()));
+         int cw = this.font.width(ch);
+         if (x + cw > right) {
+            return;
+         }
+         TextColor col = gl.color();
+         g.text(this.font, ch, x, y, 0xFF000000 | (col == null ? 0xFFFFFF : col.getValue()), true);
+         x += cw;
+      }
    }
 
    @Override
@@ -99,44 +169,6 @@ public class CustomNamesScreen extends FluffyScreen {
       protected String value() {
          String v = this.value.get();
          return v.length() > 44 ? v.substring(0, 43) + "…" : v;
-      }
-   }
-
-   /** Shows your prefix and name the way others will see them. */
-   private class Preview extends Row {
-      Preview() {
-         super("Preview");
-      }
-
-      @Override
-      protected String value() {
-         return "";
-      }
-
-      @Override
-      protected void draw(GuiGraphicsExtractor g) {
-         super.draw(g);
-         CustomNamesConfig c = CustomNamesConfig.get();
-         Minecraft mc = Minecraft.getInstance();
-         String ign = mc.player != null ? mc.player.getGameProfile().name() : "You";
-         String rank = c.rankCodes();
-         String name = c.nameCodes();
-         List<NameFormat.Glyph> glyphs = new java.util.ArrayList<>();
-         glyphs.addAll(NameFormat.parse(rank.isEmpty() ? "&b[MVP&c+&b]" : rank));
-         glyphs.addAll(NameFormat.parse("&r " + (name.isEmpty() ? "&b" + ign : name)));
-         glyphs.addAll(NameFormat.parse("&f: hi!"));
-         int total = 0;
-         for (NameFormat.Glyph gl : glyphs) {
-            total += Fonts.width(CustomNamesScreen.this.font, new String(Character.toChars(gl.codePoint())));
-         }
-         int x = this.x + this.w - 8 - total;
-         int ty = this.textY();
-         for (NameFormat.Glyph gl : glyphs) {
-            String ch = new String(Character.toChars(gl.codePoint()));
-            TextColor col = gl.color();
-            Fonts.text(g, CustomNamesScreen.this.font, ch, x, ty, 0xFF000000 | (col == null ? 0xFFFFFF : col.getValue()), false);
-            x += Fonts.width(CustomNamesScreen.this.font, ch);
-         }
       }
    }
 }

@@ -4,25 +4,39 @@ import com.fluffyaddons.core.ui.Draw;
 import com.fluffyaddons.core.ui.FluffyScreen;
 import com.fluffyaddons.core.ui.Fonts;
 import com.fluffyaddons.core.ui.Palette;
+import com.fluffyaddons.core.ui.PixelIcons;
+import com.fluffyaddons.core.ui.Scenery;
 import com.fluffyaddons.core.ui.Theme;
+import com.fluffyaddons.core.ui.Thumbs;
 import com.fluffyaddons.core.util.Keys;
 import java.util.function.BooleanSupplier;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
 
-/** Settings with a live preview beside them; with "Draw your own" picked, the drawing board sits under the preview. */
+/** Settings with a live preview and the shapes beside them; with "Draw" picked, the drawing board sits beside the preview. */
 final class CrosshairScreen extends FluffyScreen {
-   private static final int CARD = 137;
-   private static final int EDGE = 8;
+   private static final String[] NAMES = {"Cross", "Dot", "Circle", "T", "X", "Square", "Arrow", "Draw"};
    /** Room under the drawing board for the hint. */
    private static final int HINT = 14;
+   private static final int SPACE = 6;
    private final CrosshairShape preview = new CrosshairShape();
+   /** One small crosshair per shape for the tiles, so each keeps its worked-out rectangles. */
+   private final CrosshairShape[] icons = new CrosshairShape[Crosshair.SHAPES.length];
+   private final Crosshair.Cfg[] iconLooks = new Crosshair.Cfg[Crosshair.SHAPES.length];
+   private Tiles shapes;
    /** 0 = not drawing, 1 = adding squares, 2 = removing them. */
    private int brush;
 
    CrosshairScreen(Screen parent) {
       super(Crosshair.INSTANCE.name, parent);
+      for (int i = 0; i < this.icons.length; i++) {
+         this.icons[i] = new CrosshairShape();
+         Crosshair.Cfg c = this.iconLooks[i] = new Crosshair.Cfg();
+         c.shape = i;
+         c.outline = false;
+         c.dotSize = 2;
+      }
    }
 
    private static Crosshair.Cfg cfg() {
@@ -33,17 +47,28 @@ final class CrosshairScreen extends FluffyScreen {
    protected void buildRows() {
       Crosshair.Cfg c = cfg();
       BooleanSupplier drawn = () -> c.shape == Crosshair.DRAWN;
-      BooleanSupplier noLines = () -> c.shape == Crosshair.DRAWN || c.shape == Crosshair.DOT;
       this.rows.add(new Toggle("Enabled", Crosshair.INSTANCE::isEnabled, Crosshair.INSTANCE::setEnabled));
-      this.rows.add(new Header("Shape"));
-      this.rows.add(new Dropdown("Shape", Crosshair.SHAPES, () -> c.shape, v -> c.shape = v));
-      this.lock(new Slider("Size", 1, 20, 0.5, () -> c.length, v -> c.length = v, CrosshairScreen::num), noLines);
-      this.lock(new Slider("Thickness", 0.5, 6, 0.5, () -> c.thickness, v -> c.thickness = v, CrosshairScreen::num), noLines);
-      this.lock(new Slider("Gap", 0, 15, 0.5, () -> c.gap, v -> c.gap = v, CrosshairScreen::num), () -> c.shape != Crosshair.CROSS && c.shape != Crosshair.T && c.shape != Crosshair.X);
-      this.lock(new Toggle("Center dot", () -> c.dot, v -> c.dot = v), noLines);
-      this.lock(new Slider("Dot size", 0.5, 8, 0.5, () -> c.dotSize, v -> c.dotSize = v, CrosshairScreen::num), () -> drawn.getAsBoolean() || c.shape != Crosshair.DOT && !c.dot);
-      this.lock(new Slider("Drawing scale", 0.5, 3, 0.5, () -> c.cell, v -> c.cell = v, v -> num(v) + "x"), () -> !drawn.getAsBoolean());
-      this.lock(new Action("Clear drawing", () -> java.util.Arrays.fill(c.drawing, 0)), () -> !drawn.getAsBoolean());
+      this.shapes = new Tiles("", Crosshair.SHAPES.length, 0.62F, () -> NAMES, () -> c.shape, v -> {
+         c.shape = v;
+         this.rebuildSoon();
+      }, this::icon);
+      if (drawn.getAsBoolean()) {
+         this.rows.add(new Slider("Drawing scale", 0.5, 3, 0.5, () -> c.cell, v -> c.cell = v, v -> num(v) + "x"));
+         this.rows.add(new Action("Clear drawing", () -> java.util.Arrays.fill(c.drawing, 0)));
+      } else if (c.shape != Crosshair.DOT) {
+         this.rows.add(new Slider("Size", 1, 20, 0.5, () -> c.length, v -> c.length = v, CrosshairScreen::num));
+         this.rows.add(new Slider("Thickness", 0.5, 6, 0.5, () -> c.thickness, v -> c.thickness = v, CrosshairScreen::num));
+         if (c.shape == Crosshair.CROSS || c.shape == Crosshair.T || c.shape == Crosshair.X) {
+            this.rows.add(new Slider("Gap", 0, 15, 0.5, () -> c.gap, v -> c.gap = v, CrosshairScreen::num));
+         }
+         this.rows.add(new Toggle("Center dot", () -> c.dot, v -> {
+            c.dot = v;
+            this.rebuildSoon();
+         }));
+      }
+      if (!drawn.getAsBoolean() && (c.dot || c.shape == Crosshair.DOT)) {
+         this.rows.add(new Slider("Dot size", 0.5, 8, 0.5, () -> c.dotSize, v -> c.dotSize = v, CrosshairScreen::num));
+      }
       this.rows.add(new Header("Color"));
       this.lock(new ColorPicker("Color", () -> c.color, v -> c.color = v), () -> c.invert);
       this.lock(new Slider("Opacity", 0.1, 1, 0.05, () -> c.opacity, v -> c.opacity = v, v -> Math.round(v * 100) + "%"), () -> c.invert);
@@ -67,39 +92,70 @@ final class CrosshairScreen extends FluffyScreen {
       return v == Math.rint(v) ? String.valueOf((int)v) : String.valueOf(v);
    }
 
+   private void icon(GuiGraphicsExtractor g, int i, int x, int y, int w, int h) {
+      if (i == Crosshair.DRAWN) {
+         PixelIcons.EDIT.centered(g, x, y, w, h, TEXT);
+         return;
+      }
+      int scale = Math.max(1, this.minecraft.getWindow().getGuiScale());
+      this.icons[i].draw(g, this.iconLooks[i], (x + w / 2.0F) * scale, (y + h / 2.0F) * scale, 0.0F, 0xFFFFFF);
+   }
+
    @Override
-   protected int cardWidth() {
-      return CARD;
+   protected int stageWidth() {
+      return 404;
+   }
+
+   private boolean drawing() {
+      return cfg().shape == Crosshair.DRAWN;
+   }
+
+   /** Height of the picture above the shape tiles. */
+   private int viewH() {
+      return this.stageH - this.shapes.h - 2;
    }
 
    private int cell() {
-      return Math.max(3, Math.min((CARD - 2 * EDGE) / Crosshair.GRID, (this.panelH - HEADER - HINT - 56) / Crosshair.GRID));
+      return Math.max(3, Math.min((this.stageW * 3 / 5) / Crosshair.GRID, (this.viewH() - HINT) / Crosshair.GRID));
    }
 
    private int boardX() {
-      return this.cardX + (CARD - this.cell() * Crosshair.GRID) / 2;
+      return this.stageX + this.stageW - this.cell() * Crosshair.GRID - 2;
    }
 
    private int boardY() {
-      return this.py + this.panelH - HINT - EDGE - this.cell() * Crosshair.GRID;
+      return this.stageY + (this.viewH() - HINT - this.cell() * Crosshair.GRID) / 2;
    }
 
    @Override
-   protected void drawCard(GuiGraphicsExtractor g, int x, int y, int w, int h, int mx, int my) {
+   protected void drawStage(GuiGraphicsExtractor g, int x, int y, int w, int h, int mx, int my) {
       Crosshair.Cfg c = cfg();
-      Fonts.text(g, this.font, "Preview", x + EDGE, y + PAD + 1, -1, false);
-      boolean board = c.shape == Crosshair.DRAWN;
-      int top = y + HEADER - 4;
-      int bottom = board ? this.boardY() - EDGE : y + h - EDGE;
-      // Half bright sky, half dark cave, to see whether it stands out on both.
-      int mid = x + w / 2;
-      g.fill(x + EDGE, top, mid, bottom, 0xFF8FB8E8);
-      g.fill(mid, top, x + w - EDGE, bottom, 0xFF26232E);
+      int tiles = this.stageRow(g, this.shapes, x - 8, y + h - this.shapes.h + 4, w + 16, mx, my);
+      int vh = h - tiles - 2;
+      int vw = this.drawing() ? this.boardX() - SPACE - x : w;
+      if (!Thumbs.draw(g, "scenery", x, y, vw, vh, () -> new Thumbs.Pixels(Scenery.day(192, 108), 192, 108))) {
+         g.fill(x, y, x + vw, y + vh, Theme.sunken());
+      }
       int scale = Math.max(1, this.minecraft.getWindow().getGuiScale());
-      g.enableScissor(x + EDGE, top, x + w - EDGE, bottom);
-      this.preview.draw(g, c, mid * scale, (top + bottom) / 2.0F * scale, 0.0F, Palette.rgb(c.color));
+      g.enableScissor(x, y, x + vw, y + vh);
+      this.preview.draw(g, c, (x + vw / 2.0F) * scale, (y + vh / 2.0F) * scale, 0.0F, Palette.rgb(c.color));
       g.disableScissor();
-      if (board) this.drawBoard(g, c, mx, my);
+      if (c.mobColor && !c.invert && !this.drawing()) {
+         String note = "Changes color on mobs";
+         int nw = Fonts.width(this.font, note) + 12;
+         Draw.roundFill(g, x + 6, y + vh - 22, nw, 16, 5, Theme.fade(Theme.bg(), 0.9F));
+         Fonts.text(g, this.font, note, x + 12, y + vh - 18, TEXT, false);
+      }
+      if (this.drawing()) this.drawBoard(g, c, mx, my);
+   }
+
+   @Override
+   protected boolean clickStage(double mx, double my, int button) {
+      if (this.shapes.contains(mx, my)) {
+         this.shapes.click(mx, my);
+         return true;
+      }
+      return false;
    }
 
    private void drawBoard(GuiGraphicsExtractor g, Crosshair.Cfg c, int mx, int my) {
@@ -133,8 +189,8 @@ final class CrosshairScreen extends FluffyScreen {
          int hy = by + (my - by) / s * s;
          g.fill(hx, hy, hx + s, hy + s, Theme.accent(0.6F));
       }
-      String hint = fit(this.font, "Click or drag to draw", CARD - 2 * EDGE);
-      Fonts.text(g, this.font, hint, this.cardX + (CARD - Fonts.width(this.font, hint)) / 2, by + n + 7, TEXT_MUTED, false);
+      String hint = fit(this.font, "Click or drag to draw", n);
+      Fonts.text(g, this.font, hint, bx + (n - Fonts.width(this.font, hint)) / 2, by + n + 6, TEXT_MUTED, false);
    }
 
    private boolean onBoard(double mx, double my) {

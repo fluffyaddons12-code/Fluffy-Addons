@@ -19,7 +19,7 @@ public final class CustomWeather extends Feature {
    public static final CustomWeather INSTANCE = new CustomWeather();
 
    static final int CLEAR = 0, CLOUDY = 1, RAIN = 2, STORM = 3, SNOW = 4, BLIZZARD = 5, FOG = 6, PETALS = 7, LEAVES = 8, ASH = 9;
-   private static final String[] TYPES = {"Clear", "Cloudy", "Rainy", "Thunderstorm", "Snowy", "Blizzard", "Foggy", "Cherry petals", "Falling leaves", "Ash"};
+   private static final String[] TYPES = {"Clear", "Cloudy", "Rainy", "Storm", "Snowy", "Blizzard", "Foggy", "Petals", "Leaves", "Ash"};
    private static final String[] QUALITY = {"Low (weak PCs)", "Medium", "High"};
    private static final String[] COMPASS = {"North", "North-east", "East", "South-east", "South", "South-west", "West", "North-west"};
 
@@ -160,25 +160,26 @@ public final class CustomWeather extends Feature {
    }
 
    private static String compass(double degrees) {
-      return COMPASS[(int) Math.round(degrees / 45.0) % 8] + " (" + Math.round(degrees) + "\u00B0)";
+      return "From " + COMPASS[(int) Math.round(degrees / 45.0) % 8];
    }
 
    @Override
    public Screen createSettingsScreen(Screen parent) {
       return new OptsScreen(parent, this, s -> s
-         .header("Weather")
-         .dropdown("type", "Weather", TYPES, RAIN)
-         .slider("intensity", "Intensity (how strong)", 0.25, 2, 0.05, 1, CustomWeather::percent)
-         .slider("density", "Density (how much is falling)", 0.1, 3, 0.1, 1, CustomWeather::percent)
-         .dropdown("quality", "Quality", QUALITY, 1)
+         .tiles("type", "Weather", 3, 0.56F, TYPES, RAIN,
+            (g, i, x, y, w, h) -> com.fluffyaddons.core.ui.Thumbs.draw(g, "weather " + i, x, y, w, h, () -> WeatherThumb.paint(i)))
+         .slider("intensity", "Intensity", 0.25, 2, 0.05, 1, CustomWeather::percent)
+         .slider("density", "How much falls", 0.1, 3, 0.1, 1, CustomWeather::percent)
+         .slider("wind", "Wind strength", 0, 5, 0.25, 1, CustomWeather::times)
+         .compass(3, "windDirection", "Wind comes from", 15, 270, CustomWeather::compass)
          .toggle("cycle", "Change by itself", false)
          .slider("cycleMinutes", "Change every", 1, 30, 1, 5, v -> Math.round(v) + " min")
-         .header("Wind")
-         .slider("wind", "Wind strength", 0, 5, 0.25, 1, CustomWeather::times)
-         .slider("windDirection", "Wind comes from", 0, 345, 15, 270, CustomWeather::compass)
+         .dropdown("quality", "Quality", QUALITY, 1)
+         .rest()
          .header("Falling")
          .slider("size", "Size", 0.5, 3, 0.1, 1, CustomWeather::times)
          .slider("speed", "Fall speed", 0.3, 3, 0.1, 1, CustomWeather::times)
+         .beside(2)
          .slider("opacity", "Opacity", 0.2, 1, 0.05, 0.8, CustomWeather::percent)
          .color("rainColor", "Rain color", 0xFFA9C8FF)
          .color("snowColor", "Snow color", 0xFFFFFFFF)
@@ -202,6 +203,7 @@ public final class CustomWeather extends Feature {
          .toggle("lightning", "Lightning in thunderstorms", true)
          .header("Sound")
          .toggle("sounds", "Weather sounds", true)
-         .slider("volume", "Volume", 0.05, 1, 0.05, 0.6, CustomWeather::percent));
+         .slider("volume", "Volume", 0.05, 1, 0.05, 0.6, CustomWeather::percent))
+         .dock("The weather changes as you pick");
    }
 }

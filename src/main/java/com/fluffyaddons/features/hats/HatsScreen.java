@@ -9,7 +9,15 @@ import net.minecraft.world.item.ItemStack;
 /** Hat picker: every hat and pet on your own head. */
 final class HatsScreen extends WardrobeScreen {
    HatsScreen(Screen parent) {
-      super("Hats", parent);
+      super(HatsFeature.INSTANCE, "hats", parent);
+   }
+
+   @Override
+   protected void buildRows() {
+      this.rows.add(new Toggle("Enabled", HatsFeature.INSTANCE::isEnabled, HatsFeature.INSTANCE::setEnabled));
+      this.rows.add(new Header(HatModels.NAMES[HatsFeature.own() - 1]));
+      this.rows.add(new Dropdown("Hat", HatModels.NAMES, () -> HatsFeature.own() - 1, v -> Opts.set("hats", "type", v)));
+      this.rows.add(new Toggle("Show other players' hats", () -> Opts.b("hats", "showOthers", true), v -> Opts.setB("hats", "showOthers", v)));
    }
 
    @Override
@@ -43,11 +51,6 @@ final class HatsScreen extends WardrobeScreen {
    }
 
    @Override
-   public Screen settings() {
-      return HatsFeature.INSTANCE.options(this);
-   }
-
-   @Override
    protected void takeOff() {
       HatsFeature.INSTANCE.setEnabled(false);
    }
@@ -68,12 +71,7 @@ final class HatsScreen extends WardrobeScreen {
    }
 
    @Override
-   protected int maxRows() {
-      return 2;
-   }
-
-   @Override
-   protected int minCard() {
-      return 104;
+   protected void save() {
+      com.fluffyaddons.core.CosmeticFlags.share();
    }
 }

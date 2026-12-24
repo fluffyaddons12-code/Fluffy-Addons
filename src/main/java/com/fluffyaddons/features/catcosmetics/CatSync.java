@@ -10,6 +10,9 @@ import net.minecraft.client.Minecraft;
  * Colours travel as 9-bit RGB (3 bits a channel); size and inner/tip colours stay local.
  */
 public final class CatSync {
+   /** Which parts a model in the wardrobe shows, whatever the player wears. */
+   static final net.fabricmc.fabric.api.client.rendering.v1.RenderStateDataKey<Integer> PREVIEW =
+      net.fabricmc.fabric.api.client.rendering.v1.RenderStateDataKey.create(() -> "fluffyaddons cat preview");
    public static final int EARS = 1 << 10;
    public static final int TAIL = 1 << 20;
 

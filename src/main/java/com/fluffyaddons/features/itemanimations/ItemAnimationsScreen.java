@@ -20,16 +20,18 @@ public class ItemAnimationsScreen extends FluffyScreen {
    protected void buildRows() {
       ItemAnimationsConfig c = ItemAnimationsConfig.get();
       this.rows.add(new Toggle("Enabled", ItemAnimations.INSTANCE::isEnabled, ItemAnimations.INSTANCE::setEnabled));
-      this.rows.add(new Header("Position"));
-      this.rows.add(new Slider("X", -1.0, 1.0, 0.01, () -> c.x, v -> c.x = (float)v, ItemAnimationsScreen::f2));
-      this.rows.add(new Slider("Y", -1.0, 1.0, 0.01, () -> c.y, v -> c.y = (float)v, ItemAnimationsScreen::f2));
-      this.rows.add(new Slider("Z", -1.0, 1.0, 0.01, () -> c.z, v -> c.z = (float)v, ItemAnimationsScreen::f2));
-      this.rows.add(new Header("Rotation"));
-      this.rows.add(new Slider("Yaw", -180.0, 180.0, 1.0, () -> c.yaw, v -> c.yaw = (float)v, v -> Math.round(v) + "°"));
-      this.rows.add(new Slider("Pitch", -180.0, 180.0, 1.0, () -> c.pitch, v -> c.pitch = (float)v, v -> Math.round(v) + "°"));
-      this.rows.add(new Slider("Roll", -180.0, 180.0, 1.0, () -> c.roll, v -> c.roll = (float)v, v -> Math.round(v) + "°"));
+      this.rows.add(new Header("Place"));
+      this.rows.add(new Group(java.util.List.of(
+         new Slider("Side", -1.0, 1.0, 0.01, () -> c.x, v -> c.x = (float)v, ItemAnimationsScreen::f2),
+         new Slider("Height", -1.0, 1.0, 0.01, () -> c.y, v -> c.y = (float)v, ItemAnimationsScreen::f2),
+         new Slider("Depth", -1.0, 1.0, 0.01, () -> c.z, v -> c.z = (float)v, ItemAnimationsScreen::f2))));
+      this.rows.add(new Header("Turn"));
+      this.rows.add(new Group(java.util.List.of(
+         new Slider("Yaw", -180.0, 180.0, 1.0, () -> c.yaw, v -> c.yaw = (float)v, v -> Math.round(v) + "°"),
+         new Slider("Pitch", -180.0, 180.0, 1.0, () -> c.pitch, v -> c.pitch = (float)v, v -> Math.round(v) + "°"),
+         new Slider("Roll", -180.0, 180.0, 1.0, () -> c.roll, v -> c.roll = (float)v, v -> Math.round(v) + "°"))));
       this.rows.add(new Header("Size and swing"));
-      this.rows.add(new Slider("Scale", -4.0, 4.0, 0.1, () -> c.scale, v -> c.scale = (float)v, ItemAnimationsScreen::mult));
+      this.rows.add(new Slider("Size", -4.0, 4.0, 0.1, () -> c.scale, v -> c.scale = (float)v, ItemAnimationsScreen::mult));
       this.rows.add(new Slider("Swing speed", -4.0, 4.0, 0.1, () -> c.swingSpeed, v -> c.swingSpeed = (float)v, ItemAnimationsScreen::mult));
       this.rows.add(new Toggle("Ignore haste and fatigue", () -> c.ignoreEffects, v -> c.ignoreEffects = v));
       this.rows.add(new Toggle("Swing in place", () -> c.swingInPlace, v -> c.swingInPlace = v));
@@ -42,6 +44,33 @@ public class ItemAnimationsScreen extends FluffyScreen {
       this.rows.add(new Header("Third person"));
       this.rows.add(new Toggle("Apply in third person", () -> c.thirdPerson, v -> c.thirdPerson = v));
       this.rows.add(new Toggle("Apply to other players", () -> c.otherPlayers, v -> c.otherPlayers = v));
+   }
+
+   @Override
+   protected boolean dockRight() {
+      return true;
+   }
+
+   /** Your hand is at the right, so the panel leaves that side free. */
+   @Override
+   protected boolean dockLeft() {
+      return true;
+   }
+
+   @Override
+   protected String chip() {
+      return this.minecraft.level == null ? "Join a world to see your item" : ItemAnimations.INSTANCE.isEnabled() ? "Your item moves as you drag" : "Turn it on to see your item move";
+   }
+
+   @Override
+   protected String footerLeft() {
+      return "Swing";
+   }
+
+   /** Plays the swing on your screen only; nothing is sent to the server. */
+   @Override
+   protected void clickFooterLeft() {
+      ItemAnimations.startSwing();
    }
 
    @Override

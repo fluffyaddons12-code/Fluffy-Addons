@@ -279,6 +279,26 @@ public final class Pictures {
       return index <= 0 || index > l.size() ? "" : l.get(index - 1);
    }
 
+   /** Draws a small still of a file of the library, for the picture choices. Nothing for "None". */
+   static void still(net.minecraft.client.gui.GuiGraphicsExtractor g, String file, int x, int y, int w, int h) {
+      if (file.isEmpty()) {
+         com.fluffyaddons.core.ui.PixelIcons.BAN.centered(g, x, y, w, h, com.fluffyaddons.core.ui.FluffyScreen.TEXT_MUTED);
+         return;
+      }
+      Path path = folder().resolve(file);
+      com.fluffyaddons.core.ui.Thumbs.draw(g, "picture " + file, x, y, w, h, () -> {
+         try {
+            if (Files.size(path) > MAX_BYTES) {
+               return null;
+            }
+            CapeLoader.Decoded d = CapeLoader.decode(Files.readAllBytes(path), 160, 1, BUDGET[0]);
+            return new com.fluffyaddons.core.ui.Thumbs.Pixels(d.frames().getFirst(), d.w(), d.h());
+         } catch (Exception e) {
+            return null;
+         }
+      });
+   }
+
    /** Opens the file window, copies the picture into the folder and hands its name to chosen. */
    static void add(Consumer<String> chosen) {
       FilePicker.picture(path -> POOL.execute(() -> {

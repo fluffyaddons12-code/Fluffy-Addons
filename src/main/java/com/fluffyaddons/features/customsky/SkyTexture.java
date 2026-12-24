@@ -28,7 +28,7 @@ final class SkyTexture {
       return out;
    }
 
-   private static int pixel(int style, double x, double y, double z, double f, int seed) {
+   static int pixel(int style, double x, double y, double z, double f, int seed) {
       // The noise is pushed around by more noise, which turns round blobs into wisps.
       double wx = fbm(x * f + 3.1, y * f, z * f, seed + 11, 3) - 0.5;
       double wy = fbm(x * f, y * f + 7.7, z * f, seed + 23, 3) - 0.5;

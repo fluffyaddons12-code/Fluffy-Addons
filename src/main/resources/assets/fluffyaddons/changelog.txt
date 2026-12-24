@@ -6,6 +6,16 @@
 * The mod menu opens where you closed it: the same category or module settings, scrolled to the same place, also after a restart
 * All item menus have the new clean look: Item Rename, Item List, recipes, Item Finder, pets, storage, Missing Accessories and the auction boxes
 * /pv, Party Finder and SkyBlock Wrapped are redone to match
+* Pictures instead of lists of names: skies, weather, shader looks, hand designs, crosshairs and your own pictures all show what you get before you pick
+* A new Wardrobe for hats, capes, cat ears and tail
+- Custom Sky, Custom Weather, Fluffy Shaders, GIF HUD, Hand Customization and Item Animations: a panel at the side, so you see the game change while you pick. Rarely used settings are under "More options"
+- GIF HUD: drag a picture on the screen to move it, scroll on it to resize it
+- Custom Weather: a compass for the wind
+- Item Animations: a button that plays a swing
+- Wardrobe: click to put something on, drag to turn your character, and the settings are beside it
+- Capes: adjust the picture and see it on your back right away
+- Menu Backgrounds and Inventory Backgrounds: one window with every place, and how it will look there
+- Custom Crosshair and Custom Names: a big preview beside the settings
 - Item Rename: your worn items and inventory in one place, color and style buttons under the name, and a big live preview with the item's text
 - Skins, dyes and item models are in one picker with a search
 - Item List: one tidy panel with the search on top and pages at the bottom, and it makes room for the Storage Overlay

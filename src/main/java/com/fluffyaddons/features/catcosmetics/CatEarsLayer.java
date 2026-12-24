@@ -37,7 +37,8 @@ public final class CatEarsLayer extends RenderLayer<AvatarRenderState, PlayerMod
          return;
       }
       try {
-         int rgb = CatSync.earColor(s.id);
+         Integer preview = s.getData(CatSync.PREVIEW);
+         int rgb = preview == null ? CatSync.earColor(s.id) : (preview & CatSync.EARS) != 0 ? Palette.rgb(CatConfig.get().earColor) : -1;
          if (rgb < 0) {
             return;
          }

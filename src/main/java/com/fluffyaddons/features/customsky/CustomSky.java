@@ -22,7 +22,7 @@ public final class CustomSky extends Feature {
    static final int STARRY = 4;
    static final int AURORA = 5;
    static final int GRADIENT = 6;
-   private static final String[] STYLES = {"Nebula", "Galaxy", "Black hole", "Void", "Starry night", "Aurora", "Gradient"};
+   private static final String[] STYLES = {"Nebula", "Galaxy", "Black hole", "Void", "Starry", "Aurora", "Gradient"};
    /** Per style: first colour, second colour, background. */
    private static final int[][] COLOURS = {
       {0xFFC04CFF, 0xFF2FA8FF, 0xFF0B0620},
@@ -43,7 +43,7 @@ public final class CustomSky extends Feature {
    private static final String[] SUNS = {"Blazing star", "Soft glow", "Eclipse", "Retro stripes", "Minecraft's"};
    static final int VANILLA_SUN = 4;
    static final int SUN_COLOUR = 0xFFFFB347;
-   private static final String[] WHEN = {"Always", "Stronger at night", "Only at night"};
+   private static final String[] WHEN = {"Always", "More at night", "Night"};
 
    private SkyDraw draw;
 
@@ -184,57 +184,76 @@ public final class CustomSky extends Feature {
    @Override
    public Screen createSettingsScreen(Screen parent) {
       return new OptsScreen(parent, this, s -> s
-         .header("Sky")
-         .dropdown("style", "Style", STYLES, NEBULA)
+         .tiles("style", "Style", 3, 0.5F, STYLES, NEBULA, CustomSky::still)
          .dropdown("when", "Show it", WHEN, 0)
-         .toggle("followTime", "Follow the time of day (and Time Changer)", true)
-         .slider("opacity", "Opacity", 10, 100, 5, 100, CustomSky::percent)
+         .fold("own", "Use my own colors", false, o -> o
+            .color("colour0", "First color", COLOURS[NEBULA][0])
+            .color("colour1", "Second color", COLOURS[NEBULA][1])
+            .color("colour2", "Background", COLOURS[NEBULA][2]))
          .slider("brightness", "Brightness", 20, 200, 5, 100, CustomSky::percent)
-         .header("Colors")
-         .toggle("own", "Use my own colors", false)
-         .color("colour0", "First color", COLOURS[NEBULA][0])
-         .color("colour1", "Second color", COLOURS[NEBULA][1])
-         .color("colour2", "Background", COLOURS[NEBULA][2])
+         .slider("Clouds", 0, 200, 5, CustomSky::clouds, v -> set("clouds", v), CustomSky::percent)
+         .beside(2)
+         .slider("Stars", 0, 100, 5, CustomSky::stars, v -> set("stars", v), CustomSky::percent)
+         .slider("drift", "Movement", 0, 100, 5, 30, CustomSky::percent)
+         .beside(2)
+         .slider("shooting", "Shooting stars", 0, 10, 1, 3, v -> v < 0.5 ? "Off" : Math.round(v) + "")
+         .dropdown("quality", "Quality", QUALITY, 1)
+         .rest()
+         .header("Sky")
+         .slider("opacity", "Opacity", 10, 100, 5, 100, CustomSky::percent)
+         .slider("horizon", "Fade out at the horizon", 0, 100, 5, 0, CustomSky::percent)
+         .toggle("followTime", "Follow the time of day (and Time Changer)", true)
          .header("Clouds")
-         .slider("Cloud strength", 0, 200, 5, CustomSky::clouds, v -> set("clouds", v), CustomSky::percent)
          .slider("size", "Cloud size", 0.5, 2.5, 0.1, 1, v -> String.format(java.util.Locale.ROOT, "%.1fx", v))
          .slider("seed", "Variation", 1, 50, 1, 1, v -> "#" + Math.round(v))
+         .beside(2)
+         .toggle("clouds", "Minecraft's clouds in front", false)
          .header("Stars")
-         .slider("Star amount", 0, 100, 5, CustomSky::stars, v -> set("stars", v), CustomSky::percent)
          .slider("starSize", "Star size", 50, 250, 10, 100, CustomSky::percent)
          .slider("twinkle", "Twinkle", 0, 100, 5, 50, CustomSky::percent)
+         .beside(2)
          .toggle("colourful", "Colored stars", true)
-         .slider("shooting", "Shooting stars", 0, 10, 1, 3, v -> v < 0.5 ? "Off" : Math.round(v) + "")
+         .toggle("vanillaStars", "Minecraft's own stars too", false)
          .header("Animation")
          .slider("turn", "Sky turning", -100, 100, 5, 10, CustomSky::percent)
-         .slider("drift", "Cloud movement", 0, 100, 5, 30, CustomSky::percent)
          .slider("pulse", "Glow pulsing", 0, 100, 5, 0, CustomSky::percent)
+         .beside(2)
          .slider("tilt", "Tilt", -90, 90, 5, 60, v -> Math.round(v) + "°")
          .header("Black hole")
          .slider("holeSize", "Size", 3, 30, 1, 11, v -> Math.round(v) + "")
+         .slider("spin", "Disc spin", 0, 200, 10, 60, CustomSky::percent)
+         .beside(2)
          .slider("holeTurn", "Direction", 0, 355, 5, 200, v -> Math.round(v) + "°")
          .slider("holeHeight", "Height", -20, 90, 5, 35, v -> Math.round(v) + "°")
-         .slider("spin", "Disc spin", 0, 200, 10, 60, CustomSky::percent)
+         .beside(2)
          .header("Sun")
          .dropdown("sunStyle", "Sun", SUNS, 0)
-         .slider("sunSize", "Sun size", 2, 15, 0.5, 5, v -> String.format(java.util.Locale.ROOT, "%.1f", v))
          .color("sunColour", "Sun color", SUN_COLOUR)
+         .slider("sunSize", "Sun size", 2, 15, 0.5, 5, v -> String.format(java.util.Locale.ROOT, "%.1f", v))
          .slider("sunGlow", "Sun glow", 0, 100, 5, 50, CustomSky::percent)
+         .beside(2)
          .header("Moon")
          .dropdown("moon", "Moon", MOONS, 0)
-         .slider("moonSize", "Moon size", 2, 15, 0.5, 5, v -> String.format(java.util.Locale.ROOT, "%.1f", v))
          .color("moonColour", "Orb and planet color", MOON_COLOUR)
+         .slider("moonSize", "Moon size", 2, 15, 0.5, 5, v -> String.format(java.util.Locale.ROOT, "%.1f", v))
          .slider("moonGlow", "Moon glow", 0, 100, 5, 50, CustomSky::percent)
+         .beside(2)
          .toggle("moonPhases", "Moon phases (cratered and blood moon)", true)
          .header("World")
          .toggle("sun", "Sun, moon and sunset glow", true)
-         .toggle("vanillaStars", "Minecraft's own stars too", false)
-         .slider("horizon", "Fade out at the horizon", 0, 100, 5, 0, CustomSky::percent)
-         .toggle("clouds", "Minecraft's clouds in front", false)
          .toggle("rain", "Fade in rain", true)
-         .toggle("end", "Also in the End", false)
-         .header("Performance")
-         .dropdown("quality", "Quality", QUALITY, 1));
+         .toggle("end", "Also in the End", false))
+         .dock("The sky changes as you pick");
+   }
+
+   /** The picture of a style, in the player's own colors when those are on. */
+   private static void still(net.minecraft.client.gui.GuiGraphicsExtractor g, int i, int x, int y, int w, int h) {
+      boolean own = flag("own", false);
+      int[] c = new int[3];
+      for (int k = 0; k < 3; k++) {
+         c[k] = own ? Opts.color(ID, "colour" + k, COLOURS[NEBULA][k]) : COLOURS[i][k];
+      }
+      com.fluffyaddons.core.ui.Thumbs.draw(g, "sky " + i + " " + java.util.Arrays.toString(c), x, y, w, h, () -> SkyThumb.paint(i, c[0], c[1], c[2]));
    }
 
    private static void set(String key, double value) {

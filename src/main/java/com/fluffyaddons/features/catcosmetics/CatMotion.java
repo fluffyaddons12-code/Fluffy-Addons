@@ -87,7 +87,7 @@ final class CatMotion {
             }
          }
       }
-      State st = STATES.computeIfAbsent(s.id, k -> new State());
+      State st = STATES.computeIfAbsent(s.getData(CatSync.PREVIEW) == null ? s.id : -1 - s.getData(CatSync.PREVIEW), k -> new State());
       st.seen = now;
       step(st, s);
       return st;

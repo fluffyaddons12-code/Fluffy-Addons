@@ -111,10 +111,7 @@ public final class Look {
 
    /** The settings rows for whichever look the screen is editing right now. */
    static void rows(OptsScreen s, Supplier<Look> look) {
-      s.dropdown("Picture", Pictures::choices, () -> Pictures.choiceOf(look.get().file), v -> look.get().file = Pictures.choice(v))
-         .button("Add a picture or GIF", "Browse", () -> Pictures.add(f -> look.get().file = f))
-         .button("Your pictures folder", "Open folder", Pictures::openFolder)
-         .header("Size and position")
+      s.header("Size and position")
          .dropdown("Fit", () -> FIT, () -> look.get().fit, v -> look.get().fit = v)
          .slider("Zoom", 25, 300, 5, () -> look.get().zoom, v -> look.get().zoom = (int)Math.round(v), Look::percent)
          .slider("Move left / right", -50, 50, 1, () -> look.get().moveX, v -> look.get().moveX = (int)Math.round(v), Look::percent)

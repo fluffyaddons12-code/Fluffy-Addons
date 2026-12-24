@@ -35,7 +35,8 @@ public final class CatTailLayer extends RenderLayer<AvatarRenderState, PlayerMod
          return;
       }
       try {
-         int rgb = CatSync.tailColor(s.id);
+         Integer preview = s.getData(CatSync.PREVIEW);
+         int rgb = preview == null ? CatSync.tailColor(s.id) : (preview & CatSync.TAIL) != 0 ? Palette.rgb(CatConfig.get().tailColor) : -1;
          if (rgb < 0) {
             return;
          }

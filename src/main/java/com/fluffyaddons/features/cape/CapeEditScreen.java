@@ -1,5 +1,9 @@
 package com.fluffyaddons.features.cape;
 
+import com.fluffyaddons.core.ui.Draw;
+import com.fluffyaddons.core.ui.Fonts;
+import com.fluffyaddons.core.ui.Mannequin;
+import com.fluffyaddons.core.ui.Theme;
 import com.fluffyaddons.core.util.Keys;
 
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -9,7 +13,6 @@ import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.resources.Identifier;
 
 public class CapeEditScreen extends CapeBaseScreen {
-   private static final int CARD_W = 150;
    private static final int HANDLE = 5;
    /** Image area inside the card, set each frame. */
    private int ix, iy, iw, ih;
@@ -18,7 +21,7 @@ public class CapeEditScreen extends CapeBaseScreen {
    private int dragMode;
 
    public CapeEditScreen(Screen parent) {
-      super("Edit Cape", parent);
+      super("Adjust Picture", parent);
    }
 
    @Override
@@ -30,8 +33,8 @@ public class CapeEditScreen extends CapeBaseScreen {
          this.rows.add(new TextInput("Name", "Cape " + (at + 1), 24, () -> saved.name == null ? "" : saved.name, v -> saved.name = v));
       }
       this.rows.add(new Header("Image fit"));
-      this.rows.add(new Slider("Horizontal", 0.0, 100.0, 1.0, () -> this.fit().cx() * 100.0, v -> this.edit(f -> new CapeCrop((float)v / 100.0F, f.cy(), f.w(), f.h())), v -> Math.round(v) + "%"));
-      this.rows.add(new Slider("Vertical", 0.0, 100.0, 1.0, () -> this.fit().cy() * 100.0, v -> this.edit(f -> new CapeCrop(f.cx(), (float)v / 100.0F, f.w(), f.h())), v -> Math.round(v) + "%"));
+      this.rows.add(new Slider("Left and right", 0.0, 100.0, 1.0, () -> this.fit().cx() * 100.0, v -> this.edit(f -> new CapeCrop((float)v / 100.0F, f.cy(), f.w(), f.h())), v -> Math.round(v) + "%"));
+      this.rows.add(new Slider("Up and down", 0.0, 100.0, 1.0, () -> this.fit().cy() * 100.0, v -> this.edit(f -> new CapeCrop(f.cx(), (float)v / 100.0F, f.w(), f.h())), v -> Math.round(v) + "%"));
       this.rows.add(new Slider("Width", 3.0, 100.0, 1.0, () -> this.fit().w() * 100.0, v -> this.edit(f -> new CapeCrop(f.cx(), f.cy(), (float)v / 100.0F, f.h())), v -> Math.round(v) + "%"));
       this.rows.add(new Slider("Height", 3.0, 100.0, 1.0, () -> this.fit().h() * 100.0, v -> this.edit(f -> new CapeCrop(f.cx(), f.cy(), f.w(), (float)v / 100.0F)), v -> Math.round(v) + "%"));
       this.rows.add(new Action("Stretch whole image", () -> "Click", () -> this.edit(f -> CapeCrop.stretch())));
@@ -50,11 +53,6 @@ public class CapeEditScreen extends CapeBaseScreen {
    }
 
    @Override
-   protected String headerHint() {
-      return "Drag the box or use sliders";
-   }
-
-   @Override
    protected void save() {
       if (this.cropChanged) {
          this.cropChanged = false;
@@ -64,11 +62,16 @@ public class CapeEditScreen extends CapeBaseScreen {
       }
    }
 
-   // ---------------------------------------------------------------- fit editor (card on the right)
+   // ---------------------------------------------------------------- the picture with the part you wear, and you wearing it
 
    @Override
-   protected int cardWidth() {
-      return CARD_W;
+   protected int stageWidth() {
+      return 360;
+   }
+
+   /** Width of the picture's side of the stage; your character stands beside it. */
+   private int areaW() {
+      return this.stageW * 2 / 3;
    }
 
    private CapeImage ready() {
@@ -82,23 +85,29 @@ public class CapeEditScreen extends CapeBaseScreen {
    }
 
    @Override
-   protected void drawCard(GuiGraphicsExtractor g, int x, int y, int w, int h, int mx, int my) {
-      g.text(this.font, "Cape Fit", x + 8, y + 8, ACCENT, false);
+   protected void drawStage(GuiGraphicsExtractor g, int x, int y, int w, int h, int mx, int my) {
+      int aw = this.areaW();
+      Draw.roundFill(g, x, y, aw, h, Math.min(Theme.radius(), 7), Theme.sunken());
       CapeImage img = this.ready();
+      String hint = fit(this.font, img == null ? "Put on a cape first" : "Drag the box, scroll to zoom", aw - 8);
+      Fonts.text(g, this.font, hint, x + (aw - Fonts.width(this.font, hint)) / 2, y + h - 14, TEXT_MUTED, false);
       if (img == null) {
          this.iw = 0;
-         g.text(this.font, "Set a cape first", x + 8, y + 24, TEXT_DIM, false);
          return;
       }
-      g.text(this.font, "Drag box, drag corner,", x + 8, y + h - 24, TEXT_DIM, false);
-      g.text(this.font, "or scroll to zoom", x + 8, y + h - 14, TEXT_DIM, false);
-      int areaW = w - 16;
-      int areaH = h - 60;
+      Mannequin.draw(g, this.font, x + aw + 4, y + 4, w - aw - 8, h - 8, 0.42F, 0.55F, 18.0F, 0.0F, s -> {
+         CapeConfig c = CapeConfig.get();
+         s.setData(CapeFeature.PREVIEW, new CapeFeature.View(img, c.crop()));
+         s.showCape = false;
+         return null;
+      });
+      int areaW = aw - 16;
+      int areaH = h - 28;
       float s = Math.min((float)areaW / img.width, (float)areaH / img.height);
       this.iw = Math.max(1, Math.round(img.width * s));
       this.ih = Math.max(1, Math.round(img.height * s));
-      this.ix = x + (w - this.iw) / 2;
-      this.iy = y + 22 + (areaH - this.ih) / 2;
+      this.ix = x + (aw - this.iw) / 2;
+      this.iy = y + 6 + (areaH - this.ih) / 2;
       Identifier tex = img.frame(CapeConfig.get().animate, CapeConfig.get().speed);
       if (tex != null) {
          g.blit(RenderPipelines.GUI_TEXTURED, tex, this.ix, this.iy, 0.0F, 0.0F, this.iw, this.ih, img.width, img.height, img.width, img.height);
@@ -175,14 +184,14 @@ public class CapeEditScreen extends CapeBaseScreen {
    }
 
    @Override
-   public boolean mouseScrolled(double mx, double my, double sx, double sy) {
+   protected boolean scrollStage(double mx, double my, double sy) {
       CapeImage img = this.ready();
-      if (img != null && this.iw > 0 && mx >= this.cardX && mx < this.cardX + CARD_W) {
+      if (img != null && this.iw > 0 && mx < this.stageX + this.areaW()) {
          CapeCrop c = this.current(img);
          this.setCrop(new CapeCrop(c.cx(), c.cy(), c.w() * (sy > 0 ? 0.9F : 1.0F / 0.9F), c.h() * (sy > 0 ? 0.9F : 1.0F / 0.9F)), img);
          return true;
       }
-      return super.mouseScrolled(mx, my, sx, sy);
+      return false;
    }
 
    /** Current fit, clamped, or the default when no cape is loaded yet. */

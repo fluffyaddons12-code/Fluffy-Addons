@@ -1,7 +1,9 @@
 package com.fluffyaddons.features.shaders;
 
+import com.fluffyaddons.core.ui.Draw;
 import com.fluffyaddons.core.ui.Fonts;
 import com.fluffyaddons.core.ui.FluffyScreen;
+import com.fluffyaddons.core.ui.PixelIcons;
 import com.fluffyaddons.core.ui.Theme;
 import com.fluffyaddons.features.shaders.ShaderConfig.Layer;
 import com.mojang.blaze3d.platform.InputConstants;
@@ -31,60 +33,68 @@ public final class ShaderScreen extends FluffyScreen {
    protected void buildRows() {
       ShaderConfig config = ShaderConfig.get();
       this.rows.add(new Toggle("Enabled", Shaders.INSTANCE::isEnabled, Shaders.INSTANCE::setEnabled));
-      this.rows.add(new Note(Shaders.INSTANCE.broken() ? "Your graphics card refused the shader. Restart the game."
-         : this.minecraft != null && this.minecraft.level == null ? "Join a world to see the filters."
-         : "Hold Space to see the game without filters."));
-
-      this.rows.add(new Header("Add"));
-      String[] filters = new String[Filter.values().length + 1];
-      filters[0] = config.layers.size() >= ShaderConfig.MAX_LAYERS ? "Stack is full" : "Choose...";
-      for (Filter f : Filter.values()) {
-         filters[f.ordinal() + 1] = f.label;
+      if (Shaders.INSTANCE.broken()) {
+         this.rows.add(new Note("Your graphics card refused the shader. Restart the game."));
       }
-      this.rows.add(new Dropdown("Add filter", filters, () -> 0, i -> {
-         if (i < 1 || config.layers.size() >= ShaderConfig.MAX_LAYERS) return;
-         Layer layer = new Layer(Filter.values()[i - 1]);
-         layer.filter = Filter.values()[i - 1];
-         config.layers.add(layer);
-         Shaders.INSTANCE.setEnabled(true);
-         this.later();
-      }));
-      String[] looks = new String[Looks.NAMES.length + 1];
-      looks[0] = "Choose...";
-      System.arraycopy(Looks.NAMES, 0, looks, 1, Looks.NAMES.length);
-      this.rows.add(new Dropdown("Ready-made look", looks, () -> 0, i -> {
-         if (i < 1) return;
-         this.use(Looks.get(i - 1));
-      }));
+      this.rows.add(new Tiles("Ready looks", 4, 0.56F, () -> Looks.NAMES, () -> this.look, i -> {
+         this.use(Looks.get(i));
+         this.look = i;
+      }, (g, i, x, y, w, h) -> com.fluffyaddons.core.ui.Thumbs.draw(g, "look " + i, x, y, w, h, () -> LookThumb.paint(i))));
 
-      this.rows.add(new Header(config.layers.isEmpty() ? "No filters yet" : "Filters, applied top to bottom"));
+      this.rows.add(new Header(config.layers.isEmpty() ? "Your filters (none yet)" : "Your filters, top to bottom"));
       for (Layer layer : config.layers) {
          this.rows.add(new LayerRow(layer));
          if (!layer.open) continue;
-         this.rows.add(new Slider("   Strength", 0, 100, 1, () -> layer.strength, v -> layer.strength = (float)v, v -> Math.round(v) + "%"));
+         List<Row> params = new ArrayList<>();
+         params.add(new Slider("Strength", 0, 100, 1, () -> layer.strength, v -> layer.strength = (float)v, v -> Math.round(v) + "%"));
          for (int i = 0; i < layer.values.length; i++) {
             Filter.Param p = layer.filter.params[i];
             int at = i;
             if (p.choices() != null) {
-               this.rows.add(new Dropdown("   " + p.name(), p.choices(), () -> Math.max(0, Math.min(p.max(), (int)layer.values[at])),
+               this.rows.add(new Dropdown(p.name(), p.choices(), () -> Math.max(0, Math.min(p.max(), (int)layer.values[at])),
                   v -> layer.values[at] = v));
             } else {
-               this.rows.add(new Slider("   " + p.name(), p.min(), p.max(), 1, () -> layer.values[at], v -> layer.values[at] = (float)v,
+               params.add(new Slider(p.name(), p.min(), p.max(), 1, () -> layer.values[at], v -> layer.values[at] = (float)v,
                   v -> String.valueOf(Math.round(v))));
             }
          }
+         for (int i = 0; i < params.size(); i += 2) {
+            this.rows.add(i + 1 < params.size() ? new Group(List.of(params.get(i), params.get(i + 1))) : params.get(i));
+         }
       }
+      String[] filters = new String[Filter.values().length];
+      for (Filter f : Filter.values()) {
+         filters[f.ordinal()] = f.label;
+      }
+      boolean full = config.layers.size() >= ShaderConfig.MAX_LAYERS;
+      this.rows.add(new Dropdown("Add a filter", filters, () -> -1, i -> {
+         if (config.layers.size() >= ShaderConfig.MAX_LAYERS) return;
+         Layer layer = new Layer(Filter.values()[i]);
+         layer.filter = Filter.values()[i];
+         config.layers.add(layer);
+         Shaders.INSTANCE.setEnabled(true);
+         this.look = -1;
+         this.rebuildSoon();
+      }) {
+         @Override
+         protected String current() {
+            return full ? "No room for more" : "Pick one";
+         }
+      });
 
       this.rows.add(new Header("My looks"));
-      this.rows.add(new Dropdown("Slot", new String[] {"Slot 1", "Slot 2", "Slot 3"}, () -> config.slot, i -> config.slot = i));
-      this.button("Save this stack to the slot", "Save", () -> {
+      this.rows.add(new Dropdown("Slot", new String[] {"Slot 1", "Slot 2", "Slot 3"}, () -> config.slot, i -> {
+         config.slot = i;
+         this.rebuildSoon();
+      }));
+      this.button("Save these filters as slot " + (config.slot + 1), "Save", () -> {
          config.slots.set(config.slot, copy(config.layers));
          ShaderConfig.save();
+         this.rebuildSoon();
       });
-      this.button("Load the slot", "Load", () -> {
-         List<Layer> saved = config.slots.get(config.slot);
-         if (!saved.isEmpty()) this.use(saved);
-      });
+      if (!config.slots.get(config.slot).isEmpty()) {
+         this.button("Use slot " + (config.slot + 1), "Load", () -> this.use(config.slots.get(config.slot)));
+      }
 
       this.rows.add(new Header("Performance"));
       this.rows.add(new Slider("Off below this FPS", 0, 120, 5, () -> config.minFps, v -> config.minFps = (int)v,
@@ -105,7 +115,16 @@ public final class ShaderScreen extends FluffyScreen {
       config.layers.clear();
       config.layers.addAll(copy(look));
       Shaders.INSTANCE.setEnabled(true);
-      this.later();
+      this.look = -1;
+      this.rebuildSoon();
+   }
+
+   /** The ready look picked last, while nothing else changed the filters. */
+   private int look = -1;
+
+   @Override
+   protected String chip() {
+      return this.minecraft.level == null ? "Join a world to see the filters" : "Hold Space to see the game without filters";
    }
 
    private static List<Layer> copy(List<Layer> layers) {
@@ -116,28 +135,6 @@ public final class ShaderScreen extends FluffyScreen {
          out.add(c);
       }
       return out;
-   }
-
-   /** The rows can't be rebuilt while one of them is still handling the click. */
-   private void later() {
-      this.dirty = true;
-   }
-
-   private boolean dirty;
-
-   @Override
-   public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float partialTick) {
-      if (this.dirty) {
-         this.dirty = false;
-         this.rebuild();
-      }
-      super.extractRenderState(g, mx, my, partialTick);
-   }
-
-   @Override
-   protected void drawScreenBackground(GuiGraphicsExtractor g) {
-      // Nothing over the game, so the colours you see are the real ones. Without a world there is only the menu.
-      if (this.minecraft.level == null) Theme.dim(g, this.width, this.height);
    }
 
    @Override
@@ -182,7 +179,7 @@ public final class ShaderScreen extends FluffyScreen {
 
    /** A filter's name with its on switch and the buttons that move or remove it. */
    private final class LayerRow extends Row {
-      private static final int BUTTON = 16;
+      private static final int BUTTON = 14;
       private final Layer layer;
 
       LayerRow(Layer layer) {
@@ -196,47 +193,45 @@ public final class ShaderScreen extends FluffyScreen {
       }
 
       @Override
-      protected boolean enabled() {
-         return this.layer.on;
+      protected void draw(GuiGraphicsExtractor g) {
+         var font = ShaderScreen.this.font;
+         int r = Math.min(Theme.radius(), 6);
+         Draw.roundFill(g, this.x + 4, this.y + 1, this.w - 8, this.h - 2, r, Theme.mix(Theme.card(), Theme.cardHover(), this.layer.open ? 1.0F : this.hoverAnim));
+         int right = this.x + this.w - 10;
+         Theme.toggle(g, right - Theme.SWITCH_W, this.y + (this.h - Theme.SWITCH_H) / 2, this.layer.on ? 1 : 0);
+         PixelIcons[] icons = {PixelIcons.UP, PixelIcons.DOWN, PixelIcons.X};
+         for (int i = 0; i < 3; i++) {
+            icons[i].centered(g, this.buttonX(i), this.y, BUTTON, this.h, TEXT_DIM);
+         }
+         (this.layer.open ? PixelIcons.DOWN : PixelIcons.NEXT).centered(g, this.x + 8, this.y, 10, this.h, TEXT_DIM);
+         int left = this.x + 21;
+         Fonts.text(g, font, fit(font, this.label, this.buttonX(0) - 2 - left), left, this.textY(), this.layer.on ? TEXT : TEXT_MUTED, false);
       }
 
-      @Override
-      protected void draw(GuiGraphicsExtractor g) {
-         this.drawBack(g);
-         var font = ShaderScreen.this.font;
-         int ty = this.textY();
-         Theme.toggle(g, this.x + 7, this.y + (this.h - Theme.SWITCH_H) / 2, this.layer.on ? 1 : 0);
-         String name = (this.layer.open ? "▾ " : "▸ ") + this.label;
-         int left = this.x + 7 + Theme.SWITCH_W + 6;
-         Fonts.text(g, font, fit(font, name, this.x + this.w - 3 * BUTTON - 8 - left), left, ty, this.layer.on ? TEXT : TEXT_MUTED, false);
-         String[] buttons = {"↑", "↓", "✕"};
-         for (int i = 0; i < 3; i++) {
-            int bx = this.x + this.w - 4 - (3 - i) * BUTTON;
-            Fonts.text(g, font, buttons[i], bx + (BUTTON - Fonts.width(font, buttons[i])) / 2, ty, TEXT_DIM, false);
-         }
+      private int buttonX(int i) {
+         return this.x + this.w - 10 - Theme.SWITCH_W - 4 - (3 - i) * BUTTON;
       }
 
       @Override
       protected void click(double mx, double my) {
          List<Layer> layers = ShaderConfig.get().layers;
          int at = layers.indexOf(this.layer);
-         int fromRight = this.x + this.w - 4 - (int)mx;
-         if (mx < this.x + 7 + Theme.SWITCH_W + 3) {
+         int button = mx < this.buttonX(0) ? -1 : (int)(mx - this.buttonX(0)) / BUTTON;
+         if (button >= 3) {
             this.layer.on = !this.layer.on;
-         } else if (fromRight >= 3 * BUTTON) {
+         } else if (button < 0) {
             this.layer.open = !this.layer.open;
-            ShaderScreen.this.later();
-         } else if (fromRight < BUTTON) {
+         } else if (button == 2) {
             layers.remove(at);
-            ShaderScreen.this.later();
          } else {
-            int to = at + (fromRight < 2 * BUTTON ? 1 : -1);
+            int to = at + (button == 0 ? -1 : 1);
             if (to >= 0 && to < layers.size()) {
                layers.set(at, layers.get(to));
                layers.set(to, this.layer);
-               ShaderScreen.this.later();
             }
          }
+         ShaderScreen.this.look = button < 0 ? ShaderScreen.this.look : -1;
+         ShaderScreen.this.rebuildSoon();
       }
    }
 

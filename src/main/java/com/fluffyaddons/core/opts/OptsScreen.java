@@ -27,6 +27,88 @@ public class OptsScreen extends FluffyScreen {
       this.builder.accept(this);
    }
 
+   private boolean dock;
+   private String chip = "";
+   private String left;
+   private Runnable runLeft;
+
+   /** A second button beside Done. */
+   public OptsScreen footer(String name, Runnable run) {
+      this.left = name;
+      this.runLeft = run;
+      return this;
+   }
+
+   @Override
+   protected String footerLeft() {
+      return this.left;
+   }
+
+   @Override
+   protected void clickFooterLeft() {
+      this.runLeft.run();
+   }
+
+   /** Shows the panel at the right edge with the game in full view, and one short tip at the bottom left. */
+   public OptsScreen dock(String chip) {
+      this.dock = true;
+      this.chip = chip;
+      return this;
+   }
+
+   @Override
+   protected boolean dockRight() {
+      return this.dock;
+   }
+
+   @Override
+   protected String chip() {
+      return this.chip;
+   }
+
+   /** The rows after this stand behind "More options". */
+   public OptsScreen rest() {
+      this.more();
+      return this;
+   }
+
+   /** Puts the last n rows side by side. */
+   public OptsScreen beside(int n) {
+      java.util.List<Row> last = this.rows.subList(this.rows.size() - n, this.rows.size());
+      Group group = new Group(last);
+      last.clear();
+      this.rows.add(group);
+      return this;
+   }
+
+   /** A compass for a direction in degrees, with the last n rows at its left. */
+   public OptsScreen compass(int n, String key, String label, double step, double def, DoubleFunction<String> fmt) {
+      String id = this.feature.id;
+      java.util.List<Row> last = this.rows.subList(this.rows.size() - n, this.rows.size());
+      Row dial = new Compass(label, last, step, () -> Opts.n(id, key, def), v -> Opts.get().nums.put(id + "." + key, v), fmt);
+      last.clear();
+      this.rows.add(dial);
+      return this;
+   }
+
+   /** A choice shown as pictures. */
+   public OptsScreen tiles(String key, String label, int cols, float shape, String[] options, int def, Painter painter) {
+      String id = this.feature.id;
+      return this.tiles(label, cols, shape, () -> options, () -> Opts.i(id, key, def), v -> Opts.get().nums.put(id + "." + key, (double)v), painter);
+   }
+
+   public OptsScreen tiles(String label, int cols, float shape, java.util.function.Supplier<String[]> options, java.util.function.IntSupplier get,
+      java.util.function.IntConsumer set, Painter painter) {
+      this.rows.add(new Tiles(label, cols, shape, options, get, set, painter));
+      return this;
+   }
+
+   /** One more tile after the last {@link #tiles} that does something. */
+   public OptsScreen tile(String name, com.fluffyaddons.core.ui.PixelIcons icon, Runnable run) {
+      ((Tiles)this.rows.getLast()).extra(name, icon, run);
+      return this;
+   }
+
    @Override
    protected String soundModule() {
       return SoundOptions.has(this.feature.id) ? this.feature.id : null;
@@ -40,6 +122,19 @@ public class OptsScreen extends FluffyScreen {
    public OptsScreen toggle(String key, String label, boolean def) {
       String id = this.feature.id;
       this.rows.add(new Toggle(label, () -> Opts.b(id, key, def), v -> Opts.get().bools.put(id + "." + key, v)));
+      return this;
+   }
+
+   /** A toggle that shows or hides the rows its builder adds after asking for it. */
+   public OptsScreen fold(String key, String label, boolean def, Consumer<OptsScreen> rows) {
+      String id = this.feature.id;
+      this.rows.add(new Toggle(label, () -> Opts.b(id, key, def), v -> {
+         Opts.get().bools.put(id + "." + key, v);
+         this.rebuildSoon();
+      }));
+      if (Opts.b(id, key, def)) {
+         rows.accept(this);
+      }
       return this;
    }
 

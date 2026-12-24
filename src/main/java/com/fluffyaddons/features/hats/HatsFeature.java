@@ -4,7 +4,6 @@ import com.fluffyaddons.core.Category;
 import com.fluffyaddons.core.CosmeticFlags;
 import com.fluffyaddons.core.Feature;
 import com.fluffyaddons.core.opts.Opts;
-import com.fluffyaddons.core.opts.OptsScreen;
 import com.fluffyaddons.core.util.Guard;
 import net.fabricmc.fabric.api.client.rendering.v1.LivingEntityRenderLayerRegistrationCallback;
 import net.minecraft.client.gui.screens.Screen;
@@ -56,10 +55,6 @@ public final class HatsFeature extends Feature {
    @Override
    public Screen createSettingsScreen(Screen parent) {
       return new HatsScreen(parent);
-   }
-
-   Screen options(Screen parent) {
-      return new OptsScreen(parent, this, s -> s.dropdown("type", "Hat", HatModels.NAMES, 0).toggle("showOthers", "Show other players' hats", true));
    }
 
    public String icon() {

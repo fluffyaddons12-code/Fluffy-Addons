@@ -1,7 +1,6 @@
 package com.fluffyaddons.features.cape;
 
 import com.fluffyaddons.core.ui.Draw;
-import com.fluffyaddons.core.ui.FluffyScreen;
 import com.fluffyaddons.core.ui.Fonts;
 import com.fluffyaddons.core.ui.PixelIcons;
 import com.fluffyaddons.core.ui.Theme;
@@ -18,8 +17,55 @@ public final class CapeScreen extends WardrobeScreen {
    private CapeConfig.Saved deleting;
    private int known = -1;
 
+   @Override
+   protected void buildRows() {
+      CapeConfig c = CapeConfig.get();
+      this.rows.add(new Toggle("Enabled", CapeFeature.INSTANCE::isEnabled, CapeFeature.INSTANCE::setEnabled));
+      int at = c.savedIndex();
+      if (at >= 0) {
+         CapeConfig.Saved worn = c.saved.get(at);
+         this.rows.add(new Header(c.nameOf(at)));
+         this.rows.add(new TextInput("Name", "Cape " + (at + 1), 24, () -> worn.name == null ? "" : worn.name, v -> worn.name = v));
+         this.action("Fit the picture", "Adjust", () -> this.minecraft.gui.setScreen(new CapeEditScreen(this)));
+         this.action("Remove this cape", this.deleting == worn ? "Sure?" : "Delete", () -> this.delete(worn));
+         this.action("Picture", status(), () -> CapeFeature.INSTANCE.retry(c.url));
+      }
+      this.rows.add(new Header("Display"));
+      this.rows.add(new Toggle("Show other players' capes", () -> c.showOthers, v -> c.showOthers = v));
+      this.rows.add(new Toggle("Wavey Capes support (if installed)", () -> c.waveyCapes, v -> c.waveyCapes = v));
+      this.rows.add(new Toggle("Animate GIFs", () -> c.animate, v -> c.animate = v));
+      this.rows.add(new Slider("GIF speed", 0.25, 3.0, 0.25, () -> c.speed, v -> c.speed = (float)v, v -> String.format("%.2fx", v)));
+      this.action("Sharing", CapeFeature.INSTANCE.syncStatus.isEmpty() ? "-" : CapeFeature.INSTANCE.syncStatus, () -> {
+      });
+   }
+
+   private void action(String label, String value, Runnable run) {
+      this.rows.add(new Action(label, run) {
+         @Override
+         protected String value() {
+            return value;
+         }
+      });
+   }
+
+   private static String status() {
+      CapeImage img = CapeFeature.INSTANCE.own();
+      return img == null ? "None" : img.describe();
+   }
+
+   private void delete(CapeConfig.Saved s) {
+      if (this.deleting == s) {
+         this.deleting = null;
+         this.takeOff();
+         CapeFeature.INSTANCE.delete(s);
+      } else {
+         this.deleting = s;
+      }
+      this.rebuildSoon();
+   }
+
    public CapeScreen(Screen parent) {
-      super("Capes", parent);
+      super(CapeFeature.INSTANCE, "cape", parent);
    }
 
    @Override
@@ -47,7 +93,7 @@ public final class CapeScreen extends WardrobeScreen {
 
    @Override
    protected String name(int i) {
-      return isAdd(i) ? "New Cape" : CapeConfig.get().nameOf(i);
+      return isAdd(i) ? "Paste a link" : CapeConfig.get().nameOf(i);
    }
 
    @Override
@@ -58,11 +104,6 @@ public final class CapeScreen extends WardrobeScreen {
    @Override
    protected boolean selected(int i) {
       return !isAdd(i) && this.wearing() && CapeConfig.get().savedIndex() == i;
-   }
-
-   @Override
-   protected String selectLabel(int i) {
-      return isAdd(i) ? "Paste Link" : super.selectLabel(i);
    }
 
    @Override
@@ -108,46 +149,17 @@ public final class CapeScreen extends WardrobeScreen {
       if (!isAdd(i)) {
          return false;
       }
-      int s = 34;
+      int s = 30;
       int bx = x + (w - s) / 2;
-      int by = y + h / 2 - s - 4;
-      Draw.roundFill(g, bx, by, s, s, Math.min(Theme.radius() + 2, s / 2), Theme.mix(Theme.sunken(), Theme.accent(), 0.25F * hover));
-      Draw.roundOutline(g, bx, by, s, s, Math.min(Theme.radius() + 2, s / 2), Theme.mix(Theme.line(), Theme.accent(), hover));
-      PixelIcons.PLUS.centered(g, bx, by, s, s, Theme.mix(FluffyScreen.TEXT_DIM, FluffyScreen.ACCENT, hover));
-      String[] lines = {"Copy the link of any", "image or GIF, then", "click Paste Link"};
+      int by = y + h / 2 - s - 2;
+      Draw.roundFill(g, bx, by, s, s, Math.min(Theme.radius() + 2, s / 2), Theme.mix(Theme.sunken(), Theme.accent(), 0.4F * hover));
+      PixelIcons.PLUS.centered(g, bx, by, s, s, Theme.mix(TEXT_DIM, TEXT, hover));
+      String[] lines = {"Copy the link", "of a picture or", "GIF, then click"};
       for (int k = 0; k < lines.length; k++) {
-         String t = FluffyScreen.fit(this.font, lines[k], w - 4);
-         Fonts.text(g, this.font, t, x + (w - Fonts.width(this.font, t)) / 2, by + s + 10 + k * 11, FluffyScreen.TEXT_DIM, false);
+         String t = fit(this.font, lines[k], w);
+         Fonts.text(g, this.font, t, x + (w - Fonts.width(this.font, t)) / 2, by + s + 7 + k * 10, TEXT_DIM, false);
       }
       return true;
-   }
-
-   @Override
-   protected int extras(GuiGraphicsExtractor g, int i, int right, int y, int mx, int my) {
-      if (isAdd(i)) {
-         return 0;
-      }
-      CapeConfig.Saved s = saved(i);
-      boolean sure = this.deleting == s;
-      this.icon(g, PixelIcons.TRASH, right - BTN, y, sure ? "Click again to delete" : "Delete", mx, my, sure, () -> {
-         if (this.deleting == s) {
-            this.deleting = null;
-            if (CapeConfig.get().savedIndex() == i) {
-               this.takeOff();
-            }
-            CapeFeature.INSTANCE.delete(s);
-         } else {
-            this.deleting = s;
-         }
-      });
-      this.icon(g, PixelIcons.EDIT, right - 2 * BTN - 3, y, "Name and fit", mx, my, false, () -> {
-         this.deleting = null;
-         if (CapeConfig.get().savedIndex() != i) {
-            this.wear(i);
-         }
-         this.minecraft.gui.setScreen(new CapeEditScreen(this));
-      });
-      return 2 * BTN + 6;
    }
 
    @Override
@@ -157,13 +169,9 @@ public final class CapeScreen extends WardrobeScreen {
       int n = CapeConfig.get().saved.size();
       if (this.known >= 0 && n > this.known) {
          this.known = -1;
-         this.show(n - 1);
+         this.reveal(n - 1);
+         this.rebuildSoon();
       }
-   }
-
-   @Override
-   public Screen settings() {
-      return new CapeSettingsScreen(this);
    }
 
    @Override

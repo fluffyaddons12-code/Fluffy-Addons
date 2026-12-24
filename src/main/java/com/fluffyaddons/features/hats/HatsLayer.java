@@ -16,7 +16,8 @@ import org.slf4j.LoggerFactory;
 public final class HatsLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
    private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath("fluffyaddons", "textures/entity/hats.png");
    /** Hat to show on a menu preview instead of the player's own (0 = none). */
-   static final RenderStateDataKey<Integer> PREVIEW = RenderStateDataKey.create(() -> "fluffyaddons hat preview");
+   /** The hat a model in a menu wears whatever the player has on; 0 for none. */
+   public static final RenderStateDataKey<Integer> PREVIEW = RenderStateDataKey.create(() -> "fluffyaddons hat preview");
    private static boolean failed;
 
    public HatsLayer(RenderLayerParent<AvatarRenderState, PlayerModel> parent) {

@@ -16,7 +16,6 @@ import net.minecraft.world.inventory.Slot;
 /** Inventory Backgrounds: your own picture or GIF as the panel of your inventory and other menus. */
 public final class InventoryBackgrounds extends Feature {
    public static final InventoryBackgrounds INSTANCE = new InventoryBackgrounds();
-   private static final String[] WHICH = {"My inventory", "Chests and other menus"};
    private int editing;
 
    private InventoryBackgrounds() {
@@ -113,14 +112,22 @@ public final class InventoryBackgrounds extends Feature {
 
    @Override
    public Screen createSettingsScreen(Screen parent) {
-      this.editing = 0;
-      return new OptsScreen(parent, this, s -> {
-         s.toggle("Chests and other menus too", () -> Cfg.get().menusOn, v -> Cfg.get().menusOn = v)
-            .toggle("Same picture for those menus", () -> Cfg.get().menusSame, v -> Cfg.get().menusSame = v)
-            .slider("Slot darkness", 0, 90, 5, () -> Cfg.get().slotShade, v -> Cfg.get().slotShade = (int)Math.round(v), Look::percent)
-            .toggle("Outline", () -> Cfg.get().outline, v -> Cfg.get().outline = v)
-            .header("Picture")
-            .dropdown("Editing", () -> WHICH, () -> this.editing, v -> this.editing = v);
+      return this.settings(parent, 0);
+   }
+
+   Screen settings(Screen parent, int which) {
+      this.editing = which;
+      return new BackgroundScreen(parent, this, 4 + which, () -> which == 1 && Cfg.get().menusSame ? Cfg.get().inventory : this.editing(), () -> {
+         if (which == 1) {
+            Cfg.get().menusSame = false;
+         }
+      }, s -> {
+         if (which == 1) {
+            s.toggle("Show it in chests and menus", () -> Cfg.get().menusOn, v -> Cfg.get().menusOn = v)
+               .toggle("Same picture as my inventory", () -> Cfg.get().menusSame, v -> Cfg.get().menusSame = v);
+         }
+         s.slider("Slot darkness", 0, 90, 5, () -> Cfg.get().slotShade, v -> Cfg.get().slotShade = (int)Math.round(v), Look::percent)
+            .toggle("Outline", () -> Cfg.get().outline, v -> Cfg.get().outline = v);
          Look.rows(s, this::editing);
          Look.quality(s);
       }).onSave(() -> Cfg.get().save()).onReset(() -> JsonConfig.assign(Cfg.get(), new Cfg()));
