@@ -24,6 +24,8 @@ final class Ground {
    /** Snow layers lying on each column (0 to 8, an eighth of a block each), worked out again when the stamp changes. */
    final byte[] snow = new byte[256];
    long stamp = -1;
+   /** Puddle shape at the chunk's half-block corners, filled in as puddles are drawn. */
+   float[] puddle;
 
    Ground(int cx, int cz) {
       this.cx = cx;

@@ -124,6 +124,10 @@ void main() {
     int style = int(Info.x + 0.5);
     float pixel = length(fwidth(world));
 
+    // Fully faded out below the horizon: nothing to add, so none of the sky is worked out there.
+    float fade = Extra.x <= 0.0 ? 1.0 : smoothstep(-Extra.x * 0.35, Extra.x * 0.6, world.y);
+    if (fade <= 0.0) discard;
+
     // The sky leans by the tilt and turns slowly about its own axis.
     float ct = cos(Motion.w), st = sin(Motion.w);
     float spin = Info.y * Motion.x * 0.02;
@@ -169,6 +173,5 @@ void main() {
         colour += First.rgb * exp(-away * 0.9) * 0.25 * smoothstep(0.95, 1.2, away);
     }
 
-    float fade = Extra.x <= 0.0 ? 1.0 : smoothstep(-Extra.x * 0.35, Extra.x * 0.6, world.y);
     fragColor = vec4(colour * Info.w, Info.z * fade);
 }

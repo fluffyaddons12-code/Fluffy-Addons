@@ -19,6 +19,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Vector3f;
 import org.joml.Vector3fc;
 
 /** Draws the falling particles, the splashes, the snow and puddles on the ground, the cloud layer and lightning. */
@@ -242,7 +243,19 @@ final class WeatherRenderer {
    }
 
    private static void vertex(PoseStack.Pose p, VertexConsumer v, float x, float y, float z, int argb, float u, float w, int l) {
-      v.addVertex(p, x, y, z).setColor(argb).setUv(u, w).setOverlay(OverlayTexture.NO_OVERLAY).setLight(l).setNormal(p, 0f, 1f, 0f);
+      put(p, v, x, y, z, argb, u, w, l, 0f, 1f, 0f);
+   }
+
+   private static final Vector3f AT = new Vector3f(), NORMAL = new Vector3f();
+
+   /**
+    * One vertex in a single call with reused vectors: the same result as addVertex(pose, ...) and setNormal(pose, ...),
+    * which make two new vectors for every vertex (hundreds of thousands a second with ground effects).
+    */
+   private static void put(PoseStack.Pose p, VertexConsumer v, float x, float y, float z, int argb, float u, float w, int l, float nx, float ny, float nz) {
+      p.pose().transformPosition(x, y, z, AT);
+      p.transformNormal(nx, ny, nz, NORMAL);
+      v.addVertex(AT.x, AT.y, AT.z, argb, u, w, OverlayTexture.NO_OVERLAY, l, NORMAL.x, NORMAL.y, NORMAL.z);
    }
 
    private static int alpha(int rgb, float a) {
@@ -465,9 +478,36 @@ final class WeatherRenderer {
 
    /** 0 where dry, 1 in the middle of a puddle. */
    private static float puddle(double x, double z) {
-      float level = 0.82f - CustomWeather.groundDensity * 0.5f * (0.35f + 0.65f * cover);
-      return Math.max(0f, Math.min(1f, (noise(x, z, 3.0) * 0.75f + noise(x + 31, z + 17, 1.3) * 0.25f - level) * 6f));
+      return wetness(puddleShape(x, z), waterLevel());
    }
+
+   /** Where puddles can form; only the place decides it, so each chunk keeps it for its corners. */
+   private static float puddleShape(double x, double z) {
+      return noise(x, z, 3.0) * 0.75f + noise(x + 31, z + 17, 1.3) * 0.25f;
+   }
+
+   /** Falls as the puddles spread. */
+   private static float waterLevel() {
+      return 0.82f - CustomWeather.groundDensity * 0.5f * (0.35f + 0.65f * cover);
+   }
+
+   private static float wetness(float shape, float level) {
+      return Math.max(0f, Math.min(1f, (shape - level) * 6f));
+   }
+
+   /** A chunk's puddle corners, half a block apart: 33 by 33 of them. */
+   private static final int CORNERS = 33;
+
+   private static float corner(Ground g, int i, int k, float level) {
+      float shape = g.puddle[k * CORNERS + i];
+      if (Float.isNaN(shape)) {
+         shape = g.puddle[k * CORNERS + i] = puddleShape((g.cx << 4) + i * 0.5, (g.cz << 4) + k * 0.5);
+      }
+      return wetness(shape, level);
+   }
+
+   /** The drifting bright bands at the corners of the chunk being drawn, each worked out once a frame. */
+   private static final float[] BAND = new float[CORNERS * CORNERS];
 
    /** How many layers lie at a block: bare patches at low density, then drifts that are deeper in some places. */
    private static int layersAt(int x, int z) {
@@ -563,7 +603,7 @@ final class WeatherRenderer {
    }
 
    private static void side(PoseStack.Pose p, VertexConsumer v, float x, float y, float z, int argb, float u, float w, int l, float nx, float nz) {
-      v.addVertex(p, x, y, z).setColor(argb).setUv(u, w).setOverlay(OverlayTexture.NO_OVERLAY).setLight(l).setNormal(p, nx, 0f, nz);
+      put(p, v, x, y, z, argb, u, w, l, nx, 0f, nz);
    }
 
    private static void water(PoseStack.Pose p, VertexConsumer v, Vec3 cam, Vector3fc look) {
@@ -572,9 +612,17 @@ final class WeatherRenderer {
       // Half blocks on higher quality give rounder shores.
       int cut = CustomWeather.quality == 0 ? 1 : 2;
       float step = 1f / cut;
+      float level = waterLevel();
+      // Corner numbers are in half blocks.
+      int half = 2 / cut;
       for (Ground g : NEAR) {
          if (!seen(g, cam, look)) continue;
          int bx = g.cx << 4, bz = g.cz << 4;
+         if (g.puddle == null) {
+            g.puddle = new float[CORNERS * CORNERS];
+            java.util.Arrays.fill(g.puddle, Float.NaN);
+         }
+         java.util.Arrays.fill(BAND, Float.NaN);
          for (int i = 0; i < 256; i++) {
             float top = g.top[i];
             if (Float.isNaN(top) || top > cam.y) continue;
@@ -587,12 +635,13 @@ final class WeatherRenderer {
             int l = g.light[i];
             for (int q = 0; q < cut * cut; q++) {
                float ox = (q % cut) * step, oz = (q / cut) * step;
-               float a = puddle(wx + ox, wz + oz), b = puddle(wx + ox, wz + oz + step), c = puddle(wx + ox + step, wz + oz + step), e = puddle(wx + ox + step, wz + oz);
+               int ci = (i & 15) * 2 + (q % cut) * half, ck = (i >> 4) * 2 + (q / cut) * half;
+               float a = corner(g, ci, ck, level), b = corner(g, ci, ck + half, level), c = corner(g, ci + half, ck + half, level), e = corner(g, ci + half, ck, level);
                if (a + b + c + e <= 0.05f) continue;
-               wet(p, v, x + ox, y, z + oz, wx + ox, wz + oz, a * fade, rgb, 0f, 0f, l);
-               wet(p, v, x + ox, y, z + oz + step, wx + ox, wz + oz + step, b * fade, rgb, 0f, 1f, l);
-               wet(p, v, x + ox + step, y, z + oz + step, wx + ox + step, wz + oz + step, c * fade, rgb, 1f, 1f, l);
-               wet(p, v, x + ox + step, y, z + oz, wx + ox + step, wz + oz, e * fade, rgb, 1f, 0f, l);
+               wet(p, v, x + ox, y, z + oz, g, ci, ck, a * fade, rgb, 0f, 0f, l);
+               wet(p, v, x + ox, y, z + oz + step, g, ci, ck + half, b * fade, rgb, 0f, 1f, l);
+               wet(p, v, x + ox + step, y, z + oz + step, g, ci + half, ck + half, c * fade, rgb, 1f, 1f, l);
+               wet(p, v, x + ox + step, y, z + oz, g, ci + half, ck, e * fade, rgb, 1f, 0f, l);
             }
          }
       }
@@ -602,12 +651,16 @@ final class WeatherRenderer {
     * One corner of a puddle. With shine on, water seen at a low angle turns pale like the sky it mirrors, and bright
     * bands drift slowly across it.
     */
-   private static void wet(PoseStack.Pose p, VertexConsumer v, float x, float y, float z, double wx, double wz, float a, int rgb, float u, float w, int l) {
+   private static void wet(PoseStack.Pose p, VertexConsumer v, float x, float y, float z, Ground g, int ci, int ck, float a, int rgb, float u, float w, int l) {
       float s = CustomWeather.shine;
       if (s > 0f && a > 0f) {
          float flat = x * x + z * z;
          float grazing = flat / (flat + y * y * 9f + 0.01f);
-         float band = Math.max(0f, noise(wx + time * 0.55, wz + time * 0.35, 1.4) - 0.55f) * 2.2f;
+         float band = BAND[ck * CORNERS + ci];
+         if (Float.isNaN(band)) {
+            double wx = (g.cx << 4) + ci * 0.5, wz = (g.cz << 4) + ck * 0.5;
+            band = BAND[ck * CORNERS + ci] = Math.max(0f, noise(wx + time * 0.55, wz + time * 0.35, 1.4) - 0.55f) * 2.2f;
+         }
          float light = Math.min(0.85f, (grazing * 0.35f + band * band * 0.9f) * s);
          rgb = mix(rgb, 0xDDF0FF, light);
          a = Math.min(1f, a * (1f + light * 0.45f));
