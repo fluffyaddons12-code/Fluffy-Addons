@@ -30,7 +30,7 @@ public final class CustomWeather extends Feature {
    // Read by the mixins and the drawing code.
    static boolean on;
    static int type, quality = 1;
-   static float intensity, density, size, speed, wind, windX, windZ, opacity, fog, groundRange, groundDensity, soundVolume, cloudAmount, shine, buildSpeed;
+   static float intensity, density, size, speed, wind, windX, windZ, opacity, fog, groundRange, groundDensity, soundVolume, cloudAmount, shine, buildSpeed, fallRange;
    static int snowLayers;
    static boolean ground, splashes, sounds, lightning, snowGround, buildUp, puddles, ripples, clouds;
    static int rainColor, snowColor, puddleColor;
@@ -107,6 +107,7 @@ public final class CustomWeather extends Feature {
       snowGround = Opts.b(ID, "snowGround", true);
       buildUp = Opts.b(ID, "buildUp", true);
       buildSpeed = (float) Opts.n(ID, "buildSpeed", 1);
+      fallRange = (float) Opts.n(ID, "fallRange", defaultFallRange(quality));
       snowLayers = Math.max(1, Math.min(8, Opts.i(ID, "snowLayers", 3)));
       puddles = Opts.b(ID, "puddles", true);
       groundDensity = (float) Opts.n(ID, "groundDensity", 0.7);
@@ -116,6 +117,11 @@ public final class CustomWeather extends Feature {
       rainColor = Opts.color(ID, "rainColor", 0xFFA9C8FF);
       snowColor = Opts.color(ID, "snowColor", 0xFFFFFFFF);
       puddleColor = Opts.color(ID, "puddleColor", 0xFF5A7699);
+   }
+
+   /** How far around you things fall before you move the slider. */
+   static int defaultFallRange(int quality) {
+      return quality == 0 ? 10 : quality == 1 ? 14 : 18;
    }
 
    /** The rain level the sky and light are drawn with, or the server's own when the module is off. */
@@ -178,6 +184,7 @@ public final class CustomWeather extends Feature {
          .slider("wind", "Wind strength", 0, 5, 0.25, 1, CustomWeather::times)
          .slider("windDirection", "Wind comes from", 0, 345, 15, 270, CustomWeather::compass)
          .header("Falling")
+         .slider("fallRange", "Falling range", 6, 48, 2, defaultFallRange(Opts.i(ID, "quality", 1)), v -> Math.round(v) + " blocks")
          .slider("size", "Size", 0.5, 3, 0.1, 1, CustomWeather::times)
          .slider("speed", "Fall speed", 0.3, 3, 0.1, 1, CustomWeather::times)
          .slider("opacity", "Opacity", 0.2, 1, 0.05, 0.8, CustomWeather::percent)

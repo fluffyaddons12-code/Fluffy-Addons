@@ -274,7 +274,7 @@ final class WeatherRenderer {
    }
 
    private static float radius() {
-      return CustomWeather.quality == 0 ? 10f : CustomWeather.quality == 1 ? 14f : 18f;
+      return CustomWeather.fallRange;
    }
 
    private static float fallSpeed() {
@@ -304,7 +304,9 @@ final class WeatherRenderer {
          default -> 240;
       };
       float q = CustomWeather.quality == 0 ? 0.45f : CustomWeather.quality == 1 ? 1f : 1.6f;
-      return Math.min(MAX, (int) (base * q * CustomWeather.density));
+      // A wider range gets more of them, so it looks just as thick. Capped so a huge range can't stall a weak PC.
+      float spread = radius() / CustomWeather.defaultFallRange(CustomWeather.quality);
+      return Math.min(MAX, (int) (base * q * CustomWeather.density * spread * spread));
    }
 
    /** The height the particle stops at, and its light there. Only read again when it crosses into another block. */
