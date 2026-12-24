@@ -5,7 +5,10 @@ import com.fluffyaddons.core.Feature;
 import com.fluffyaddons.core.JsonConfig;
 import com.fluffyaddons.core.ui.FluffyScreen;
 import com.fluffyaddons.core.util.Chat;
+import com.fluffyaddons.core.util.Guard;
+import com.fluffyaddons.core.util.ItemData;
 import com.fluffyaddons.core.util.PartyTracker;
+import com.fluffyaddons.core.util.Skyblock;
 import com.fluffyaddons.features.partyreqs.PartyRequirements;
 import com.fluffyaddons.features.profileviewer.PvItems;
 import java.util.HashMap;
@@ -13,9 +16,11 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
@@ -24,7 +29,10 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemLore;
 
-/** Party Join Profile: when someone joins the party you lead, prints a small profile with their best S and S+ time. */
+/** Party Join Profile: when someone joins the party you lead, prints a small profile with their runs and best S and S+
+ * time on the floor your party is queued for. Hypixel doesn't name that floor in chat, so it is read from the menus: the
+ * Group Builder you list the party with, and your own party in the Party Finder.
+ */
 public final class PartyJoinProfile extends Feature {
    public static final PartyJoinProfile INSTANCE = new PartyJoinProfile();
    private static final String[] FLOOR = buildFloors();
@@ -33,10 +41,15 @@ public final class PartyJoinProfile extends Feature {
    /** Upgrade stars and their colours are left out of the short names; the hover has them. */
    private static final Pattern STARS = Pattern.compile("(?:§.)*[✪➊➋➌➍➎]");
    private final Map<String, Long> shown = new HashMap<>();
+   private static final List<String> ROMAN = List.of("I", "II", "III", "IV", "V", "VI", "VII");
+   private static final Pattern PICKED = Pattern.compile("Currently Selected: (?:Floor (\\w+)|(Entrance))");
+   /** Index into PartyRequirements.FLOORS of the floor your party was last listed for, -1 until a menu showed it. */
+   private static int queued = -1;
+   private int ticks;
 
    private static String[] buildFloors() {
       String[] a = new String[PartyRequirements.FLOORS.length + 1];
-      a[0] = "Auto (last floor played)";
+      a[0] = "Auto (floor you queued)";
       System.arraycopy(PartyRequirements.FLOORS, 0, a, 1, PartyRequirements.FLOORS.length);
       return a;
    }
@@ -64,6 +77,11 @@ public final class PartyJoinProfile extends Feature {
    public void init() {
       Config.get();
       PartyTracker.register();
+      Guard.endTick(mc -> {
+         if (this.isEnabled() && ++this.ticks % 5 == 0 && mc.gui.screen() instanceof AbstractContainerScreen<?> s) {
+            readQueued(s);
+         }
+      });
       PartyTracker.onJoin((name, clazz, level) -> {
          if (!this.isEnabled()) {
             return;
@@ -74,6 +92,44 @@ public final class PartyJoinProfile extends Feature {
             PartyTracker.ifLeader(() -> PartyStats.lookup(name, s -> unpack(name, clazz, level, s)));
          }
       });
+   }
+
+   /** Remembers the floor shown by the Group Builder, or by your own party in the Party Finder. */
+   private static void readQueued(AbstractContainerScreen<?> s) {
+      String title = s.getTitle().getString();
+      boolean builder = title.equals("Group Builder");
+      Minecraft mc = Minecraft.getInstance();
+      if (mc.player == null || !builder && !title.equals("Party Finder")) {
+         return;
+      }
+      var slots = s.getMenu().slots;
+      for (int i = 0; i < slots.size() - 36; i++) {
+         ItemStack st = slots.get(i).getItem();
+         if (st.isEmpty()) {
+            continue;
+         }
+         PartyFinderHelper.Party p = PartyFinderHelper.read(st);
+         if (!builder && !p.leader().equalsIgnoreCase(mc.player.getName().getString())) {
+            continue;
+         }
+         int floor = p.floor();
+         boolean master = p.master();
+         // The builder may name the choice as "Currently Selected" on the floor and dungeon buttons instead.
+         if (floor < 0 && builder) {
+            for (String raw : ItemData.lore(st)) {
+               String line = Skyblock.strip(raw).trim();
+               Matcher m = PICKED.matcher(line);
+               if (m.find()) {
+                  floor = m.group(2) != null ? 0 : ROMAN.indexOf(m.group(1)) + 1;
+                  floor = floor == 0 && m.group(2) == null ? -1 : floor;
+                  master = queued > 7;
+               }
+            }
+         }
+         if (floor >= 0 && p.dungeon()) {
+            queued = master && floor > 0 ? 7 + floor : floor;
+         }
+      }
    }
 
    /** Unpacks the items off the game thread, then prints. */
@@ -109,7 +165,7 @@ public final class PartyJoinProfile extends Feature {
       head.append(Component.literal("\n §7Cata §b" + s.cata() + " §8| §7Secrets §a" + secrets + " §8(§a" + String.format(Locale.ROOT, "%.1f", s.perRun())
          + "§8/run) | §7MP §d" + s.mp()));
       int f = floor(s);
-      head.append(Component.literal("\n §7" + PartyRequirements.FLOORS[f] + " best §eS " + time(s.sTimes()[slot(f)]) + " §8| §bS+ " + time(s.pbs()[slot(f)]) + " §8(hover: all floors)")
+      head.append(Component.literal("\n §7" + PartyRequirements.FLOORS[f] + ": §f" + s.runs()[slot(f)] + " §7runs §8| §7best §eS " + time(s.sTimes()[slot(f)]) + " §8| §bS+ " + time(s.pbs()[slot(f)]) + " §8(hover: all floors)")
          .withStyle(st -> st.withHoverEvent(new HoverEvent.ShowText(Component.literal(all(s))))));
       if (Config.get().armor) {
          items(head, "Armor", armor, s.armor().isEmpty());
@@ -125,7 +181,8 @@ public final class PartyJoinProfile extends Feature {
       to.append(Component.literal("\n §7" + label + ": "));
       boolean any = false;
       for (ItemStack st : items) {
-         if (st.isEmpty()) {
+         // Everyone has the SkyBlock Menu in their last slot.
+         if (st.isEmpty() || Skyblock.strip(st.getHoverName().getString()).startsWith("SkyBlock Menu")) {
             continue;
          }
          MutableComponent tip = st.getHoverName().copy();
@@ -143,9 +200,12 @@ public final class PartyJoinProfile extends Feature {
       }
    }
 
-   /** The chosen floor, else the last one you played, else the highest one they have an S or S+ on. */
+   /** The chosen floor, else the queued one, else the last one you played, else the highest one they have an S or S+ on. */
    private static int floor(PartyStats.Stats s) {
       int picked = Config.get().floor - 1;
+      if (picked < 0) {
+         picked = queued;
+      }
       if (picked < 0) {
          picked = PartyRequirements.floorIndex();
       }
@@ -183,7 +243,7 @@ public final class PartyJoinProfile extends Feature {
 
    public static final class Config {
       private static Config instance;
-      /** 0 = the last floor played, else an index into PartyRequirements.FLOORS plus one. */
+      /** 0 = the floor you queued, else an index into PartyRequirements.FLOORS plus one. */
       public int floor = 0;
       public boolean kick = true;
       public boolean armor = true;

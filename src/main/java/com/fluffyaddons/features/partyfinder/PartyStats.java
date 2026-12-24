@@ -25,11 +25,11 @@ final class PartyStats {
    private static final long PAUSE_MS = 60_000;
    private static final int AT_ONCE = 2;
 
-   /** pbs: best S+ seconds of floors 0-7, then of master floors 0-7 (0 = none); sTimes: the same for S.
+   /** pbs: best S+ seconds of floors 0-7, then of master floors 0-7 (0 = none); sTimes: the same for S; runs: times each of those floors was completed.
     * clazz: the class they have selected, or empty; classLevels in the order of PartyFinderHelper.CLASSES.
     * armor and inventory: Hypixel's packed items, empty if their inventory API is off. Unpacked only when shown.
     */
-   record Stats(int cata, double secrets, double perRun, int mp, int[] pbs, int[] sTimes, String armor, String inventory, String clazz, int[] classLevels) {
+   record Stats(int cata, double secrets, double perRun, int mp, int[] pbs, int[] sTimes, int[] runs, String armor, String inventory, String clazz, int[] classLevels) {
    }
 
    /** stats is null while loading and after a failure. */
@@ -169,10 +169,12 @@ final class PartyStats {
       String[] types = {"catacombs", "master_catacombs"};
       int[] pbs = new int[16];
       int[] sTimes = new int[16];
+      int[] comps = new int[16];
       double runs = 0;
       for (int t = 0; t < 2; t++) {
          for (int f = 0; f < 8; f++) {
-            runs += num(mem, "dungeons", "dungeon_types", types[t], "tier_completions", String.valueOf(f));
+            comps[t * 8 + f] = (int)num(mem, "dungeons", "dungeon_types", types[t], "tier_completions", String.valueOf(f));
+            runs += comps[t * 8 + f];
             pbs[t * 8 + f] = (int)(num(mem, "dungeons", "dungeon_types", types[t], "fastest_time_s_plus", String.valueOf(f)) / 1000.0);
             sTimes[t * 8 + f] = (int)(num(mem, "dungeons", "dungeon_types", types[t], "fastest_time_s", String.valueOf(f)) / 1000.0);
          }
@@ -185,7 +187,7 @@ final class PartyStats {
       int clazz = picked != null && picked.isJsonPrimitive() ? PartyFinderHelper.classIndex(picked.getAsString()) : -1;
       double secrets = num(mem, "dungeons", "secrets");
       int cata = (int)PvLevels.level(num(mem, "dungeons", "dungeon_types", "catacombs", "experience"), PvLevels.DUNGEON, 99, 200_000_000L);
-      return new Stats(cata, secrets, runs == 0 ? 0 : secrets / runs, (int)num(mem, "accessory_bag_storage", "highest_magical_power"), pbs, sTimes, items(mem, "inv_armor"), items(mem, "inv_contents"),
+      return new Stats(cata, secrets, runs == 0 ? 0 : secrets / runs, (int)num(mem, "accessory_bag_storage", "highest_magical_power"), pbs, sTimes, comps, items(mem, "inv_armor"), items(mem, "inv_contents"),
          clazz < 0 ? "" : PartyFinderHelper.CLASSES[clazz], classLevels);
    }
 

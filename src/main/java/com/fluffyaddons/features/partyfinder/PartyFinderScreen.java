@@ -35,8 +35,6 @@ public final class PartyFinderScreen {
    private static final int CARD = 30;
    private static final int STEP = CARD + 3;
    private static final int PIP = 11;
-   /** How far the buttons shrink to stay on one line before they take a second one. */
-   private static final float MIN_TOOLS = 0.75F;
 
    private record Row(int slot, ItemStack head, Party party) {
    }
@@ -178,11 +176,8 @@ public final class PartyFinderScreen {
       Font font = Minecraft.getInstance().font;
       PartyFinderHelper.Config c = PartyFinderHelper.c();
       Theme.dim(g, s.width, s.height);
-      int tools = -4;
-      for (Tool t : TOOLS) {
-         tools += toolWidth(font, t) + 4;
-      }
-      int pw = Math.min(s.width - 12, Math.max(450, Math.min(520, tools + PAD * 2)));
+      // A fixed size: the menu swaps its buttons after clicks, which must not resize the panel or them.
+      int pw = Math.min(s.width - 12, 520);
       int ph = Math.min(s.height - 12, 270);
       int px = (s.width - pw) / 2;
       int py = (s.height - ph) / 2;
@@ -197,9 +192,7 @@ public final class PartyFinderScreen {
       int listX = px + PAD;
       int listY = py + HEADER;
       int listW = Math.round((pw - PAD * 3) * 0.56F);
-      float fit = Math.min(1.0F, (pw - PAD * 2) / (float)Math.max(1, tools));
-      float toolScale = fit < MIN_TOOLS ? 1.0F : fit;
-      List<List<Tool>> toolRows = toolRows(font, fit < MIN_TOOLS ? pw - PAD * 2 : tools);
+      List<List<Tool>> toolRows = toolRows(font, pw - PAD * 2);
       int footer = Math.max(1, toolRows.size()) * TOOL_ROW + 5;
       int listH = ph - HEADER - footer;
       Row hovered = list(g, font, c, listX, listY, listW, listH, mx, my);
@@ -214,7 +207,7 @@ public final class PartyFinderScreen {
       }
       int dx = listX + listW + PAD;
       details(g, font, c, detail, dx, listY, px + pw - PAD - dx, listH);
-      footer(g, font, toolRows, toolScale, px + PAD, py + ph - footer + 4, pw - PAD * 2, mx, my);
+      footer(g, font, toolRows, px + PAD, py + ph - footer + 4, pw - PAD * 2, mx, my);
    }
 
    private static void header(GuiGraphicsExtractor g, Font font, int px, int py, int pw, int mine, int mx, int my) {
@@ -404,32 +397,26 @@ public final class PartyFinderScreen {
    }
 
    /** The menu's other items as buttons with icon and name, each line centred. */
-   private static void footer(GuiGraphicsExtractor g, Font font, List<List<Tool>> rows, float k, int x, int y, int w, int mx, int my) {
+   private static void footer(GuiGraphicsExtractor g, Font font, List<List<Tool>> rows, int x, int y, int w, int mx, int my) {
       for (List<Tool> row : rows) {
          int total = -4;
          for (Tool t : row) {
             total += toolWidth(font, t) + 4;
          }
-         float left = x + (w - total * k) / 2.0F;
-         float top = y + 10 - 10 * k;
-         g.pose().pushMatrix();
-         g.pose().translate(left, top);
-         g.pose().scale(k, k);
-         int bx = 0;
+         int bx = x + (w - total) / 2;
          for (Tool t : row) {
             int bw = toolWidth(font, t);
-            Spot spot = new Spot(t.slot(), Math.round(left + bx * k), Math.round(top), Math.round(bw * k), Math.round(20 * k));
+            Spot spot = new Spot(t.slot(), bx, y, bw, 20);
             SPOTS.add(spot);
             boolean over = spot.has(mx, my);
-            Theme.button(g, bx, 0, bw, 20, over ? 1.0F : 0.0F, false);
-            g.item(t.item(), bx + 4, 2);
-            Fonts.text(g, font, t.name(), bx + 23, 6, 0xFFF2EEF9, false);
+            Theme.button(g, bx, y, bw, 20, over ? 1.0F : 0.0F, false);
+            g.item(t.item(), bx + 4, y + 2);
+            Fonts.text(g, font, t.name(), bx + 23, y + 6, 0xFFF2EEF9, false);
             if (over) {
                g.setTooltipForNextFrame(font, t.item(), mx, my);
             }
             bx += bw + 4;
          }
-         g.pose().popMatrix();
          y += TOOL_ROW;
       }
    }
