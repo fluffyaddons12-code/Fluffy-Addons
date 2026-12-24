@@ -1152,7 +1152,7 @@ public abstract class FluffyScreen extends FluffyBaseScreen {
 
       protected void drawLabel(GuiGraphicsExtractor g, int ty) {
          if (this.split == null) {
-            Fonts.text(g, FluffyScreen.this.font, this.title(), this.x + 8, ty, TEXT, false);
+            Fonts.text(g, FluffyScreen.this.font, fit(FluffyScreen.this.font, this.title(), this.w - 16 - this.valueWidth()), this.x + 8, ty, TEXT, false);
             return;
          }
          for (int i = 0; i < this.split.size(); i++) {
@@ -1260,9 +1260,19 @@ public abstract class FluffyScreen extends FluffyBaseScreen {
       protected void tickHover(boolean hover) {
       }
 
+      private List<String> lines = List.of();
+
+      @Override
+      protected void measure() {
+         this.lines = Ui.wrap(FluffyScreen.this.font, Draw.title(this.label), this.w - 16, 3);
+         this.h = ROW_H + 10 * Math.max(0, this.lines.size() - 1);
+      }
+
       @Override
       protected void draw(GuiGraphicsExtractor g) {
-         Fonts.text(g, FluffyScreen.this.font, Draw.title(this.label), this.x + 8, this.y + this.h - 12, ACCENT, false);
+         for (int i = 0; i < this.lines.size(); i++) {
+            Fonts.text(g, FluffyScreen.this.font, this.lines.get(i), this.x + 8, this.y + this.h - 12 - 10 * (this.lines.size() - 1 - i), ACCENT, false);
+         }
       }
 
       @Override
@@ -1792,7 +1802,7 @@ public abstract class FluffyScreen extends FluffyBaseScreen {
          this.options = now;
          net.minecraft.client.gui.Font f = FluffyScreen.this.font;
          if (this.bar > 0) {
-            Fonts.text(g, f, this.title(), this.x + 8, this.bar == 1 ? this.textY() : this.y + 6, TEXT, false);
+            Fonts.text(g, f, this.bar == 1 ? this.title() : fit(f, this.title(), this.w - 16), this.x + 8, this.bar == 1 ? this.textY() : this.y + 6, TEXT, false);
             boolean free = this.hoverAnim > 0.01F;
             Ui.seg(g, f, this.barX(), this.barY(), this.barW(), 18, this.options, this.get.getAsInt(), free ? FluffyScreen.this.mouseX : -1, free ? FluffyScreen.this.mouseY : -1);
             return;

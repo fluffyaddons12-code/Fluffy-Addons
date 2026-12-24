@@ -167,6 +167,12 @@ public final class Fonts {
       return w;
    }
 
+   /** As much of the start of a text as fits in w. */
+   public static String cut(Font f, String s, int w) {
+      FontDescription d = desc();
+      return d == null ? f.plainSubstrByWidth(s, w) : f.substrByWidth(Component.literal(s).withStyle(st -> st.withFont(d)), w).getString();
+   }
+
    /** The font of window titles: the pixel title font next to the default fonts, otherwise the font that was picked. */
    private static int titleFont() {
       int f = active();
@@ -190,7 +196,8 @@ public final class Fonts {
       FontDescription d = desc(font == MATCH ? active() : font);
       Component c = d == null ? Component.literal(s) : Component.literal(s).withStyle(st -> st.withFont(d));
       if (f.width(c) > w) {
-         String cut = f.plainSubstrByWidth(s, w - 6);
+         Component dots = d == null ? Component.literal("..") : Component.literal("..").withStyle(st -> st.withFont(d));
+         String cut = f.substrByWidth(c, w - f.width(dots)).getString();
          c = d == null ? Component.literal(cut + "..") : Component.literal(cut + "..").withStyle(st -> st.withFont(d));
       }
       g.text(f, c, x, y, color, false);

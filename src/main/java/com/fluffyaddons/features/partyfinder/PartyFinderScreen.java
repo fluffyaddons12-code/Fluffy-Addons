@@ -423,7 +423,15 @@ public final class PartyFinderScreen {
 
    private static String stats(Font font, Member m, Party p, int w) {
       String s = PartyStats.line(m.name(), p.master(), p.floor());
-      return Fonts.width(font, s) <= w ? s : s.replace("§7MP ", "");
+      if (Fonts.width(font, s) <= w) {
+         return s;
+      }
+      // A wide font: first the "MP" label goes, then whole figures from the end.
+      s = s.replace("§7MP ", "");
+      while (Fonts.width(font, s) > w && s.lastIndexOf(' ') > 0) {
+         s = s.substring(0, s.lastIndexOf(' '));
+      }
+      return s;
    }
 
    private static int toolWidth(Font font, Tool t) {

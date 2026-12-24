@@ -157,6 +157,8 @@ public class FluffyMenuScreen extends FluffyBaseScreen {
       this.search.setResponder(v -> {
          this.query = v;
          this.scroll = this.scrollTo = 0.0;
+         // The title changes to "Search" and back.
+         this.headTitleW = Fonts.titleWidth(this.font, this.heading(), 1.5F);
          this.layout();
       });
       this.addRenderableWidget(this.search);
@@ -198,7 +200,9 @@ public class FluffyMenuScreen extends FluffyBaseScreen {
       this.cw = this.ww - SIDEBAR_W - EDGE * 2 - taken;
       this.headTitleW = Fonts.titleWidth(this.font, this.heading(), 1.5F);
       int seg = Ui.segWidth(this.font, FILTER);
-      int sw = Math.max(56, Math.min(150, this.cw - this.headTitleW - 10 - seg - 6));
+      // Room for either title, so the box stays where it is while you type.
+      int title = Math.max(this.headTitleW, Fonts.titleWidth(this.font, "Search", 1.5F));
+      int sw = Math.max(56, Math.min(150, this.cw - title - 10 - seg - 6));
       this.search.setX(this.cx + this.cw - sw + 20);
       this.search.setY(this.wy + 16);
       this.search.setWidth(sw - 26);
@@ -722,7 +726,8 @@ public class FluffyMenuScreen extends FluffyBaseScreen {
          c.fit(f, textW, details);
          int ty = details ? y + 7 : y + (this.cardH - 7) / 2;
          Fonts.text(g, f, c.title, x + 8, ty, Theme.mix(0xFFC6BFD6, FluffyScreen.TEXT, bright), false);
-         if (this.searching() || selected == Category.ALL) {
+         // Without descriptions the setting that was found stands beside the name instead.
+         if ((this.searching() || selected == Category.ALL) && (details || c.setting == null)) {
             int tx = x + 8 + Fonts.width(f, c.title) + 6;
             String cat = c.feature.category.displayName;
             if (tx + Fonts.width(f, cat) <= x + 8 + textW) {
@@ -1022,6 +1027,7 @@ public class FluffyMenuScreen extends FluffyBaseScreen {
       String line = "";
       String settingLine = "";
       private int fitW = -1;
+      private int fitFont = -1;
       private String fitSetting;
       /** The description doesn't fit on its line. */
       boolean cut;
@@ -1045,9 +1051,11 @@ public class FluffyMenuScreen extends FluffyBaseScreen {
       }
 
       void fit(Font f, int width, boolean details) {
-         if (this.fitW == width && this.fitSetting == this.setting) {
+         int font = Fonts.active();
+         if (this.fitW == width && this.fitFont == font && this.fitSetting == this.setting) {
             return;
          }
+         this.fitFont = font;
          this.fitW = width;
          this.fitSetting = this.setting;
          this.title = FluffyScreen.fit(f, Draw.title(this.feature.name), width);

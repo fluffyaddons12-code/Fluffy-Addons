@@ -1,6 +1,7 @@
 package com.fluffyaddons.features.cape;
 
 import com.fluffyaddons.core.ui.FluffyScreen;
+import com.fluffyaddons.core.ui.Fonts;
 import java.util.function.Supplier;
 import net.minecraft.client.gui.screens.Screen;
 
@@ -25,8 +26,8 @@ abstract class CapeBaseScreen extends FluffyScreen {
       protected String value() {
          // Keep the value clear of the label on the left.
          String v = this.value.get();
-         int room = this.w - 24 - CapeBaseScreen.this.font.width(this.label);
-         while (v.length() > 1 && CapeBaseScreen.this.font.width(v) > room) {
+         int room = this.w - 24 - Fonts.width(CapeBaseScreen.this.font, this.title());
+         while (v.length() > 1 && Fonts.width(CapeBaseScreen.this.font, v) > room) {
             v = v.substring(0, v.length() - 2) + "…";
          }
          return v;

@@ -304,7 +304,8 @@ final class WrappedScreen extends WindowScreen {
 
    private void head(GuiGraphicsExtractor g, String s, String note, int x, int y, int w) {
       Fonts.title(g, this.font, s, x + 10, y + 9, 1.15F, TEXT);
-      if (!note.isEmpty()) this.rightText(g, note, x + w - 10, y + 10, DIM);
+      int room = w - 28 - Fonts.titleWidth(this.font, s, 1.15F);
+      if (!note.isEmpty()) this.rightText(g, FluffyScreen.fit(this.font, note, room), x + w - 10, y + 10, DIM);
    }
 
    private void overview(GuiGraphicsExtractor g) {
