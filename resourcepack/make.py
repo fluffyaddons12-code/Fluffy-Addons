@@ -21,7 +21,8 @@ from PIL import Image
 import art
 
 HERE = Path(__file__).parent
-OUT = HERE / "Fluffy-Pack"
+# Inside the mod, so it is listed in the game's Resource Packs menu.
+OUT = HERE.parent / "src/main/resources/resourcepacks/fluffy_pack"
 TEX = OUT / "assets/minecraft/textures"
 jar = zipfile.ZipFile(sys.argv[1])
 VANILLA = "assets/minecraft/textures/"
@@ -383,7 +384,7 @@ def blocks():
 
 
 def fire(name, seed, cols):
-    """Low fire: flames stay in the bottom 6 pixels so they don't cover the screen."""
+    """Low fire: flames fill the bottom half at most, so little of the screen is covered."""
     outer, mid, core = map(rgb, cols)
     r = random.Random(40 + seed)
     phase = [r.uniform(0, math.tau) for _ in range(16)]
@@ -392,15 +393,11 @@ def fire(name, seed, cols):
     for f in range(frames):
         t = f / frames * math.tau
         for x in range(16):
-            h = 3.4 + 1.6 * math.sin(t + phase[x]) + 1.1 * math.sin(2 * t + x * 1.7 + seed)
-            h = max(2, min(6, round(h)))
+            h = 7 + 1.4 * math.sin(t + phase[x]) + .9 * math.sin(2 * t + x * 1.7 + seed)
+            h = max(5, min(9, round(h)))
             for i in range(h):
-                c = core if i < h * .34 else mid if i < h * .7 else outer
+                c = core if i < h * .4 else mid if i < h * .75 else outer
                 sheet.putpixel((x, f * 16 + 15 - i), c)
-        for k in range(3):
-            x = (k * 5 + f // 3 + seed * 2) % 16
-            y = 8 - (f + k * 5) % 6
-            sheet.putpixel((x, f * 16 + y), mid)
     save("block/" + name, sheet)
     mcmeta("block/" + name, {"animation": {"frametime": 2}})
 
@@ -475,6 +472,14 @@ def hud():
     for x, y in ((2, 2), (3, 2), (2, 3), (21, 2), (20, 2), (21, 3)):  # cat ears
         sel.putpixel((x, y), LIGHT)
     save("gui/sprites/hud/hotbar_selection", sel)
+
+    for side, ox in (("left", 0), ("right", 7)):
+        off = Image.new("RGBA", (29, 24))
+        for x in range(22):
+            for y in range(22):
+                edge = min(x, y, 21 - x, 21 - y)
+                off.putpixel((ox + x, y + 1), OUTLINE if edge == 0 else BG[:3] + (150,))
+        save("gui/sprites/hud/hotbar_offhand_" + side, off)
 
     cross = Image.new("RGBA", (15, 15))
     for i in (3, 4, 5, 9, 10, 11):
@@ -570,7 +575,7 @@ def worn():
                     c = px[x, y]
                     if c[3]:
                         t = (lum(c) - lo) / max(1, hi - lo)
-                        col = (mix(OUTLINE, rgb(dark), t * 3) if t < .33 else
+                        col = (mix(mix(OUTLINE, rgb(dark), .5), rgb(dark), t * 3) if t < .33 else
                                mix(rgb(dark), rgb(mid), (t - .33) * 3) if t < .66 else
                                mix(rgb(mid), rgb(light), (t - .66) * 3))
                         px[x, y] = col[:3] + (c[3],)
@@ -583,7 +588,7 @@ def worn():
 
 def sky():
     sun = Image.new("RGBA", (32, 32))
-    pal = {"o": rgb("ffb347"), "M": rgb("ffe58a"), "w": rgb("fffbe0"), "k": rgb("7a4a10"), "p": PINK}
+    pal = {"o": rgb("ffb347"), "M": rgb("ffe58a"), "w": rgb("fffbe0"), "k": (0, 0, 0, 0), "p": (0, 0, 0, 0)}
     face = """
 o..........o
 oo........oo
@@ -597,7 +602,7 @@ oMMMMMMMMMMo
 .oMMMMMMMMo.
 ..oooooooo..
 """
-    sun.paste(draw(face, pal), (10, 10))
+    sun.paste(draw(face, pal).transpose(Image.FLIP_TOP_BOTTOM), (10, 10))
     save("environment/celestial/sun", sun)
     r = 8.5
     phases = ["full_moon", "waning_gibbous", "third_quarter", "waning_crescent", "new_moon",
@@ -613,7 +618,7 @@ oMMMMMMMMMMo
                 if not (inside or ear):
                     continue
                 half = math.sqrt(max(0, r * r - dy * dy)) or 4
-                u = dx / half
+                u = max(-1, min(1, dx / half))
                 lit = u >= -k if i > 4 else u <= k
                 col = rgb("ece6ff") if lit and name != "new_moon" else rgb("3b2d63")
                 im.putpixel((x, y), col)
@@ -633,6 +638,17 @@ def extras():
             save("particle/" + name, paw)
 
 
+def held():
+    """Swords and tools sit lower and smaller in first person, so they hide less of the fight."""
+    model = json.loads(jar.read("assets/minecraft/models/item/handheld.json"))
+    for hand in ("firstperson_righthand", "firstperson_lefthand"):
+        model["display"][hand]["translation"] = [1.13, 2.4, 1.13]
+        model["display"][hand]["scale"] = [0.48, 0.48, 0.48]
+    path = OUT / "assets/minecraft/models/item/handheld.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(model, indent=2) + "\n")
+
+
 def main():
     shutil.rmtree(OUT, ignore_errors=True)
     OUT.mkdir(parents=True)
@@ -643,11 +659,12 @@ def main():
     worn()
     sky()
     extras()
+    held()
     # A replaced texture loses the game's own settings for it (mipmaps), so carry them over.
     for p in TEX.rglob("*.png"):
         if not Path(str(p) + ".mcmeta").exists():
             copy_meta(str(p.relative_to(TEX))[:-4])
-    meta = {"pack": {"description": "§5§lFluffy Pack §r§d=^.^=\n§7Fluffy-Addons PvP 16x",
+    meta = {"pack": {"description": "§d=^.^= §7Fluffy-Addons\n§716x PvP, cat edition",
                      "min_format": [97, 0], "max_format": 97}}
     (OUT / "pack.mcmeta").write_text(json.dumps(meta, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     Image.open(HERE.parent / "src/main/resources/assets/fluffyaddons/icon.png").convert("RGBA") \
