@@ -2,6 +2,7 @@ package com.fluffyaddons.features.profileviewer;
 
 import com.fluffyaddons.core.ui.Draw;
 import com.fluffyaddons.core.ui.FluffyBaseScreen;
+import com.fluffyaddons.core.ui.PixelIcons;
 import com.fluffyaddons.core.ui.Theme;
 import com.fluffyaddons.core.util.ItemData;
 import com.fluffyaddons.features.itemlist.ItemRepo;
@@ -25,17 +26,17 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
 /**
- * The profile viewer window. Icon tabs along the top pick a category, icon tabs down the left pick a page
- * inside it, and the bottom bar holds the profile picker, the page name and a player search box.
+ * The profile viewer window. The sidebar holds the player, the categories and the profile picker; the line above the
+ * page holds the category's pages and the player search box. Drawing helpers are in {@link PvDraw}.
  */
 final class PvScreen extends FluffyBaseScreen implements com.fluffyaddons.core.ui.SharpItems.Wanted {
    private record Tab(String name, Item icon, String[] subs, Item[] subIcons) {
    }
 
    private static final Tab[] TABS = {
-      new Tab("General", Items.PLAYER_HEAD, new String[]{"General", "Networth"}, new Item[]{Items.PLAYER_HEAD, Items.GOLD_INGOT}),
+      new Tab("Overview", Items.PLAYER_HEAD, new String[]{"Overview", "Networth"}, new Item[]{Items.PLAYER_HEAD, Items.GOLD_INGOT}),
       new Tab("Skills", Items.DIAMOND_PICKAXE, new String[]{"Skills"}, new Item[]{Items.DIAMOND_PICKAXE}),
-      new Tab("Dungeons", Items.WITHER_SKELETON_SKULL, new String[]{"Dungeons"}, new Item[]{Items.WITHER_SKELETON_SKULL}),
+      new Tab("Dungeons", Items.SKELETON_SKULL, new String[]{"Dungeons"}, new Item[]{Items.SKELETON_SKULL}),
       new Tab("Slayer", Items.ROTTEN_FLESH, new String[]{"Slayer"}, new Item[]{Items.ROTTEN_FLESH}),
       new Tab("Inventories", Items.CHEST,
          new String[]{"Inventory", "Ender Chest", "Backpacks", "Wardrobe", "Accessories", "Potion Bag", "Fishing Bag", "Quiver", "Sacks"},
@@ -68,12 +69,10 @@ final class PvScreen extends FluffyBaseScreen implements com.fluffyaddons.core.u
    private int pageIdx;
    private boolean textOn;
    private String island;
-   private int contentH = 200;
    private EditBox mobSearch;
    private record Zone(int x, int y, int w, int h, Runnable run) {
    }
    private final List<Zone> zones = new ArrayList<>();
-   private int scroll;
    private boolean pickerOpen;
    private EditBox nameBox;
    private final Map<String, List<ItemStack>> items = new java.util.HashMap<>();
@@ -88,23 +87,6 @@ final class PvScreen extends FluffyBaseScreen implements com.fluffyaddons.core.u
             this.profile = i;
          }
       }
-   }
-
-   @Override
-   protected void init() {
-      SkyNetworth.nonCosmetic = nonCosmetic;
-      super.init();
-      int bw = 130;
-      this.nameBox = new EditBox(this.font, this.px() + this.pw() - bw - 4, this.barY() + 2, bw, 14, Component.literal("Player"));
-      this.nameBox.setMaxLength(16);
-      this.nameBox.setHint(Component.literal("§8Search player..."));
-      this.nameBox.setValue(this.data.get("name").getAsString());
-      this.addRenderableWidget(this.nameBox);
-      this.mobSearch = new EditBox(this.font, this.px() + this.pw() - 150, this.py() + 8, 140, 14, Component.literal("Mob"));
-      this.mobSearch.setMaxLength(32);
-      this.mobSearch.setHint(Component.literal("§8Search mob..."));
-      this.mobSearch.setResponder(v -> this.scroll = 0);
-      this.addRenderableWidget(this.mobSearch);
    }
 
    // ----- json helpers -----
@@ -314,225 +296,6 @@ final class PvScreen extends FluffyBaseScreen implements com.fluffyaddons.core.u
       return b.toString();
    }
 
-   // ----- layout -----
-   private int pw() {
-      return Math.min(640, this.width - 60);
-   }
-
-   private int ph() {
-      return Math.min(360, this.height - 56);
-   }
-
-   private int px() {
-      return (this.width - this.pw()) / 2 + 10;
-   }
-
-   private int py() {
-      return (this.height - this.ph()) / 2 + 4;
-   }
-
-   private int barY() {
-      return this.py() + this.ph() + 3;
-   }
-
-   private static final int TAB = 20;
-
-   private boolean in(double mx, double my, int x, int y, int w, int h) {
-      return mx >= x && mx < x + w && my >= y && my < y + h;
-   }
-
-   private void icon(GuiGraphicsExtractor g, Item it, int x, int y) {
-      g.item(new ItemStack(it), x, y);
-   }
-
-   /** Where the page being drawn ends, so it can't be scrolled out of sight. */
-   private static int bottom;
-   private int maxScroll;
-
-   /** A raised card for one group of things. */
-   private static void section(GuiGraphicsExtractor g, int x, int y, int w, int h) {
-      bottom = Math.max(bottom, y + h);
-      int r = Math.min(Theme.radius(), 6);
-      Draw.roundFill(g, x, y, w, h, r, 0x12E4DCFF);
-      Draw.roundOutline(g, x, y, w, h, r, 0x14E4DCFF);
-   }
-
-   /** A page tab on the window's edge. */
-   private static void pageTab(GuiGraphicsExtractor g, int x, int y, int w, int h, boolean sel, boolean hov) {
-      int r = Math.min(Theme.radius(), 5);
-      Draw.roundFill(g, x, y, w, h, r, sel ? Theme.mix(Theme.bg(), Theme.accent(), 0.45F) : hov ? Theme.cardHover() : Theme.sunken());
-      Draw.roundOutline(g, x, y, w, h, r, sel ? Theme.accent() : Theme.line());
-   }
-
-   /** A titled box like the reference's panels: a title over a hairline. */
-   private void box(GuiGraphicsExtractor g, String title, int x, int y, int w, int h) {
-      section(g, x, y, w, h);
-      g.fill(x + 6, y + 14, x + w - 6, y + 15, Theme.line());
-      int tw = Math.min(w - 8, this.font.width(title));
-      this.fit(g, title, x + (w - tw) / 2, y + 3, w - 8, true);
-   }
-
-   /** Draws text, shrinking it so it never runs past maxW. */
-   private void fit(GuiGraphicsExtractor g, String s, int x, int y, int maxW, boolean shadow) {
-      int tw = this.font.width(s);
-      if (tw <= maxW || maxW <= 0) {
-         g.text(this.font, s, x, y, 0xFFFFFFFF, shadow);
-         return;
-      }
-      float sc = maxW / (float) tw;
-      g.pose().pushMatrix();
-      g.pose().translate(x, y + 4 * (1 - sc));
-      g.pose().scale(sc, sc);
-      g.text(this.font, s, 0, 0, 0xFFFFFFFF, shadow);
-      g.pose().popMatrix();
-   }
-
-   /** Rows of small "icon value" chips centred inside a box; returns the height used. */
-   private int chips(GuiGraphicsExtractor g, int x, int y, int w, Item[] icons, String[] vals, String[] tips, int mx, int my) {
-      int chipW = 0;
-      for (String v : vals) {
-         chipW = Math.max(chipW, 20 + this.font.width(v));
-      }
-      int per = Math.max(1, (w - 8) / (chipW + 3));
-      int rows = (vals.length + per - 1) / per;
-      for (int r = 0; r < rows; r++) {
-         int n = Math.min(per, vals.length - r * per);
-         int sx = x + (w - n * (chipW + 3)) / 2;
-         for (int i = 0; i < n; i++) {
-            int k = r * per + i;
-            int cx = sx + i * (chipW + 3), cy = y + r * 20;
-            boolean hov = this.in(mx, my, cx, cy, chipW, 18);
-            Draw.roundFill(g, cx, cy, chipW, 18, 3, hov ? 0x2CE4DCFF : 0x14E4DCFF);
-            this.icon(g, icons[k], cx + 1, cy + 1);
-            this.fit(g, vals[k], cx + 18, cy + 5, chipW - 19, true);
-            if (hov && tips != null) {
-               g.setTooltipForNextFrame(this.font, Component.literal(tips[k]), mx, my);
-            }
-         }
-      }
-      return rows * 20;
-   }
-
-   @Override
-   public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float pt) {
-      Theme.refresh();
-      if (!ItemRepo.ready()) {
-         ItemRepo.load(false); // pet, rune and collection icons come from it; tries at most every 5 minutes
-      }
-      SkyNetworth.ready();
-      this.refreshLooks();
-      Theme.dim(g, this.width, this.height);
-      // MC 26.3 only delivers typed characters while text input is started.
-      boolean typing = this.nameBox != null && this.nameBox.isFocused() || this.mobSearch != null && this.mobSearch.visible && this.mobSearch.isFocused();
-      if (typing != this.textOn) {
-         this.textOn = typing;
-         if (typing) {
-            Minecraft.getInstance().textInputManager().startTextInput(this);
-         } else {
-            Minecraft.getInstance().textInputManager().stopTextInput(this);
-         }
-      }
-      int x = this.px(), y = this.py(), w = this.pw(), h = this.ph();
-      // top category tabs
-      for (int i = 0; i < TABS.length; i++) {
-         int tx = x + 4 + i * (TAB + 2);
-         boolean sel = i == this.tab, hov = this.in(mx, my, tx, y - TAB, TAB, TAB);
-         pageTab(g, tx, y - TAB + (sel ? 0 : 2), TAB, TAB + (sel ? 3 : 0), sel, hov);
-         this.icon(g, TABS[i].icon(), tx + 2, y - TAB + 3);
-         if (hov) {
-            g.setTooltipForNextFrame(this.font, Component.literal(TABS[i].name()), mx, my);
-         }
-      }
-      Theme.panel(g, x, y, w, h);
-      // left sub-tabs (only when the category has more than one page)
-      Tab t = TABS[this.tab];
-      if (t.subs().length > 1) {
-         for (int i = 0; i < t.subs().length; i++) {
-            int sy = y + 8 + i * (TAB + 2);
-            boolean sel = i == this.sub, hov = this.in(mx, my, x - TAB, sy, TAB, TAB);
-            pageTab(g, x - TAB + (sel ? 0 : 2), sy, TAB + (sel ? 3 : 0), TAB, sel, hov);
-            this.icon(g, t.subIcons()[i], x - TAB + 2, sy + 2);
-            if (hov) {
-               g.setTooltipForNextFrame(this.font, Component.literal(t.subs()[i]), mx, my);
-            }
-         }
-      }
-      // content
-      int cx = x + 8, cy = y + 8, cw = w - 16, ch = h - 16;
-      g.enableScissor(cx, cy, cx + cw, cy + ch);
-      ItemStack hovered = ItemStack.EMPTY;
-      String page = t.name() + "/" + t.subs()[this.sub];
-      this.zones.clear();
-      bottom = 0;
-      this.contentH = ch;
-      this.mobSearch.visible = t.name().equals("Bestiary");
-      int sy = cy - this.scroll;
-      try {
-         switch (page) {
-            case "General/General" -> this.general(g, cx, sy, cw, ch, mx, my);
-            case "General/Networth" -> hovered = this.networthPage(g, cx, sy, cw, mx, my);
-            case "Skills/Skills" -> this.skills(g, cx, sy, cw);
-            case "Inventories/Inventory" -> hovered = this.invPage(g, cx, sy, cw, mx, my, this.inventory(), 9);
-            case "Inventories/Ender Chest" -> hovered = this.paged(g, cx, sy, cw, mx, my, this.chunks(this.items("inventory.ender_chest_contents.data"), 45), null, Items.ENDER_CHEST);
-            case "Inventories/Backpacks" -> hovered = this.backpackPage(g, cx, sy, cw, mx, my);
-            case "Inventories/Wardrobe" -> hovered = this.paged(g, cx, sy, cw, mx, my, this.chunks(this.wardrobe(), 36), null, Items.LEATHER_CHESTPLATE);
-            case "Inventories/Accessories" -> hovered = this.accessories(g, cx, sy, cw, mx, my);
-            case "Inventories/Potion Bag" -> hovered = this.invPage(g, cx, sy, cw, mx, my, this.items("inventory.bag_contents.potion_bag.data"), 9);
-            case "Inventories/Fishing Bag" -> hovered = this.invPage(g, cx, sy, cw, mx, my, this.items("inventory.bag_contents.fishing_bag.data"), 9);
-            case "Inventories/Quiver" -> hovered = this.invPage(g, cx, sy, cw, mx, my, this.items("inventory.bag_contents.quiver.data"), 9);
-            case "Inventories/Sacks" -> this.sacks(g, cx, sy, cw, cy, ch, mx, my);
-            case "Loadouts/Loadout" -> hovered = this.gear(g, cx, sy, cw, mx, my);
-            case "Bestiary/Bestiary" -> hovered = this.bestiary(g, cx, sy, cw, mx, my);
-            case "Crimson Isle/Crimson Isle" -> this.crimson(g, cx, sy, cw);
-            case "Dungeons/Dungeons" -> this.dungeons(g, cx, sy, cw, mx, my);
-            case "Slayer/Slayer" -> this.slayers(g, cx, sy, cw, mx, my);
-            case "Pets/Pets" -> this.pets(g, cx, sy, cw, mx, my);
-            case "Collections/Collections" -> this.collections(g, cx, sy, cw, mx, my);
-            case "Rift/Rift" -> this.rift(g, cx, sy, cw);
-            case "Rift/Rift Inventory" -> hovered = this.invPage(g, cx, sy, cw, mx, my, this.riftInv(), 9, "rift.inventory.");
-            case "Bestiary/Kills" -> this.countPage(g, "kills", "Kills", cx, sy, cw, mx, my);
-            case "Bestiary/Deaths" -> this.countPage(g, "deaths", "Deaths", cx, sy, cw, mx, my);
-            default -> {
-            }
-         }
-      } catch (Exception ex) {
-         this.fit(g, "§8Nothing to show here for this profile.", cx + 4, sy + 4, cw - 8, false);
-      }
-      for (Zone z : this.zones) {
-         bottom = Math.max(bottom, z.y() + z.h());
-      }
-      this.maxScroll = Math.max(0, bottom - sy - ch);
-      this.scroll = Math.min(this.scroll, this.maxScroll);
-      g.disableScissor();
-      if (!hovered.isEmpty() && my >= cy && my < cy + ch) {
-         g.setTooltipForNextFrame(this.font, hovered, mx, my);
-      }
-      // bottom bar: profile picker, socials-style info, page name, search box (drawn by the widget)
-      int by = this.barY();
-      JsonObject p = this.prof();
-      String label = "§n" + this.profileLabel(this.profile);
-      Draw.roundFill(g, x, by, 100, 18, 4, this.in(mx, my, x, by, 100, 18) ? Theme.accent(0.45F) : Theme.card());
-      this.fit(g, label, x + 5, by + 5, 82, true);
-      g.text(this.font, this.pickerOpen ? "▼" : "▲", x + 90, by + 5, 0xFFAAAAAA, false);
-      String pn = t.subs()[this.sub];
-      g.text(this.font, pn, x + (w - this.font.width(pn)) / 2, by + 5, 0xFFCCCCCC, true);
-      String hint = ProfileViewer.loading ? "§eLoading..." : "§8Enter to search";
-      g.text(this.font, hint, this.nameBox.getX() - this.font.width(hint) - 4, by + 5, 0xFFFFFFFF, false);
-      super.extractRenderState(g, mx, my, pt);
-      if (this.pickerOpen) {
-         int n = this.profiles.size();
-         int ly = by - 2 - n * 16;
-         Draw.roundFill(g, x, ly - 2, 100, n * 16 + 2, 4, Theme.bg());
-         for (int i = 0; i < n; i++) {
-            boolean hov = this.in(mx, my, x, ly + i * 16, 100, 16);
-            if (hov || i == this.profile) {
-               Draw.roundFill(g, x + 2, ly + i * 16, 96, 15, 3, i == this.profile ? Theme.accent(0.45F) : 0x30FFFFFF);
-            }
-            this.fit(g, this.profileLabel(i), x + 6, ly + i * 16 + 4, 88, false);
-         }
-      }
-   }
-
    private ItemStack head;
 
    /** The player's head with their real skin (fallback while the 3D model loads). */
@@ -639,168 +402,6 @@ final class PvScreen extends FluffyBaseScreen implements com.fluffyaddons.core.u
       return this.nw;
    }
 
-   /** The total, with a note while prices are still coming in. */
-   private String networthLine() {
-      double t = this.networth().total;
-      return "§7" + (SkyNetworth.nonCosmetic ? "Non-cosmetic " : "") + "Networth: §6" + String.format(Locale.ROOT, "%,.0f", t) + " §8(" + PvLevels.fmt(t) + (SkyNetworth.ready() && !ItemValue.pricesLoading() ? ")" : ", loading prices...)");
-   }
-
-   private ItemStack networthPage(GuiGraphicsExtractor g, int x, int y, int w, int mx, int my) {
-      PvNetworth n = this.networth();
-      int lw = (w - 8) / 3;
-      List<String> lines = new ArrayList<>();
-      lines.add(this.networthLine().replace("§7Networth: ", "").replace("§7Non-cosmetic Networth: ", ""));
-      lines.add((SkyNetworth.nonCosmetic ? "§a[✔] " : "§7[ ] ") + "Non-cosmetic §8(click)");
-      this.zones.add(new Zone(x, y + 27, lw, 10, () -> {
-         SkyNetworth.nonCosmetic = nonCosmetic = !nonCosmetic;
-         this.nw = null;
-      }));
-
-      lines.add("");
-      List<Map.Entry<String, Double>> cats = new ArrayList<>(n.categories.entrySet());
-      cats.sort((a, b) -> Double.compare(b.getValue(), a.getValue()));
-      for (Map.Entry<String, Double> c : cats) {
-         lines.add("§7" + c.getKey() + ": §6" + PvLevels.fmt(c.getValue()));
-      }
-      if (!this.prof().has("bank") || this.prof().get("bank").isJsonNull()) {
-         lines.add("§7Bank: §8API off");
-      }
-      lines.add("");
-      lines.add("§8Prices from SkyCofl.");
-      this.textBox(g, "Networth", x, y, lw, lines);
-      int gx = x + lw + 8, gw = w - lw - 8;
-      int cols = Math.max(1, (gw - 8) / 22);
-      List<ItemStack> top = new ArrayList<>();
-      for (PvNetworth.Valued v : n.top) {
-         top.add(v.stack());
-      }
-      int rows = Math.max(1, (top.size() + cols - 1) / cols);
-      this.box(g, "Most valuable items", gx, y, gw, 22 + rows * 20);
-      ItemStack hov = this.grid(g, gx, y + 16, mx, my, top, cols);
-      if (!hov.isEmpty()) {
-         for (PvNetworth.Valued v : n.top) {
-            if (v.stack() == hov) {
-               this.fit(g, "§7" + hov.getHoverName().getString() + " §8= §6" + String.format(Locale.ROOT, "%,.0f", v.value()) + " coins", gx + 6, y + 26 + rows * 20, gw - 12, true);
-            }
-         }
-      }
-      return hov;
-   }
-
-   private void general(GuiGraphicsExtractor g, int x, int y, int w, int h, int mx, int my) {
-      int side = (w - 16) * 3 / 8, mid = w - 2 * side - 16;
-      JsonObject p = this.prof();
-      // ---- left column: Info split into sections ----
-      double sbXp = this.num("leveling.experience");
-      long firstJoin = (long) this.num("profile.first_join");
-      boolean cookie = at(this.member(), "profile.cookie_buff_active") instanceof JsonElement ce && ce.isJsonPrimitive() && ce.getAsBoolean();
-      double avg = 0;
-      int n = 0;
-      for (String[] s : SKILLS) {
-         if (!s[0].equals("runecrafting") && !s[0].equals("social") && !s[0].equals("hunting")) {
-            avg += Math.min(PvLevels.skillCap(s[0]), Math.floor(this.skillLevel(s[0])));
-            n++;
-         }
-      }
-      double cata = PvLevels.level(this.num("dungeons.dungeon_types.catacombs.experience"), PvLevels.DUNGEON, 99, 200_000_000L);
-      long slayerXp = 0;
-      for (String[] b : SLAYERS) {
-         slayerXp += (long) this.num("slayer.slayer_bosses." + b[0] + ".xp");
-      }
-      double kills = 0, deaths = 0;
-      for (Map.Entry<String, JsonElement> e : this.obj("player_stats.kills").entrySet()) {
-         kills += e.getValue().isJsonPrimitive() && e.getValue().getAsJsonPrimitive().isNumber() ? e.getValue().getAsDouble() : 0;
-      }
-      for (Map.Entry<String, JsonElement> e : this.obj("player_stats.deaths").entrySet()) {
-         deaths += e.getValue().isJsonPrimitive() && e.getValue().getAsJsonPrimitive().isNumber() ? e.getValue().getAsDouble() : 0;
-      }
-      String power = at(this.member(), "accessory_bag_storage.selected_power") instanceof JsonElement e && e.isJsonPrimitive() ? nice(e.getAsString()) : "None";
-      int members = p.get("members").getAsInt();
-      List<List<String>> secs = List.of(
-         List.of("§7SkyBlock Level: §b" + (int) (sbXp / 100) + " §8(" + (int) (sbXp % 100) + "/100)",
-            "§7Profile: §f" + p.get("cute").getAsString() + " §8(" + p.get("mode").getAsString() + ", " + members + " member" + (members == 1 ? "" : "s") + ")",
-            "§7First Join: §f" + (firstJoin > 0 ? new java.text.SimpleDateFormat("yyyy.MM.dd").format(new java.util.Date(firstJoin)) : "?"),
-            "§7Cookie Buff: " + (cookie ? "§aActive" : "§cInactive")),
-         List.of("§7Purse: §6" + String.format(Locale.ROOT, "%,.0f", this.num("currencies.coin_purse")),
-            "§7Bank: §6" + (p.get("bank").isJsonNull() ? "§8API off" : String.format(Locale.ROOT, "%,.0f", p.get("bank").getAsDouble())),
-            "§7Motes: §d" + String.format(Locale.ROOT, "%,.0f", this.num("currencies.motes_purse")),
-            this.networthLine()),
-         List.of("§7Skill Average: §a" + String.format(Locale.ROOT, "%.2f", n == 0 ? 0 : avg / n),
-            "§7Catacombs: §c" + String.format(Locale.ROOT, "%.2f", cata),
-            "§7Slayer XP: §5" + String.format(Locale.ROOT, "%,d", slayerXp),
-            "§7Fairy Souls: §d" + (int) this.num("fairy_soul.total_collected"),
-            "§7K/D: §f" + PvLevels.fmt(kills) + "/" + PvLevels.fmt(deaths) + " §8(" + String.format(Locale.ROOT, "%.2f", deaths == 0 ? kills : kills / deaths) + ")"),
-         List.of("§7Magical Power: §b" + String.format(Locale.ROOT, "%,d", (int) this.num("accessory_bag_storage.highest_magical_power")),
-            "§7Power Stone: §f" + power,
-            "§7HOTM: §2" + (int) PvLevels.level(this.num("skill_tree.experience.mining"), new long[]{0, 3000, 9000, 25000, 60000, 100000, 150000, 210000, 290000, 400000}, 10, 0),
-            "§7Powder: §2" + PvLevels.fmt(this.num("mining_core.powder_mithril")) + "§7/§2" + PvLevels.fmt(this.num("mining_core.powder_mithril") + this.num("mining_core.powder_spent_mithril"))
-               + " §d" + PvLevels.fmt(this.num("mining_core.powder_gemstone")) + "§7/§d" + PvLevels.fmt(this.num("mining_core.powder_gemstone") + this.num("mining_core.powder_spent_gemstone"))
-               + " §b" + PvLevels.fmt(this.num("mining_core.powder_glacite")) + "§7/§b" + PvLevels.fmt(this.num("mining_core.powder_glacite") + this.num("mining_core.powder_spent_glacite"))));
-      String[] titles = {"Profile", "Wealth", "Stats", "Gear & Mining"};
-      int lines = 0;
-      for (List<String> l : secs) {
-         lines += l.size();
-      }
-      // spread the boxes over the full height: extra space goes between lines
-      int gaps = (secs.size() - 1) * 6, fixed = secs.size() * 20;
-      int lh = Math.max(10, Math.min(16, (h - gaps - fixed) / Math.max(1, lines)));
-      int ly = y;
-      for (int i = 0; i < secs.size(); i++) {
-         List<String> l = secs.get(i);
-         int bh = 20 + l.size() * lh;
-         this.box(g, titles[i], x, ly, side, bh);
-         int ty = ly + 18 + (lh - 10) / 2;
-         for (String s : l) {
-            this.fit(g, s, x + 6, ty, side - 12, true);
-            ty += lh;
-         }
-         ly += bh + 6;
-      }
-      // ---- middle: player card, full height ----
-      int mxx = x + side + 8;
-      section(g, mxx, y, mid, h);
-      String name = Draw.title(this.data.get("name").getAsString());
-      g.pose().pushMatrix();
-      float sc = Math.min(1.5F, (mid - 8) / (float) Math.max(1, this.font.width(name)));
-      g.pose().translate(mxx + mid / 2F, y + 10);
-      g.pose().scale(sc, sc);
-      g.text(this.font, name, -this.font.width(name) / 2, 0, 0xFFFFFFFF, true);
-      g.pose().popMatrix();
-      int top = y + 28, bot = y + h - 22;
-      this.drawPlayer(g, mxx + 4, top, mid - 8, bot - top, mx, my);
-      String cls = at(this.member(), "dungeons.selected_dungeon_class") instanceof JsonElement e && e.isJsonPrimitive() ? nice(e.getAsString()) : "No class";
-      g.text(this.font, "§7" + cls, mxx + (mid - this.font.width(cls)) / 2, y + h - 14, 0xFFFFFFFF, true);
-      // ---- right column: Skills / Slayer / Essence, spread over the height ----
-      int rx = mxx + mid + 8, ry = y;
-      String[] sv = new String[SKILLS.length], st = new String[SKILLS.length];
-      for (int i = 0; i < SKILLS.length; i++) {
-         sv[i] = String.valueOf((int) PvLevels.overflowLevel(this.skillXp(SKILLS[i][0]), PvLevels.skillTable(SKILLS[i][0]), PvLevels.skillCap(SKILLS[i][0])));
-         st[i] = SKILLS[i][1] + " " + sv[i] + " (" + PvLevels.fmt(this.skillXp(SKILLS[i][0])) + " xp)";
-      }
-      String[] lv = new String[SLAYERS.length], lt = new String[SLAYERS.length];
-      for (int i = 0; i < SLAYERS.length; i++) {
-         double xp = this.num("slayer.slayer_bosses." + SLAYERS[i][0] + ".xp");
-         lv[i] = String.valueOf(PvLevels.slayerLevel(SLAYERS[i][0], xp));
-         lt[i] = SLAYERS[i][1] + " " + lv[i] + " (" + PvLevels.fmt(xp) + " xp)";
-      }
-      String[] ev = new String[ESSENCE.length], et = new String[ESSENCE.length];
-      for (int i = 0; i < ESSENCE.length; i++) {
-         double v = this.num("currencies.essence." + ESSENCE[i] + ".current");
-         ev[i] = PvLevels.fmt(v);
-         et[i] = nice(ESSENCE[i]) + " Essence: " + String.format(Locale.ROOT, "%,.0f", v);
-      }
-      int h1 = this.chipsHeight(sv, side), h2 = this.chipsHeight(lv, side), h3 = this.chipsHeight(ev, side);
-      int spare = Math.max(0, h - (h1 + h2 + h3 + 3 * 22 + 12)) / 3;
-      this.box(g, "Skills", rx, ry, side, 22 + h1 + spare);
-      this.chips(g, rx, ry + 18 + spare / 2, side, SKILL_ICONS, sv, st, mx, my);
-      ry += 28 + h1 + spare;
-      this.box(g, "Slayer", rx, ry, side, 22 + h2 + spare);
-      this.chips(g, rx, ry + 18 + spare / 2, side, SLAYER_ICONS, lv, lt, mx, my);
-      ry += 28 + h2 + spare;
-      this.box(g, "Essence", rx, ry, side, 22 + h3 + spare);
-      this.chips(g, rx, ry + 18 + spare / 2, side, ESSENCE_ICONS, ev, et, mx, my);
-   }
-
    /** 3D model with the real skin; if that fails, a flat front view drawn from the skin texture; else the head. */
    private void drawPlayer(GuiGraphicsExtractor g, int x, int y, int w, int h, int mx, int my) {
       java.util.UUID id = PvSkin.parse(this.data.has("uuid") ? this.data.get("uuid").getAsString() : "");
@@ -838,76 +439,6 @@ final class PvScreen extends FluffyBaseScreen implements com.fluffyaddons.core.u
       for (int[] p : parts) {
          g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, tex, ox + p[4] * s, oy + p[5] * s, p[0], p[1], p[2] * s, p[3] * s, p[2], p[3], 64, 64);
       }
-   }
-
-   private int chipsHeight(String[] vals, int w) {
-      int chipW = 0;
-      for (String v : vals) {
-         chipW = Math.max(chipW, 20 + this.font.width(v));
-      }
-      int per = Math.max(1, (w - 8) / (chipW + 3));
-      return (vals.length + per - 1) / per * 20;
-   }
-
-   /** Armor + equipment column on the left, the item grid on the right, like the reference layout. */
-   private ItemStack invPage(GuiGraphicsExtractor g, int x, int y, int w, int mx, int my, List<ItemStack> list, int cols) {
-      return this.invPage(g, x, y, w, mx, my, list, cols, "inventory.");
-   }
-
-   private ItemStack invPage(GuiGraphicsExtractor g, int x, int y, int w, int mx, int my, List<ItemStack> list, int cols, String root) {
-      boolean none = list.isEmpty();
-      if (none) {
-         list = java.util.Collections.nCopies(45, ItemStack.EMPTY);
-      }
-      int rows = Math.max(1, (list.size() + cols - 1) / cols);
-      int room = this.contentH - (y - this.py() - 8 + this.scroll); // height left on the page
-      boolean wide = cols > 9, info = w >= 400;
-      int cell = Math.max(18, Math.min(34, Math.min((w - (info ? 126 : 0) - 36) / (cols + (wide ? 0 : 2)) - 2, (room - 13) / Math.max(4, rows) - 2)));
-      int step = cell + 2, sideW = wide ? -8 : 2 * step + 6, gridW = cols * step + 6;
-      int used = sideW + 8 + gridW, gridH = rows * step + 6 + (list.size() == 36 ? 5 : 0);
-      int ox = info ? x : x + Math.max(0, (w - used) / 2);
-      ItemStack hov = ItemStack.EMPTY;
-      int left = room - gridH - 8;
-      boolean strip = info && left >= 40;
-      if (!wide) {
-         List<ItemStack> armor = new ArrayList<>(this.items(root + "inv_armor.data"));
-         java.util.Collections.reverse(armor);
-         List<ItemStack> equip = this.items(root + "equipment_contents.data");
-         List<ItemStack> side = new ArrayList<>();
-         for (int i = 0; i < 4; i++) {
-            side.add(i < armor.size() ? armor.get(i) : ItemStack.EMPTY);
-            side.add(i < equip.size() ? equip.get(i) : ItemStack.EMPTY);
-         }
-         section(g, ox, y, sideW, Math.max(gridH, 4 * step + 6));
-         hov = this.grid(g, ox, y, mx, my, side, 2, cell);
-      }
-      int gx = ox + sideW + 8;
-      section(g, gx, y, gridW, gridH);
-      hov = this.or(hov, this.grid(g, gx, y, mx, my, list, cols, cell));
-      if (none) {
-         String t = "§7Nothing here, or the player has this API off.";
-         this.fit(g, t, gx + Math.max(4, (gridW - this.font.width(t)) / 2), y + gridH / 2 - 4, gridW - 8, true);
-      }
-      if (info) {
-         Contents c = this.contents(list);
-         int px = gx + gridW + 8, pw = x + w - px, ph = Math.max(room, gridH);
-         if (strip) {
-            hov = this.or(hov, this.valuables(g, c, x, y + gridH + 8, used, left, mx, my));
-         }
-         this.box(g, "Overview", px, y, pw, ph);
-         int ly = y + 19, lh = strip ? Math.max(11, Math.min(26, (ph - 24) / (c.lines().size() + 1))) : 11;
-         for (String[] r : c.lines()) {
-            int rw = this.font.width(r[1]);
-            this.fit(g, r[0], px + 6, ly, pw - 16 - rw, true);
-            g.text(this.font, r[1], px + pw - 6 - rw, ly, 0xFFFFFFFF, true);
-            ly += lh;
-         }
-         this.bar(g, px + 6, ly + 1, pw - 12, c.filled() / (double) list.size() * 0.999);
-         if (!strip && y + ph - ly - 13 >= 40) {
-            hov = this.or(hov, this.valuables(g, c, px + 4, ly + 9, pw - 8, y + ph - ly - 13, mx, my));
-         }
-      }
-      return hov;
    }
 
    /** What a page of items holds: text lines, filled slots, and the items worth most first. */
@@ -993,29 +524,6 @@ final class PvScreen extends FluffyBaseScreen implements com.fluffyaddons.core.u
       return -1;
    }
 
-   /** The items worth most, as many as fit in the box. */
-   private ItemStack valuables(GuiGraphicsExtractor g, Contents c, int x, int y, int w, int h, int mx, int my) {
-      this.box(g, "Most Valuable", x, y, w, h);
-      if (c.best().isEmpty()) {
-         this.fit(g, "§8Nothing with a price here.", x + 6, y + 20, w - 12, false);
-         return ItemStack.EMPTY;
-      }
-      ItemStack hov = ItemStack.EMPTY;
-      int cols = Math.max(1, w / 190), rows = Math.max(1, (h - 18) / 19), cw = (w - 8) / cols, lh = Math.min(26, (h - 18) / rows);
-      for (int i = 0; i < Math.min(cols * rows, c.best().size()); i++) {
-         int bx = x + 4 + i % cols * cw, by = y + 17 + i / cols * lh;
-         g.item(c.best().get(i), bx + 1, by);
-         String v = c.values().get(i);
-         int vw = this.font.width(v);
-         this.fit(g, c.names().get(i), bx + 20, by + 5, cw - 30 - vw, true);
-         g.text(this.font, v, bx + cw - 6 - vw, by + 5, 0xFFFFFFFF, true);
-         if (this.in(mx, my, bx, by, cw - 4, 17)) {
-            hov = c.best().get(i);
-         }
-      }
-      return hov;
-   }
-
    private List<ItemStack> riftInv() {
       List<ItemStack> inv = this.items("rift.inventory.inv_contents.data");
       if (inv.size() < 36) {
@@ -1034,76 +542,6 @@ final class PvScreen extends FluffyBaseScreen implements com.fluffyaddons.core.u
       return out;
    }
 
-   private int size(String path) {
-      JsonElement e = at(this.member(), path);
-      return e != null && e.isJsonArray() ? e.getAsJsonArray().size() : 0;
-   }
-
-   private void overview(List<String> l) {
-      JsonObject p = this.prof();
-      double sbXp = this.num("leveling.experience");
-      double avg = 0;
-      int n = 0;
-      for (String[] s : SKILLS) {
-         if (!s[0].equals("runecrafting") && !s[0].equals("social") && !s[0].equals("hunting")) {
-            avg += Math.floor(this.skillLevel(s[0]));
-            n++;
-         }
-      }
-      double cata = PvLevels.level(this.num("dungeons.dungeon_types.catacombs.experience"), PvLevels.DUNGEON, 99, 200_000_000L);
-      l.add("§7SkyBlock Level §b" + (int) (sbXp / 100) + " §8(" + (int) (sbXp % 100) + "/100)");
-      l.add("§7Profile §f" + p.get("cute").getAsString() + " §8(" + p.get("mode").getAsString() + ", " + p.get("members").getAsInt() + " member" + (p.get("members").getAsInt() == 1 ? "" : "s") + ")");
-      l.add("");
-      l.add("§7Purse §6" + PvLevels.fmt(this.num("currencies.coin_purse")));
-      l.add("§7Bank §6" + (p.get("bank").isJsonNull() ? "§8API off" : PvLevels.fmt(p.get("bank").getAsDouble())));
-      l.add("§7Motes §d" + PvLevels.fmt(this.num("currencies.motes_purse")));
-      l.add("");
-      l.add("§7Skill Average §a" + String.format(Locale.ROOT, "%.2f", n == 0 ? 0 : avg / n));
-      l.add("§7Catacombs §c" + String.format(Locale.ROOT, "%.2f", cata));
-      int slayerXp = 0;
-      for (Map.Entry<String, JsonElement> e : this.obj("slayer.slayer_bosses").entrySet()) {
-         JsonElement xp = e.getValue().getAsJsonObject().get("xp");
-         slayerXp += xp == null ? 0 : xp.getAsInt();
-      }
-      l.add("§7Slayer XP §5" + PvLevels.fmt(slayerXp));
-      l.add("§7Fairy Souls §d" + (int) this.num("fairy_soul.total_collected"));
-      l.add("§7Magical Power §b" + (int) this.num("accessory_bag_storage.highest_magical_power"));
-      String power = at(this.member(), "accessory_bag_storage.selected_power") instanceof JsonElement e && e.isJsonPrimitive() ? nice(e.getAsString()) : "None";
-      l.add("§7Power Stone §f" + power);
-      l.add("§7Heart of the Mountain §2" + (int) PvLevels.level(this.num("skill_tree.experience.mining"), new long[]{0, 3000, 9000, 25000, 60000, 100000, 150000, 210000, 290000, 400000}, 10, 0));
-      l.add("§7Mithril Powder §2" + PvLevels.fmt(this.num("mining_core.powder_mithril")) + "§7/§2" + PvLevels.fmt(this.num("mining_core.powder_mithril") + this.num("mining_core.powder_spent_mithril"))
-         + " §7Gemstone §d" + PvLevels.fmt(this.num("mining_core.powder_gemstone")) + "§7/§d" + PvLevels.fmt(this.num("mining_core.powder_gemstone") + this.num("mining_core.powder_spent_gemstone"))
-         + " §7Glacite §b" + PvLevels.fmt(this.num("mining_core.powder_glacite")) + "§7/§b" + PvLevels.fmt(this.num("mining_core.powder_glacite") + this.num("mining_core.powder_spent_glacite")));
-   }
-
-   private void skills(GuiGraphicsExtractor g, int x, int y, int w) {
-      int colW = (w - 12) / 2;
-      this.box(g, "Skills §7(with overflow XP)", x, y, w, 22 + ((SKILLS.length + 1) / 2) * 30);
-      for (int i = 0; i < SKILLS.length; i++) {
-         String id = SKILLS[i][0];
-         int bx = x + 6 + (i % 2) * (colW + 2);
-         int by = y + 18 + (i / 2) * 30;
-         double xp = this.skillXp(id);
-         int cap = PvLevels.skillCap(id);
-         double lvl = PvLevels.overflowLevel(xp, PvLevels.skillTable(id), cap);
-         int whole = (int) lvl;
-         boolean maxed = whole >= cap;
-         this.icon(g, SKILL_ICONS[i], bx, by + 2);
-         String head = "§f" + SKILLS[i][1] + " " + (maxed ? "§6" + cap + (whole > cap ? " §d(+" + (whole - cap) + ")" : "") : "§b" + whole);
-         String xpS = "§7" + PvLevels.fmt(xp) + " xp";
-         int xw = this.font.width(xpS);
-         this.fit(g, head, bx + 19, by, colW - 30 - xw, true);
-         g.text(this.font, xpS, bx + colW - 8 - xw, by, 0xFFFFFFFF, true);
-         this.bar(g, bx + 19, by + 11, colW - 28, maxed ? 1 : lvl - whole);
-         if (maxed) {
-            double over = PvLevels.overflowXp(xp, PvLevels.skillTable(id), cap);
-            this.fit(g, "§dOverflow: §f" + PvLevels.fmt(over) + " xp §8(lvl " + String.format(Locale.ROOT, "%.2f", lvl) + ")", bx + 19, by + 17, colW - 28, false);
-         }
-      }
-      int h = 22 + ((SKILLS.length + 1) / 2) * 30 + 8;
-      this.flow(g, this.panels("skills", () -> this.panelData().skills()), x, y + h, w, this.contentH - h);
-   }
-
    private List<ItemStack> inventory() {
       List<ItemStack> inv = this.items("inventory.inv_contents.data");
       if (inv.size() < 36) {
@@ -1115,88 +553,8 @@ final class PvScreen extends FluffyBaseScreen implements com.fluffyaddons.core.u
       return out;
    }
 
-   private ItemStack gear(GuiGraphicsExtractor g, int x, int y, int w, int mx, int my) {
-      ItemStack hov = ItemStack.EMPTY;
-      List<ItemStack> armor = new ArrayList<>(this.items("inventory.inv_armor.data"));
-      java.util.Collections.reverse(armor);
-      List<ItemStack> equip = this.items("inventory.equipment_contents.data");
-      List<ItemStack> weapons = new ArrayList<>();
-      for (ItemStack s : this.items("inventory.inv_contents.data")) {
-         String lore = s.isEmpty() || s.get(net.minecraft.core.component.DataComponents.LORE) == null ? "" : s.get(net.minecraft.core.component.DataComponents.LORE).lines().toString();
-         if (lore.contains("SWORD") || lore.contains("BOW") || lore.contains("WAND") || lore.contains("PICKAXE") || lore.contains("DRILL") || lore.contains("ROD")
-            || lore.contains("AXE") || lore.contains("HOE") || lore.contains("SHOVEL") || lore.contains("DUNGEON")) {
-            weapons.add(s);
-         }
-      }
-      int cols = 6;
-      int cell = Math.max(18, Math.min(36, (w - 24 - 3 * 8) / (cols + 2) - 2));
-      int step = cell + 2;
-      int colW = step + 8;
-      int ww = w - 2 * colW - 16;
-      int bh = 18 + 4 * step + 8;
-      this.box(g, "Armor", x, y, colW, bh);
-      hov = this.or(hov, this.grid(g, x, y + 16, mx, my, armor, 1, cell));
-      this.box(g, "Equipment", x + colW + 8, y, colW, bh);
-      hov = this.or(hov, this.grid(g, x + colW + 8, y + 16, mx, my, equip, 1, cell));
-      int wc = Math.max(1, (ww - 8) / step);
-      int wr = Math.max(1, (weapons.size() + wc - 1) / wc);
-      this.box(g, "Weapons & Tools §7(" + weapons.size() + ")", x + 2 * colW + 16, y, ww, Math.max(bh, 18 + wr * step + 8));
-      hov = this.or(hov, this.grid(g, x + 2 * colW + 16, y + 16, mx, my, weapons, wc, cell));
-      // Active pet and wardrobe slot under the panels
-      int ly = y + Math.max(bh, 18 + wr * step + 8) + 8;
-      String pet = "None";
-      JsonElement arr = at(this.member(), "pets_data.pets");
-      if (arr != null && arr.isJsonArray()) {
-         for (JsonElement e : arr.getAsJsonArray()) {
-            JsonObject p = e.getAsJsonObject();
-            if (p.has("active") && p.get("active").getAsBoolean() && p.has("type")) {
-               pet = rarity(p.has("tier") ? p.get("tier").getAsString() : "") + nice(p.get("type").getAsString());
-            }
-         }
-      }
-      this.textBox(g, "Loadout", x, ly, w, List.of(
-         "§7Active Pet: " + pet,
-         "§7Wardrobe Slot: §f" + (int) this.num("inventory.wardrobe_equipped_slot"),
-         "§7Power Stone: §f" + (at(this.member(), "accessory_bag_storage.selected_power") instanceof JsonElement e && e.isJsonPrimitive() ? nice(e.getAsString()) : "None")));
-      return hov;
-   }
-
    private ItemStack or(ItemStack a, ItemStack b) {
       return a.isEmpty() ? b : a;
-   }
-
-   private ItemStack grid(GuiGraphicsExtractor g, int x, int y, int mx, int my, List<ItemStack> list, int cols) {
-      return this.grid(g, x, y, mx, my, list, cols, 18);
-   }
-
-   /** Item grid with square cells of size s (items scale up with the cell). */
-   private ItemStack grid(GuiGraphicsExtractor g, int x, int y, int mx, int my, List<ItemStack> list, int cols, int s) {
-      ItemStack hov = ItemStack.EMPTY;
-      if (list.isEmpty()) {
-         g.text(this.font, "§8Nothing here, or the player has this API off.", x + 4, y + 4, 0xFFFFFFFF, false);
-         return hov;
-      }
-      int step = s + 2;
-      for (int i = 0; i < list.size(); i++) {
-         int sx = x + 4 + (i % cols) * step;
-         int sy = y + 4 + (i / cols) * step + (cols == 9 && list.size() == 36 && i >= 27 ? 5 : 0);
-         Draw.roundFill(g, sx, sy, s, s, 3, 0x18E4DCFF);
-         ItemStack st = list.get(i);
-         if (!st.isEmpty()) {
-            float k = (s - 2) / 16F;
-            g.pose().pushMatrix();
-            g.pose().translate(sx + 1, sy + 1);
-            g.pose().scale(k, k);
-            g.item(st, 0, 0);
-            g.itemDecorations(this.font, st, 0, 0);
-            g.pose().popMatrix();
-            if (mx >= sx && mx < sx + s && my >= sy && my < sy + s) {
-               g.fill(sx + 1, sy + 1, sx + s - 1, sy + s - 1, 0x40FFFFFF);
-               hov = st;
-            }
-         }
-      }
-      return hov;
    }
 
    // ----- paged inventories, accessories, bestiary, crimson isle -----
@@ -1206,72 +564,6 @@ final class PvScreen extends FluffyBaseScreen implements com.fluffyaddons.core.u
          out.add(all.subList(i, Math.min(all.size(), i + size)));
       }
       return out;
-   }
-
-   /** A row of numbered page buttons on top, then the chosen page as an inventory. */
-   private ItemStack paged(GuiGraphicsExtractor g, int x, int y, int w, int mx, int my, List<List<ItemStack>> pages, List<ItemStack> icons, Item fallback) {
-      if (pages.isEmpty()) {
-         return this.invPage(g, x, y, w, mx, my, List.of(), 9);
-      }
-      this.pageIdx = Math.min(this.pageIdx, pages.size() - 1);
-      int bw = 22, per = Math.max(1, (w + 2) / (bw + 2));
-      int rows = (pages.size() + per - 1) / per;
-      ItemStack hov = ItemStack.EMPTY;
-      for (int i = 0; i < pages.size(); i++) {
-         int n = Math.min(per, pages.size() - (i / per) * per);
-         int bx = x + (w - n * (bw + 2)) / 2 + (i % per) * (bw + 2), by = y + (i / per) * (bw + 2);
-         boolean sel = i == this.pageIdx, h = this.in(mx, my, bx, by, bw, bw);
-         Draw.roundFill(g, bx, by, bw, bw, 3, sel ? Theme.accent(0.55F) : h ? 0x30E4DCFF : 0x14E4DCFF);
-         ItemStack ic = icons != null && i < icons.size() && !icons.get(i).isEmpty() ? icons.get(i) : new ItemStack(fallback);
-         g.item(ic, bx + 3, by + 3);
-         String num = String.valueOf(i + 1);
-         g.text(this.font, num, bx + bw - 2 - this.font.width(num), by + bw - 9, 0xFFFFFFFF, true);
-         if (h && icons != null && i < icons.size() && !icons.get(i).isEmpty()) {
-            hov = icons.get(i);
-         }
-         int idx = i;
-         this.zones.add(new Zone(bx, by - 0, bw, bw, () -> this.pageIdx = idx));
-      }
-      int top = rows * (bw + 2) + 4;
-      return this.or(hov, this.invPage(g, x, y + top, w, mx, my, pages.get(this.pageIdx), 9));
-   }
-
-   private ItemStack backpackPage(GuiGraphicsExtractor g, int x, int y, int w, int mx, int my) {
-      List<List<ItemStack>> pages = new ArrayList<>();
-      List<ItemStack> icons = new ArrayList<>();
-      for (int i = 0; i < 18; i++) {
-         if (at(this.member(), "inventory.backpack_contents." + i + ".data") == null) {
-            continue;
-         }
-         pages.add(this.items("inventory.backpack_contents." + i + ".data"));
-         List<ItemStack> ic = this.items("inventory.backpack_icons." + i + ".data");
-         icons.add(ic.isEmpty() ? ItemStack.EMPTY : ic.get(0));
-      }
-      return this.paged(g, x, y, w, mx, my, pages, icons, Items.CHEST);
-   }
-
-   private ItemStack accessories(GuiGraphicsExtractor g, int x, int y, int w, int mx, int my) {
-      int mp = (int) this.num("accessory_bag_storage.highest_magical_power");
-      String power = at(this.member(), "accessory_bag_storage.selected_power") instanceof JsonElement e && e.isJsonPrimitive() ? nice(e.getAsString()) : "None";
-      StringBuilder tuning = new StringBuilder();
-      for (Map.Entry<String, JsonElement> t : this.obj("accessory_bag_storage.tuning.slot_0").entrySet()) {
-         if (t.getValue().isJsonPrimitive() && t.getValue().getAsJsonPrimitive().isNumber() && t.getValue().getAsInt() > 0) {
-            tuning.append(nice(t.getKey())).append(" ").append(t.getValue().getAsInt()).append("  ");
-         }
-      }
-      List<ItemStack> acc = this.items("inventory.bag_contents.talisman_bag.data");
-      int count = 0;
-      for (ItemStack s : acc) {
-         count += s.isEmpty() ? 0 : 1;
-      }
-      int bw = (w - 16) / 3;
-      this.box(g, "Magical Power", x, y, bw, 32);
-      this.fit(g, "§b" + String.format(Locale.ROOT, "%,d", mp) + " Magical Power", x + 6, y + 18, bw - 12, true);
-      this.box(g, "Power Stone", x + bw + 8, y, bw, 32);
-      this.fit(g, "§f" + power + "  §7(" + count + " accessories)", x + bw + 14, y + 18, bw - 12, true);
-      this.box(g, "Tuning", x + 2 * bw + 16, y, bw, 32);
-      this.fit(g, tuning.isEmpty() ? "§8None" : "§a" + tuning.toString().trim(), x + 2 * bw + 22, y + 18, bw - 12, true);
-      return this.invPage(g, x, y + 40, w, mx, my, acc, w >= 400 ? Math.max(9, (w - 170) / 26) : 9);
    }
 
    private record Sack(String id, long count, double each, ItemStack icon, String name) {
@@ -1305,177 +597,12 @@ final class PvScreen extends FluffyBaseScreen implements com.fluffyaddons.core.u
       return this.sacks;
    }
 
-   private void sacks(GuiGraphicsExtractor g, int x, int y, int w, int top, int h, int mx, int my) {
-      List<Sack> list = this.sackList();
-      if (list.isEmpty()) {
-         this.fit(g, "§8Nothing here, or the player has this API off.", x + 4, y + 4, w, false);
-         return;
-      }
-      double total = 0;
-      for (Sack s : list) {
-         total += s.value();
-      }
-      int cell = 44; // as large as fits without scrolling, small when there is a lot
-      while (cell > 24 && (list.size() + (w - 10) / (cell + 2) - 1) / ((w - 10) / (cell + 2)) * (cell + 2) + 24 > h) {
-         cell -= 2;
-      }
-      int step = cell + 2, cols = Math.max(1, (w - 10) / step), rows = (list.size() + cols - 1) / cols;
-      float big = (cell - 8) / 16F;
-      this.box(g, "Sacks §7(" + list.size() + " items) §6" + PvLevels.fmt(total) + " coins", x, y, w, Math.max(h, 24 + rows * step));
-      int ox = x + (w - cols * step + 2) / 2;
-      for (int i = 0; i < list.size(); i++) {
-         int sx = ox + i % cols * step, sy = y + 20 + i / cols * step;
-         if (sy + cell < top || sy > top + h) {
-            continue; // scrolled out of view
-         }
-         Sack s = list.get(i);
-         boolean hov = my >= top && my < top + h && this.in(mx, my, sx, sy, cell, cell);
-         Draw.roundFill(g, sx, sy, cell, cell, 3, hov ? 0x40E4DCFF : 0x18E4DCFF);
-         g.pose().pushMatrix();
-         g.pose().translate(sx + 4, sy + 1);
-         g.pose().scale(big, big);
-         g.item(s.icon(), 0, 0);
-         g.pose().popMatrix();
-         String n = ItemValue.shortNum(s.count());
-         float k = Math.min(0.75F, (cell - 2F) / this.font.width(n));
-         g.pose().pushMatrix();
-         g.pose().translate(sx + cell - 1 - this.font.width(n) * k, sy + cell - 8 * k);
-         g.pose().scale(k, k);
-         g.text(this.font, n, 0, 0, 0xFFFFFFFF, true);
-         g.pose().popMatrix();
-         if (hov) {
-            g.setTooltipForNextFrame(this.font, List.of(Component.literal(s.name()).getVisualOrderText(),
-               Component.literal("§7Amount: §f" + String.format(Locale.ROOT, "%,d", s.count())).getVisualOrderText(),
-               Component.literal("§7Price each: §6" + (s.each() > 0 ? ItemValue.shortNum(s.each()) : "unknown")).getVisualOrderText(),
-               Component.literal("§7Value: §6" + (s.each() > 0 ? String.format(Locale.ROOT, "%,.0f coins", s.value()) : "unknown")).getVisualOrderText()), mx, my);
-         }
-      }
-   }
-
-   private void crimson(GuiGraphicsExtractor g, int x, int y, int w) {
-      this.flow(g, this.panels("crimson", () -> this.panelData().crimson()), x, y, w, this.contentH);
-   }
-
    static String dojoGrade(int p) {
       return p >= 1000 ? "§6(S)" : p >= 800 ? "§a(A)" : p >= 600 ? "§9(B)" : p >= 400 ? "§e(C)" : p >= 200 ? "§c(D)" : p > 0 ? "§7(F)" : "";
    }
 
    static String belt(int t) {
       return t >= 7000 ? "Black Belt" : t >= 6000 ? "Brown Belt" : t >= 4000 ? "Blue Belt" : t >= 2000 ? "Green Belt" : t >= 1000 ? "Yellow Belt" : "White Belt";
-   }
-
-   // Bestiary: islands from the NEU repo's constants/bestiary.json, kills from the profile.
-   private ItemStack bestiary(GuiGraphicsExtractor g, int x, int y, int w, int mx, int my) {
-      List<PvBestiary.Island> islands = PvBestiary.islands();
-      if (islands.isEmpty()) {
-         this.fit(g, "§7Loading bestiary data... (needs the Item List repo)", x + 4, y + 4, w - 160, false);
-         return ItemStack.EMPTY;
-      }
-      JsonObject kills = this.obj("bestiary.kills");
-      String q = this.mobSearch.getValue().trim().toLowerCase(Locale.ROOT);
-      ItemStack hov = ItemStack.EMPTY;
-      if (q.isEmpty() && this.island == null) {
-         int got = 0, all = 0;
-         for (PvBestiary.Island is : islands) {
-            for (PvBestiary.Mob m : is.mobs()) {
-               all += PvBestiary.maxTier(m);
-               got += PvBestiary.tier(m, PvBestiary.kills(m, kills));
-            }
-         }
-         this.fit(g, "§7Bestiary Level §a" + String.format(Locale.ROOT, "%.1f", got / 10.0) + " §8(" + got + "/" + all + " tiers)  §7Click an island to open it.", x + 4, y + 4, w - 160, true);
-         int cols = Math.max(1, (w + 6) / 130), cw = (w - (cols - 1) * 6) / cols;
-         for (int i = 0; i < islands.size(); i++) {
-            PvBestiary.Island is = islands.get(i);
-            int bx = x + (i % cols) * (cw + 6), by = y + 22 + (i / cols) * 40;
-            int done = 0, maxed = 0;
-            for (PvBestiary.Mob m : is.mobs()) {
-               int t = PvBestiary.tier(m, PvBestiary.kills(m, kills));
-               done += t;
-               maxed += t >= PvBestiary.maxTier(m) ? 1 : 0;
-            }
-            int tot = 0;
-            for (PvBestiary.Mob m : is.mobs()) {
-               tot += PvBestiary.maxTier(m);
-            }
-            boolean h = this.in(mx, my, bx, by, cw, 36);
-            Draw.roundFill(g, bx, by, cw, 36, 4, h ? 0x30E4DCFF : 0x14E4DCFF);
-            g.item(is.icon(), bx + 4, by + 4);
-            this.fit(g, "§f" + is.name(), bx + 24, by + 5, cw - 28, true);
-            this.fit(g, "§7" + maxed + "/" + is.mobs().size() + " maxed", bx + 24, by + 16, cw - 28, true);
-            this.bar(g, bx + 4, by + 29, cw - 8, tot == 0 ? 0 : done / (double) tot);
-            String key = is.key();
-            this.zones.add(new Zone(bx, by, cw, 36, () -> {
-               this.island = key;
-               this.scroll = 0;
-            }));
-         }
-         return hov;
-      }
-      List<PvBestiary.Mob> mobs = new ArrayList<>();
-      String title = "Search: " + q;
-      for (PvBestiary.Island is : islands) {
-         if (!q.isEmpty() || is.key().equals(this.island)) {
-            if (q.isEmpty()) {
-               title = is.name();
-            }
-            for (PvBestiary.Mob m : is.mobs()) {
-               if (q.isEmpty() || m.plain().toLowerCase(Locale.ROOT).contains(q)) {
-                  mobs.add(m);
-               }
-            }
-         }
-      }
-      // back button
-      boolean bh = this.in(mx, my, x, y + 2, 50, 14);
-      Draw.roundFill(g, x, y + 2, 50, 14, 3, bh ? Theme.accent(0.55F) : 0x14E4DCFF);
-      g.text(this.font, "◀ Back", x + 6, y + 5, 0xFFFFFFFF, true);
-      this.zones.add(new Zone(x, y + 2, 50, 14, () -> {
-         this.island = null;
-         this.mobSearch.setValue("");
-         this.scroll = 0;
-      }));
-      this.fit(g, "§f" + title + " §7(" + mobs.size() + " mobs)", x + 56, y + 5, w - 220, true);
-      int cols = Math.max(1, (w + 6) / 150), cw = (w - (cols - 1) * 6) / cols;
-      for (int i = 0; i < mobs.size(); i++) {
-         PvBestiary.Mob m = mobs.get(i);
-         int bx = x + (i % cols) * (cw + 6), by = y + 22 + (i / cols) * 40;
-         long k = PvBestiary.kills(m, kills);
-         int t = PvBestiary.tier(m, k), max = PvBestiary.maxTier(m);
-         long next = PvBestiary.next(m, t);
-         Draw.roundFill(g, bx, by, cw, 36, 4, t >= max ? 0x40FFC94D : 0x14E4DCFF);
-         g.item(m.icon(), bx + 4, by + 4);
-         this.fit(g, m.name() + " §7" + t + "/" + max, bx + 24, by + 5, cw - 28, true);
-         this.fit(g, "§7Kills: §f" + PvLevels.fmt(k) + (t >= max ? " §6Maxed" : " §8/ " + PvLevels.fmt(next)), bx + 24, by + 16, cw - 28, true);
-         this.bar(g, bx + 4, by + 29, cw - 8, t >= max ? 1 : next == 0 ? 0 : k / (double) next);
-         if (this.in(mx, my, bx, by, cw, 36)) {
-            hov = m.icon();
-         }
-      }
-      return hov;
-   }
-
-   // ----- panel pages -----
-   private static final int GREEN = 0xFF55FF55, GOLD = 0xFFFFC94D;
-
-   /** A thin progress bar; full bars turn gold. */
-   private void bar(GuiGraphicsExtractor g, int x, int y, int w, double frac) {
-      Draw.roundFill(g, x, y, w, 3, 1, 0x24E4DCFF);
-      int fw = (int) (w * Math.max(0, Math.min(1, frac)));
-      if (fw > 0) {
-         Draw.roundFill(g, x, y, Math.max(2, fw), 3, 1, frac >= 1 ? GOLD : GREEN);
-      }
-   }
-
-   /** Draws a titled box holding text lines; returns its height. */
-   private int textBox(GuiGraphicsExtractor g, String title, int x, int y, int w, List<String> lines) {
-      int h = 20 + lines.size() * 10;
-      this.box(g, title, x, y, w, h);
-      int ly = y + 18;
-      for (String l : lines) {
-         this.fit(g, l, x + 6, ly, w - 12, true);
-         ly += 10;
-      }
-      return h;
    }
 
    private String panelsKey = "";
@@ -1495,221 +622,6 @@ final class PvScreen extends FluffyBaseScreen implements com.fluffyaddons.core.u
          this.panels = read.get();
       }
       return this.panels;
-   }
-
-   private static int panelHeight(PvPanels.Panel p, int gap) {
-      int h = 20;
-      for (PvPanels.Row r : p.rows()) {
-         h += (r.bar() >= 0 ? 15 : 10) + gap;
-      }
-      return h;
-   }
-
-   /** Lays boxes out in columns, always filling the shortest one; lines spread out when the page has room left. */
-   private void flow(GuiGraphicsExtractor g, List<PvPanels.Panel> list, int x, int y, int w, int room) {
-      int cols = Math.max(1, Math.min(4, (w + 8) / 170)), cw = (w - (cols - 1) * 8) / cols;
-      int[] end = new int[cols];
-      int[] col = new int[list.size()];
-      for (int i = 0; i < col.length; i++) {
-         for (int c = 1; c < cols; c++) {
-            col[i] = end[c] < end[col[i]] ? c : col[i];
-         }
-         end[col[i]] += panelHeight(list.get(i), 0) + 8;
-      }
-      int target = room;
-      for (int c = 0; c < cols; c++) {
-         target = Math.max(target, end[c] - 8);
-      }
-      int[] gaps = new int[cols], last = new int[cols];
-      for (int c = 0; c < cols; c++) {
-         int lines = 0;
-         for (int i = 0; i < col.length; i++) {
-            if (col[i] == c) {
-               lines += list.get(i).rows().size();
-               last[c] = i;
-            }
-         }
-         gaps[c] = Math.max(0, Math.min(14, (target - end[c] + 8) / Math.max(1, lines)));
-      }
-      java.util.Arrays.fill(end, y);
-      int top = this.py(), foot = top + this.ph();
-      for (int i = 0; i < col.length; i++) {
-         PvPanels.Panel p = list.get(i);
-         int gap = gaps[col[i]], px = x + col[i] * (cw + 8), py = end[col[i]], h = panelHeight(p, gap);
-         if (last[col[i]] == i && y + target - py - h < 60) {
-            h = Math.max(h, y + target - py); // columns end on one line
-         }
-         end[col[i]] += h + 8;
-         if (py > foot || py + h < top) {
-            bottom = Math.max(bottom, py + h);
-            continue; // scrolled out of view
-         }
-         this.box(g, p.title(), px, py, cw, h);
-         int ly = py + 18 + gap / 2;
-         for (PvPanels.Row r : p.rows()) {
-            int rw = this.font.width(r.right());
-            this.fit(g, r.left(), px + 6, ly, cw - 16 - Math.min(rw, cw / 2), true);
-            this.fit(g, r.right(), px + cw - 6 - Math.min(rw, cw / 2), ly, cw / 2, true);
-            if (r.bar() >= 0) {
-               this.bar(g, px + 6, ly + 10, cw - 12, r.bar());
-               ly += 5;
-            }
-            ly += 10 + gap;
-         }
-      }
-   }
-
-   private void dungeons(GuiGraphicsExtractor g, int x, int y, int w, int mx, int my) {
-      String key = this.profile + "dungeons";
-      if (!key.equals(this.panelsKey)) {
-         PvPanels d = this.panelData();
-         this.floors = List.of(d.floors(false), d.floors(true));
-      }
-      List<PvPanels.Panel> list = this.panels("dungeons", () -> {
-         List<PvPanels.Panel> l = new ArrayList<>(this.panelData().dungeons());
-         PvPanels.Panel recent = this.panelData().recentRuns();
-         if (!recent.rows().isEmpty()) {
-            l.add(recent);
-         }
-         return l;
-      });
-      // Both floor tables first, side by side
-      int tw = (w - 8) / 2, th = 32 + 9 * 10;
-      for (int t = 0; t < 2; t++) {
-         int tx = x + t * (tw + 8);
-         this.box(g, t == 0 ? "Catacombs Floors" : "Master Mode Floors", tx, y, tw, th);
-         this.floorRow(g, PvPanels.FLOOR_HEAD, tx, y + 18, tw);
-         int ry = y + 29;
-         for (String[] r : this.floors.get(t)) {
-            this.floorRow(g, r, tx, ry, tw);
-            ry += 10;
-         }
-      }
-      this.flow(g, list, x, y + th + 8, w, this.contentH - th - 8);
-   }
-
-   private void floorRow(GuiGraphicsExtractor g, String[] r, int x, int y, int w) {
-      int first = 34, cw = (w - first - 8) / (r.length - 1);
-      this.fit(g, r[0], x + 6, y, first - 6, true);
-      for (int i = 1; i < r.length; i++) {
-         int tw = Math.min(cw - 3, this.font.width(r[i]));
-         this.fit(g, r[i], x + first + (i - 1) * cw + (cw - tw) / 2, y, cw - 3, true);
-      }
-   }
-
-   /** Kills or deaths: the total on top, then a card for every mob. */
-   private void countPage(GuiGraphicsExtractor g, String page, String what, int x, int y, int w, int mx, int my) {
-      String key = this.profile + page + PvBestiary.islands().size();
-      if (!key.equals(this.panelsKey)) {
-         this.panelsKey = key;
-         this.counts = this.panelData().counts("player_stats." + page);
-      }
-      double sum = 0;
-      for (PvPanels.Count c : this.counts) {
-         sum += c.amount();
-      }
-      if (this.counts.isEmpty()) {
-         this.fit(g, "§8No " + page + " for this profile.", x + 4, y + 4, w, false);
-         return;
-      }
-      this.fit(g, "§7Total " + what + " §f" + String.format(Locale.ROOT, "%,.0f", sum) + "  §8" + this.counts.size() + " kinds", x + 4, y + 4, w - 160, true);
-      String q = this.mobSearch.getValue().trim().toLowerCase(Locale.ROOT);
-      int cols = Math.max(1, (w + 6) / 170), cw = (w - (cols - 1) * 6) / cols, i = 0, rank = 0;
-      double most = this.counts.get(0).amount();
-      int top = this.py(), foot = top + this.ph();
-      for (PvPanels.Count c : this.counts) {
-         rank++;
-         if (!q.isEmpty() && !c.name().toLowerCase(Locale.ROOT).contains(q)) {
-            continue;
-         }
-         int bx = x + (i % cols) * (cw + 6), by = y + 22 + (i / cols) * 30;
-         i++;
-         bottom = Math.max(bottom, by + 26);
-         if (by > foot || by + 26 < top) {
-            continue; // scrolled out of view
-         }
-         boolean hov = this.in(mx, my, bx, by, cw, 26);
-         Draw.roundFill(g, bx, by, cw, 26, 3, hov ? 0x2CE4DCFF : 0x14E4DCFF);
-         g.item(c.icon(), bx + 4, by + 5);
-         String n = "§e" + PvLevels.fmt(c.amount());
-         int nw = this.font.width(n);
-         this.fit(g, "§f" + c.name(), bx + 25, by + 5, cw - 36 - nw, true);
-         g.text(this.font, n, bx + cw - 6 - nw, by + 5, 0xFFFFFFFF, true);
-         this.bar(g, bx + 25, by + 18, cw - 31, c.amount() / most * 0.999);
-         if (hov && my >= top + 8 && my < foot - 8) {
-            g.setTooltipForNextFrame(this.font, List.of(Component.literal("§f" + c.name() + " §8#" + rank).getVisualOrderText(),
-               Component.literal("§7" + what + ": §e" + String.format(Locale.ROOT, "%,.0f", c.amount())).getVisualOrderText(),
-               Component.literal("§7Share: §f" + String.format(Locale.ROOT, "%.1f%%", 100 * c.amount() / sum)).getVisualOrderText()), mx, my);
-         }
-      }
-      if (i == 0) {
-         this.fit(g, "§8No mob found.", x + 4, y + 24, w, false);
-      }
-   }
-
-   private void slayers(GuiGraphicsExtractor g, int x, int y, int w, int mx, int my) {
-      int bw = (w - 16) / 3, bh = Math.max(92, (this.contentH - 8) / 2);
-      for (int i = 0; i < SLAYERS.length; i++) {
-         int bx = x + (i % 3) * (bw + 8), by = y + (i / 3) * (bh + 8);
-         String[] b = SLAYERS[i];
-         double xp = this.num("slayer.slayer_bosses." + b[0] + ".xp");
-         int lvl = PvLevels.slayerLevel(b[0], xp);
-         this.box(g, b[2] + b[1], bx, by, bw, bh);
-         this.icon(g, SLAYER_ICONS[i], bx + 6, by + 18);
-         this.fit(g, "§7Level §f" + lvl, bx + 26, by + 18, bw - 32, true);
-         this.fit(g, "§7XP §d" + PvLevels.fmt(xp), bx + 26, by + 28, bw - 32, true);
-         int kills = 0;
-         StringBuilder t1 = new StringBuilder(), t2 = new StringBuilder();
-         for (int t = 0; t < 5; t++) {
-            int k = (int) this.num("slayer.slayer_bosses." + b[0] + ".boss_kills_tier_" + t);
-            kills += k;
-            (t < 3 ? t1 : t2).append("§7T").append(t + 1).append(" §f").append(PvLevels.fmt(k)).append("  ");
-         }
-         this.fit(g, t1.toString(), bx + 6, by + 44, bw - 12, true);
-         this.fit(g, t2.toString(), bx + 6, by + 54, bw - 12, true);
-         this.fit(g, "§7Total Kills §f" + PvLevels.fmt(kills), bx + 6, by + 66, bw - 12, true);
-         this.bar(g, bx + 6, by + 80, bw - 12, lvl >= 9 ? 1 : (lvl / 9.0));
-      }
-   }
-
-   private void pets(GuiGraphicsExtractor g, int x, int y, int w, int mx, int my) {
-      JsonElement arr = at(this.member(), "pets_data.pets");
-      List<JsonObject> pets = new ArrayList<>();
-      if (arr != null && arr.isJsonArray()) {
-         arr.getAsJsonArray().forEach(e -> pets.add(e.getAsJsonObject()));
-      }
-      pets.removeIf(p -> !p.has("type") || !p.has("tier") || !p.has("exp"));
-      pets.sort((a, b) -> Double.compare(b.get("exp").getAsDouble(), a.get("exp").getAsDouble()));
-      if (pets.isEmpty()) {
-         this.fit(g, "§8No pets.", x + 4, y + 4, w, false);
-         return;
-      }
-      int cols = Math.max(2, w / 150), cw = (w - (cols - 1) * 4) / cols, chh = 36;
-      this.box(g, "Pets §7(" + pets.size() + ")", x, y, w, 20 + ((pets.size() + cols - 1) / cols) * (chh + 4));
-      for (int i = 0; i < pets.size(); i++) {
-         JsonObject p = pets.get(i);
-         int px = x + 4 + (i % cols) * (cw + 2) - 2, py = y + 18 + (i / cols) * (chh + 4);
-         String type = p.get("type").getAsString(), tier = p.get("tier").getAsString();
-         int max = type.equals("GOLDEN_DRAGON") || type.equals("JADE_DRAGON") ? 200 : 100;
-         int lvl = PvLevels.petLevel(p.get("exp").getAsDouble(), tier, max);
-         boolean active = p.has("active") && p.get("active").getAsBoolean();
-         boolean hov = this.in(mx, my, px, py, cw - 4, chh);
-         Draw.roundFill(g, px, py, cw - 4, chh, 3, active ? Theme.accent(0.40F) : hov ? 0x2CE4DCFF : 0x14E4DCFF);
-         String skin = p.has("skin") && !p.get("skin").isJsonNull() ? p.get("skin").getAsString() : null;
-         int candy = p.has("candyUsed") ? p.get("candyUsed").getAsInt() : 0;
-         g.item(petIcon(type, tier, skin), px + 4, py + 4);
-         this.fit(g, rarity(tier) + nice(type), px + 24, py + 4, cw - 32, true);
-         this.fit(g, "§7Lvl " + lvl + (active ? " §a(active)" : "") + (candy > 0 ? " §dCandy " + candy : "") + (skin != null ? " §b✦" : ""), px + 24, py + 15, cw - 32, true);
-         this.bar(g, px + 4, py + 29, cw - 12, lvl >= max ? 1 : (double) lvl / max);
-         if (hov) {
-            String held = p.has("heldItem") && !p.get("heldItem").isJsonNull() ? nice(p.get("heldItem").getAsString().replace("PET_ITEM_", "")) : "None";
-            g.setTooltipForNextFrame(this.font, List.of(Component.literal(rarity(tier) + nice(type) + " §7[Lvl " + lvl + "]").getVisualOrderText(),
-               Component.literal("§7XP: §f" + PvLevels.fmt(p.get("exp").getAsDouble())).getVisualOrderText(),
-               Component.literal("§7Held item: §f" + held).getVisualOrderText(),
-               Component.literal("§7Pet candy used: §f" + candy + "§8/10").getVisualOrderText(),
-               Component.literal("§7Skin: §f" + (skin == null ? "None" : nice(skin))).getVisualOrderText()), mx, my);
-         }
-      }
    }
 
    private static final String[] RARITIES = {"COMMON", "UNCOMMON", "RARE", "EPIC", "LEGENDARY", "MYTHIC"};
@@ -1747,11 +659,1205 @@ final class PvScreen extends FluffyBaseScreen implements com.fluffyaddons.core.u
       });
    }
 
-   private void collections(GuiGraphicsExtractor g, int x, int y, int w, int mx, int my) {
+   @Override
+   public void removed() {
+      SkyNetworth.nonCosmetic = false; // item values outside this screen always count skins and dyes
+      if (this.textOn) {
+         this.textOn = false;
+         Minecraft.getInstance().textInputManager().stopTextInput(this);
+      }
+      super.removed();
+   }
+
+   @Override
+   public void onClose() {
+      Minecraft.getInstance().gui.setScreen(null);
+   }
+
+   // ----- window -----
+   private static final int HEADER = 34, MARGIN = 10;
+   private final PvDraw d = new PvDraw();
+   /** The page's area: left, top, width and height. */
+   private int cx, cy, cw, ch;
+   private int scroll, maxScroll;
+   /** The scroll position on screen, which glides to the wanted one. */
+   private float shown;
+   private long frameAt;
+   private boolean dragging;
+
+   private int winW() {
+      return Math.min(700, this.width - 20);
+   }
+
+   private int winH() {
+      return Math.min(456, this.height - 16);
+   }
+
+   private int winX() {
+      return (this.width - this.winW()) / 2;
+   }
+
+   private int winY() {
+      return (this.height - this.winH()) / 2;
+   }
+
+   /** Names next to the category icons, when the window is wide enough for them. */
+   private boolean wide() {
+      return this.winW() >= 520;
+   }
+
+   private int navW() {
+      return this.wide() ? 108 : 30;
+   }
+
+   private int navTop() {
+      return this.winY() + 36;
+   }
+
+   private int navStep() {
+      return Math.min(22, (this.winH() - 36 - 30) / TABS.length);
+   }
+
+   private int pickerY() {
+      return this.winY() + this.winH() - 26;
+   }
+
+   @Override
+   protected void init() {
+      SkyNetworth.nonCosmetic = nonCosmetic;
+      super.init();
+      int right = this.winX() + this.winW() - MARGIN, bw = this.wide() ? 130 : 104;
+      this.nameBox = new EditBox(this.font, right - bw, this.winY() + 9, bw, 16, Component.literal("Player"));
+      this.nameBox.setMaxLength(16);
+      this.nameBox.setHint(Component.literal("§8Search player..."));
+      this.addRenderableWidget(this.nameBox);
+      this.mobSearch = new EditBox(this.font, right - bw, this.winY() + HEADER, bw, 16, Component.literal("Mob"));
+      this.mobSearch.setMaxLength(32);
+      this.mobSearch.setHint(Component.literal("§8Search mob..."));
+      this.mobSearch.setResponder(v -> this.scrollTo(0));
+      this.addRenderableWidget(this.mobSearch);
+   }
+
+   private void scrollTo(int to) {
+      this.scroll = to;
+      this.shown = to;
+   }
+
+   /** Opens a page from its top. */
+   private void go(int tab, int sub) {
+      this.tab = tab;
+      this.sub = sub;
+      this.pageIdx = 0;
+      this.island = null;
+      this.scrollTo(0);
+   }
+
+   /** Something on the page that can be clicked. */
+   private void zone(int x, int y, int w, int h, Runnable run) {
+      this.zones.add(new Zone(x, y, w, h, run));
+   }
+
+   @Override
+   public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float pt) {
+      Theme.refresh();
+      if (!ItemRepo.ready()) {
+         ItemRepo.load(false); // pet, rune and collection icons come from it; tries at most every 5 minutes
+      }
+      SkyNetworth.ready();
+      this.refreshLooks();
+      Theme.dim(g, this.width, this.height);
+      // MC 26.3 only delivers typed characters while text input is started.
+      boolean typing = this.nameBox != null && this.nameBox.isFocused() || this.mobSearch != null && this.mobSearch.visible && this.mobSearch.isFocused();
+      if (typing != this.textOn) {
+         this.textOn = typing;
+         if (typing) {
+            Minecraft.getInstance().textInputManager().startTextInput(this);
+         } else {
+            Minecraft.getInstance().textInputManager().stopTextInput(this);
+         }
+      }
+      long now = System.nanoTime();
+      float dt = Math.min(0.1F, (now - this.frameAt) / 1e9F);
+      this.frameAt = now;
+      this.shown += (this.scroll - this.shown) * Theme.lerp(dt, 18F);
+      if (Math.abs(this.scroll - this.shown) < 0.5F) {
+         this.shown = this.scroll;
+      }
+      // Under the open profile list nothing else reacts to the mouse.
+      int hx = this.pickerOpen ? -1000 : mx, hy = this.pickerOpen ? -1000 : my;
+      int x = this.winX(), y = this.winY(), w = this.winW(), h = this.winH(), nav = this.navW();
+      Theme.panel(g, x, y, w, h);
+      this.d.begin(g, this.font, hx, hy, 0, this.height);
+      this.sidebar(g, x, y, h, nav);
+      Tab t = TABS[this.tab];
+      boolean mobs = t.name().equals("Bestiary");
+      this.mobSearch.visible = mobs;
+      this.header(g, t, x + nav + MARGIN, y);
+      this.cx = x + nav + MARGIN;
+      this.cy = y + HEADER;
+      this.cw = w - nav - 2 * MARGIN;
+      this.ch = h - HEADER - MARGIN;
+      if (mobs) { // its search box has a line of its own
+         this.cy += 22;
+         this.ch -= 22;
+      }
+      g.enableScissor(this.cx, this.cy, this.cx + this.cw, this.cy + this.ch);
+      this.d.begin(g, this.font, hx, hy, this.cy, this.cy + this.ch);
+      this.zones.clear();
+      ItemStack hovered = ItemStack.EMPTY;
+      int top = this.cy - Math.round(this.shown);
+      try {
+         hovered = this.page(g, t.name() + "/" + t.subs()[this.sub], this.cx, top, this.cw);
+      } catch (Exception ex) {
+         this.pageFailed(ex);
+         this.d.nothing("Nothing to show here for this profile.", this.cx, this.cy, this.cw, this.ch);
+      }
+      g.disableScissor();
+      this.maxScroll = Math.max(0, this.d.bottom - top - this.ch);
+      if (this.scroll > this.maxScroll) {
+         this.scrollTo(this.maxScroll);
+      }
+      if (mobs) {
+         this.d.top = 0;
+         this.mobLine(this.cx, y + HEADER, this.nameBox.getX() - this.cx - 8);
+      }
+      if (this.maxScroll > 0) {
+         int th = this.thumbH();
+         int ty = this.cy + Math.round((this.ch - th) * Math.min(1F, this.shown / this.maxScroll));
+         Draw.roundFill(g, x + w - 6, ty, 2, th, 1, this.dragging || this.d.over(x + w - MARGIN, this.cy, MARGIN, this.ch) ? Theme.accent() : Theme.accent(0.5F));
+      }
+      if (!hovered.isEmpty() && hy >= this.cy && hy < this.cy + this.ch) {
+         g.setTooltipForNextFrame(this.font, hovered, mx, my);
+      }
+      super.extractRenderState(g, mx, my, pt);
+      if (this.pickerOpen) {
+         g.nextStratum();
+         this.d.begin(g, this.font, mx, my, 0, this.height);
+         this.picker(g);
+      }
+   }
+
+   private Class<?> failed;
+
+   /** Logs a page that couldn't be drawn, once per kind of error. */
+   private void pageFailed(Exception ex) {
+      if (this.failed != ex.getClass()) {
+         this.failed = ex.getClass();
+         org.slf4j.LoggerFactory.getLogger("fluffyaddons").warn("PV page {}/{} failed", TABS[this.tab].name(), this.sub, ex);
+      }
+   }
+
+   private int thumbH() {
+      return Math.max(16, this.ch * this.ch / (this.ch + this.maxScroll));
+   }
+
+   private ItemStack page(GuiGraphicsExtractor g, String page, int x, int y, int w) {
+      switch (page) {
+         case "Overview/Overview" -> this.overviewPage(g, x, y, w);
+         case "Overview/Networth" -> {
+            return this.networthPage(g, x, y, w);
+         }
+         case "Skills/Skills" -> this.skills(g, x, y, w);
+         case "Dungeons/Dungeons" -> this.dungeons(x, y, w);
+         case "Slayer/Slayer" -> this.slayers(g, x, y, w);
+         case "Inventories/Inventory" -> {
+            return this.invPage(g, x, y, w, this.inventory(), 9, "inventory.");
+         }
+         case "Inventories/Ender Chest" -> {
+            return this.paged(g, x, y, w, this.chunks(this.items("inventory.ender_chest_contents.data"), 45), null, Items.ENDER_CHEST);
+         }
+         case "Inventories/Backpacks" -> {
+            return this.backpackPage(g, x, y, w);
+         }
+         case "Inventories/Wardrobe" -> {
+            return this.paged(g, x, y, w, this.chunks(this.wardrobe(), 36), null, Items.LEATHER_CHESTPLATE);
+         }
+         case "Inventories/Accessories" -> {
+            return this.accessories(g, x, y, w);
+         }
+         case "Inventories/Potion Bag" -> {
+            return this.invPage(g, x, y, w, this.items("inventory.bag_contents.potion_bag.data"), 9, "inventory.");
+         }
+         case "Inventories/Fishing Bag" -> {
+            return this.invPage(g, x, y, w, this.items("inventory.bag_contents.fishing_bag.data"), 9, "inventory.");
+         }
+         case "Inventories/Quiver" -> {
+            return this.invPage(g, x, y, w, this.items("inventory.bag_contents.quiver.data"), 9, "inventory.");
+         }
+         case "Inventories/Sacks" -> this.sacks(g, x, y, w);
+         case "Loadouts/Loadout" -> {
+            return this.gear(g, x, y, w);
+         }
+         case "Pets/Pets" -> this.pets(g, x, y, w);
+         case "Collections/Collections" -> this.collections(g, x, y, w);
+         case "Bestiary/Bestiary" -> {
+            return this.bestiary(g, x, y, w);
+         }
+         case "Bestiary/Kills" -> this.countPage(g, "kills", "Kills", x, y, w);
+         case "Bestiary/Deaths" -> this.countPage(g, "deaths", "Deaths", x, y, w);
+         case "Crimson Isle/Crimson Isle" -> this.flow(this.panels("crimson", () -> this.panelData().crimson()), x, y, w);
+         case "Rift/Rift" -> this.flow(this.panels("rift", () -> this.panelData().rift()), x, y, w);
+         case "Rift/Rift Inventory" -> {
+            return this.invPage(g, x, y, w, this.riftInv(), 9, "rift.inventory.");
+         }
+         default -> {
+         }
+      }
+      return ItemStack.EMPTY;
+   }
+
+   /** The player on top, the categories, and the profile picker at the bottom. */
+   private void sidebar(GuiGraphicsExtractor g, int x, int y, int h, int w) {
+      int r = Theme.radius() + 1;
+      Draw.roundFill(g, x + 1, y + 1, w, h - 2, r, Theme.sunken());
+      g.fill(x + 1 + w - r, y + 1, x + 1 + w, y + h - 1, Theme.sunken());
+      g.fill(x + 1 + w, y + 1, x + 2 + w, y + h - 1, Theme.line());
+      boolean wide = this.wide();
+      String name = this.data.get("name").getAsString();
+      int level = (int) (this.num("leveling.experience") / 100);
+      g.item(this.headItem(), x + (wide ? 9 : 8), y + 10);
+      if (wide) {
+         this.d.fit(name, x + 30, y + 9, w - 34);
+         this.d.fit("§8Level §7" + level, x + 30, y + 20, w - 34);
+      } else if (this.d.over(x, y, w, 32)) {
+         this.d.tip(name, "§7Level " + level);
+      }
+      int step = this.navStep(), rowH = Math.min(20, step);
+      for (int i = 0; i < TABS.length; i++) {
+         int ty = this.navTop() + i * step;
+         boolean sel = i == this.tab, hov = this.d.over(x + 5, ty, w - 8, rowH);
+         if (sel || hov) {
+            Draw.roundFill(g, x + 5, ty, w - 8, rowH, PvDraw.radius(5), sel ? Theme.accent(0.28F) : Theme.card());
+         }
+         g.item(TABS[i].icon() == Items.PLAYER_HEAD ? this.headItem() : new ItemStack(TABS[i].icon()), x + (wide ? 9 : 8), ty + (rowH - 16) / 2);
+         if (wide) {
+            this.d.fit((sel || hov ? "" : "§7") + TABS[i].name(), x + 30, ty + (rowH - 8) / 2, w - 36);
+         } else if (hov) {
+            this.d.tip(TABS[i].name());
+         }
+      }
+      int py = this.pickerY();
+      boolean hov = this.d.over(x + 5, py, w - 8, 20);
+      Draw.roundFill(g, x + 5, py, w - 8, 20, PvDraw.radius(5), hov || this.pickerOpen ? Theme.cardHover() : Theme.card());
+      if (wide) {
+         this.d.fit(this.profileLabel(this.profile), x + 11, py + 6, w - 30);
+         (this.pickerOpen ? PixelIcons.DOWN : PixelIcons.UP).centered(g, x + w - 16, py, 8, 20, com.fluffyaddons.core.ui.FluffyScreen.TEXT_MUTED);
+      } else {
+         PixelIcons.LIST.centered(g, x + 5, py, w - 8, 20, com.fluffyaddons.core.ui.FluffyScreen.TEXT_DIM);
+         if (hov) {
+            this.d.tip(this.profileLabel(this.profile), "§7Click to change profile");
+         }
+      }
+   }
+
+   private static final int PICKER_W = 118, PICKER_ROW = 18;
+
+   private int pickerTop() {
+      return this.pickerY() - this.profiles.size() * PICKER_ROW - 8;
+   }
+
+   /** The open list of profiles, above its button. */
+   private void picker(GuiGraphicsExtractor g) {
+      int x = this.winX() + 5, y = this.pickerTop(), n = this.profiles.size();
+      Theme.popup(g, x, y, PICKER_W, n * PICKER_ROW + 6);
+      for (int i = 0; i < n; i++) {
+         int ry = y + 3 + i * PICKER_ROW;
+         boolean hov = this.d.over(x, ry, PICKER_W, PICKER_ROW);
+         if (hov || i == this.profile) {
+            Draw.roundFill(g, x + 3, ry, PICKER_W - 6, PICKER_ROW - 1, PvDraw.radius(4), i == this.profile ? Theme.accent(0.28F) : Theme.cardHover());
+         }
+         this.d.fit(this.profileLabel(i), x + 9, ry + 5, PICKER_W - 18);
+      }
+   }
+
+   /** Where each page's tab is: left edge and width. Tabs without room for a name are just an icon. */
+   private int[][] subTabs(Tab t, int x) {
+      int n = t.subs().length, room = this.nameBox.getX() - x - 8, all = 0;
+      int[][] out = new int[n][2];
+      for (int i = 0; i < n; i++) {
+         all += this.d.width(t.subs()[i]) + 18;
+      }
+      for (int i = 0; i < n; i++) {
+         out[i][0] = x;
+         out[i][1] = all <= room || i == this.sub ? this.d.width(t.subs()[i]) + (all <= room ? 16 : 32) : 20;
+         x += out[i][1] + 2;
+      }
+      return out;
+   }
+
+   private void header(GuiGraphicsExtractor g, Tab t, int x, int y) {
+      int end = x;
+      if (t.subs().length == 1) {
+         this.d.text(t.name(), x + 1, y + 13);
+         end += this.d.width(t.name());
+      } else {
+         int[][] at = this.subTabs(t, x);
+         for (int i = 0; i < at.length; i++) {
+            int tx = at[i][0], tw = at[i][1];
+            String s = t.subs()[i];
+            boolean sel = i == this.sub, hov = this.d.over(tx, y + 7, tw, 20), named = tw > 20, icon = !named || tw > this.d.width(s) + 16;
+            if (sel || hov) {
+               Draw.roundFill(g, tx, y + 7, tw, 20, PvDraw.radius(5), sel ? Theme.accent(0.28F) : Theme.card());
+            }
+            if (icon) {
+               g.item(new ItemStack(t.subIcons()[i]), tx + 2, y + 9);
+            }
+            if (named) {
+               this.d.text((sel || hov ? "" : "§7") + s, tx + (icon ? 23 : 8), y + 13);
+            } else if (hov) {
+               this.d.tip(s);
+            }
+            end = tx + tw;
+         }
+      }
+      if (ProfileViewer.loading && this.nameBox.getX() - end > 60) {
+         this.d.right("§eLoading...", this.nameBox.getX() - 8, y + 13);
+      }
+   }
+
+   // ----- overview -----
+   /** Everything the overview shows, read once per profile. */
+   private record Overview(List<PvPanels.Tile> tiles, String[][] skills, double[] skillBars, String[][] slayers, String[][] essence, List<String[]> about, List<String[]> purse, String cls) {
+   }
+
+   private Overview overview;
+   private int overviewOf = -1;
+
+   private static String whole(double v) {
+      return String.format(Locale.ROOT, "%,.0f", v);
+   }
+
+   private Overview overview() {
+      if (this.overview != null && this.overviewOf == this.profile) {
+         return this.overview;
+      }
+      JsonObject p = this.prof();
+      double sbXp = this.num("leveling.experience");
+      long firstJoin = (long) this.num("profile.first_join");
+      boolean cookie = at(this.member(), "profile.cookie_buff_active") instanceof JsonElement ce && ce.isJsonPrimitive() && ce.getAsBoolean();
+      double avg = 0;
+      int n = 0;
+      String[][] skills = new String[SKILLS.length][];
+      double[] bars = new double[SKILLS.length];
+      for (int i = 0; i < SKILLS.length; i++) {
+         String id = SKILLS[i][0];
+         int cap = PvLevels.skillCap(id);
+         if (!id.equals("runecrafting") && !id.equals("social") && !id.equals("hunting")) {
+            avg += Math.min(cap, Math.floor(this.skillLevel(id)));
+            n++;
+         }
+         double lvl = PvLevels.overflowLevel(this.skillXp(id), PvLevels.skillTable(id), cap);
+         bars[i] = lvl >= cap ? 1 : lvl - (int) lvl;
+         skills[i] = new String[]{SKILLS[i][1], (lvl >= cap ? "§6" : "") + (int) lvl, "§7" + whole(this.skillXp(id)) + " XP"};
+      }
+      long slayerXp = 0;
+      String[][] slayers = new String[SLAYERS.length][];
+      for (int i = 0; i < SLAYERS.length; i++) {
+         double xp = this.num("slayer.slayer_bosses." + SLAYERS[i][0] + ".xp");
+         slayerXp += (long) xp;
+         slayers[i] = new String[]{SLAYERS[i][1], String.valueOf(PvLevels.slayerLevel(SLAYERS[i][0], xp)), "§7" + whole(xp) + " XP"};
+      }
+      String[][] essence = new String[ESSENCE.length][];
+      for (int i = 0; i < ESSENCE.length; i++) {
+         double v = this.num("currencies.essence." + ESSENCE[i] + ".current");
+         essence[i] = new String[]{nice(ESSENCE[i]) + " Essence", PvLevels.fmt(v), "§7" + whole(v)};
+      }
+      double[] kd = new double[2];
+      for (int i = 0; i < 2; i++) {
+         for (Map.Entry<String, JsonElement> e : this.obj(i == 0 ? "player_stats.kills" : "player_stats.deaths").entrySet()) {
+            kd[i] += e.getValue().isJsonPrimitive() && e.getValue().getAsJsonPrimitive().isNumber() ? e.getValue().getAsDouble() : 0;
+         }
+      }
+      double cata = PvLevels.level(this.num("dungeons.dungeon_types.catacombs.experience"), PvLevels.DUNGEON, 99, 200_000_000L);
+      String cls = at(this.member(), "dungeons.selected_dungeon_class") instanceof JsonElement e && e.isJsonPrimitive() ? nice(e.getAsString()) : "No class";
+      List<PvPanels.Tile> tiles = List.of(
+         new PvPanels.Tile("SkyBlock Level", String.valueOf((int) (sbXp / 100)), (int) (sbXp % 100) + "/100", sbXp % 100 / 100),
+         new PvPanels.Tile("Networth", "", "", -1),
+         new PvPanels.Tile("Skill Average", String.format(Locale.ROOT, "%.2f", n == 0 ? 0 : avg / n), "", -1),
+         new PvPanels.Tile("Catacombs", String.format(Locale.ROOT, "%.2f", cata), "", cata - (int) cata),
+         new PvPanels.Tile("Slayer XP", PvLevels.fmt(slayerXp), "", -1),
+         new PvPanels.Tile("Magical Power", whole(this.num("accessory_bag_storage.highest_magical_power")), "", -1));
+      int members = p.get("members").getAsInt();
+      List<String[]> about = new ArrayList<>();
+      about.add(new String[]{"§7Profile", p.get("cute").getAsString() + " §8" + nice(p.get("mode").getAsString())});
+      about.add(new String[]{"§7Members", String.valueOf(members)});
+      about.add(new String[]{"§7First Join", firstJoin > 0 ? new java.text.SimpleDateFormat("yyyy.MM.dd").format(new java.util.Date(firstJoin)) : "§8?"});
+      about.add(new String[]{"§7Cookie Buff", cookie ? "§aActive" : "§cInactive"});
+      about.add(new String[]{"§7Fairy Souls", String.valueOf((int) this.num("fairy_soul.total_collected"))});
+      about.add(new String[]{"§7Power Stone", this.power()});
+      about.add(new String[]{"§7Kills / Deaths", PvLevels.fmt(kd[0]) + " / " + PvLevels.fmt(kd[1]) + " §8" + String.format(Locale.ROOT, "%.2f", kd[1] == 0 ? kd[0] : kd[0] / kd[1])});
+      List<String[]> purse = new ArrayList<>();
+      purse.add(new String[]{"§7Purse", "§6" + whole(this.num("currencies.coin_purse"))});
+      purse.add(new String[]{"§7Bank", p.get("bank").isJsonNull() ? "§8API off" : "§6" + whole(p.get("bank").getAsDouble())});
+      purse.add(new String[]{"§7Motes", "§d" + whole(this.num("currencies.motes_purse"))});
+      purse.add(new String[]{"§7Heart of the Mountain", String.valueOf((int) PvLevels.level(this.num("skill_tree.experience.mining"), PvPanels.HOTM, 10, 0))});
+      for (String[] w : new String[][]{{"mithril", "§2"}, {"gemstone", "§d"}, {"glacite", "§b"}}) {
+         double left = this.num("mining_core.powder_" + w[0]);
+         purse.add(new String[]{"§7" + nice(w[0]) + " Powder", w[1] + PvLevels.fmt(left) + " §8/ " + PvLevels.fmt(left + this.num("mining_core.powder_spent_" + w[0]))});
+      }
+      this.overview = new Overview(tiles, skills, bars, slayers, essence, about, purse, cls);
+      this.overviewOf = this.profile;
+      return this.overview;
+   }
+
+   private String power() {
+      return at(this.member(), "accessory_bag_storage.selected_power") instanceof JsonElement e && e.isJsonPrimitive() ? nice(e.getAsString()) : "§8None";
+   }
+
+   private static boolean pricesComing() {
+      return !SkyNetworth.ready() || ItemValue.pricesLoading();
+   }
+
+   /** The page each overview tile opens: category and page. */
+   private static final int[][] TILE_PAGES = {{-1, 0}, {0, 1}, {1, 0}, {2, 0}, {3, 0}, {4, 4}};
+
+   private void overviewPage(GuiGraphicsExtractor g, int x, int y, int w) {
+      Overview o = this.overview();
+      int mid = Math.max(104, Math.min(150, w / 4));
+      // The player stays in view while the rest scrolls
+      this.d.card(x, this.cy, mid, this.ch);
+      this.d.bottom = 0;
+      if (!this.wide()) { // the sidebar has no room for it
+         this.d.centered(this.data.get("name").getAsString(), x + 6, this.cy + 10, mid - 12);
+      }
+      this.d.centered("§8" + o.cls(), x + 6, this.cy + this.ch - 16, mid - 12);
+      this.drawPlayer(g, x + 4, this.cy + 24, mid - 8, this.ch - 46, this.d.mx < 0 ? x + mid / 2 : this.d.mx, this.d.my < 0 ? this.cy + this.ch / 2 : this.d.my);
+      x += mid + PvDraw.GAP;
+      w -= mid + PvDraw.GAP;
+      int cols = w >= 300 ? 3 : 2, cw = (w - (cols - 1) * PvDraw.GAP) / cols;
+      for (int i = 0; i < o.tiles().size(); i++) {
+         PvPanels.Tile t = o.tiles().get(i);
+         int tx = x + i % cols * (cw + PvDraw.GAP), ty = y + i / cols * (PvDraw.TILE_H + PvDraw.GAP);
+         int[] to = TILE_PAGES[i];
+         boolean hov = to[0] >= 0 && this.d.overPage(tx, ty, cw, PvDraw.TILE_H);
+         if (i == 1) {
+            double nw = this.networth().total;
+            t = new PvPanels.Tile(SkyNetworth.nonCosmetic ? "Networth, no cosmetics" : "Networth", "§6" + PvLevels.fmt(nw), pricesComing() ? "loading" : "", -1);
+            if (hov) {
+               this.d.tip("§6" + whole(nw) + " coins", pricesComing() ? "§8Prices are still loading" : "§8Click for details");
+            }
+         }
+         this.d.tile(t, tx, ty, cw, hov);
+         if (to[0] >= 0) {
+            this.zone(tx, ty, cw, PvDraw.TILE_H, () -> this.go(to[0], to[1]));
+         }
+      }
+      y += (o.tiles().size() + cols - 1) / cols * (PvDraw.TILE_H + PvDraw.GAP);
+      // Skills
+      cols = w >= 340 ? 3 : 2;
+      int rows = (SKILLS.length + cols - 1) / cols, in = w - 2 * PvDraw.PAD, sw = (in - (cols - 1) * 12) / cols;
+      this.d.box("Skills", x, y, w, PvDraw.HEAD + rows * 21 + 4);
+      for (int i = 0; i < SKILLS.length; i++) {
+         int sx = x + PvDraw.PAD + i % cols * (sw + 12), sy = y + PvDraw.HEAD + i / cols * 21;
+         g.item(new ItemStack(SKILL_ICONS[i]), sx, sy - 1);
+         this.d.row("§7" + o.skills()[i][0], o.skills()[i][1], sx + 21, sy, sw - 21);
+         this.d.bar(sx + 21, sy + 11, sw - 21, o.skillBars()[i]);
+         if (this.d.overPage(sx, sy - 1, sw, 18)) {
+            this.d.tip(o.skills()[i][0] + " " + o.skills()[i][1], o.skills()[i][2]);
+         }
+      }
+      y += PvDraw.HEAD + rows * 21 + 4 + PvDraw.GAP;
+      // Slayers and essence next to each other, then the small print
+      int half = (w - PvDraw.GAP) / 2, ih = PvDraw.HEAD + 2 * 20 + 4;
+      int sl = (w - PvDraw.GAP) * 2 / 5, ex = x + sl + PvDraw.GAP, ew = w - sl - PvDraw.GAP;
+      this.d.box("Slayers", x, y, sl, ih);
+      this.figures(g, SLAYER_ICONS, o.slayers(), x + PvDraw.PAD, y + PvDraw.HEAD, sl - PvDraw.PAD, 3);
+      this.d.box("Essence", ex, y, ew, ih);
+      this.figures(g, ESSENCE_ICONS, o.essence(), ex + PvDraw.PAD, y + PvDraw.HEAD, ew - PvDraw.PAD, 4);
+      y += ih + PvDraw.GAP;
+      int bh = PvDraw.HEAD + Math.max(o.about().size(), o.purse().size()) * PvDraw.LINE + 3;
+      this.list("Profile", o.about(), x, y, half, bh);
+      this.list("Wealth & Mining", o.purse(), x + half + PvDraw.GAP, y, w - half - PvDraw.GAP, bh);
+   }
+
+   /** Icons with a figure next to each, in even columns; the mouse shows what they are. */
+   private void figures(GuiGraphicsExtractor g, Item[] icons, String[][] what, int x, int y, int w, int cols) {
+      int cw = w / cols;
+      for (int i = 0; i < icons.length; i++) {
+         int ix = x + i % cols * cw, iy = y + i / cols * 20;
+         g.item(new ItemStack(icons[i]), ix, iy);
+         this.d.text(what[i][1], ix + 18, iy + 4);
+         if (this.d.overPage(ix, iy, cw, 18)) {
+            this.d.tip(what[i][0] + " " + what[i][1], what[i][2]);
+         }
+      }
+   }
+
+   /** A card of "name ... value" lines. */
+   private void list(String title, List<String[]> rows, int x, int y, int w, int h) {
+      this.d.box(title, x, y, w, h);
+      for (int i = 0; i < rows.size(); i++) {
+         this.d.row(rows.get(i)[0], rows.get(i)[1], x + PvDraw.PAD, y + PvDraw.HEAD + i * PvDraw.LINE, w - 2 * PvDraw.PAD);
+      }
+   }
+
+   // ----- networth -----
+   private ItemStack networthPage(GuiGraphicsExtractor g, int x, int y, int w) {
+      PvNetworth n = this.networth();
+      int lw = Math.max(150, (w - PvDraw.GAP) * 3 / 8);
+      List<Map.Entry<String, Double>> cats = new ArrayList<>(n.categories.entrySet());
+      cats.sort((a, b) -> Double.compare(b.getValue(), a.getValue()));
+      boolean bankOff = !this.prof().has("bank") || this.prof().get("bank").isJsonNull();
+      // Total and the cosmetics switch
+      this.d.card(x, y, lw, 62);
+      this.d.fit("§7Networth", x + PvDraw.PAD, y + 8, lw - 16);
+      this.d.big("§6" + PvLevels.fmt(n.total), x + PvDraw.PAD, y + 19);
+      if (pricesComing()) {
+         this.d.right("§8loading prices...", x + lw - PvDraw.PAD, y + 8);
+      }
+      if (this.d.overPage(x, y, lw, 36)) {
+         this.d.tip("§6" + whole(n.total) + " coins", "§8Prices from SkyCofl");
+      }
+      Theme.toggle(g, x + PvDraw.PAD, y + 44, SkyNetworth.nonCosmetic ? 1 : 0);
+      this.d.fit(this.d.overPage(x, y + 40, lw, 18) ? "Without cosmetics" : "§7Without cosmetics", x + PvDraw.PAD + 24, y + 45, lw - 40);
+      this.zone(x, y + 40, lw, 18, () -> {
+         SkyNetworth.nonCosmetic = nonCosmetic = !nonCosmetic;
+         this.nw = null;
+      });
+      // Where it is
+      int ly = y + 62 + PvDraw.GAP, rows = cats.size() + (bankOff ? 1 : 0);
+      this.d.box("Breakdown", x, ly, lw, PvDraw.HEAD + rows * 17 + 3);
+      int ry = ly + PvDraw.HEAD;
+      for (Map.Entry<String, Double> c : cats) {
+         this.d.row("§7" + c.getKey(), PvLevels.fmt(c.getValue()) + (c.getValue() < n.total / 100 ? " §8<1%" : String.format(Locale.ROOT, " §8%.0f%%", 100 * c.getValue() / n.total)), x + PvDraw.PAD, ry, lw - 2 * PvDraw.PAD);
+         this.d.bar(x + PvDraw.PAD, ry + 10, lw - 2 * PvDraw.PAD, c.getValue() / cats.get(0).getValue() * 0.999);
+         ry += 17;
+      }
+      if (bankOff) {
+         this.d.row("§7Bank", "§8API off", x + PvDraw.PAD, ry, lw - 2 * PvDraw.PAD);
+      }
+      // What it's made of
+      int gx = x + lw + PvDraw.GAP, gw = w - lw - PvDraw.GAP, cols = gw >= 320 ? 2 : 1, cw = (gw - 8) / cols;
+      int lines = (n.top.size() + cols - 1) / cols;
+      this.d.box("Most Valuable Items", gx, y, gw, PvDraw.HEAD + Math.max(1, lines) * 20 + 4);
+      ItemStack hov = ItemStack.EMPTY;
+      for (int i = 0; i < n.top.size(); i++) {
+         PvNetworth.Valued v = n.top.get(i);
+         int ix = gx + 4 + i % cols * cw, iy = y + PvDraw.HEAD - 2 + i / cols * 20;
+         if (!this.d.hidden(iy, 20) && this.itemLine(g, v.stack(), v.stack().getHoverName().getString(), "§6" + PvLevels.fmt(v.value()), ix, iy, cw)) {
+            hov = v.stack();
+         }
+      }
+      if (n.top.isEmpty()) {
+         this.d.text("§8Nothing with a price yet.", gx + PvDraw.PAD, y + PvDraw.HEAD + 4);
+      }
+      return hov;
+   }
+
+   /** Icon, name and worth of an item on one line; true when the mouse is on it. */
+   private boolean itemLine(GuiGraphicsExtractor g, ItemStack s, String name, String value, int x, int y, int w) {
+      boolean hov = this.d.overPage(x, y, w, 20);
+      if (hov) {
+         Draw.roundFill(g, x, y, w, 20, PvDraw.radius(4), 0x14E4DCFF);
+      }
+      g.item(s, x + 4, y + 2);
+      int vw = this.d.width(value);
+      this.d.fit(name, x + 25, y + 6, w - 36 - vw);
+      this.d.right(value, x + w - 5, y + 6);
+      return hov;
+   }
+
+   // ----- skills -----
+   private void skills(GuiGraphicsExtractor g, int x, int y, int w) {
+      int cols = Math.max(2, Math.min(4, (w + PvDraw.GAP) / 150)), cw = (w - (cols - 1) * PvDraw.GAP) / cols, h = 42;
+      for (int i = 0; i < SKILLS.length; i++) {
+         String id = SKILLS[i][0];
+         int bx = x + i % cols * (cw + PvDraw.GAP), by = y + i / cols * (h + PvDraw.GAP);
+         double xp = this.skillXp(id);
+         int cap = PvLevels.skillCap(id);
+         double lvl = PvLevels.overflowLevel(xp, PvLevels.skillTable(id), cap);
+         int whole = (int) lvl;
+         boolean maxed = whole >= cap;
+         this.d.card(bx, by, cw, h);
+         if (this.d.hidden(by, h)) {
+            continue;
+         }
+         g.item(new ItemStack(SKILL_ICONS[i]), bx + 7, by + 7);
+         int tx = bx + 29, tw = cw - 29 - PvDraw.PAD;
+         this.d.row(SKILLS[i][1], maxed ? "§6" + cap + (whole > cap ? " §d+" + (whole - cap) : "") : String.valueOf(whole), tx, by + 7, tw);
+         this.d.bar(tx, by + 19, tw, maxed ? 1 : lvl - whole);
+         String more = maxed ? "§d+" + PvLevels.fmt(PvLevels.overflowXp(xp, PvLevels.skillTable(id), cap)) : String.format(Locale.ROOT, "§8%.0f%%", 100 * (lvl - whole));
+         this.d.row("§8" + PvLevels.fmt(xp) + " XP", more, tx, by + 27, tw);
+         if (this.d.overPage(bx, by, cw, h)) {
+            if (maxed) {
+               this.d.tip(SKILLS[i][1] + " §6" + cap, "§7Total: §f" + whole(xp) + " XP", "§7Overflow: §d" + whole(PvLevels.overflowXp(xp, PvLevels.skillTable(id), cap)) + " XP",
+                  "§7Level with overflow: §f" + String.format(Locale.ROOT, "%.2f", lvl));
+            } else {
+               this.d.tip(SKILLS[i][1] + " " + String.format(Locale.ROOT, "%.2f", lvl), "§7Total: §f" + whole(xp) + " XP");
+            }
+         }
+      }
+      this.flow(this.panels("skills", () -> this.panelData().skills()), x, y + (SKILLS.length + cols - 1) / cols * (h + PvDraw.GAP), w);
+   }
+
+   // ----- items -----
+   /** Item slots with square cells of size s; the last row of a 36-slot inventory (the hotbar) stands apart. */
+   private ItemStack grid(GuiGraphicsExtractor g, int x, int y, List<ItemStack> list, int cols, int s) {
+      ItemStack hov = ItemStack.EMPTY;
+      int step = s + 2, r = PvDraw.radius(4);
+      float k = (s - 2) / 16F;
+      for (int i = 0; i < list.size(); i++) {
+         int sx = x + i % cols * step, sy = y + i / cols * step + (cols == 9 && list.size() == 36 && i >= 27 ? 5 : 0);
+         if (this.d.hidden(sy, s)) {
+            continue;
+         }
+         ItemStack st = list.get(i);
+         boolean over = !st.isEmpty() && this.d.overPage(sx, sy, s, s);
+         Draw.roundFill(g, sx, sy, s, s, r, over ? 0x38E4DCFF : st.isEmpty() ? 0x0AE4DCFF : 0x16E4DCFF);
+         if (st.isEmpty()) {
+            continue;
+         }
+         g.pose().pushMatrix();
+         g.pose().translate(sx + 1, sy + 1);
+         g.pose().scale(k, k);
+         g.item(st, 0, 0);
+         g.itemDecorations(this.font, st, 0, 0);
+         g.pose().popMatrix();
+         if (over) {
+            hov = st;
+         }
+      }
+      return hov;
+   }
+
+   /** Worn armor and equipment, the slots, what they hold, and the items worth most below. */
+   private ItemStack invPage(GuiGraphicsExtractor g, int x, int y, int w, List<ItemStack> list, int cols, String root) {
+      boolean none = list.isEmpty();
+      if (none) {
+         list = java.util.Collections.nCopies(cols * 4, ItemStack.EMPTY);
+      }
+      final int infoW = 128, pad = 6;
+      int rows = (list.size() + cols - 1) / cols, room = this.ch - (y - this.cy + Math.round(this.shown)); // height left on the page
+      boolean worn = cols == 9, info = w >= 400;
+      // As large as fits next to the other cards, with some room kept for the list below
+      int across = (w - (info ? infoW + PvDraw.GAP : 0) - (worn ? PvDraw.GAP + 2 * pad : 0) - 2 * pad) / (cols + (worn ? 2 : 0)) - 2;
+      int cell = Math.max(18, Math.min(32, Math.min(across, (room - 90) / rows - 2))), step = cell + 2;
+      int gridW = cols * step - 2 + 2 * pad, gridH = rows * step - 2 + 2 * pad + (worn && list.size() == 36 ? 5 : 0), h = Math.max(gridH, 4 * step - 2 + 2 * pad);
+      ItemStack hov = ItemStack.EMPTY;
+      int gx = x;
+      if (worn) {
+         List<ItemStack> armor = new ArrayList<>(this.items(root + "inv_armor.data"));
+         java.util.Collections.reverse(armor);
+         List<ItemStack> equip = this.items(root + "equipment_contents.data");
+         List<ItemStack> side = new ArrayList<>();
+         for (int i = 0; i < 4; i++) {
+            side.add(i < armor.size() ? armor.get(i) : ItemStack.EMPTY);
+            side.add(i < equip.size() ? equip.get(i) : ItemStack.EMPTY);
+         }
+         int sideW = 2 * step - 2 + 2 * pad;
+         this.d.card(x, y, sideW, h);
+         hov = this.grid(g, x + pad, y + pad, side, 2, cell);
+         gx += sideW + PvDraw.GAP;
+      }
+      this.d.card(gx, y, gridW, h);
+      hov = this.or(hov, this.grid(g, gx + pad, y + pad, list, cols, cell));
+      if (none) {
+         this.d.centered("§7Nothing here, or this API is off.", gx + 6, y + h / 2 - 4, gridW - 12);
+         return hov;
+      }
+      Contents c = this.contents(list);
+      int left = gx + gridW - x, below = y + h + PvDraw.GAP;
+      if (info) {
+         int px = gx + gridW + PvDraw.GAP, pw = x + w - px, ph = Math.max(h, PvDraw.HEAD + c.lines().size() * PvDraw.LINE + 10);
+         this.d.box("Contents", px, y, pw, ph);
+         int ly = y + PvDraw.HEAD;
+         for (String[] r : c.lines()) {
+            this.d.row(r[0], r[1], px + PvDraw.PAD, ly, pw - 2 * PvDraw.PAD);
+            ly += PvDraw.LINE;
+         }
+         this.d.bar(px + PvDraw.PAD, ly, pw - 2 * PvDraw.PAD, c.filled() / (double) list.size() * 0.999);
+         if (ph > h) {
+            return this.or(hov, this.valuables(g, c, x, below, left));
+         }
+      }
+      return this.or(hov, this.valuables(g, c, x, below, w));
+   }
+
+   /** The items worth most. */
+   private ItemStack valuables(GuiGraphicsExtractor g, Contents c, int x, int y, int w) {
+      if (c.best().isEmpty()) {
+         return ItemStack.EMPTY;
+      }
+      ItemStack hov = ItemStack.EMPTY;
+      int cols = Math.max(1, Math.min(3, w / 170)), cw = (w - 8) / cols, rows = (c.best().size() + cols - 1) / cols;
+      this.d.box("Most Valuable", x, y, w, PvDraw.HEAD + rows * 20 + 4);
+      for (int i = 0; i < c.best().size(); i++) {
+         if (this.itemLine(g, c.best().get(i), c.names().get(i), c.values().get(i), x + 4 + i % cols * cw, y + PvDraw.HEAD - 2 + i / cols * 20, cw)) {
+            hov = c.best().get(i);
+         }
+      }
+      return hov;
+   }
+
+   /** A row of page buttons on top, then the chosen page as an inventory. */
+   private ItemStack paged(GuiGraphicsExtractor g, int x, int y, int w, List<List<ItemStack>> pages, List<ItemStack> icons, Item fallback) {
+      if (pages.isEmpty()) {
+         return this.invPage(g, x, y, w, List.of(), 9, "inventory.");
+      }
+      this.pageIdx = Math.min(this.pageIdx, pages.size() - 1);
+      int bw = 26, per = Math.max(1, (w + 2) / (bw + 2)), rows = (pages.size() + per - 1) / per;
+      ItemStack hov = ItemStack.EMPTY;
+      for (int i = 0; i < pages.size(); i++) {
+         int bx = x + i % per * (bw + 2), by = y + i / per * 24;
+         boolean sel = i == this.pageIdx, over = this.d.overPage(bx, by, bw, 22), own = icons != null && i < icons.size() && !icons.get(i).isEmpty();
+         Draw.roundFill(g, bx, by, bw, 22, PvDraw.radius(5), sel ? Theme.accent(0.32F) : over ? 0x24E4DCFF : 0x0EE4DCFF);
+         g.item(own ? icons.get(i) : new ItemStack(fallback), bx + 2, by + 3);
+         this.d.right(sel ? String.valueOf(i + 1) : "§7" + (i + 1), bx + bw - 2, by + 12);
+         if (over && own) {
+            hov = icons.get(i);
+         }
+         int idx = i;
+         this.zone(bx, by, bw, 22, () -> this.pageIdx = idx);
+      }
+      return this.or(hov, this.invPage(g, x, y + rows * 24 + 4, w, pages.get(this.pageIdx), 9, "inventory."));
+   }
+
+   private ItemStack backpackPage(GuiGraphicsExtractor g, int x, int y, int w) {
+      List<List<ItemStack>> pages = new ArrayList<>();
+      List<ItemStack> icons = new ArrayList<>();
+      for (int i = 0; i < 18; i++) {
+         if (at(this.member(), "inventory.backpack_contents." + i + ".data") == null) {
+            continue;
+         }
+         pages.add(this.items("inventory.backpack_contents." + i + ".data"));
+         List<ItemStack> ic = this.items("inventory.backpack_icons." + i + ".data");
+         icons.add(ic.isEmpty() ? ItemStack.EMPTY : ic.get(0));
+      }
+      return this.paged(g, x, y, w, pages, icons, Items.CHEST);
+   }
+
+   private ItemStack accessories(GuiGraphicsExtractor g, int x, int y, int w) {
+      StringBuilder tuning = new StringBuilder();
+      for (Map.Entry<String, JsonElement> t : this.obj("accessory_bag_storage.tuning.slot_0").entrySet()) {
+         if (t.getValue().isJsonPrimitive() && t.getValue().getAsJsonPrimitive().isNumber() && t.getValue().getAsInt() > 0) {
+            tuning.append(tuning.isEmpty() ? "" : "  ").append("§7").append(nice(t.getKey())).append(" §f").append(t.getValue().getAsInt());
+         }
+      }
+      List<ItemStack> acc = this.items("inventory.bag_contents.talisman_bag.data");
+      int count = 0;
+      for (ItemStack s : acc) {
+         count += s.isEmpty() ? 0 : 1;
+      }
+      y += this.d.tiles(List.of(new PvPanels.Tile("Magical Power", whole(this.num("accessory_bag_storage.highest_magical_power")), "", -1),
+         new PvPanels.Tile("Accessories", String.valueOf(count), "", -1), new PvPanels.Tile("Power Stone", this.power(), "", -1)), x, y, w);
+      this.d.card(x, y, w, 22);
+      this.d.row("§7Tuning", tuning.isEmpty() ? "§8None" : tuning.toString(), x + PvDraw.PAD, y + 7, w - 2 * PvDraw.PAD);
+      return this.invPage(g, x, y + 22 + PvDraw.GAP, w, acc, w >= 400 ? Math.max(10, (w - 146) / 26) : Math.max(10, (w - 12) / 24), "inventory.");
+   }
+
+   private void sacks(GuiGraphicsExtractor g, int x, int y, int w) {
+      List<Sack> list = this.sackList();
+      if (list.isEmpty()) {
+         this.d.nothing("Nothing here, or this API is off.", x, y, w, this.ch);
+         return;
+      }
+      double total = 0;
+      for (Sack s : list) {
+         total += s.value();
+      }
+      int cols = Math.max(1, (w - 8) / 130), cw = (w - 8) / cols, rows = (list.size() + cols - 1) / cols;
+      this.d.box("Sacks §8" + list.size() + " items, §6" + PvLevels.fmt(total) + " coins", x, y, w, PvDraw.HEAD + rows * 26 + 4);
+      for (int i = 0; i < list.size(); i++) {
+         int sx = x + 4 + i % cols * cw, sy = y + PvDraw.HEAD - 2 + i / cols * 26;
+         if (this.d.hidden(sy, 26)) {
+            continue; // scrolled out of view
+         }
+         Sack s = list.get(i);
+         boolean hov = this.d.overPage(sx, sy, cw, 26);
+         if (hov) {
+            Draw.roundFill(g, sx, sy, cw, 26, PvDraw.radius(4), 0x14E4DCFF);
+         }
+         g.item(s.icon(), sx + 5, sy + 5);
+         this.d.fit(s.name(), sx + 26, sy + 4, cw - 30);
+         this.d.text("§7" + ItemValue.shortNum(s.count()) + (s.each() > 0 ? "  §6" + PvLevels.fmt(s.value()) : ""), sx + 26, sy + 15);
+         if (hov) {
+            this.d.tip(s.name(), "§7Amount: §f" + String.format(Locale.ROOT, "%,d", s.count()), "§7Price each: §6" + (s.each() > 0 ? ItemValue.shortNum(s.each()) : "unknown"),
+               "§7Value: §6" + (s.each() > 0 ? whole(s.value()) + " coins" : "unknown"));
+         }
+      }
+   }
+
+   private ItemStack gear(GuiGraphicsExtractor g, int x, int y, int w) {
+      List<ItemStack> armor = new ArrayList<>(this.items("inventory.inv_armor.data"));
+      java.util.Collections.reverse(armor);
+      List<ItemStack> equip = this.items("inventory.equipment_contents.data");
+      List<ItemStack> weapons = new ArrayList<>();
+      for (ItemStack s : this.items("inventory.inv_contents.data")) {
+         String lore = s.isEmpty() ? "" : String.join("\n", ItemData.lore(s));
+         if (lore.contains("SWORD") || lore.contains("BOW") || lore.contains("WAND") || lore.contains("PICKAXE") || lore.contains("DRILL") || lore.contains("ROD")
+            || lore.contains("AXE") || lore.contains("HOE") || lore.contains("SHOVEL") || lore.contains("DUNGEON")) {
+            weapons.add(s);
+         }
+      }
+      String pet = "§8None";
+      JsonElement arr = at(this.member(), "pets_data.pets");
+      if (arr != null && arr.isJsonArray()) {
+         for (JsonElement e : arr.getAsJsonArray()) {
+            JsonObject p = e.getAsJsonObject();
+            if (p.has("active") && p.get("active").getAsBoolean() && p.has("type")) {
+               pet = rarity(p.has("tier") ? p.get("tier").getAsString() : "") + nice(p.get("type").getAsString());
+            }
+         }
+      }
+      int slot = (int) this.num("inventory.wardrobe_equipped_slot");
+      int half = (w - PvDraw.GAP) / 2;
+      ItemStack hov = ItemStack.EMPTY;
+      for (int k = 0; k < 2; k++) {
+         List<ItemStack> l = k == 0 ? armor : equip;
+         int bx = x + k * (half + PvDraw.GAP), bw = k == 0 ? half : w - half - PvDraw.GAP;
+         this.d.box(k == 0 ? "Armor" : "Equipment", bx, y, bw, PvDraw.HEAD + 4 * 20 + 4);
+         int line = 0;
+         for (ItemStack s : l) {
+            if (!s.isEmpty() && this.itemLine(g, s, s.getHoverName().getString(), "", bx + 4, y + PvDraw.HEAD - 2 + line * 20, bw - 8)) {
+               hov = s;
+            }
+            line += s.isEmpty() ? 0 : 1;
+         }
+         if (line == 0) {
+            this.d.text("§8Nothing worn, or this API is off.", bx + PvDraw.PAD, y + PvDraw.HEAD + 4);
+         }
+      }
+      y += PvDraw.HEAD + 4 * 20 + 4 + PvDraw.GAP;
+      this.d.card(x, y, w, 24);
+      int third = (w - 2 * PvDraw.PAD) / 3;
+      String[][] facts = {{"Pet", pet}, {"Wardrobe Slot", slot > 0 ? String.valueOf(slot) : "§8None"}, {"Power Stone", this.power()}};
+      for (int i = 0; i < 3; i++) {
+         this.d.fit("§7" + facts[i][0] + "  §f" + facts[i][1], x + PvDraw.PAD + i * third, y + 8, third - 6);
+      }
+      y += 24 + PvDraw.GAP;
+      int cols = Math.max(1, w / 190), cw = (w - 8) / cols, rows = Math.max(1, (weapons.size() + cols - 1) / cols);
+      this.d.box("Weapons & Tools §8" + weapons.size(), x, y, w, PvDraw.HEAD + rows * 20 + 4);
+      for (int i = 0; i < weapons.size(); i++) {
+         ItemStack s = weapons.get(i);
+         int iy = y + PvDraw.HEAD - 2 + i / cols * 20;
+         if (!this.d.hidden(iy, 20) && this.itemLine(g, s, s.getHoverName().getString(), "", x + 4 + i % cols * cw, iy, cw)) {
+            hov = s;
+         }
+      }
+      if (weapons.isEmpty()) {
+         this.d.text("§8Nothing here, or this API is off.", x + PvDraw.PAD, y + PvDraw.HEAD + 4);
+      }
+      return hov;
+   }
+
+   // ----- bestiary -----
+   private String mobTitle = "";
+
+   /** The line next to the mob search: a way back, or what the page adds up to. */
+   private void mobLine(int x, int y, int w) {
+      if (this.mobBack()) {
+         boolean hov = this.d.over(x, y, 46, 16);
+         Draw.roundFill(this.d.g, x, y, 46, 16, PvDraw.radius(5), hov ? Theme.accent(0.4F) : Theme.card());
+         PixelIcons.LEFT.centered(this.d.g, x + 5, y, 6, 16, com.fluffyaddons.core.ui.FluffyScreen.TEXT_DIM);
+         this.d.text("Back", x + 16, y + 4);
+         x += 54;
+         w -= 54;
+      }
+      this.d.fit(this.mobTitle, x + 1, y + 4, w);
+   }
+
+   private boolean mobBack() {
+      return TABS[this.tab].name().equals("Bestiary") && this.sub == 0 && (this.island != null || !this.mobQuery().isEmpty());
+   }
+
+   private String mobQuery() {
+      return this.mobSearch.getValue().trim().toLowerCase(Locale.ROOT);
+   }
+
+   /** One card with an icon, two lines and a bar. */
+   private boolean mobCard(GuiGraphicsExtractor g, ItemStack icon, String name, String note, double frac, int x, int y, int w) {
+      boolean hov = this.d.overPage(x, y, w, 40);
+      this.d.card(x, y, w, 40, hov);
+      if (!this.d.hidden(y, 40)) {
+         g.item(icon, x + 7, y + 7);
+         this.d.fit(name, x + 29, y + 7, w - 36);
+         this.d.fit(note, x + 29, y + 18, w - 36);
+         this.d.bar(x + PvDraw.PAD, y + 31, w - 2 * PvDraw.PAD, frac);
+      }
+      return hov;
+   }
+
+   // Islands from the NEU repo's constants/bestiary.json, kills from the profile.
+   private ItemStack bestiary(GuiGraphicsExtractor g, int x, int y, int w) {
+      List<PvBestiary.Island> islands = PvBestiary.islands();
+      this.mobTitle = "";
+      if (islands.isEmpty()) {
+         this.d.nothing("Loading bestiary data... (needs the Item List repo)", x, y, w, this.ch);
+         return ItemStack.EMPTY;
+      }
+      JsonObject kills = this.obj("bestiary.kills");
+      String q = this.mobQuery();
+      int cols = Math.max(1, (w + PvDraw.GAP) / 146), cw = (w - (cols - 1) * PvDraw.GAP) / cols, step = 40 + PvDraw.GAP;
+      if (q.isEmpty() && this.island == null) {
+         int got = 0, all = 0;
+         for (int i = 0; i < islands.size(); i++) {
+            PvBestiary.Island is = islands.get(i);
+            int done = 0, maxed = 0, tot = 0;
+            for (PvBestiary.Mob m : is.mobs()) {
+               int t = PvBestiary.tier(m, PvBestiary.kills(m, kills)), max = PvBestiary.maxTier(m);
+               done += t;
+               tot += max;
+               maxed += t >= max ? 1 : 0;
+            }
+            got += done;
+            all += tot;
+            int bx = x + i % cols * (cw + PvDraw.GAP), by = y + i / cols * step;
+            this.mobCard(g, is.icon(), is.name(), "§8" + maxed + "/" + is.mobs().size() + " maxed", tot == 0 ? 0 : done / (double) tot, bx, by, cw);
+            String key = is.key();
+            this.zone(bx, by, cw, 40, () -> {
+               this.island = key;
+               this.scrollTo(0);
+            });
+         }
+         this.mobTitle = "Bestiary Level " + String.format(Locale.ROOT, "%.1f", got / 10.0) + "  §8" + got + "/" + all + " tiers";
+         return ItemStack.EMPTY;
+      }
+      List<PvBestiary.Mob> mobs = new ArrayList<>();
+      String title = "Results";
+      for (PvBestiary.Island is : islands) {
+         if (!q.isEmpty() || is.key().equals(this.island)) {
+            if (q.isEmpty()) {
+               title = is.name();
+            }
+            for (PvBestiary.Mob m : is.mobs()) {
+               if (q.isEmpty() || m.plain().toLowerCase(Locale.ROOT).contains(q)) {
+                  mobs.add(m);
+               }
+            }
+         }
+      }
+      this.mobTitle = title + "  §8" + mobs.size() + " mobs";
+      for (int i = 0; i < mobs.size(); i++) {
+         PvBestiary.Mob m = mobs.get(i);
+         long k = PvBestiary.kills(m, kills);
+         int t = PvBestiary.tier(m, k), max = PvBestiary.maxTier(m);
+         long next = PvBestiary.next(m, t);
+         boolean full = t >= max;
+         if (this.mobCard(g, m.icon(), m.name() + (full ? " §6" : " §8") + t + "/" + max, "§7" + PvLevels.fmt(k) + (full ? " kills" : " §8/ " + PvLevels.fmt(next) + " kills"),
+            full ? 1 : next == 0 ? 0 : Math.min(0.999, k / (double) next), x + i % cols * (cw + PvDraw.GAP), y + i / cols * step, cw)) {
+            this.d.tip(m.name(), "§7Kills: §f" + String.format(Locale.ROOT, "%,d", k), full ? "§6All " + max + " tiers done" : "§7Tier " + (t + 1) + " at §f" + String.format(Locale.ROOT, "%,d", next));
+         }
+      }
+      if (mobs.isEmpty()) {
+         this.d.nothing("No mob found.", x, y, w, this.ch);
+      }
+      return ItemStack.EMPTY;
+   }
+
+   /** Kills or deaths: a card for every mob, most first. */
+   private void countPage(GuiGraphicsExtractor g, String page, String what, int x, int y, int w) {
+      String key = this.profile + page + PvBestiary.islands().size();
+      if (!key.equals(this.panelsKey)) {
+         this.panelsKey = key;
+         this.counts = this.panelData().counts("player_stats." + page);
+      }
+      this.mobTitle = "";
+      if (this.counts.isEmpty()) {
+         this.d.nothing("No " + page + " for this profile.", x, y, w, this.ch);
+         return;
+      }
+      double sum = 0;
+      for (PvPanels.Count c : this.counts) {
+         sum += c.amount();
+      }
+      this.mobTitle = whole(sum) + " " + page + "  §8" + this.counts.size() + " kinds";
+      String q = this.mobQuery();
+      int cols = Math.max(1, (w + PvDraw.GAP) / 176), cw = (w - (cols - 1) * PvDraw.GAP) / cols, i = 0, rank = 0;
+      double most = this.counts.get(0).amount();
+      for (PvPanels.Count c : this.counts) {
+         rank++;
+         if (!q.isEmpty() && !c.name().toLowerCase(Locale.ROOT).contains(q)) {
+            continue;
+         }
+         int bx = x + i % cols * (cw + PvDraw.GAP), by = y + i / cols * (30 + PvDraw.GAP);
+         i++;
+         boolean hov = this.d.overPage(bx, by, cw, 30);
+         this.d.card(bx, by, cw, 30, hov);
+         if (this.d.hidden(by, 30)) {
+            continue; // scrolled out of view
+         }
+         g.item(c.icon(), bx + 7, by + 7);
+         this.d.row(c.name(), PvLevels.fmt(c.amount()), bx + 29, by + 7, cw - 37);
+         this.d.bar(bx + 29, by + 20, cw - 37, c.amount() / most * 0.999);
+         if (hov) {
+            this.d.tip(c.name() + " §8#" + rank, "§7" + what + ": §f" + whole(c.amount()), "§7Share: §f" + String.format(Locale.ROOT, "%.1f%%", 100 * c.amount() / sum));
+         }
+      }
+      if (i == 0) {
+         this.d.nothing("No mob found.", x, y, w, this.ch);
+      }
+   }
+
+   // ----- cards from PvPanels -----
+   private static int panelHeight(PvPanels.Panel p) {
+      int h = PvDraw.HEAD + 3;
+      for (PvPanels.Row r : p.rows()) {
+         h += r.bar() >= 0 ? PvDraw.LINE + 5 : PvDraw.LINE;
+      }
+      return h;
+   }
+
+   /** Lays cards out in columns, always filling the shortest one. The last cards reach down to one line. */
+   private void flow(List<PvPanels.Panel> list, int x, int y, int w) {
+      int cols = Math.max(1, Math.min(3, (w + PvDraw.GAP) / 170)), cw = (w - (cols - 1) * PvDraw.GAP) / cols, n = list.size(), longest = 0;
+      int[] end = new int[cols], col = new int[n], last = new int[cols];
+      for (int i = 0; i < n; i++) {
+         for (int c = 1; c < cols; c++) {
+            col[i] = end[c] < end[col[i]] ? c : col[i];
+         }
+         end[col[i]] += panelHeight(list.get(i)) + PvDraw.GAP;
+         last[col[i]] = i;
+         longest = Math.max(longest, end[col[i]]);
+      }
+      java.util.Arrays.fill(end, 0);
+      for (int i = 0; i < n; i++) {
+         PvPanels.Panel p = list.get(i);
+         int px = x + col[i] * (cw + PvDraw.GAP), at = end[col[i]], h = panelHeight(p), py = y + at;
+         if (last[col[i]] == i && longest - at - h - PvDraw.GAP < 60) {
+            h = longest - at - PvDraw.GAP;
+         }
+         end[col[i]] += h + PvDraw.GAP;
+         this.d.box(p.title(), px, py, cw, h);
+         if (this.d.hidden(py, h)) {
+            continue;
+         }
+         int ly = py + PvDraw.HEAD;
+         for (PvPanels.Row r : p.rows()) {
+            this.d.row(r.left(), r.right(), px + PvDraw.PAD, ly, cw - 2 * PvDraw.PAD);
+            if (r.bar() >= 0) {
+               this.d.bar(px + PvDraw.PAD, ly + 11, cw - 2 * PvDraw.PAD, r.bar());
+               ly += 5;
+            }
+            ly += PvDraw.LINE;
+         }
+      }
+   }
+
+   private List<PvPanels.Tile> dungeonTiles = List.of();
+
+   private void dungeons(int x, int y, int w) {
+      String key = this.profile + "dungeons";
+      if (!key.equals(this.panelsKey)) {
+         PvPanels p = this.panelData();
+         this.floors = List.of(p.floors(false), p.floors(true));
+         this.dungeonTiles = p.dungeonTiles();
+      }
+      List<PvPanels.Panel> list = this.panels("dungeons", () -> {
+         List<PvPanels.Panel> l = new ArrayList<>(this.panelData().dungeons());
+         PvPanels.Panel recent = this.panelData().recentRuns();
+         if (!recent.rows().isEmpty()) {
+            l.add(recent);
+         }
+         return l;
+      });
+      y += this.d.tiles(this.dungeonTiles, x, y, w);
+      this.flow(list, x, y, w);
+      y = this.d.bottom + PvDraw.GAP;
+      // Both floor tables, side by side when their numbers have room
+      boolean both = w >= 540;
+      int tw = both ? (w - PvDraw.GAP) / 2 : w, th = PvDraw.HEAD + 10 * 12 + 4;
+      for (int t = 0; t < 2; t++) {
+         int tx = both ? x + t * (tw + PvDraw.GAP) : x, ty = both ? y : y + t * (th + PvDraw.GAP);
+         this.d.box(t == 0 ? "Catacombs Floors" : "Master Mode Floors", tx, ty, tw, th);
+         int ry = ty + PvDraw.HEAD;
+         this.floorRow(PvPanels.FLOOR_HEAD, tx, ry, tw);
+         for (String[] r : this.floors.get(t)) {
+            ry += 12;
+            this.floorRow(r, tx, ry, tw);
+         }
+      }
+   }
+
+   /** Where each column of a floor table ends, in percent of the width. */
+   private static final int[] FLOOR_ENDS = {0, 22, 36, 54, 66, 79, 100};
+
+   /** The floor on the left, its numbers lined up on their right edge. */
+   private void floorRow(String[] r, int x, int y, int w) {
+      this.d.text(r[0], x + PvDraw.PAD, y);
+      for (int i = 1; i < r.length; i++) {
+         this.d.right(r[i], x + PvDraw.PAD + (w - 2 * PvDraw.PAD) * FLOOR_ENDS[i] / 100, y);
+      }
+   }
+
+   private void slayers(GuiGraphicsExtractor g, int x, int y, int w) {
+      int cols = w >= 480 ? 3 : 2, bw = (w - (cols - 1) * PvDraw.GAP) / cols, bh = 88;
+      for (int i = 0; i < SLAYERS.length; i++) {
+         int bx = x + i % cols * (bw + PvDraw.GAP), by = y + i / cols * (bh + PvDraw.GAP), in = bw - 2 * PvDraw.PAD;
+         String[] b = SLAYERS[i];
+         double xp = this.num("slayer.slayer_bosses." + b[0] + ".xp");
+         int lvl = PvLevels.slayerLevel(b[0], xp);
+         long[] table = PvLevels.slayerTable(b[0]);
+         boolean max = lvl >= table.length;
+         this.d.card(bx, by, bw, bh);
+         g.item(new ItemStack(SLAYER_ICONS[i]), bx + PvDraw.PAD, by + 9);
+         String level = (max ? "§6" : "") + lvl;
+         int lw = this.d.bigWidth(level);
+         this.d.big(level, bx + bw - PvDraw.PAD - lw, by + 10);
+         this.d.fit(b[1], bx + 30, by + 8, bw - 44 - lw);
+         this.d.fit("§8" + PvLevels.fmt(xp) + (max ? " XP" : " / " + PvLevels.fmt(table[lvl]) + " XP"), bx + 30, by + 19, bw - 44 - lw);
+         this.d.bar(bx + PvDraw.PAD, by + 33, in, max ? 1 : Math.min(0.999, xp / table[lvl]));
+         int kills = 0;
+         for (int t = 0; t < 5; t++) {
+            int k = (int) this.num("slayer.slayer_bosses." + b[0] + ".boss_kills_tier_" + t);
+            kills += k;
+            this.d.centered("§8T" + (t + 1), bx + PvDraw.PAD + t * in / 5, by + 43, in / 5);
+            this.d.centered(k == 0 ? "§80" : PvLevels.fmt(k), bx + PvDraw.PAD + t * in / 5, by + 54, in / 5);
+         }
+         this.d.row("§7Total Kills", String.format(Locale.ROOT, "%,d", kills), bx + PvDraw.PAD, by + 72, in);
+      }
+   }
+
+   private List<JsonObject> petList = List.of();
+   private int petsOf = -1;
+
+   private void pets(GuiGraphicsExtractor g, int x, int y, int w) {
+      if (this.petsOf != this.profile) {
+         this.petsOf = this.profile;
+         JsonElement arr = at(this.member(), "pets_data.pets");
+         List<JsonObject> l = new ArrayList<>();
+         if (arr != null && arr.isJsonArray()) {
+            arr.getAsJsonArray().forEach(e -> l.add(e.getAsJsonObject()));
+         }
+         l.removeIf(p -> !p.has("type") || !p.has("tier") || !p.has("exp"));
+         l.sort((a, b) -> Double.compare(b.get("exp").getAsDouble(), a.get("exp").getAsDouble()));
+         this.petList = l;
+      }
+      if (this.petList.isEmpty()) {
+         this.d.nothing("No pets.", x, y, w, this.ch);
+         return;
+      }
+      int cols = Math.max(2, (w + PvDraw.GAP) / 146), cw = (w - (cols - 1) * PvDraw.GAP) / cols, h = 40;
+      for (int i = 0; i < this.petList.size(); i++) {
+         JsonObject p = this.petList.get(i);
+         int px = x + i % cols * (cw + PvDraw.GAP), py = y + i / cols * (h + PvDraw.GAP);
+         if (this.d.hidden(py, h)) {
+            this.d.bottom = Math.max(this.d.bottom, py + h);
+            continue; // scrolled out of view
+         }
+         String type = p.get("type").getAsString(), tier = p.get("tier").getAsString(), name = rarity(tier) + nice(type);
+         int max = type.equals("GOLDEN_DRAGON") || type.equals("JADE_DRAGON") ? 200 : 100;
+         int lvl = PvLevels.petLevel(p.get("exp").getAsDouble(), tier, max);
+         boolean active = p.has("active") && p.get("active").getAsBoolean();
+         String skin = p.has("skin") && !p.get("skin").isJsonNull() ? p.get("skin").getAsString() : null;
+         int candy = p.has("candyUsed") ? p.get("candyUsed").getAsInt() : 0;
+         String note = "§7Lvl " + lvl + (active ? "  §aActive" : "") + (candy > 0 ? "  §d" + candy + " candy" : "") + (skin != null ? "  §bSkin" : "");
+         boolean hov = this.mobCard(g, this.petIcon(type, tier, skin), name, note, lvl >= max ? 1 : (double) lvl / max, px, py, cw);
+         if (active) {
+            Draw.roundOutline(g, px, py, cw, h, PvDraw.radius(6), Theme.accent());
+         }
+         if (hov) {
+            String held = p.has("heldItem") && !p.get("heldItem").isJsonNull() ? nice(p.get("heldItem").getAsString().replace("PET_ITEM_", "")) : "None";
+            this.d.tip(name + " §7[Lvl " + lvl + "]", "§7XP: §f" + PvLevels.fmt(p.get("exp").getAsDouble()), "§7Held item: §f" + held, "§7Pet candy used: §f" + candy + "§8/10",
+               "§7Skin: §f" + (skin == null ? "None" : nice(skin)));
+         }
+      }
+   }
+
+   private void collections(GuiGraphicsExtractor g, int x, int y, int w) {
       PvCollections.load();
       JsonObject have = this.obj("collection");
       if (have.isEmpty()) {
-         this.fit(g, "§8Collections API is off for this player.", x + 4, y + 4, w, false);
+         this.d.nothing("Collections API is off for this player.", x, y, w, this.ch);
          return;
       }
       Map<String, List<PvCollections.Coll>> cats;
@@ -1759,17 +1865,23 @@ final class PvScreen extends FluffyBaseScreen implements com.fluffyaddons.core.u
          cats = new java.util.LinkedHashMap<>(PvCollections.CATEGORIES);
       }
       if (cats.isEmpty()) {
-         this.fit(g, "§7Loading collection tiers...", x + 4, y + 4, w, false);
+         this.d.nothing("Loading collection tiers...", x, y, w, this.ch);
          return;
       }
-      int colW = (w - 8) / 2, cy = y;
+      int cols = Math.max(2, Math.min(3, w / 180)), colW = (w - 2 * PvDraw.PAD - (cols - 1) * 14) / cols;
       for (Map.Entry<String, List<PvCollections.Coll>> cat : cats.entrySet()) {
          List<PvCollections.Coll> list = cat.getValue();
-         int rows = (list.size() + 1) / 2;
-         this.box(g, cat.getKey(), x, cy, w, 20 + rows * 22);
+         int rows = (list.size() + cols - 1) / cols, h = PvDraw.HEAD + rows * 24 + 2, full = 0;
+         for (PvCollections.Coll c : list) {
+            full += c.tiers().length > 0 && have.has(c.id()) && have.get(c.id()).getAsLong() >= c.tiers()[c.tiers().length - 1] ? 1 : 0;
+         }
+         this.d.box(cat.getKey() + " §8" + full + "/" + list.size() + " maxed", x, y, w, h);
          for (int i = 0; i < list.size(); i++) {
             PvCollections.Coll c = list.get(i);
-            int ix = x + 6 + (i % 2) * (colW + 4), iy = cy + 18 + (i / 2) * 22;
+            int ix = x + PvDraw.PAD + i % cols * (colW + 14), iy = y + PvDraw.HEAD + i / cols * 24;
+            if (this.d.hidden(iy, 20)) {
+               continue;
+            }
             long amt = have.has(c.id()) ? have.get(c.id()).getAsLong() : 0;
             int tier = 0;
             while (tier < c.tiers().length && amt >= c.tiers()[tier]) {
@@ -1777,65 +1889,79 @@ final class PvScreen extends FluffyBaseScreen implements com.fluffyaddons.core.u
             }
             boolean maxed = tier >= c.tiers().length;
             g.item(this.collIcon(c.id()), ix, iy);
-            String right = maxed ? "§6Maxed" : String.format(Locale.ROOT, "§7%.1f%% to %d", 100.0 * amt / c.tiers()[tier], tier + 1);
-            int rw = this.font.width(right);
-            this.fit(g, "§f" + c.name() + ": §e" + PvLevels.fmt(amt), ix + 19, iy + 1, colW - 30 - rw, true);
-            g.text(this.font, right, ix + colW - 8 - rw, iy + 1, 0xFFFFFFFF, true);
-            this.bar(g, ix + 19, iy + 12, colW - 28, maxed ? 1 : (double) amt / c.tiers()[tier]);
+            this.d.row((amt == 0 ? "§8" : "§7") + c.name(), (maxed ? "§6" : amt == 0 ? "§8" : "") + PvLevels.fmt(amt), ix + 21, iy, colW - 21);
+            this.d.bar(ix + 21, iy + 12, colW - 21, maxed ? 1 : Math.min(0.999, (double) amt / c.tiers()[tier]));
+            if (this.d.overPage(ix, iy, colW, 18)) {
+               this.d.tip(c.name(), "§7Collected: §f" + String.format(Locale.ROOT, "%,d", amt), maxed ? "§6All " + c.tiers().length + " tiers done"
+                  : String.format(Locale.ROOT, "§7%.1f%% to tier %d §8(%,d)", 100.0 * amt / c.tiers()[tier], tier + 1, c.tiers()[tier]));
+            }
          }
-         cy += 24 + rows * 22;
+         y += h + PvDraw.GAP;
       }
    }
 
-   private void rift(GuiGraphicsExtractor g, int x, int y, int w) {
-      this.flow(g, this.panels("rift", () -> this.panelData().rift()), x, y, w, this.contentH);
+   // ----- input -----
+   private boolean in(double mx, double my, int x, int y, int w, int h) {
+      return mx >= x && mx < x + w && my >= y && my < y + h;
    }
 
-   // ----- input -----
+   private void dragTo(double my) {
+      int th = this.thumbH();
+      double f = (my - this.cy - th / 2.0) / Math.max(1, this.ch - th);
+      this.scrollTo((int) Math.round(Math.max(0, Math.min(1, f)) * this.maxScroll));
+   }
+
    @Override
    public boolean mouseClicked(MouseButtonEvent e, boolean dbl) {
       double mx = e.x(), my = e.y();
-      int x = this.px(), y = this.py(), by = this.barY();
+      int x = this.winX(), y = this.winY(), w = this.navW();
       if (this.pickerOpen) {
-         int n = this.profiles.size();
-         int ly = by - 2 - n * 16;
-         for (int i = 0; i < n; i++) {
-            if (this.in(mx, my, x, ly + i * 16, 100, 16)) {
+         for (int i = 0; i < this.profiles.size(); i++) {
+            if (this.in(mx, my, x + 5, this.pickerTop() + 3 + i * PICKER_ROW, PICKER_W, PICKER_ROW)) {
                this.profile = i;
-               this.scroll = 0;
+               this.pageIdx = 0;
+               this.scrollTo(0);
             }
          }
          this.pickerOpen = false;
          return true;
       }
-      if (this.in(mx, my, x, by, 100, 18)) {
+      if (this.in(mx, my, x + 5, this.pickerY(), w - 8, 20)) {
          this.pickerOpen = true;
          return true;
       }
-      for (Zone z : new ArrayList<>(this.zones)) {
-         if (this.in(mx, my, z.x(), z.y(), z.w(), z.h())) {
-            z.run().run();
-            return true;
-         }
-      }
+      int step = this.navStep();
       for (int i = 0; i < TABS.length; i++) {
-         if (this.in(mx, my, x + 4 + i * (TAB + 2), y - TAB, TAB, TAB)) {
-            this.tab = i;
-            this.sub = 0;
-            this.pageIdx = 0;
-            this.island = null;
-            this.scroll = 0;
+         if (this.in(mx, my, x + 5, this.navTop() + i * step, w - 8, step)) {
+            this.go(i, 0);
             return true;
          }
       }
       Tab t = TABS[this.tab];
       if (t.subs().length > 1) {
-         for (int i = 0; i < t.subs().length; i++) {
-            if (this.in(mx, my, x - TAB, y + 8 + i * (TAB + 2), TAB, TAB)) {
-               this.sub = i;
-               this.pageIdx = 0;
-               this.island = null;
-               this.scroll = 0;
+         int[][] at = this.subTabs(t, x + w + MARGIN);
+         for (int i = 0; i < at.length; i++) {
+            if (this.in(mx, my, at[i][0], y + 7, at[i][1], 20)) {
+               this.go(this.tab, i);
+               return true;
+            }
+         }
+      }
+      if (this.mobBack() && this.in(mx, my, this.cx, y + HEADER, 46, 16)) {
+         this.island = null;
+         this.mobSearch.setValue("");
+         this.scrollTo(0);
+         return true;
+      }
+      if (this.maxScroll > 0 && this.in(mx, my, x + this.winW() - MARGIN, this.cy, MARGIN, this.ch)) {
+         this.dragging = true;
+         this.dragTo(my);
+         return true;
+      }
+      if (my >= this.cy && my < this.cy + this.ch) {
+         for (Zone z : new ArrayList<>(this.zones)) {
+            if (this.in(mx, my, z.x(), z.y(), z.w(), z.h())) {
+               z.run().run();
                return true;
             }
          }
@@ -1844,8 +1970,23 @@ final class PvScreen extends FluffyBaseScreen implements com.fluffyaddons.core.u
    }
 
    @Override
+   public boolean mouseDragged(MouseButtonEvent e, double dx, double dy) {
+      if (this.dragging) {
+         this.dragTo(e.y());
+         return true;
+      }
+      return super.mouseDragged(e, dx, dy);
+   }
+
+   @Override
+   public boolean mouseReleased(MouseButtonEvent e) {
+      this.dragging = false;
+      return super.mouseReleased(e);
+   }
+
+   @Override
    public boolean mouseScrolled(double mx, double my, double sx, double sy) {
-      this.scroll = Math.max(0, Math.min(this.maxScroll, this.scroll - (int) (sy * 12)));
+      this.scroll = Math.max(0, Math.min(this.maxScroll, this.scroll - (int) (sy * 24)));
       return true;
    }
 
@@ -1863,20 +2004,5 @@ final class PvScreen extends FluffyBaseScreen implements com.fluffyaddons.core.u
          return true;
       }
       return super.keyPressed(e);
-   }
-
-   @Override
-   public void removed() {
-      SkyNetworth.nonCosmetic = false; // item values outside this screen always count skins and dyes
-      if (this.textOn) {
-         this.textOn = false;
-         Minecraft.getInstance().textInputManager().stopTextInput(this);
-      }
-      super.removed();
-   }
-
-   @Override
-   public void onClose() {
-      Minecraft.getInstance().gui.setScreen(null);
    }
 }

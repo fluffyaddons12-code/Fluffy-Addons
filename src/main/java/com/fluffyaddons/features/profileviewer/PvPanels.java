@@ -18,6 +18,10 @@ final class PvPanels {
    record Row(String left, String right, double bar) {
    }
 
+   /** One of a page's main figures; the bar is left out when negative. */
+   record Tile(String label, String value, String note, double bar) {
+   }
+
    record Panel(String title, Item icon, List<Row> rows) {
       Panel row(String left, String right) {
          this.rows.add(new Row(left, right, -1));
@@ -34,7 +38,7 @@ final class PvPanels {
    record Count(String name, ItemStack icon, double amount) {
    }
 
-   private static final long[] HOTM = {0, 3000, 9000, 25000, 60000, 100000, 150000, 210000, 290000, 400000};
+   static final long[] HOTM = {0, 3000, 9000, 25000, 60000, 100000, 150000, 210000, 290000, 400000};
    private final JsonObject m;
 
    PvPanels(JsonObject member) {
@@ -254,32 +258,35 @@ final class PvPanels {
       return 200_000_000 - left % 200_000_000;
    }
 
-   List<Panel> dungeons() {
-      List<Panel> out = new ArrayList<>();
+   /** Catacombs level, class average, secrets and runs. */
+   List<Tile> dungeonTiles() {
       double xp = this.num(CATA + "experience");
       double cata = PvLevels.level(xp, PvLevels.DUNGEON, 99, 200_000_000L);
-      String sel = this.text("dungeons.selected_dungeon_class");
-      Panel cls = panel("Classes", Items.IRON_SWORD);
       double sum = 0;
       for (String c : CLASSES) {
-         double cx = this.num("dungeons.player_classes." + c + ".experience");
-         double lv = PvLevels.level(cx, PvLevels.DUNGEON, 50, 0);
-         sum += lv;
-         cls.bar((PvScreen.nice(c).equals(sel) ? "§a" : "§7") + PvScreen.nice(c) + " §f" + (int) lv, "§8" + fmt(cx) + " xp", lv >= 50 ? 1 : lv - (int) lv);
+         sum += PvLevels.level(this.num("dungeons.player_classes." + c + ".experience"), PvLevels.DUNGEON, 50, 0);
       }
       int normal = this.runs(CATA), master = this.runs(MASTER), runs = normal + master;
       double secrets = this.num("dungeons.secrets");
-      Panel p = panel("Catacombs", Items.WITHER_SKELETON_SKULL).bar("§cCatacombs §f" + (int) cata, "§8" + fmt(xp) + " xp", cata - (int) cata);
-      p.row("§7XP to Next Level", "§f" + fmt(toNext(xp)));
-      p.row("§7Class Average", "§e" + String.format(Locale.ROOT, "%.2f", sum / 5));
-      p.row("§7Selected Class", "§f" + sel);
-      p.row("§7Secrets", "§f" + fmt(secrets));
-      p.row("§7Secrets per Run", "§f" + String.format(Locale.ROOT, "%.2f", runs == 0 ? 0 : secrets / runs));
-      p.row("§7Runs", "§a" + fmt(normal) + " §8+ §c" + fmt(master) + " master");
-      out.add(p);
+      return List.of(new Tile("Catacombs", String.valueOf((int) cata), fmt(toNext(xp)) + " XP left", cata - (int) cata),
+         new Tile("Class Average", String.format(Locale.ROOT, "%.2f", sum / 5), this.text("dungeons.selected_dungeon_class"), -1),
+         new Tile("Secrets", fmt(secrets), String.format(Locale.ROOT, "%.2f per run", runs == 0 ? 0 : secrets / runs), -1),
+         new Tile("Runs", String.format(Locale.ROOT, "%,d", runs), fmt(master) + " master", -1));
+   }
+
+   List<Panel> dungeons() {
+      List<Panel> out = new ArrayList<>();
+      String sel = this.text("dungeons.selected_dungeon_class");
+      Panel cls = panel("Classes", Items.IRON_SWORD);
+      for (String c : CLASSES) {
+         double cx = this.num("dungeons.player_classes." + c + ".experience");
+         double lv = PvLevels.level(cx, PvLevels.DUNGEON, 50, 0);
+         cls.bar((PvScreen.nice(c).equals(sel) ? "§a" : "§7") + PvScreen.nice(c) + " §f" + (int) lv, "§8" + fmt(cx) + " xp", lv >= 50 ? 1 : lv - (int) lv);
+      }
       out.add(cls);
 
-      p = panel("Dungeon Records", Items.DIAMOND_SWORD);
+      Panel p = panel("Dungeon Records", Items.DIAMOND_SWORD);
+      p.row("§7Catacombs XP", "§f" + fmt(this.num(CATA + "experience")));
       p.row("§7Mobs Killed", "§f" + fmt(this.total(CATA + "mobs_killed") + this.total(MASTER + "mobs_killed")));
       p.row("§7Watcher Kills", "§f" + fmt(this.total(CATA + "watcher_kills") + this.total(MASTER + "watcher_kills")));
       p.row("§7Most Damage", "§c" + fmt(Math.max(this.mostDamage(CATA), this.mostDamage(MASTER))));
@@ -407,7 +414,7 @@ final class PvPanels {
       JsonObject fish = this.obj("trophy_fish");
       int[] kinds = new int[4];
       String[] suffix = {"_bronze", "_silver", "_gold", "_diamond"}, colors = {"§c", "§7", "§6", "§b"};
-      Panel list = panel("Trophy Fish §8bronze/silver/gold/diamond", Items.TROPICAL_FISH);
+      Panel list = panel("Trophy Fish", Items.TROPICAL_FISH);
       int found = 0;
       for (String id : TROPHY) {
          String k = id.toLowerCase(Locale.ROOT);

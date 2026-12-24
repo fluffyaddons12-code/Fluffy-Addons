@@ -103,13 +103,18 @@ public final class PvLevels {
       return lvl;
    }
 
-   static int slayerLevel(String boss, double xp) {
-      long[] t = switch (boss) {
+   /** XP needed for each slayer level. */
+   static long[] slayerTable(String boss) {
+      return switch (boss) {
          case "spider" -> new long[]{5, 25, 200, 1000, 5000, 20000, 100000, 400000, 1000000};
          case "zombie" -> new long[]{5, 15, 200, 1000, 5000, 20000, 100000, 400000, 1000000};
          case "vampire" -> new long[]{20, 75, 240, 840, 2400};
          default -> new long[]{10, 30, 250, 1500, 5000, 20000, 100000, 400000, 1000000};
       };
+   }
+
+   static int slayerLevel(String boss, double xp) {
+      long[] t = slayerTable(boss);
       int l = 0;
       while (l < t.length && xp >= t[l]) {
          l++;
