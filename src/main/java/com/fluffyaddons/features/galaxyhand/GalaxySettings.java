@@ -54,6 +54,8 @@ public final class GalaxySettings {
    public boolean bodyOutline = true;
    /** Outline line + edge glow brightness (1 = original look). */
    public float outlineBrightness = 1.0F;
+   /** Shooting stars, sparkling stars, gas filaments and dust lanes. */
+   public boolean effects = true;
    /** Draw other Fluffy-Addons users' galaxy. */
    public boolean showOthers = true;
    /** Let the whole-body galaxy cover capes too. */
@@ -120,6 +122,7 @@ public final class GalaxySettings {
       this.wholeBody = o.wholeBody;
       this.bodyOutline = o.bodyOutline;
       this.outlineBrightness = o.outlineBrightness;
+      this.effects = o.effects;
       this.showOthers = o.showOthers;
       this.galaxyCape = o.galaxyCape;
    }

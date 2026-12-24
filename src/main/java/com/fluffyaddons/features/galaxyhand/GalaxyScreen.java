@@ -56,6 +56,7 @@ public class GalaxyScreen extends FluffyScreen {
       this.rows.add(new Dropdown("Vapour direction", GalaxySettings.VAPOR_DIRECTIONS, () -> s.vaporDirection, v -> s.vaporDirection = v));
       this.rows.add(new Dropdown("Star drift", GalaxySettings.STAR_DRIFT, () -> s.starDrift, v -> s.starDrift = v));
       this.rows.add(new Toggle("Hand outline", () -> s.outline, v -> s.outline = v));
+      this.rows.add(new Toggle("Cosmic effects", () -> s.effects, v -> s.effects = v));
       this.rows.add(new Toggle("Star twinkle", () -> s.twinkle, v -> s.twinkle = v));
       this.rows.add(new Slider("Brightness", 0.2, 3.0, () -> s.brightness, v -> s.brightness = (float)v, v -> Math.round(v * 100.0) + "%"));
       this.rows.add(new Slider("Outline brightness", 0.0, 2.0, () -> s.outlineBrightness, v -> s.outlineBrightness = (float)v, v -> Math.round(v * 100.0) + "%"));

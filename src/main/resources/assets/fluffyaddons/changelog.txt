@@ -2,6 +2,11 @@
 # Each release starts with a line "##" + space + version. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top, BELOW these comment lines.
 
+## 1.21.81
+* Galaxy has shooting stars, sparkling stars and glowing gas
+- Galaxy: new "Cosmic effects" setting (on by default) adds shooting stars, cross-shaped sparkles, glowing gas filaments and dark dust lanes
+- Galaxy: the shader does less work per pixel than before, and skips vapour or stars entirely when you turn them off
+
 ## 1.21.79
 * The up arrow with chat open only goes through your sent messages, without selecting the chat buttons
 - Chat: the up arrow and Tab no longer select the search button, search box or channel buttons above the chat line
