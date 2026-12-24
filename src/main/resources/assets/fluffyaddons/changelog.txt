@@ -30,7 +30,7 @@
 - /pv: inventories have a list of pages beside them, items have a tint of their rarity, and dungeon floors switch between Normal and Master
 - Party Finder: bigger rows with the floor, the note and who is missing, new party and refresh in the title bar, and a Join button beside the party's members
 - SkyBlock Wrapped: how long you played each day at a glance, and arrows to look at other months
-- Cape: a new "Add a file" card takes a .png, .jpg or .gif from your computer. Other Fluffy-Addons users see it too (pictures of any size; GIFs up to 5 MB)
+- Cape: a new "Add a file" card takes a .png, .jpg or .gif from your computer. Other Fluffy-Addons users see it too (a GIF over 5 MB moves for you and shows as a still picture to others)
 
 ## 1.21.85
 * Custom Sky has its own sun and moon, goes all the way around and follows the time of day

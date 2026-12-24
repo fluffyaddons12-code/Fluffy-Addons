@@ -410,6 +410,9 @@ public final class CapeFeature extends Feature {
             say("§eOnly you see this cape for now: " + c.getMessage());
             return;
          }
+         if (CapeFiles.tooBigToAnimate(ref)) {
+            say("§7This GIF is over 5 MB, so others see it as a still picture. §7You still see it move.");
+         }
          this.upload(url);
       }));
    }

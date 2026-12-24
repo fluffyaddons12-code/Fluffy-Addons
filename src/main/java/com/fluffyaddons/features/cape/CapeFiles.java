@@ -28,7 +28,7 @@ public final class CapeFiles {
    /** Only names we made ourselves are ever read, so a link can't point anywhere else on the disk. */
    private static final Pattern REF = Pattern.compile("file:[0-9a-f]{40}\\.(png|gif)");
    private static final int MAX_BYTES = 28 * 1024 * 1024;
-   /** Biggest file the server takes. Still pictures are shrunk far below this; only long GIFs can be over it. */
+   /** Biggest file the server takes. Still pictures are shrunk far below this; a bigger GIF is sent as a still. */
    private static final int MAX_SHARED = 5 * 1024 * 1024;
 
    private CapeFiles() {
@@ -70,18 +70,32 @@ public final class CapeFiles {
          CapeLoader.decode(data, 16, 1);
       } else {
          // A cape never shows more than 256 pixels, so keep a small copy.
-         CapeLoader.Decoded d = CapeLoader.decode(data, 256, 1);
-         BufferedImage img = new BufferedImage(d.w(), d.h(), BufferedImage.TYPE_INT_ARGB);
-         img.setRGB(0, 0, d.w(), d.h(), d.frames().get(0), 0, d.w());
-         ByteArrayOutputStream out = new ByteArrayOutputStream();
-         ImageIO.write(img, "png", out);
-         data = out.toByteArray();
+         data = still(data);
       }
       String ref = PREFIX + HexFormat.of().formatHex(MessageDigest.getInstance("SHA-1").digest(data)) + (gif ? ".gif" : ".png");
       Path to = path(ref);
       Files.createDirectories(to.getParent());
       Files.write(to, data);
       return ref;
+   }
+
+   /** The picture, or a GIF's first frame, as a small PNG. */
+   private static byte[] still(byte[] data) throws Exception {
+      CapeLoader.Decoded d = CapeLoader.decode(data, 256, 1);
+      BufferedImage img = new BufferedImage(d.w(), d.h(), BufferedImage.TYPE_INT_ARGB);
+      img.setRGB(0, 0, d.w(), d.h(), d.frames().get(0), 0, d.w());
+      ByteArrayOutputStream out = new ByteArrayOutputStream();
+      ImageIO.write(img, "png", out);
+      return out.toByteArray();
+   }
+
+   /** Whether only a still picture of this cape can be sent to others. */
+   static boolean tooBigToAnimate(String ref) {
+      try {
+         return Files.size(path(ref)) > MAX_SHARED;
+      } catch (IOException e) {
+         return false;
+      }
    }
 
    static void delete(String ref) {
@@ -95,7 +109,8 @@ public final class CapeFiles {
    static String upload(String ref, UUID player) throws Exception {
       byte[] data = read(ref);
       if (data.length > MAX_SHARED) {
-         throw new IOException("the GIF is over 5 MB");
+         // Only a GIF gets this big: others get its first frame, the player keeps the animation.
+         data = still(data);
       }
       HttpRequest req = HttpRequest.newBuilder(Api.uri("/v1/cape/file")).timeout(Duration.ofSeconds(60))
          .header("Content-Type", "application/octet-stream")
