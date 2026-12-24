@@ -191,7 +191,10 @@ final class SkyDraw implements AutoCloseable {
             : (back >> shift & 255) / 255F + (a + (second >> shift & 255) / 255F) * 0.12F * clouds;
          c += (blue[i] * 0.85F + a * 0.15F - c) * day;
          c += (sunset[i] - c) * glow * 0.4F;
-         this.fog[i] = Math.min(1, c * bright);
+         c *= bright;
+         // As in the shader, so distant land keeps matching.
+         if (bright > 1) c += Math.max(1 - c, 0) * (bright - 1) * 0.12F;
+         this.fog[i] = Math.min(1, c);
       }
    }
 
