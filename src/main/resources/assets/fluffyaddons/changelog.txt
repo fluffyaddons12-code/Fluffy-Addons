@@ -4,7 +4,12 @@
 
 ## 1.21.82
 * NPC Finder: /findnpc shows you the way to any NPC
+* Menu Settings that did nothing now work, and the four look-alike menu styles are gone
 - NPC Finder (off by default): /findnpc <name> draws a route around walls to any SkyBlock NPC, warping to its island first if needed; click [Stop] or type /findnpc stop to end it
+- HUD Font now changes the text in the mod's HUDs, and no longer takes over the menu font
+- Smooth Edges now works with the Pixel style
+- "One opacity for every HUD" now covers the dungeon map, inventory HUD and scoreboard too
+- Removed the Neon, Terminal, Minimal and Midnight menu styles (Modern, Bubble, Pixel and Soft stay; you are moved to the closest one)
 
 ## 1.21.81
 * Fluffy Shaders: stack screen filters like bloom, sharpen and color grading, from Video Settings
