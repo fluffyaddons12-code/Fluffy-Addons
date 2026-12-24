@@ -2,6 +2,17 @@
 # Each release starts with a line "##" + space + version. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top, BELOW these comment lines.
 
+## 1.21.81
+* Fluffy Shaders: stack screen filters like bloom, sharpen and color grading, from Video Settings
+* Galaxy has shooting stars, sparkling stars and glowing gas
+* Harp Helper, Craft Room Helper and a Turbulator route in the Rift
+- Fluffy Shaders (off by default): 19 stackable filters with a live preview, 8 ready-made looks and 3 save slots, found in Video Settings. They never touch the HUD or menus
+- Galaxy: new "Cosmic effects" setting (on by default) adds shooting stars, cross-shaped sparkles, glowing gas filaments and dark dust lanes
+- Galaxy: the shader does less work per pixel than before, and skips vapour or stars entirely when you turn them off
+- Harp Helper (off by default): highlights the next notes in Melody's Harp; you do the clicking
+- Craft Room Helper (off by default): shows where each mob behind the mirror is on your side of the Mirrorverse crafting room
+- Mirrorverse Parkour: now also shows the Turbulator route
+
 ## 1.21.80
 * Missing Enchants: hover an item to see which enchants it still lacks
 * Item Pickup Log, Forge & Daily Reminders and Missing Accessory Helper (/missingacc)

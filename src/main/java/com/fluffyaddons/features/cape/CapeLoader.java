@@ -272,11 +272,16 @@ public final class CapeLoader {
 
    /** Decodes a .gif (all frames), .png or .jpg, shrunk so its longest side is at most maxSide. */
    public static Decoded decode(byte[] data, int maxSide, int maxFrames) throws Exception {
+      return decode(data, maxSide, maxFrames, Long.MAX_VALUE);
+   }
+
+   /** Like {@link #decode(byte[], int, int)}, also shrinking a long GIF so all its frames together hold at most maxPixels. */
+   public static Decoded decode(byte[] data, int maxSide, int maxFrames, long maxPixels) throws Exception {
       if (data.length > 12 && data[0] == 'R' && data[1] == 'I' && data[8] == 'W' && data[9] == 'E') {
          throw new Exception("WebP isn't supported - use a .gif, .png or .jpg link");
       }
       if (data.length > 6 && data[0] == 'G' && data[1] == 'I' && data[2] == 'F') {
-         return decodeGif(data, maxSide, maxFrames);
+         return decodeGif(data, maxSide, maxFrames, maxPixels);
       }
       BufferedImage img = ImageIO.read(new ByteArrayInputStream(data));
       if (img == null) {
@@ -288,7 +293,7 @@ public final class CapeLoader {
       return new Decoded(s.getWidth(), s.getHeight(), frames, List.of(1000));
    }
 
-   private static Decoded decodeGif(byte[] data, int maxSide, int maxFrames) throws Exception {
+   private static Decoded decodeGif(byte[] data, int maxSide, int maxFrames, long maxPixels) throws Exception {
       Iterator<ImageReader> it = ImageIO.getImageReadersByFormatName("gif");
       if (!it.hasNext()) {
          throw new Exception("no GIF decoder");
@@ -305,6 +310,13 @@ public final class CapeLoader {
                cw = attr(lsd, "logicalScreenWidth", 0);
                ch = attr(lsd, "logicalScreenHeight", 0);
             }
+         }
+         if (maxPixels != Long.MAX_VALUE) {
+            int count = Math.max(1, Math.min(maxFrames, reader.getNumImages(true)));
+            int gw = cw > 0 ? cw : reader.getWidth(0);
+            int gh = ch > 0 ? ch : reader.getHeight(0);
+            double fit = Math.sqrt((double)maxPixels / ((double)count * gw * gh));
+            maxSide = Math.min(maxSide, Math.max(64, (int)(Math.max(gw, gh) * fit)));
          }
          BufferedImage canvas = null;
          List<int[]> frames = new ArrayList<>();

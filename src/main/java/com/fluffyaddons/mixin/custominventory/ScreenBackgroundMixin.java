@@ -21,7 +21,10 @@ public class ScreenBackgroundMixin {
       if (CustomInventory.takenOver(self)) {
          return; // Leap Menu / Storage Overlay draw the whole screen themselves
       }
-      if (CustomInventory.active(self) && self instanceof AbstractContainerScreen<?> s) {
+      var pictures = com.fluffyaddons.features.pictures.InventoryBackgrounds.INSTANCE;
+      if (self instanceof AbstractContainerScreen<?> s && pictures.active(self)) {
+         pictures.draw(s, g); // your own picture takes the panel's place
+      } else if (CustomInventory.active(self) && self instanceof AbstractContainerScreen<?> s) {
          CustomInventory.drawPanel(s, g);
       }
    }

@@ -93,6 +93,7 @@ public final class FluffyAddons implements ClientModInitializer {
       FeatureManager.register(com.fluffyaddons.features.dwarven.PuzzlerFetchur.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.dwarven.MetalDetector.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.experiments.ExperimentSolver.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.harp.HarpHelper.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.kuudra.KuudraWaypoints.INSTANCE);
       FeatureManager.register(RenderOptimiser.INSTANCE);
       FeatureManager.register(ItemAnimations.INSTANCE);
@@ -118,6 +119,7 @@ public final class FluffyAddons implements ClientModInitializer {
       FeatureManager.register(com.fluffyaddons.features.petsmenu.PetsMenu.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.zoom.Zoom.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.motionblur.MotionBlur.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.shaders.Shaders.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.chatpeek.ChatPeek.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.chatextender.ChatExtender.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.chatsearch.ChatSearch.INSTANCE);
@@ -262,9 +264,13 @@ public final class FluffyAddons implements ClientModInitializer {
       FeatureManager.register(com.fluffyaddons.features.rift.RiftWaypoints.Souls.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.rift.RiftWaypoints.Effigies.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.rift.RiftWaypoints.Parkour.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.rift.CraftRoom.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.crimson.RescueMission.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.fairysouls.FairySouls.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.clock.Clock.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.pictures.GifHud.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.pictures.MenuBackgrounds.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.pictures.InventoryBackgrounds.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.helditemname.HeldItemName.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.carnival.Carnival.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.foraging.ForagingHelpers.Galatea.INSTANCE);

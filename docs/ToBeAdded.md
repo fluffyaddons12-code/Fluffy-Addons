@@ -4,7 +4,7 @@ Every SkyBlock feature from the mods we track, by category, and whether Fluffy-A
 
 **Fluffy column:** ✅ = added, ◐ = partly added, ✖ = Akame passed on it or had it removed, empty = not added yet. ● = that mod has it, # = how many mods have it. "Other mods" names mods outside the 12 columns (licenses in the mod tables at the bottom; *idea only* = never copy the code).
 
-**Totals:** 356 features. Added 220, partly 6, passed / removed 9, not added yet 121.
+**Totals:** 359 features. Added 223, partly 6, passed / removed 9, not added yet 121.
 
 ## Mining
 
@@ -246,6 +246,9 @@ Every SkyBlock feature from the mods we track, by category, and whether Fluffy-A
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | Enigma soul waypoints |  |  |  | ● |  |  | ● |  |  |  |  |  |  | 2 | ✅ |
 | Mirrorverse solvers |  |  | ● | ● |  |  | ● |  |  |  |  |  |  | 3 | ✅ |
+| Melody's Harp note helper |  |  |  |  |  |  |  |  |  |  |  |  | Nebula | 0 | ✅ |
+| Rift Turbulator parkour route |  |  |  |  |  |  |  |  |  |  |  |  | Nebula | 0 | ✅ |
+| Mirrorverse crafting room mob positions |  |  |  |  |  |  |  |  |  |  |  |  | Nebula | 0 | ✅ |
 | Wilted Berberis / Rift timer |  |  | ● | ● |  |  |  |  |  |  |  |  |  | 2 | ✅ |
 | Rift extras: Vermin tracker, Timite helpers, Bacte helpers, laser parkour, Living Metal, Crux talismans |  |  |  | ● |  |  |  |  |  |  |  |  |  | 1 |  |
 

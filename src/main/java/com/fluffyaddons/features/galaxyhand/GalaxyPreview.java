@@ -85,11 +85,11 @@ public final class GalaxyPreview {
       return x - m * Math.floor(x / m);
    }
 
-   static double fbm(double px, double py, double per) {
+   static double fbm(double px, double py, double per, int octaves) {
       double v = 0.0;
       double a = 0.5;
 
-      for (int i = 0; i < 5; i++) {
+      for (int i = 0; i < octaves; i++) {
          v += a * noise(px, py, per);
          px = px * 2.0 + 17.0;
          py = py * 2.0 + 9.2;
@@ -105,7 +105,7 @@ public final class GalaxyPreview {
       return t * t * (3.0 - 2.0 * t);
    }
 
-   static double stars(double ux, double uy, double scale, double t, double size, double density, double tw, int drift) {
+   static double stars(double ux, double uy, double scale, double t, double size, double density, double tw, int drift, boolean flare) {
       double px = ux * scale;
       double py = uy * scale;
       double cbx = Math.floor(px);
@@ -140,13 +140,37 @@ public final class GalaxyPreview {
                if (!(d > size * 6.0)) {
                   double s = 0.5 + 0.5 * Math.sin(t * (1.5 + r * 3.0) + r * 40.0);
                   double twinkle = 1.0 + (0.25 + 1.5 * s * s - 1.0) * tw;
-                  best = Math.max(best, (ss(size, 0.0, d) + ss(size * 5.0, 0.0, d) * 0.45) * twinkle * fade);
+                  double light = ss(size, 0.0, d) + ss(size * 5.0, 0.0, d) * 0.45;
+                  if (flare && r > 0.75) {
+                     double ax = Math.abs(px - posX);
+                     double ay = Math.abs(py - posY);
+                     light += (ss(size * 6.0, 0.0, ax) * ss(size * 0.7, 0.0, ay) + ss(size * 6.0, 0.0, ay) * ss(size * 0.7, 0.0, ax)) * 0.8;
+                  }
+                  best = Math.max(best, light * twinkle * fade);
                }
             }
          }
       }
 
       return best;
+   }
+
+   static double meteor(double px, double py, double t) {
+      double cx = Math.floor(px / 1.5);
+      double cy = Math.floor(py);
+      double kx = mod(cx, 8.0);
+      double clock = t / 3.0 + hash(kx, cy);
+      double life = fract(clock) / 0.3;
+      double cycle = Math.floor(clock) * 0.37;
+      if (life >= 1.0 || hash(kx + cycle, cy + cycle) < 0.55) {
+         return 0.0;
+      }
+      double rx = px - cx * 1.5 - (0.15 + 0.894 * life * 0.9);
+      double ry = py - cy - (0.85 - 0.447 * life * 0.9);
+      double along = Math.max(0.0, Math.min(Math.min(0.45, life * 0.9), -(rx * 0.894 - ry * 0.447)));
+      double d = Math.hypot(rx + 0.894 * along, ry - 0.447 * along);
+      double tail = 1.0 - along / 0.45;
+      return (ss(0.022, 0.0, d) * 1.4 * tail + ss(0.07, 0.0, d) * 0.25 * tail) * Math.sin(life * Math.PI);
    }
 
    static double vapor(double ux, double uy, double phase, double angle01) {
@@ -157,9 +181,9 @@ public final class GalaxyPreview {
       double py = -ux * dy + uy * dx;
       double qx = px * 1.3;
       double qy = py * 1.3;
-      double wx = fbm(qx * 0.7 - phase * 0.9, qy * 1.8, 0.0);
-      double wy = fbm(qx * 0.7 - phase * 0.7 + 4.0, qy * 1.8 + 2.3, 0.0);
-      double v = fbm(qx * 0.5 - phase * 0.8 + wx * 2.2, qy * 2.6 + wy * 2.2, 0.0);
+      double wx = fbm(qx * 0.7 - phase * 0.9, qy * 1.8, 0.0, 3);
+      double wy = fbm(qx * 0.7 - phase * 0.7 + 4.0, qy * 1.8 + 2.3, 0.0, 3);
+      double v = fbm(qx * 0.5 - phase * 0.8 + wx * 2.2, qy * 2.6 + wy * 2.2, 0.0, 5);
       double bands = 0.6 + 0.4 * Math.sin(qy * 9.0 + wy * 8.0 - phase * 2.0);
       return Math.max(0.0, Math.min(1.0, ss(0.45, 0.85, v) * bands));
    }
@@ -195,9 +219,9 @@ public final class GalaxyPreview {
       double per = 18.0;
       double qx = px * 1.5;
       double qy = py * 1.5;
-      double wx = fbm(qx + t * 0.04, qy + t * 0.025, per);
-      double wy = fbm(qx - t * 0.035 + 5.2, qy + t * 0.05 + 5.2, per);
-      double neb = fbm(qx + wx * 1.8 + t * 0.015, qy + wy * 1.8 - t * 0.01, per);
+      double wx = fbm(qx + t * 0.04, qy + t * 0.025, per, 3);
+      double wy = fbm(qx - t * 0.035 + 5.2, qy + t * 0.05 + 5.2, per, 3);
+      double neb = fbm(qx + wx * 1.8 + t * 0.015, qy + wy * 1.8 - t * 0.01, per, 5);
       double m = ss(0.5, 0.85, neb) * 0.55;
       r += (P[2][0] - r) * m;
       g += (P[2][1] - g) * m;
@@ -206,12 +230,25 @@ public final class GalaxyPreview {
       r += (P[3][0] - r) * m;
       g += (P[3][1] - g) * m;
       b += (P[3][2] - b) * m;
+      if (s.effects) {
+         double dust = 1.0 - ss(0.045, 0.0, Math.abs(neb - 0.43)) * 0.3;
+         r *= dust;
+         g *= dust;
+         b *= dust;
+         m = ss(0.045, 0.0, Math.abs(neb - 0.57)) * 0.32;
+         r += (P[4][0] - r) * m;
+         g += (P[4][1] - g) * m;
+         b += (P[4][2] - b) * m;
+      }
       double dens = s.starDensity;
       double tw = s.twinkle ? s.twinkleBrightness : 0.0;
       int dr = s.starDrift;
-      double sr = stars(px, py, 7.0, t, 0.045, dens, tw, dr) * 1.1
-         + stars(px, py + 3.7, 13.0, t, 0.05, dens, tw, dr)
-         + stars(px, py + 9.1, 24.0, t, 0.06, dens, tw, dr) * 0.6;
+      double sr = stars(px, py, 7.0, t, 0.045, dens, tw, dr, s.effects) * 1.1
+         + stars(px, py + 3.7, 13.0, t, 0.05, dens, tw, dr, false)
+         + stars(px, py + 9.1, 24.0, t, 0.06, dens, tw, dr, false) * 0.6;
+      if (s.effects) {
+         sr += meteor(px, py, t);
+      }
       if (st == 5) {
          double k2 = Math.min(1.0, sr);
          r *= 1.0 - k2;

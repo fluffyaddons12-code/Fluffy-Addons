@@ -23,7 +23,7 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * Rift waypoints from position data in SkyHanni-REPO (MIT, see licenses/LICENSE-SkyHanni-REPO-MIT.txt):
- * Enigma Souls, Blood Effigies, and the Mirrorverse lava maze and upside-down parkour routes.
+ * Enigma Souls, Blood Effigies, and the Mirrorverse lava maze, upside-down parkour and Turbulator routes.
  */
 public final class RiftWaypoints {
    record Spot(String name, Vec3 pos, String key) {
@@ -161,10 +161,10 @@ public final class RiftWaypoints {
    /** Mirrorverse Parkour: shows the safe path for the lava maze and the upside-down parkour, a few steps ahead. */
    public static final class Parkour extends Feature {
       public static final Parkour INSTANCE = new Parkour();
-      private List<Vec3> lava = List.of(), upside = List.of();
+      private List<Vec3> lava = List.of(), upside = List.of(), turbulator = List.of();
 
       private Parkour() {
-         super("mirrorverseparkour", "Mirrorverse Parkour", "Shows the path for the Mirrorverse lava maze and upside-down parkour", Category.RIFT, false);
+         super("mirrorverseparkour", "Mirrorverse Parkour", "Shows the path for the Mirrorverse lava maze, upside-down parkour and Turbulator", Category.RIFT, false);
       }
 
       @Override
@@ -189,12 +189,14 @@ public final class RiftWaypoints {
       public void init() {
          this.lava = list("RiftLavaMazeParkour.json");
          this.upside = list("RiftUpsideDownParkour.json");
+         this.turbulator = list("RiftTubulator.json");
          Guard.collectSubmits(ctx -> {
             Minecraft mc = Minecraft.getInstance();
             if (!this.isEnabled() || mc.player == null || !Rift.inRift()) return;
             try {
                draw(ctx, this.lava, mc.player.position());
                draw(ctx, this.upside, mc.player.position());
+               draw(ctx, this.turbulator, mc.player.position());
             } catch (Throwable ignored) {
             }
          });

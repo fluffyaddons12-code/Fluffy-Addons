@@ -3,7 +3,7 @@
 // Galaxy Hand – fragment helpers. Needs <minecraft:globals.glsl> (GameTime, ScreenSize).
 // Live settings come from the mod (see galaxyhand_vertex.glsl):
 //   A = (style, brightness, vaporPhase, vaporOpacity)
-//   B = (galaxyOpacity, yaw 0..1, pitch 0..1, valid)
+//   B = (galaxyOpacity, yaw 0..1, pitch 0..1, cosmicEffects 0/1)
 //   D = (twinkleAmount 0..1, twinkleOn 0/1, starDrift 0..9 (0-7 = N..NW, 8 = random, 9 = still), outlineBrightness 0..2)
 //   C = (starDensity 0..0.5, vaporAngle 0..1 (0 = up, clockwise; 1.0 = random/multi), outline 0/1, followLook 0/1)
 
@@ -81,10 +81,10 @@ float g_noise(vec2 p, float per) {
     return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
 }
 
-float g_fbm(vec2 p, float per) {
+float g_fbm(vec2 p, float per, int octaves) {
     float v = 0.0;
     float a = 0.5;
-    for (int i = 0; i < 5; i++) {
+    for (int i = 0; i < octaves; i++) {
         v += a * g_noise(p, per);
         p = p * 2.0 + vec2(17.0, 9.2);
         per *= 2.0;
@@ -96,7 +96,7 @@ float g_fbm(vec2 p, float per) {
 // One layer of stars. drift: 0-7 = all stars travel towards a compass direction (0 = up,
 // clockwise) at their own speeds, 8 = random (every star its own direction), 9 = still.
 // Moving stars fade in, travel, and fade out, each on its own timing.
-float g_stars(vec2 uv, float scale, float t, float size, float density, float per, float tw, float drift) {
+float g_stars(vec2 uv, float scale, float t, float size, float density, float per, float tw, float drift, float flare) {
     vec2 p = uv * scale;
     vec2 cb = floor(p);
     int mode = int(drift + 0.5);
@@ -125,10 +125,32 @@ float g_stars(vec2 uv, float scale, float t, float size, float density, float pe
             if (d > size * 6.0) continue;
             float s = 0.5 + 0.5 * sin(t * (1.5 + r * 3.0) + r * 40.0);
             float twinkle = 1.0 + ((0.25 + 1.5 * s * s) - 1.0) * tw;
-            best = max(best, (smoothstep(size, 0.0, d) + smoothstep(size * 5.0, 0.0, d) * 0.45) * twinkle * fade);
+            float light = smoothstep(size, 0.0, d) + smoothstep(size * 5.0, 0.0, d) * 0.45;
+            if (flare > 0.5 && r > 0.75) {   // a few big stars get a cross-shaped sparkle
+                vec2 a = abs(p - pos);
+                light += (smoothstep(size * 6.0, 0.0, a.x) * smoothstep(size * 0.7, 0.0, a.y)
+                        + smoothstep(size * 6.0, 0.0, a.y) * smoothstep(size * 0.7, 0.0, a.x)) * 0.8;
+            }
+            best = max(best, light * twinkle * fade);
         }
     }
     return best;
+}
+
+// Shooting stars: the galaxy is split into cells, and each cell now and then sends one streak across itself.
+float g_meteor(vec2 p, float t) {
+    vec2 cell = floor(p / vec2(1.5, 1.0));
+    vec2 local = p - cell * vec2(1.5, 1.0);
+    vec2 key = vec2(mod(cell.x, GALAXY_PERIOD / 1.5), cell.y);
+    float clock = t / 3.0 + g_hash(key);
+    float life = fract(clock) / 0.3;
+    if (life >= 1.0 || g_hash(key + floor(clock) * 0.37) < 0.55) return 0.0;
+    vec2 dir = vec2(0.894, -0.447);
+    vec2 rel = local - (vec2(0.15, 0.85) + dir * life * 0.9);
+    float along = clamp(-dot(rel, dir), 0.0, min(0.45, life * 0.9));
+    float d = length(rel + dir * along);
+    float tail = 1.0 - along / 0.45;
+    return (smoothstep(0.022, 0.0, d) * 1.4 * tail + smoothstep(0.07, 0.0, d) * 0.25 * tail) * sin(life * 3.1415927);
 }
 
 vec3 g_hue_rotate(vec3 c, float a) {
@@ -147,9 +169,9 @@ float g_vapor(vec2 uv, float phase, float angle01) {
     vec2 dir = vec2(sin(th), cos(th));
     vec2 p = vec2(dot(uv, dir), dot(uv, vec2(-dir.y, dir.x)));   // x along the flow
     vec2 q = p * 1.3;
-    vec2 w = vec2(g_fbm(q * vec2(0.7, 1.8) + vec2(-phase * 0.9, 0.0), 0.0),
-                  g_fbm(q * vec2(0.7, 1.8) + vec2(-phase * 0.7 + 4.0, 2.3), 0.0));
-    float v = g_fbm(vec2(q.x * 0.5 - phase * 0.8, q.y * 2.6) + w * 2.2, 0.0);
+    vec2 w = vec2(g_fbm(q * vec2(0.7, 1.8) + vec2(-phase * 0.9, 0.0), 0.0, 3),
+                  g_fbm(q * vec2(0.7, 1.8) + vec2(-phase * 0.7 + 4.0, 2.3), 0.0, 3));
+    float v = g_fbm(vec2(q.x * 0.5 - phase * 0.8, q.y * 2.6) + w * 2.2, 0.0, 5);
     float bands = 0.6 + 0.4 * sin(q.y * 9.0 + w.y * 8.0 - phase * 2.0);
     return clamp(smoothstep(0.45, 0.85, v) * bands, 0.0, 1.0);
 }
@@ -172,26 +194,37 @@ vec3 galaxy_color(vec4 clip, vec4 A, vec4 B, vec4 C, vec4 D) {
 
     float per = GALAXY_PERIOD * 1.5;
     vec2 q = p * 1.5;
-    vec2 warp = vec2(g_fbm(q + vec2(t * 0.04, t * 0.025), per),
-                     g_fbm(q + vec2(-t * 0.035, t * 0.05) + 5.2, per));
-    float neb = g_fbm(q + warp * 1.8 + vec2(t * 0.015, -t * 0.01), per);
+    vec2 warp = vec2(g_fbm(q + vec2(t * 0.04, t * 0.025), per, 3),
+                     g_fbm(q + vec2(-t * 0.035, t * 0.05) + 5.2, per, 3));
+    float neb = g_fbm(q + warp * 1.8 + vec2(t * 0.015, -t * 0.01), per, 5);
     col = mix(col, G_ACCENT[st], smoothstep(0.50, 0.85, neb) * 0.55);
     col = mix(col, G_VOID[st], smoothstep(0.50, 0.15, neb) * 0.60);
+
+    bool fx = B.w > 0.5;
+    if (fx) {
+        // Bright gas filaments and dark dust lanes, drawn from the noise we already have.
+        col *= 1.0 - smoothstep(0.045, 0.0, abs(neb - 0.43)) * 0.30;
+        col = mix(col, G_GLOW[st], smoothstep(0.045, 0.0, abs(neb - 0.57)) * 0.32);
+    }
 
     float dens = C.x;
     float tw = D.y > 0.5 ? D.x : 0.0;
     float drift = D.z;
     float s = 0.0;
-    s += g_stars(p, 7.0, t, 0.045, dens, GALAXY_PERIOD, tw, drift) * 1.1;
-    s += g_stars(p + vec2(0.0, 3.7), 13.0, t, 0.050, dens, GALAXY_PERIOD, tw, drift);
-    s += g_stars(p + vec2(0.0, 9.1), 24.0, t, 0.060, dens, GALAXY_PERIOD, tw, drift) * 0.6;
+    if (dens > 0.001) {
+        s += g_stars(p, 7.0, t, 0.045, dens, GALAXY_PERIOD, tw, drift, B.w) * 1.1;
+        s += g_stars(p + vec2(0.0, 3.7), 13.0, t, 0.050, dens, GALAXY_PERIOD, tw, drift, 0.0);
+        s += g_stars(p + vec2(0.0, 9.1), 24.0, t, 0.060, dens, GALAXY_PERIOD, tw, drift, 0.0) * 0.6;
+    }
+    if (fx) s += g_meteor(p, t);
     if (st == 5) col = mix(col, vec3(0.0), clamp(s, 0.0, 1.0));   // Void: black stars on white
     else col += mix(vec3(1.0), G_LINE[st], 0.3) * s;
 
-    float vap;
-    if (C.y > 0.99) {
+    float vap = 0.0;
+    if (A.w < 0.004) {
+        // vapour is turned off: skip its noise
+    } else if (C.y > 0.99) {
         // Random: several streams crossing in different directions, each slowly veering.
-        vap = 0.0;
         for (int i = 0; i < 3; i++) {
             float fi = float(i);
             float ang = fract(0.13 + fi * 0.37 + 0.06 * sin(t * (0.05 + fi * 0.021) + fi * 2.1));
