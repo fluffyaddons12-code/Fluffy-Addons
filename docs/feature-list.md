@@ -4,7 +4,7 @@
 
 Every notable feature from open-source Hypixel Skyblock mods, grouped by category, with which mods have it and whether Fluffy-Addons already does. Built Dec 12 2026 (updated Dec 13 for Fluffy 1.33.9) from each mod's README / Modrinth page. ● = mod has it, # = how many of the listed mods have it, ✅ = in Fluffy-Addons, ◐ = partly (see the module list below), ✖ = Akame passed on it or had it removed. Coverage is best-effort; small sub-features are folded into the closest row.
 
-**Totals:** 175 features listed from 12 mods. Fluffy fully covers 140 and partly covers 5 (checked against the code on Dec 21 2026, v1.21.30). Fluffy has 222 modules in all, listed under "What Fluffy-Addons has". Another 143 features from 23 more mods are under "Not in Fluffy yet" at the bottom.
+**Totals:** 175 features listed from 12 mods. Fluffy fully covers 140 and partly covers 5 (checked against the code on Dec 21 2026, v1.21.30). Fluffy has 223 modules in all, listed under "What Fluffy-Addons has". Another 143 features from 23 more mods are under "Not in Fluffy yet" at the bottom.
 
 ## What Fluffy-Addons has
 
@@ -296,7 +296,7 @@ Every module in the mod, read from the code on Dec 21 2026 (main after v1.21.30,
 | Skill Overflow | Shows overflow levels and XP past the skill cap in the SkyBlock Your Skills menu |
 | Storage Preview | Hover an Ender Chest page or backpack in /storage to see what's inside (open each once first) |
 
-### Visual (24)
+### Visual (25)
 
 | Module | What it does |
 |---|---|
@@ -324,6 +324,7 @@ Every module in the mod, read from the code on Dec 21 2026 (main after v1.21.30,
 | Render Optimiser | Text shadow, fog, full bright, and hide particles, fire, blindness, inventory potion effects and dungeon clutter |
 | Screen Stretch | Stretched resolution (4:3, 5:3, 16:10, custom) and HUDs that stay put when the resolution changes |
 | Time Changer | Pick the time of day you see (sunrise to midnight, a custom time, your PC's clock or a moving day) and the moon phase, only on your screen |
+| Custom Sky | Nebulas, a galaxy, a black hole, void, starry night, aurora or a colour gradient in place of the plain sky, with your own colours, stars and animation |
 | Waypoints | Routes and waypoints: route editor, import from Skytils, Skyblocker, Odin, ColeWeight, Soopy and more, export to Odin and others |
 | Zoom | Zoom in with a key (hold or toggle), scroll to zoom further |
 
