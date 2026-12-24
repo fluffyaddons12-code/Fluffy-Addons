@@ -2,6 +2,10 @@
 # Each release starts with a line "##" + space + version. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top, BELOW these comment lines.
 
+## 1.21.89
+* Auto Messages: blocks now only work where you made them (F7 blocks stay in F7/M7), with a setting to use them everywhere
+- Auto Messages: a block made in a dungeon shows and sends only on that floor (Master Mode counts as the same floor); a block made on an island only on that island. Saved blocks in the F7 boss room are fixed without adding them again
+
 ## 1.21.88
 * Missing Museum: everything you haven't donated yet, cheapest SkyBlock XP first (/missingmuseum)
 * Fluffy Pack is redrawn: no outlines, smooth items and blocks, clear glass and calm SkyBlock menus

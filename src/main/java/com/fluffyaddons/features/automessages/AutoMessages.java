@@ -7,7 +7,9 @@ import com.fluffyaddons.core.opts.Opts;
 import com.fluffyaddons.core.opts.OptsScreen;
 import com.fluffyaddons.core.ui.Palette;
 import com.fluffyaddons.core.util.Chat;
+import com.fluffyaddons.core.util.Dungeon;
 import com.fluffyaddons.core.util.Guard;
+import com.fluffyaddons.core.util.Skyblock;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 import com.mojang.brigadier.arguments.StringArgumentType;
@@ -26,6 +28,7 @@ import com.fluffyaddons.core.render.WorldBoxes;
 public final class AutoMessages extends Feature {
    public static final AutoMessages INSTANCE = new AutoMessages();
    private static final String ID = "automessages";
+   private static final String CATACOMBS = "Catacombs";
    private static Object lastLevel;
 
    public static final class Spot {
@@ -34,9 +37,23 @@ public final class AutoMessages extends Feature {
       public String msg;
       public String island;
       public double radius;
+      /** Dungeon floor it was made on (M counts as F), -1 outside dungeons. Null on blocks saved before this was kept. */
+      public Integer floor;
 
+      /** Whether you are in the place this block was made. */
       boolean here() {
-         return island == null || island.isEmpty() || island.equals(com.fluffyaddons.core.util.Skyblock.island());
+         int f = place();
+         if (f >= 0) return Dungeon.inDungeon() && Dungeon.floor() == f;
+         if (CATACOMBS.equals(island)) return Dungeon.inDungeon();
+         return island == null || island.isEmpty() || island.equals(Skyblock.island());
+      }
+
+      /** The floor this block belongs to, or -1. Old blocks have none saved, so F7's boss room is told by position. */
+      private int place() {
+         if (floor != null) return floor;
+         boolean unknown = island == null || island.isEmpty();
+         if ((unknown || CATACOMBS.equals(island)) && Dungeon.inBossArea(7, x + 0.5, y, z + 0.5)) return 7;
+         return -1;
       }
       transient boolean inside;
       transient boolean sent;
@@ -69,7 +86,13 @@ public final class AutoMessages extends Feature {
    }
 
    private static String fmt(Spot s) {
-      return "§e" + s.name + " §7" + s.x + " " + s.y + " " + s.z + " §7r" + rad(s) + (s.island == null || s.island.isEmpty() ? "" : " §8(" + s.island + "§8)") + " §8» §f" + s.msg;
+      return "§e" + s.name + " §7" + s.x + " " + s.y + " " + s.z + " §7r" + rad(s) + where(s) + " §8» §f" + s.msg;
+   }
+
+   private static String where(Spot s) {
+      int f = s.place();
+      String w = f >= 0 ? CATACOMBS + (f == 0 ? " Entrance" : " F" + f + "/M" + f) : s.island;
+      return w == null || w.isEmpty() ? "" : " §8(" + w + "§8)";
    }
 
    @Override
@@ -78,8 +101,9 @@ public final class AutoMessages extends Feature {
          if (!this.isEnabled() || !Opts.b(ID, "highlight", true) || Cfg.get().spots.isEmpty()) return;
          try {
             int col = Palette.argb(Opts.color(ID, "color", 0xFF55FF55));
+            boolean global = Opts.b(ID, "global", false);
             for (Spot s : Cfg.get().spots) {
-               if (!s.here()) continue;
+               if (!global && !s.here()) continue;
                double r = rad(s), cx = s.x + 0.5, cz = s.z + 0.5, y = s.y + 0.02;
                int seg = Math.max(24, (int) (r * 16));
                double[] at = new double[seg * 6];
@@ -105,8 +129,9 @@ public final class AutoMessages extends Feature {
             for (Spot s : Cfg.get().spots) s.sent = false;
          }
          BlockPos p = mc.player.blockPosition();
+         boolean global = Opts.b(ID, "global", false);
          for (Spot s : Cfg.get().spots) {
-            if (!s.here()) { s.inside = false; continue; }
+            if (!global && !s.here()) { s.inside = false; continue; }
             double dx = mc.player.getX() - (s.x + 0.5), dz = mc.player.getZ() - (s.z + 0.5), dy = mc.player.getY() - s.y;
             double r = rad(s);
             boolean in = dx * dx + dz * dz <= r * r && dy > -1.5 && dy < 3;
@@ -152,7 +177,10 @@ public final class AutoMessages extends Feature {
                BlockPos p = pl.blockPosition();
                s.x = p.getX(); s.y = p.getY(); s.z = p.getZ();
                s.msg = StringArgumentType.getString(ctx, "message");
-               s.island = com.fluffyaddons.core.util.Skyblock.island();
+               // The sidebar names the dungeon and floor even when the tab list can't be read.
+               boolean dungeon = Dungeon.inDungeon();
+               s.island = dungeon ? CATACOMBS : Skyblock.island();
+               s.floor = dungeon ? (Dungeon.floor() >= 0 ? Dungeon.floor() : null) : Integer.valueOf(-1);
                s.radius = DoubleArgumentType.getDouble(ctx, "radius");
                s.inside = true; // don't fire while still standing here
                Cfg.get().save();
@@ -187,6 +215,7 @@ public final class AutoMessages extends Feature {
    @Override
    public Screen createSettingsScreen(Screen parent) {
       return new OptsScreen(parent, this, s -> s
+         .toggle("global", "Blocks work everywhere, not only where made", false)
          .toggle("highlight", "Highlight blocks", true)
          .toggle("names", "Show names above blocks", true)
          .color("color", "Highlight color", 0xFF55FF55)

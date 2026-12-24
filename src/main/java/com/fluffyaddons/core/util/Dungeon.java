@@ -127,6 +127,11 @@ public final class Dungeon {
       return BOSS[f - 1].contains(mc.player.position());
    }
 
+   /** Whether a point is inside the boss room area of a floor (1-7), whether or not you are in a dungeon. */
+   public static boolean inBossArea(int floor, double x, double y, double z) {
+      return floor >= 1 && floor <= BOSS.length && BOSS[floor - 1].contains(x, y, z);
+   }
+
    /** In a dungeon but not in the boss room. */
    public static boolean inClear() {
       return inDungeon() && !inBoss();
