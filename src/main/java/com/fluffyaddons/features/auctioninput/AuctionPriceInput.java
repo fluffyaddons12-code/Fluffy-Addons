@@ -4,10 +4,13 @@ import com.fluffyaddons.core.Category;
 import com.fluffyaddons.core.Feature;
 import com.fluffyaddons.core.opts.Opts;
 import com.fluffyaddons.core.opts.OptsScreen;
+import com.fluffyaddons.core.ui.Draw;
 import com.fluffyaddons.core.ui.FluffyScreen;
 import com.fluffyaddons.core.ui.Fonts;
-import com.fluffyaddons.core.ui.PrimaryButton;
+import com.fluffyaddons.core.ui.PixelIcons;
 import com.fluffyaddons.core.ui.Theme;
+import com.fluffyaddons.core.ui.Ui;
+import com.fluffyaddons.core.ui.WindowScreen;
 import com.fluffyaddons.core.util.ContainerHooks;
 import com.fluffyaddons.core.util.ItemData;
 import com.fluffyaddons.core.util.SignInput;
@@ -20,12 +23,10 @@ import java.util.Locale;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.input.KeyEvent;
-import net.minecraft.network.chat.Component;
 import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
@@ -92,13 +93,12 @@ public final class AuctionPriceInput extends Feature {
       });
    }
 
-   private static final class InputScreen extends Screen {
-      private static final int W = 220, H = 106;
+   private static final class InputScreen extends WindowScreen {
+      private static final String[] MODES = {"Normal", "Undercut"};
       private final SignInput sign;
       private final ItemStack stack;
       private final boolean bin;
       private EditBox box;
-      private PrimaryButton done;
       private Long value;
       private long lowestBin;
       private boolean undercut;
@@ -109,7 +109,7 @@ public final class AuctionPriceInput extends Feature {
       private int ticks;
 
       InputScreen(SignInput sign, ItemStack stack, boolean bin) {
-         super(Component.literal("Auction Price"));
+         super("Set your price", null, 250, 176);
          this.sign = sign;
          this.stack = stack;
          this.bin = bin;
@@ -118,34 +118,12 @@ public final class AuctionPriceInput extends Feature {
          ItemValue.freshBins();
       }
 
-      private int left() {
-         return (this.width - W) / 2;
-      }
-
-      private int top() {
-         return (this.height - H) / 2;
-      }
-
       @Override
       protected void init() {
-         int x = this.left() + 10, y = this.top() + 34;
+         super.init();
          String was = this.box == null ? this.typed : this.box.getValue(); // the window was resized
-         this.box = new EditBox(this.font, x, y, W - 20, 20, Component.literal("Price"));
-         this.box.setMaxLength(32);
-         this.box.setValue(was);
-         this.box.setResponder(v -> this.recalc());
-         this.addRenderableWidget(this.box);
+         this.box = this.box("Price", was, 32, v -> this.recalc());
          this.setInitialFocus(this.box);
-         int half = (W - 26) / 2;
-         this.addRenderableWidget(Button.builder(Component.literal(this.modeText()), b -> {
-            this.undercut = !this.undercut;
-            Opts.set(ID, "last", this.undercut ? 1 : 0); // kept after a restart too
-            b.setMessage(Component.literal(this.modeText()));
-            this.switched();
-            this.setFocused(this.box);
-         }).bounds(x, y + 42, half, 20).build());
-         this.done = new PrimaryButton(x + half + 6, y + 42, half, 20, "Set price", this::finish);
-         this.addRenderableWidget(this.done);
          if (this.undercut && was.equals(this.typed)) {
             this.switched();
          } else {
@@ -154,8 +132,26 @@ public final class AuctionPriceInput extends Feature {
          }
       }
 
-      private String modeText() {
-         return this.undercut ? "Undercut" : "Normal";
+      private void mode(boolean undercut) {
+         if (this.undercut != undercut) {
+            this.undercut = undercut;
+            Opts.set(ID, "last", undercut ? 1 : 0); // kept after a restart too
+            this.switched();
+         }
+         this.focusBox();
+      }
+
+      private void focusBox() {
+         this.setFocused(this.box);
+         this.box.setFocused(true);
+      }
+
+      /** Types a share of the lowest BIN into the box. */
+      private void part(int percent) {
+         this.undercut = false;
+         Opts.set(ID, "last", 0);
+         this.box.setValue(fmt(Math.max(1L, this.lowestBin * percent / 100L)));
+         this.focusBox();
       }
 
       /** Selects the whole price, so typing replaces it. */
@@ -201,7 +197,6 @@ public final class AuctionPriceInput extends Feature {
          }
          this.value = parse(this.box.getValue());
          this.warning = this.value == null || !this.bin ? "" : AuctionGuard.listWarning(this.stack, this.value);
-         this.done.active = this.value != null;
       }
 
       private static Long parse(String t) {
@@ -227,26 +222,33 @@ public final class AuctionPriceInput extends Feature {
       }
 
       @Override
-      public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float dt) {
-         int x = this.left(), y = this.top();
-         Theme.panel(g, x, y, W, H);
-         super.extractRenderState(g, mx, my, dt); // the box and buttons, on top of the panel
-         int ix = x + 11, iy = y + 10;
+      protected void draw(GuiGraphicsExtractor g) {
+         int lx = this.left(), lw = this.right() - lx, y = this.top();
+         Draw.roundFill(g, lx, y, 28, 28, Math.min(Theme.radius(), 6), Theme.card());
          if (this.stack.isEmpty()) {
-            Fonts.text(g, this.font, "Auction price", ix, iy - 1, 0xFFF2EEF9, false);
-            Fonts.text(g, this.font, "§7No item in the auction yet", ix, iy + 10, 0xFFFFFFFF, false);
-            Fonts.text(g, this.font, this.status(), x + 12, y + 60, 0xFFFFFFFF, false);
-            return;
+            PixelIcons.PLUS.draw(g, lx + 11, y + 11, FluffyScreen.TEXT_MUTED);
+            this.fit(g, "No item yet", lx + 36, y + 4, lw - 36, FluffyScreen.TEXT);
+            this.fit(g, "The price goes on the next one", lx + 36, y + 17, lw - 36, FluffyScreen.TEXT_DIM);
+         } else {
+            g.item(this.stack, lx + 6, y + 6);
+            g.itemDecorations(this.font, this.stack, lx + 6, y + 6);
+            this.fit(g, ItemData.formatted(this.stack.getHoverName()), lx + 36, y + 4, lw - 36, FluffyScreen.TEXT);
+            this.text(g, "Lowest now ", lx + 36, y + 17, FluffyScreen.TEXT_DIM);
+            this.text(g, this.lowestBin > 0 ? fmt(this.lowestBin) : "not known", lx + 36 + Fonts.width(this.font, "Lowest now "), y + 17, this.lowestBin > 0 ? Ui.GOLD : FluffyScreen.TEXT_MUTED);
          }
-         g.item(this.stack, ix, iy);
-         g.itemDecorations(this.font, this.stack, ix, iy);
-         int tx = ix + 23;
-         String name = ItemData.formatted(this.stack.getHoverName());
-         Fonts.text(g, this.font, FluffyScreen.fit(this.font, name, W - 44), tx, iy - 1, 0xFFF2EEF9, false);
-         Fonts.text(g, this.font, "§7Lowest BIN: " + (this.lowestBin > 0 ? "§6" + fmt(this.lowestBin) : "§8unknown"), tx, iy + 10, 0xFFFFFFFF, false);
-         Fonts.text(g, this.font, this.status(), x + 12, y + 60, 0xFFFFFFFF, false);
-         if (mx >= ix && mx < ix + 16 && my >= iy && my < iy + 16) {
-            g.setTooltipForNextFrame(this.font, Screen.getTooltipFromItem(Minecraft.getInstance(), this.stack), this.stack.getTooltipImage(), mx, my);
+         this.field(g, this.box, lx, y + 36, lw, 22);
+         this.fit(g, this.status(), lx + 2, y + 63, lw - 4, FluffyScreen.TEXT);
+         int by = y + 77;
+         int sw = this.seg(g, lx, by, 0, 19, MODES, this.undercut ? 1 : 0, i -> this.mode(i == 1));
+         if (this.lowestBin > 0) {
+            int bx = lx + sw + 5, bw = (this.right() - bx - 6) / 3;
+            this.button(g, bx, by, bw, 19, "-1%", null, false, () -> this.part(99));
+            this.button(g, bx + bw + 3, by, bw, 19, "-5%", null, false, () -> this.part(95));
+            this.button(g, bx + 2 * bw + 6, by, bw, 19, "Same", null, false, () -> this.part(100));
+         }
+         this.button(g, lx, by + 26, lw, 21, "Set price", null, this.value != null, this::finish);
+         if (!this.stack.isEmpty() && this.over(lx, y, 28, 28)) {
+            g.setTooltipForNextFrame(this.font, Screen.getTooltipFromItem(Minecraft.getInstance(), this.stack), this.stack.getTooltipImage(), this.mx, this.my);
          }
       }
 
@@ -272,6 +274,7 @@ public final class AuctionPriceInput extends Feature {
       /** Esc, or anything else that closes the box. */
       @Override
       public void removed() {
+         super.removed();
          this.sign.cancel();
       }
 

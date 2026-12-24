@@ -276,6 +276,16 @@ final class PetStore {
       return PETS.size();
    }
 
+   /** The pet that is out, or null. */
+   static Pet active() {
+      for (Pet p : PETS.values()) {
+         if (p.active) {
+            return p;
+         }
+      }
+      return null;
+   }
+
    static boolean seen(int page) {
       return SEEN.contains(page);
    }

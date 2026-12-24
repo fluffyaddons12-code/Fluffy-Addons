@@ -1,11 +1,16 @@
 package com.fluffyaddons.features.itemlist;
 
 import com.fluffyaddons.core.ui.Draw;
+import com.fluffyaddons.core.ui.FluffyScreen;
+import com.fluffyaddons.core.ui.Fonts;
+import com.fluffyaddons.core.ui.PixelIcons;
 import com.fluffyaddons.core.ui.Theme;
+import com.fluffyaddons.core.ui.Ui;
 import com.fluffyaddons.core.util.ContainerHooks;
 import com.fluffyaddons.core.util.Keys;
 import com.fluffyaddons.core.util.ItemData;
 import com.fluffyaddons.core.util.Skyblock;
+import com.fluffyaddons.features.storageoverlay.StorageOverlay;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -46,7 +51,6 @@ final class ItemListOverlay {
    private static boolean filteredDescriptions;
    private static int filteredSize = -1;
    private static ItemRepo.Entry hovered;
-   private static String hoveredFavorite;
    private static long lastToggle;
 
    private ItemListOverlay() {
@@ -93,7 +97,8 @@ final class ItemListOverlay {
       ItemListConfig c = ItemListConfig.get();
       return ItemList.INSTANCE.isEnabled() && !c.hidden && (c.showOutsideSkyblock || Skyblock.inSkyblock())
          && !com.fluffyaddons.features.partyfinder.PartyFinderHelper.INSTANCE.takesOver(Minecraft.getInstance().gui.screen()) // these overlays fill the space beside the chest
-         && !com.fluffyaddons.features.petsmenu.PetsMenu.INSTANCE.takesOver(Minecraft.getInstance().gui.screen());
+         && !com.fluffyaddons.features.petsmenu.PetsMenu.INSTANCE.takesOver(Minecraft.getInstance().gui.screen())
+         && !com.fluffyaddons.features.dungeons.LeapMenu.INSTANCE.takesOver(Minecraft.getInstance().gui.screen());
    }
 
    // ----- layout -----
@@ -107,31 +112,73 @@ final class ItemListOverlay {
       return ItemListConfig.get().listSide == 0;
    }
 
+   private static final int IN = 7;
+   private static final int FOOT = 25;
+
+   /** Free width beside the menu, on the right or the left. */
+   private static int room(AbstractContainerScreen<?> s, boolean right) {
+      StorageOverlay storage = StorageOverlay.INSTANCE;
+      if (storage.takesOver(s)) {
+         return (right ? s.width - storage.rightEdge() : storage.leftEdge()) - 8;
+      }
+      return ContainerHooks.left(s) - 8;
+   }
+
    private static Box mainBox(AbstractContainerScreen<?> s) {
-      int left = ContainerHooks.left(s), imgW = s.width - 2 * left;
-      int avail = right() ? s.width - (left + imgW) - 8 : left - 8;
+      int avail = room(s, right());
       int w = Math.max(0, (int) (avail * Math.max(0.25F, Math.min(1F, ItemListConfig.get().maxWidth))));
       int x = right() ? s.width - 4 - w : 4;
-      return new Box(x, 4, w, s.height - 30);
+      return new Box(x, 4, w, s.height - 8);
    }
 
    private static Box favBox(AbstractContainerScreen<?> s) {
-      int left = ContainerHooks.left(s), imgW = s.width - 2 * left;
-      int avail = right() ? left - 8 : s.width - (left + imgW) - 8;
+      int avail = room(s, !right());
       int x = right() ? 4 : s.width - 4 - avail;
-      return new Box(x, 4, Math.max(0, avail), s.height - 30);
+      return new Box(x, 4, Math.max(0, avail), s.height - 8);
    }
 
+   /** Above the items, unless it is set to stay in the middle under the menu. */
    private static Box searchBox(AbstractContainerScreen<?> s) {
       Box m = mainBox(s);
-      int w = Math.min(180, Math.max(80, m.w() - 20));
-      int x = ItemListConfig.get().centeredSearchBar ? (s.width - w) / 2 : m.x() + (m.w() - w - 16) / 2;
-      return new Box(x, s.height - 22, w, 16);
+      if (ItemListConfig.get().centeredSearchBar) {
+         int w = Math.min(150, Math.max(80, m.w() - 20)); // no wider than the menu above it
+         return new Box((s.width - w - 21) / 2, s.height - 22, w, 18);
+      }
+      return new Box(m.x() + IN, m.y() + 26, Math.max(0, m.w() - IN * 2), 18);
    }
 
    private static Box gearBox(AbstractContainerScreen<?> s) {
-      Box sb = searchBox(s);
-      return new Box(sb.x() + sb.w() + 3, sb.y(), 16, 16);
+      if (ItemListConfig.get().centeredSearchBar) {
+         Box sb = searchBox(s);
+         return new Box(sb.x() + sb.w() + 3, sb.y(), 18, 18);
+      }
+      Box m = mainBox(s);
+      return m.w() < 30 ? new Box(0, 0, 0, 0) : new Box(m.x() + m.w() - IN - 17, m.y() + 5, 17, 17);
+   }
+
+   /** The kinds of items: side by side when there is room, else one button that goes through them. */
+   private static Box filterBox(AbstractContainerScreen<?> s) {
+      Box m = mainBox(s);
+      return new Box(m.x() + IN, m.y() + (ItemListConfig.get().centeredSearchBar ? 26 : 48), m.w() - IN * 2, 17);
+   }
+
+   private static boolean filterFits(Box f) {
+      return Ui.segWidth(Minecraft.getInstance().font, ItemListConfig.FILTERS) <= f.w();
+   }
+
+   private static boolean listHidden() {
+      return autoHidden() || ItemListConfig.get().hideListWhen == 0 && search.isBlank();
+   }
+
+   /** Where the items go. */
+   private static Box gridBox(AbstractContainerScreen<?> s, boolean fav) {
+      Box b = fav ? favBox(s) : mainBox(s);
+      int top = fav ? b.y() + 27 : filterBox(s).y() + 21;
+      return new Box(b.x() + IN, top, b.w() - IN * 2, b.y() + b.h() - FOOT - top);
+   }
+
+   private static Box pageButton(Box b, boolean next) {
+      return new Box(next ? b.x() + b.w() - IN - 17 : b.x() + IN, b.y() + b.h() - 22, 17, 17);
    }
 
    private static int cell(boolean fav) {
@@ -187,20 +234,15 @@ final class ItemListOverlay {
       }
    }
 
-   /** Wide arrow on the screen edge, pointing to where the hidden list comes out. */
+   /** Small tab on the screen edge, pointing to where the hidden list comes out. */
    private static void drawArrow(AbstractContainerScreen<?> s, GuiGraphicsExtractor g) {
       boolean r = right();
       Box b = arrowBox(s);
       int x = b.x(), y = b.y();
-      Theme.popup(g, x, y, ARROW_W, ARROW_H);
-      int color = Theme.accentLight() | 0xFF000000;
-      int cy = y + ARROW_H / 2;
-      int tip = r ? x + 5 : x + ARROW_W - 5;
-      for (int i = 0; i < 7; i++) {
-         int cx = r ? tip + i : tip - i - 1;
-         g.fill(cx, cy - i - 1, cx + 1, cy + i + 1, color);
-      }
-      g.fill(r ? tip + 7 : x + 5, cy - 2, r ? x + ARROW_W - 5 : tip - 7, cy + 2, color);
+      Draw.roundFill(g, x, y, ARROW_W, ARROW_H, Math.min(Theme.radius(), 7), Theme.bg());
+      int ax = r ? x + 6 : x + ARROW_W - 6 - PixelIcons.LEFT.w;
+      (r ? PixelIcons.LEFT : PixelIcons.RIGHT).centered(g, ax, y, PixelIcons.LEFT.w, ARROW_H, FluffyScreen.ACCENT);
+      PixelIcons.LIST.centered(g, r ? x + 13 : x + 3, y, 18, ARROW_H, FluffyScreen.TEXT_DIM);
    }
 
    // ----- data -----
@@ -310,75 +352,122 @@ final class ItemListOverlay {
       Font font = Minecraft.getInstance().font;
       ItemListConfig c = ItemListConfig.get();
       hovered = null;
-      hoveredFavorite = null;
       updateAutoHide(s, mx, my);
       boolean away = autoHidden();
-      if (away) drawArrow(s, g);
+      Box m = mainBox(s);
+      if (away && m.w() >= 30) drawArrow(s, g);
+      boolean list = !listHidden() && m.w() >= 30;
+      if (list) {
+         window(g, m);
+      } else if (!away && !c.centeredSearchBar && m.w() >= 30) {
+         window(g, new Box(m.x(), m.y(), m.w(), 51)); // only the title and the search
+      }
+      if (list || !away && !c.centeredSearchBar) {
+         String title = "Item List";
+         int room = m.w() - IN * 2 - 20;
+         if (Fonts.titleWidth(font, title, 1.0F) <= room) {
+            Fonts.title(g, font, title, m.x() + IN + 1, m.y() + 10, 1.0F, FluffyScreen.TEXT);
+            room -= Fonts.titleWidth(font, title, 1.0F) + 8;
+            String n = list && ItemRepo.ready() ? String.format(Locale.ROOT, "%,d items", filtered().size()) : "";
+            if (Fonts.width(font, n) <= room) Fonts.text(g, font, n, m.x() + m.w() - IN - 20 - room, m.y() + 11, FluffyScreen.TEXT_DIM, false);
+         }
+      }
       // a centred search bar is not on the list's side, so it stays
       if (!away || c.centeredSearchBar) drawSearchBar(s, g, font, c, mx, my);
 
       if (!ItemRepo.ready()) {
-         if (away) return;
-         Box m = mainBox(s);
-         g.text(font, "§7" + ItemRepo.status(), m.x() + 4, m.y() + 4, 0xFFFFFFFF, false);
+         if (list) Fonts.text(g, font, FluffyScreen.fit(font, ItemRepo.status(), m.w() - IN * 2), m.x() + IN + 1, filterBox(s).y() + 5, FluffyScreen.TEXT_DIM, false);
          return;
       }
-      boolean hideList = away || c.hideListWhen == 0 && search.isBlank();
-      if (!hideList) {
-         ItemStack h = drawPanel(s, g, font, mainBox(s), filtered(), false, mx, my);
+      if (list) {
+         Box f = filterBox(s);
+         if (filterFits(f)) {
+            Ui.seg(g, font, f.x(), f.y(), f.w(), f.h(), ItemListConfig.FILTERS, c.filter, mx, my);
+         } else {
+            Theme.button(g, f.x(), f.y(), f.w(), f.h(), f.in(mx, my) ? 1.0F : 0.0F, false);
+            Fonts.text(g, font, FluffyScreen.fit(font, ItemListConfig.FILTERS[c.filter], f.w() - 20), f.x() + 7, f.y() + 5, FluffyScreen.TEXT, false);
+            PixelIcons.RIGHT.centered(g, f.x() + f.w() - 14, f.y(), 8, f.h(), FluffyScreen.TEXT_DIM);
+         }
+         ItemStack h = drawPanel(s, g, font, m, filtered(), false, mx, my);
          if (h != null) {
             itemTooltip(g, font, h, mx, my);
          }
       }
-      if (c.enableFavorites && !c.favorites.isEmpty()) {
+      if (!away || c.centeredSearchBar) drawSum(s, g, font);
+      if (c.enableFavorites && !c.favorites.isEmpty() && favBox(s).w() >= 30) {
          List<ItemRepo.Entry> favs = new ArrayList<>();
          for (String id : c.favorites) {
             ItemRepo.Entry e = ItemRepo.get(id);
             if (e != null) favs.add(e);
          }
-         ItemStack h = drawPanel(s, g, font, favBox(s), favs, true, mx, my);
+         Box fb = favPanel(s, favs.size());
+         window(g, fb);
+         PixelIcons.STAR.centered(g, fb.x() + IN, fb.y(), 9, 27, Ui.GOLD);
+         if (fb.w() > 80) Fonts.title(g, font, "Favorites", fb.x() + IN + 14, fb.y() + 10, 1.0F, FluffyScreen.TEXT);
+         ItemStack h = drawPanel(s, g, font, fb, favs, true, mx, my);
          if (h != null) {
             itemTooltip(g, font, h, mx, my);
          }
       }
    }
 
+   /** The result of a sum, just under (or over) the search bar. */
+   private static void drawSum(AbstractContainerScreen<?> s, GuiGraphicsExtractor g, Font font) {
+      Double calc = calc();
+      if (calc == null) return;
+      Box sb = searchBox(s);
+      String r = "= " + ItemListCalc.format(calc);
+      int y = ItemListConfig.get().centeredSearchBar ? sb.y() - 24 : sb.y() + sb.h() + 3;
+      g.nextStratum();
+      Theme.popup(g, sb.x(), y, Fonts.width(font, r) + 14, 18);
+      Fonts.text(g, font, r, sb.x() + 7, y + 6, Ui.OK, false);
+   }
+
+   private static void window(GuiGraphicsExtractor g, Box b) {
+      Draw.roundFill(g, b.x(), b.y(), b.w(), b.h(), Math.min(Theme.radius() + 1, 10), Theme.bg());
+   }
+
+   /** Only as high as the favorites need. */
+   private static Box favPanel(AbstractContainerScreen<?> s, int count) {
+      Box b = favBox(s);
+      Box grid = gridBox(s, true);
+      int cell = cell(true);
+      int cols = Math.max(1, grid.w() / cell);
+      int need = (count + cols - 1) / cols * cell;
+      return need > grid.h() ? b : new Box(b.x(), b.y(), b.w(), 27 + need + IN);
+   }
+
    private static void drawSearchBar(AbstractContainerScreen<?> s, GuiGraphicsExtractor g, Font font, ItemListConfig c, int mx, int my) {
       Box sb = searchBox(s);
-      // search bar
-      int border = invHighlight ? 0xFFFFD040 : focused ? Theme.accent() : Theme.line();
-      Theme.popup(g, sb.x(), sb.y(), sb.w(), sb.h(), border);
-      Double calc = calc();
+      if (sb.w() < 30) return;
+      if (c.centeredSearchBar) window(g, new Box(sb.x() - 4, sb.y() - 4, sb.w() + 29, sb.h() + 8));
+      Ui.search(g, sb.x(), sb.y(), sb.w(), sb.h(), focused);
+      if (invHighlight) Draw.roundOutline(g, sb.x(), sb.y(), sb.w(), sb.h(), Math.min(Theme.radius(), 7), Ui.GOLD);
       clampCursor();
-      int avail = sb.w() - 10;
-      String text;
-      int cx;
+      int tx = sb.x() + TEXT_X, avail = sb.w() - TEXT_X - 6;
+      int cx = tx;
       if (search.isEmpty()) {
-         text = focused ? "" : "§7Search...";
-         cx = sb.x() + 5;
+         if (!focused) Fonts.text(g, font, FluffyScreen.fit(font, c.calculator ? "Search or type a sum, like 5*64" : "Search", avail), tx, sb.y() + 6, FluffyScreen.TEXT_DIM, false);
       } else {
          scrollFrom = Math.min(scrollFrom, cursor);
-         while (scrollFrom < cursor && font.width(search.substring(scrollFrom, cursor)) > avail) scrollFrom++;
-         text = font.plainSubstrByWidth(search.substring(scrollFrom), avail);
-         cx = sb.x() + 5 + font.width(search.substring(scrollFrom, cursor));
+         while (scrollFrom < cursor && Fonts.width(font, search.substring(scrollFrom, cursor)) > avail) scrollFrom++;
+         String text = search.substring(scrollFrom);
+         while (Fonts.width(font, text) > avail) text = text.substring(0, text.length() - 1);
+         Fonts.text(g, font, text, tx, sb.y() + 6, FluffyScreen.TEXT, false);
+         cx += Fonts.width(font, search.substring(scrollFrom, cursor));
       }
-      g.text(font, text, sb.x() + 5, sb.y() + 4, 0xFFFFFFFF, false);
       if (focused && (Util.getMillis() / 500) % 2 == 0) {
-         g.fill(cx, sb.y() + 3, cx + 1, sb.y() + 13, 0xFFFFFFFF);
+         g.fill(cx, sb.y() + 4, cx + 1, sb.y() + 14, FluffyScreen.TEXT);
       }
-      if (calc != null) {
-         String r = "§a= " + ItemListCalc.format(calc);
-         Theme.popup(g, sb.x(), sb.y() - 15, font.width(r) + 10, 13);
-         g.text(font, r, sb.x() + 5, sb.y() - 12, 0xFFFFFFFF, false);
-      } else if (c.calculator && RX_CALC.matcher(search.trim()).matches()) {
+      if (calc() == null && c.calculator && RX_CALC.matcher(search.trim()).matches()) {
          ItemListCalc.refresh();
       }
       Box gear = gearBox(s);
-      boolean gh = gear.in(mx, my);
-      Theme.popup(g, gear.x(), gear.y(), gear.w(), gear.h(), gh ? Theme.accent() : Theme.line());
-      com.fluffyaddons.core.ui.PixelIcons.GEAR.centered(g, gear.x(), gear.y(), gear.w(), gear.h(), gh ? 0xFFFFFFFF : 0xFFA9A1BA);
+      Ui.iconButton(g, gear.x(), gear.y(), gear.w(), PixelIcons.GEAR, gear.in(mx, my), false);
    }
 
+   /** Where the text starts in the search bar, after the magnifier. */
+   private static final int TEXT_X = 20;
    private static int scrollFrom;
 
    private static void clampCursor() {
@@ -416,38 +505,28 @@ final class ItemListOverlay {
       cursor += t.length();
    }
 
-   private static int perPage(Box b, boolean fav) {
-      int cell = cell(fav);
-      return Math.max(1, (b.w() - 8) / cell) * Math.max(1, (b.h() - 20) / cell);
-   }
-
    private static ItemStack drawPanel(AbstractContainerScreen<?> s, GuiGraphicsExtractor g, Font font, Box b, List<ItemRepo.Entry> list, boolean fav, int mx, int my) {
-      if (!fav) mainPer = perPage(b, false);
-      if (b.w() < 30) return null;
+      Box grid = gridBox(s, fav);
       int cell = cell(fav);
-      int cols = Math.max(1, (b.w() - 8) / cell);
-      int rows = Math.max(1, (b.h() - 20) / cell);
+      int cols = Math.max(1, grid.w() / cell);
+      int rows = Math.max(1, grid.h() / cell);
       int per = cols * rows;
+      if (!fav) mainPer = per;
       int pages = Math.max(1, (list.size() + per - 1) / per);
       int p = Math.min(fav ? favPage : page, pages - 1);
       if (fav) favPage = p; else page = p;
-      // header: arrows + page
-      String label = (p + 1) + " / " + pages;
-      int hx = b.x() + b.w() / 2;
-      g.text(font, "§7" + label, hx - font.width(label) / 2, b.y() + 3, 0xFFFFFFFF, false);
-      boolean lh = my >= b.y() && my < b.y() + 13 && mx >= b.x() + 2 && mx < b.x() + 16;
-      boolean rh = my >= b.y() && my < b.y() + 13 && mx >= b.x() + b.w() - 16 && mx < b.x() + b.w() - 2;
-      g.text(font, (lh ? "§f" : "§7") + "◀", b.x() + 4, b.y() + 3, 0xFFFFFFFF, false);
-      g.text(font, (rh ? "§f" : "§7") + "▶", b.x() + b.w() - 12, b.y() + 3, 0xFFFFFFFF, false);
-      if (!fav) {
-         String f = ItemListConfig.FILTERS[ItemListConfig.get().filter];
-         int fx = b.x() + 18;
-         g.text(font, "§7" + f, fx, b.y() + 3, 0xFFFFFFFF, false);
-      } else {
-         g.text(font, "§d★", b.x() + 18, b.y() + 3, 0xFFFFFFFF, false);
+      if (!fav || pages > 1) {
+         String label = (b.w() > 130 ? "Page " : "") + (p + 1) + " of " + pages;
+         Fonts.text(g, font, label, b.x() + (b.w() - Fonts.width(font, label)) / 2, b.y() + b.h() - 17, FluffyScreen.TEXT_DIM, false);
+         Box l = pageButton(b, false), r = pageButton(b, true);
+         Ui.iconButton(g, l.x(), l.y(), l.w(), PixelIcons.LEFT, l.in(mx, my), true);
+         Ui.iconButton(g, r.x(), r.y(), r.w(), PixelIcons.RIGHT, r.in(mx, my), true);
       }
-      int gx = b.x() + (b.w() - cols * cell) / 2;
-      int gy = b.y() + 16;
+      if (!fav && list.isEmpty()) {
+         Fonts.text(g, font, FluffyScreen.fit(font, "Nothing is called that", grid.w()), grid.x() + 1, grid.y() + 5, FluffyScreen.TEXT_DIM, false);
+      }
+      int gx = grid.x() + (grid.w() - cols * cell) / 2;
+      int gy = grid.y();
       float scale = (cell - 2) / 16F;
       ItemStack hov = null;
       for (int i = 0; i < per && p * per + i < list.size(); i++) {
@@ -456,10 +535,9 @@ final class ItemListOverlay {
          int y = gy + (i / cols) * cell;
          boolean over = mx >= x && mx < x + cell && my >= y && my < y + cell;
          if (over) {
-            Draw.roundFill(g, x, y, cell, cell, 3, Theme.accent(0.35F));
+            Draw.roundFill(g, x, y, cell, cell, Math.min(Theme.radius(), 4), Theme.raised());
             hov = e.stack();
-            if (fav) hoveredFavorite = e.id; else hovered = e;
-            if (fav) hovered = e;
+            hovered = e;
          }
          if (scale == 1F) {
             g.item(e.stack(), x + 1, y + 1);
@@ -509,9 +587,9 @@ final class ItemListOverlay {
          // place the cursor where the bar was clicked
          clampCursor();
          Font font = Minecraft.getInstance().font;
-         int rel = (int) mx - (sb.x() + 5);
+         int rel = (int) mx - (sb.x() + TEXT_X);
          int pos = scrollFrom;
-         while (pos < search.length() && font.width(search.substring(scrollFrom, pos + 1)) - font.width(String.valueOf(search.charAt(pos))) / 2 <= rel) pos++;
+         while (pos < search.length() && Fonts.width(font, search.substring(scrollFrom, pos + 1)) - Fonts.width(font, String.valueOf(search.charAt(pos))) / 2 <= rel) pos++;
          cursor = pos;
          return true;
       }
@@ -524,16 +602,19 @@ final class ItemListOverlay {
       for (boolean fav : new boolean[]{false, true}) {
          Box b = fav ? favBox(s) : mainBox(s);
          if (fav && (!c.enableFavorites || c.favorites.isEmpty())) continue;
-         if (!fav && c.hideListWhen == 0 && search.isBlank()) continue;
+         if (!fav && listHidden()) continue;
+         if (fav) b = favPanel(s, c.favorites.size());
          if (!b.in(mx, my) || b.w() < 30) continue;
-         if (my < b.y() + 13) {
-            if (mx < b.x() + 16) { turn(fav, -1); return true; }
-            if (mx >= b.x() + b.w() - 16) { turn(fav, 1); return true; }
-            if (!fav && mx < b.x() + 18 + Minecraft.getInstance().font.width(ItemListConfig.FILTERS[c.filter]) + 2) {
-               c.filter = (c.filter + (Keys.button(e) == 1 ? ItemListConfig.FILTERS.length - 1 : 1)) % ItemListConfig.FILTERS.length;
-               c.save();
-               return true;
-            }
+         if (my >= b.y() + b.h() - FOOT && (!fav || b.h() == favBox(s).h())) {
+            if (pageButton(b, false).in(mx, my)) { turn(fav, -1); return true; }
+            if (pageButton(b, true).in(mx, my)) { turn(fav, 1); return true; }
+         }
+         Box f = filterBox(s);
+         if (!fav && f.in(mx, my)) {
+            int n = ItemListConfig.FILTERS.length;
+            c.filter = filterFits(f) ? Ui.segAt(Minecraft.getInstance().font, f.x(), f.y(), f.w(), f.h(), ItemListConfig.FILTERS, mx, my)
+               : (c.filter + (Keys.button(e) == 1 ? n - 1 : 1)) % n;
+            c.save();
             return true;
          }
          ItemRepo.Entry hit = hovered;

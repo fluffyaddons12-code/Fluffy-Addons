@@ -3,40 +3,37 @@ package com.fluffyaddons.features.bazaar;
 import com.fluffyaddons.core.ui.Draw;
 import com.fluffyaddons.core.ui.FluffyScreen;
 import com.fluffyaddons.core.ui.Fonts;
-import com.fluffyaddons.core.ui.PrimaryButton;
 import com.fluffyaddons.core.ui.Theme;
-import com.fluffyaddons.core.util.Keys;
+import com.fluffyaddons.core.ui.Ui;
+import com.fluffyaddons.core.ui.WindowScreen;
 import com.fluffyaddons.core.util.SignInput;
 import com.fluffyaddons.features.itemlist.ItemRepo;
 import com.fluffyaddons.features.itemvalue.ItemValue;
+import com.mojang.blaze3d.platform.InputConstants;
 import java.util.List;
 import java.util.Locale;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.network.chat.Component;
-import org.lwjgl.glfw.GLFW;
 
 /** A text box in place of the search sign, with the items that have similar names below it. What was typed is never changed. */
-final class SearchScreen extends Screen {
+final class SearchScreen extends WindowScreen {
    /** Letters on one line of a sign. */
    private static final int LINE = 15;
-   private static final int W = 240, HEAD = 56, ROW = 20, ROWS = 8;
+   private static final int ROW = 28, ROWS = 6;
    private final SignInput sign;
    private final MarketItems items;
    private final boolean prices;
    private EditBox box;
-   private PrimaryButton go;
    private List<MarketItems.Item> found = List.of();
    /** The row picked with the arrow keys, or -1 while the typed text is what gets searched. */
    private int picked = -1;
-   private int first;
+   private final Scroll scroll = new Scroll();
    private boolean hadItems, hadRepo, hadPrices;
 
    private SearchScreen(String title, SignInput sign, MarketItems items, boolean prices) {
-      super(Component.literal(title));
+      super(title, null, 270, Ui.HEAD + 27 + ROWS * ROW + 24);
       this.sign = sign;
       this.items = items;
       this.prices = prices;
@@ -66,31 +63,11 @@ final class SearchScreen extends Screen {
       return new String[]{s.substring(0, at).trim(), rest};
    }
 
-   private int left() {
-      return (this.width - W) / 2;
-   }
-
-   /** Leaves room for the whole list, so the box stays put while the list grows and shrinks. */
-   private int top() {
-      return Math.max(8, (this.height - HEAD - ROWS * ROW) / 2);
-   }
-
-   private int rows() {
-      return Math.min(this.found.size(), Math.max(1, Math.min(ROWS, (this.height - this.top() - HEAD - 8) / ROW)));
-   }
-
    @Override
    protected void init() {
-      int x = this.left() + 10, y = this.top() + 24;
-      String was = this.box == null ? "" : this.box.getValue(); // the window was resized
-      this.box = new EditBox(this.font, x, y, W - 80, 20, Component.literal("Search"));
-      this.box.setMaxLength(50);
-      this.box.setValue(was);
-      this.box.setResponder(v -> this.refresh());
-      this.addRenderableWidget(this.box);
+      super.init();
+      this.box = this.box("Item name", this.box == null ? "" : this.box.getValue(), 50, v -> this.refresh());
       this.setInitialFocus(this.box);
-      this.go = new PrimaryButton(x + W - 74, y, 54, 20, "Search", () -> this.finish(this.box.getValue()));
-      this.addRenderableWidget(this.go);
       this.refresh();
    }
 
@@ -108,86 +85,53 @@ final class SearchScreen extends Screen {
       this.hadPrices = ItemValue.binsLoaded();
       this.found = this.items.search(this.box.getValue());
       this.picked = -1;
-      this.first = 0;
-      this.go.active = !this.box.getValue().isBlank();
-   }
-
-   private int rowAt(double mx, double my) {
-      int x = this.left() + 6, y = this.top() + HEAD - 4;
-      if (mx < x || mx >= x + W - 12 || my < y) return -1;
-      int i = (int) ((my - y) / ROW);
-      return i < this.rows() ? this.first + i : -1;
+      this.scroll.top();
    }
 
    @Override
-   public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float dt) {
-      int x = this.left(), y = this.top(), rows = this.rows();
-      String note = rows > 0 ? "" : this.box.getValue().isBlank() ? "§7Type an item name" : this.hadItems ? "§7No item with a name like that" : "§7Loading the item list...";
-      Theme.panel(g, x, y, W, HEAD + (rows > 0 ? rows * ROW + 2 : 8));
-      super.extractRenderState(g, mx, my, dt); // the box and button, on top of the panel
-      Fonts.text(g, this.font, this.title.getString(), x + 11, y + 10, 0xFFF2EEF9, false);
-      if (!note.isEmpty()) {
-         Fonts.text(g, this.font, note, x + 12, y + HEAD - 6, 0xFFFFFFFF, false);
+   protected void draw(GuiGraphicsExtractor g) {
+      int lx = this.left(), lw = this.right() - lx, top = this.top();
+      int bw = this.buttonW("Search", null);
+      this.searchField(g, this.box, lx, top, lw - bw - 5, 20);
+      this.button(g, this.right() - bw, top, bw, 20, "Search", null, true, () -> {
+         if (!this.box.getValue().isBlank()) this.finish(this.box.getValue());
+      });
+      int ly = top + 27, foot = this.bottom() - 8, h = foot - 5 - ly;
+      if (this.found.isEmpty()) {
+         String note = this.box.getValue().isBlank() ? "Type an item name" : this.hadItems ? "No item with a name like that" : "Loading the item list...";
+         this.centerText(g, note, lx, ly + h / 2 - 4, lw, FluffyScreen.TEXT_DIM);
          return;
       }
-      int hover = this.rowAt(mx, my);
-      for (int i = 0; i < rows; i++) {
-         int n = this.first + i, ry = y + HEAD - 4 + i * ROW;
+      int y0 = this.beginScroll(g, this.scroll, lx - 4, ly, lw + 4, h);
+      for (int n = this.scroll.offset() / ROW; n < this.found.size() && n * ROW - this.scroll.offset() < h; n++) {
+         int y = y0 + n * ROW;
          MarketItems.Item item = this.found.get(n);
-         if (n == this.picked || n == hover) {
-            int r = Math.min(Theme.radius(), 5);
-            Draw.roundFill(g, x + 6, ry, W - 12, ROW, r, Theme.cardHover());
-            if (n == this.picked) Draw.roundOutline(g, x + 6, ry, W - 12, ROW, r, Theme.accent());
-         }
-         g.item(item.icon(), x + 10, ry + 2);
-         int room = W - 46;
+         boolean over = this.over(lx - 4, y, lw + 4, ROW - 2);
+         if (n == this.picked || over) Draw.roundFill(g, lx - 4, y, lw + 4, ROW - 2, Math.min(Theme.radius(), 6), n == this.picked ? Theme.raised() : Theme.card());
+         item(g, item.icon(), lx + 2, y + 5, 16);
+         int room = lw - 32;
          double price = this.prices ? item.price() : 0;
          if (price > 0) {
             String p = ItemValue.shortNum(price);
-            int pw = Fonts.width(this.font, p);
-            Fonts.text(g, this.font, p, x + W - 14 - pw, ry + 6, 0xFF857D99, false);
-            room -= pw + 6;
+            this.rightText(g, p, lx + lw - 7, y + 9, Ui.GOLD);
+            room -= Fonts.width(this.font, p) + 8;
          }
-         Fonts.text(g, this.font, FluffyScreen.fit(this.font, item.name, room), x + 32, ry + 6, 0xFFF2EEF9, false);
+         this.fit(g, item.name, lx + 26, y + 9, room, FluffyScreen.TEXT);
+         this.hit(lx - 4, y, lw + 4, ROW - 2, () -> this.finish(item.search));
       }
-      if (this.found.size() > rows) {
-         int h = rows * ROW, bar = Math.max(8, h * rows / this.found.size());
-         int by = y + HEAD - 4 + (h - bar) * this.first / (this.found.size() - rows);
-         g.fill(x + W - 4, by, x + W - 2, by + bar, Theme.line());
-      }
-   }
-
-   @Override
-   public boolean mouseClicked(MouseButtonEvent e, boolean twice) {
-      int row = Keys.button(e) == 0 ? this.rowAt(e.x(), e.y()) : -1;
-      if (row >= 0) {
-         this.finish(this.found.get(row).search);
-         return true;
-      }
-      return super.mouseClicked(e, twice);
-   }
-
-   @Override
-   public boolean mouseScrolled(double mx, double my, double sx, double sy) {
-      this.scrollTo(this.first - (int) Math.signum(sy));
-      return true;
-   }
-
-   private void scrollTo(int row) {
-      this.first = Math.max(0, Math.min(this.found.size() - this.rows(), row));
+      this.endScroll(g, this.scroll, this.found.size() * ROW - 2);
+      this.fit(g, "Up and Down to choose, Enter to search", lx, foot, lw, FluffyScreen.TEXT_MUTED);
    }
 
    @Override
    public boolean keyPressed(KeyEvent e) {
       int k = e.key();
-      if (k == GLFW.GLFW_KEY_DOWN || k == GLFW.GLFW_KEY_UP) {
-         this.picked = Math.max(-1, Math.min(this.found.size() - 1, this.picked + (k == GLFW.GLFW_KEY_DOWN ? 1 : -1)));
-         int row = Math.max(0, this.picked);
-         if (row < this.first) this.scrollTo(row);
-         else if (row >= this.first + this.rows()) this.scrollTo(row - this.rows() + 1);
+      if (k == InputConstants.KEY_DOWN || k == InputConstants.KEY_UP) {
+         this.picked = Math.max(-1, Math.min(this.found.size() - 1, this.picked + (k == InputConstants.KEY_DOWN ? 1 : -1)));
+         this.scroll.show(Math.max(0, this.picked) * ROW, ROW - 2);
          return true;
       }
-      if (this.getFocused() == this.box && (k == GLFW.GLFW_KEY_ENTER || k == GLFW.GLFW_KEY_KP_ENTER)) {
+      if (this.getFocused() == this.box && (k == InputConstants.KEY_RETURN || k == InputConstants.KEY_NUMPADENTER)) {
          this.finish(this.picked >= 0 ? this.found.get(this.picked).search : this.box.getValue());
          return true;
       }
@@ -205,6 +149,7 @@ final class SearchScreen extends Screen {
    /** Esc, or anything else that closes the box. */
    @Override
    public void removed() {
+      super.removed();
       this.sign.cancel();
    }
 

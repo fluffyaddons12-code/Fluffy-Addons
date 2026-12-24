@@ -1,10 +1,14 @@
 package com.fluffyaddons.features.petsmenu;
 
 import com.fluffyaddons.core.ui.Draw;
+import com.fluffyaddons.core.ui.FluffyScreen;
 import com.fluffyaddons.core.ui.Fonts;
 import com.fluffyaddons.core.ui.Palette;
 import com.fluffyaddons.core.ui.PixelIcons;
 import com.fluffyaddons.core.ui.Theme;
+import com.fluffyaddons.core.ui.TypeBox;
+import com.fluffyaddons.core.ui.Ui;
+import com.fluffyaddons.core.ui.WindowScreen;
 import com.fluffyaddons.core.util.ContainerHooks;
 import com.fluffyaddons.core.util.ItemData;
 import com.fluffyaddons.core.util.Keys;
@@ -34,19 +38,15 @@ import net.minecraft.world.item.ItemStack;
 import org.lwjgl.glfw.GLFW;
 
 /**
- * Draws the custom Pets menu: a header with search, sorting, refresh and Edit, the grid of pets, the real menu's
- * other buttons along the bottom and the Exp Share pets beside it.
+ * Draws the custom Pets menu: a header with search, sorting, refresh and Edit, the grid of pets with the real menu's
+ * other buttons under it, and beside it the pet that is out and the Exp Share pets.
  */
 public final class PetsMenuScreen {
-   private static final int PAD = 8;
-   private static final int HEADER = 25;
-   private static final int CHIP = 13;
-   private static final int TEXT = 0xFFF2EEF9;
-   private static final int DIM = 0xFFA9A1BA;
-   private static final int MUTED = 0xFF857D99;
-   private static final int RED = 0xFFFF6B6B;
-   private static final int GREEN = 0xFF5FD38D;
-   private static final int GOLD = 0xFFFFB454;
+   private static final int PAD = Ui.PAD;
+   private static final int BUTTON = 17;
+   private static final int SIDE = 128;
+   private static final int TEXT = FluffyScreen.TEXT;
+   private static final int DIM = FluffyScreen.TEXT_DIM;
    private static final int[] RARITY = {0xFFF8F9FA, 0xFF51CF66, 0xFF5C7CFA, 0xFF9C36B5, 0xFFF59F00, 0xFFF783AC, 0xFF22B8CF, 0xFFFF6B6B, 0xFFE03131};
    private static final Pattern COUNT = Pattern.compile("(\\d+)/(\\d+)");
    private static final Pattern STATE = Pattern.compile("^(\\w[\\w ]{0,14}): (on|off|hidden|visible|shown|enabled|disabled)!?$", Pattern.CASE_INSENSITIVE);
@@ -73,12 +73,11 @@ public final class PetsMenuScreen {
    private static int back = -1;
    private static int share = -1;
 
-   private static String query = "";
-   private static boolean focused;
+   private static final TypeBox SEARCH = new TypeBox(40);
    private static boolean edit;
    private static int scroll;
    private static int maxScroll;
-   private static int cell = 26;
+   private static int cell = 44;
 
    private PetsMenuScreen() {
    }
@@ -103,27 +102,14 @@ public final class PetsMenuScreen {
    /** Another screen opened. Turning a page is one too, so what was typed stays while the menu does. */
    static void screenChanged(boolean stillPets) {
       toolsOf = 0;
-      boolean typing = focused;
-      focus(false);
+      boolean typing = SEARCH.focused();
+      SEARCH.focus(false);
       if (stillPets) {
-         focus(typing);
+         SEARCH.focus(typing);
       } else {
-         query = "";
+         SEARCH.value = "";
          edit = false;
          scroll = 0;
-      }
-   }
-
-   /** Minecraft 26.3 only sends typed characters while text input is started. */
-   private static void focus(boolean on) {
-      if (focused == on) {
-         return;
-      }
-      focused = on;
-      if (on) {
-         Minecraft.getInstance().textInputManager().startTextInput(PetsMenuScreen.class);
-      } else {
-         Minecraft.getInstance().textInputManager().stopTextInput(PetsMenuScreen.class);
       }
    }
 
@@ -180,7 +166,7 @@ public final class PetsMenuScreen {
       }
    }
 
-   /** A short text for a button: what it is set to when its lore says so ("Pets hidden · Tags on"), else its name. */
+   /** A short text for a button: what it is set to when its lore says so ("Pets hidden, Tags on"), else its name. */
    private static String label(String name, ItemStack st) {
       StringBuilder states = new StringBuilder();
       String picked = "";
@@ -189,7 +175,7 @@ public final class PetsMenuScreen {
          String l = Skyblock.strip(line).trim();
          Matcher m = STATE.matcher(l);
          if (m.matches()) {
-            states.append(states.isEmpty() ? "" : " · ").append(m.group(1)).append(' ').append(m.group(2).toLowerCase(Locale.ROOT));
+            states.append(states.isEmpty() ? "" : ", ").append(m.group(1)).append(' ').append(m.group(2).toLowerCase(Locale.ROOT));
          } else if ((m = PICKED.matcher(l)).matches()) {
             picked = m.group(1);
          } else if (count.isEmpty() && (m = COUNT.matcher(l)).find()) {
@@ -215,29 +201,39 @@ public final class PetsMenuScreen {
       PetsMenu.Config c = PetsMenu.c();
       Theme.dim(g, s.width, s.height);
 
-      boolean side = c.expShare && (share >= 0 || PetStore.shareSeen);
-      int sideW = side ? 104 : 0;
-      int room = s.width - 8 - (side ? sideW + 4 : 0) - PAD * 2 - 4;
+      boolean sharing = c.expShare && (share >= 0 || PetStore.shareSeen);
       int cols = Math.max(7, Math.min(14, c.columns));
-      cell = Math.max(17, Math.min(26, room / cols));
+      int side = s.width - 12 - PAD * 2 - SIDE - 10 >= cols * 20 ? SIDE + 10 : 0;
+      int room = s.width - 12 - PAD * 2 - 4 - side;
+      cell = Math.max(18, Math.min(44, room / cols));
       cols = Math.min(cols, room / cell);
       int gridW = cols * cell;
-      int pw = gridW + PAD * 2;
+      int pw = gridW + PAD * 2 + 4 + side;
 
-      List<Pet> pets = PetStore.view(query, edit);
+      List<Pet> pets = PetStore.view(SEARCH.value, edit);
       int foot = footer(g, font, 0, 0, gridW, -1, -1, false);
       int all = Math.max(1, (Math.max(pets.size(), PetStore.size() - (edit ? 0 : c.hidden.size())) + cols - 1) / cols);
-      int rows = Math.max(3, Math.min(all, (s.height - 12 - HEADER - foot - 10) / cell));
-      int ph = HEADER + rows * cell + 5 + foot + 5;
-      int px = (s.width - pw - (side ? sideW + 4 : 0)) / 2;
+      int maxH = Math.min(s.height - 12, 330);
+      int gridH = Math.min(all * cell, maxH - Ui.HEAD - foot - 9 - PAD);
+      if (side > 0) {
+         gridH = Math.max(gridH, Math.min(maxH - Ui.HEAD - foot - 9 - PAD, (sharing ? 192 : 84) - foot - 9));
+      }
+      int ph = Ui.HEAD + gridH + 9 + foot + PAD;
+      int px = (s.width - pw) / 2;
       int py = (s.height - ph) / 2;
       Theme.panel(g, px, py, pw, ph);
 
+      Pet over = grid(g, font, c, pets, px + PAD, py + Ui.HEAD, cols, gridH, mx, my);
       header(g, font, px, py, pw, mx, my);
-      Pet over = grid(g, font, c, pets, px + PAD, py + HEADER, cols, rows, mx, my);
-      footer(g, font, px + PAD, py + HEADER + rows * cell + 5, gridW, mx, my, true);
-      if (side) {
-         share(g, font, px + pw + 4, py, sideW, mx, my);
+      footer(g, font, px + PAD, py + Ui.HEAD + gridH + 9, gridW, mx, my, true);
+      if (side > 0) {
+         int sx = px + pw - PAD - SIDE;
+         int sy = py + Ui.HEAD;
+         int bottom = py + ph - PAD;
+         sy = active(g, font, over, sx, sy, SIDE);
+         if (sharing && sy + 30 <= bottom) {
+            share(g, font, sx, sy, SIDE, bottom, mx, my);
+         }
       }
       if (over != null) {
          g.setTooltipForNextFrame(font, over.stack, mx, my);
@@ -249,44 +245,41 @@ public final class PetsMenuScreen {
    }
 
    private static void header(GuiGraphicsExtractor g, Font font, int px, int py, int pw, int mx, int my) {
-      int y = py + 5;
-      int x = px + PAD;
+      int shown = PetStore.size();
       if (back >= 0) {
          int slot = back;
-         Spot b = spot(x - 2, y, 12, 15, (s, button) -> PetPages.slot(s, slot, 0));
-         PixelIcons.LEFT.centered(g, b.x(), y, 12, 15, b.has(mx, my) ? TEXT : DIM);
-         x += 14;
+         spot(px + PAD, py + 9, Ui.ICON, Ui.ICON, (s, button) -> PetPages.slot(s, slot, 0));
       }
-      Fonts.text(g, font, "Pets", x, y + 4, TEXT, false);
-      x += Fonts.width(font, "Pets") + 7;
-      boolean wide = pw >= 226;
+      int x = Ui.head(g, font, px, py, "Pets", pw >= 330 ? shown + " of " + max : "", back >= 0, mx, my) + 10;
+      boolean wide = pw >= 300;
+      int y = py + 9;
+      int h = 19;
 
       int right = px + pw - PAD;
       String done = edit ? "Done" : "Edit";
-      int w = wide ? Fonts.width(font, done) + 21 : 15;
-      Spot e = spot(right - w, y, w, 15, (s, button) -> {
+      int w = wide ? Fonts.width(font, done) + 28 : h;
+      Spot e = spot(right - w, y, w, h, (s, button) -> {
          edit = !edit;
          scroll = 0;
       });
-      button(g, e, edit, mx, my);
-      int ink = edit ? Theme.onAccent() : TEXT;
-      (edit ? PixelIcons.CHECK : PixelIcons.EDIT).centered(g, e.x() + (wide ? 3 : 0), y, wide ? 11 : 15, 15, ink);
+      PixelIcons mark = edit ? PixelIcons.CHECK : PixelIcons.EDIT;
       if (wide) {
-         Fonts.text(g, font, done, e.x() + 16, y + 4, ink, false);
+         Ui.button(g, font, e.x(), y, w, h, done, mark, e.has(mx, my), edit);
+      } else {
+         Ui.iconButton(g, e.x(), y, h, mark, e.has(mx, my) || edit, true);
       }
       right -= w + 4;
 
-      Spot r = spot(right - 15, y, 15, 15, (s, button) -> PetPages.refresh());
-      button(g, r, false, mx, my);
-      PixelIcons.REFRESH.centered(g, r.x(), y, 15, 15, PetPages.busy() ? Theme.accentLight() : TEXT);
+      Spot r = spot(right - h, y, h, h, (s, button) -> PetPages.refresh());
+      Ui.iconButton(g, r.x(), y, h, PixelIcons.REFRESH, r.has(mx, my) || PetPages.busy(), true);
       if (PetStore.stale() && !PetPages.busy()) {
-         Draw.roundFill(g, r.x() + 12, y - 1, 4, 4, 2, RED);
+         Draw.roundFill(g, r.x() + h - 6, y + 2, 4, 4, 2, Ui.BAD);
       }
-      right -= 19;
+      right -= h + 4;
 
       String sort = PetsMenu.SORTS[Math.max(0, Math.min(PetsMenu.SORTS.length - 1, PetsMenu.c().sort))];
-      w = wide ? 21 + Fonts.width(font, sort) : 15;
-      Spot o = spot(right - w, y, w, 15, (s, button) -> {
+      w = wide ? 28 + Fonts.width(font, sort) : h;
+      Spot o = spot(right - w, y, w, h, (s, button) -> {
          PetsMenu.Config c = PetsMenu.c();
          int n = PetsMenu.SORTS.length;
          c.sort = (c.sort + (button == 1 ? n - 1 : 1)) % n;
@@ -294,45 +287,30 @@ public final class PetsMenuScreen {
          PetStore.changed();
          toolsOf = 0;
       });
-      button(g, o, false, mx, my);
-      PixelIcons.LIST.centered(g, o.x() + (wide ? 3 : 0), y, wide ? 11 : 15, 15, DIM);
       if (wide) {
-         Fonts.text(g, font, sort, o.x() + 16, y + 4, TEXT, false);
-      }
-      right -= w + 4;
-
-      Spot f = spot(x, y, right - x, 15, (s, button) -> {
-         if (button == 1) {
-            query = "";
-         }
-         focus(true);
-      });
-      int radius = Math.min(Theme.radius(), 7);
-      Draw.roundFill(g, x, y, f.w(), 15, radius, Theme.sunken());
-      Draw.roundOutline(g, x, y, f.w(), 15, radius, focused ? Theme.accent() : Theme.line());
-      PixelIcons.SEARCH.centered(g, x + 3, y, 10, 15, MUTED);
-      String shown = query;
-      while (!shown.isEmpty() && Fonts.width(font, shown) > f.w() - 21) {
-         shown = shown.substring(1);
-      }
-      if (query.isEmpty() && !focused) {
-         if (Fonts.width(font, "Search") <= f.w() - 18) {
-            Fonts.text(g, font, "Search", x + 16, y + 4, MUTED, false);
-         }
+         Ui.button(g, font, o.x(), y, w, h, sort, PixelIcons.LIST, o.has(mx, my), false);
       } else {
-         Fonts.text(g, font, shown, x + 16, y + 4, TEXT, false);
-         if (focused && System.currentTimeMillis() / 500L % 2L == 0L) {
-            int cx = x + 16 + Fonts.width(font, shown);
-            g.fill(cx, y + 3, cx + 1, y + 12, TEXT);
-         }
+         Ui.iconButton(g, o.x(), y, h, PixelIcons.LIST, o.has(mx, my), true);
+      }
+      right -= w + 6;
+
+      int fw = Math.min(130, right - x);
+      if (fw >= 40) {
+         spot(right - fw, y, fw, h, (s, button) -> {
+            if (button == 1) {
+               SEARCH.value = "";
+            }
+            SEARCH.focus(true);
+         });
+         SEARCH.draw(g, font, right - fw, y, fw, h, "Search pets", true);
       }
 
       if (e.has(mx, my) && !edit) {
-         tip(g, font, "Pick favourites and hide pets", mx, my);
+         tip(g, font, "Pick favorites and hide pets", mx, my);
       } else if (r.has(mx, my)) {
          tip(g, font, PetPages.busy() ? "Reading your pets..." : PetStore.stale() ? "Refresh: some pages may be out of date" : "Refresh", mx, my);
       } else if (o.has(mx, my)) {
-         tip(g, font, "Sorted by " + sort.toLowerCase(Locale.ROOT), mx, my);
+         tip(g, font, "Sorted by " + sort.toLowerCase(Locale.ROOT) + ". Click for the next order", mx, my);
       }
    }
 
@@ -342,51 +320,43 @@ public final class PetsMenuScreen {
       return s;
    }
 
-   private static void button(GuiGraphicsExtractor g, Spot s, boolean on, int mx, int my) {
-      Theme.button(g, s.x(), s.y(), s.w(), s.h(), s.has(mx, my) ? 1.0F : 0.0F, on);
-   }
-
-   private static Pet grid(GuiGraphicsExtractor g, Font font, PetsMenu.Config c, List<Pet> pets, int x, int y, int cols, int rows, int mx, int my) {
+   private static Pet grid(GuiGraphicsExtractor g, Font font, PetsMenu.Config c, List<Pet> pets, int x, int y, int cols, int h, int mx, int my) {
       int w = cols * cell;
-      int h = rows * cell;
-      int radius = Math.min(Theme.radius(), 6);
-      Draw.roundFill(g, x, y, w, h, radius, Theme.sunken());
-      maxScroll = Math.max(0, ((pets.size() + cols - 1) / cols - rows) * cell);
-      scroll = Math.min(scroll, maxScroll);
+      maxScroll = Math.max(0, (pets.size() + cols - 1) / cols * cell - 3 - h);
+      scroll = Math.max(0, Math.min(scroll, maxScroll));
       if (pets.isEmpty()) {
          String none = PetStore.size() == 0 ? "Reading your pets..." : "No pet found";
-         Fonts.text(g, font, none, x + (w - Fonts.width(font, none)) / 2, y + h / 2 - 4, MUTED, false);
+         Fonts.text(g, font, none, x + (w - Fonts.width(font, none)) / 2, y + h / 2 - 4, DIM, false);
          return null;
       }
       Pet over = null;
-      int inset = (cell - 16) / 2;
-      int box = Math.min(cell, 22);
-      int edge = (cell - box) / 2;
+      int box = cell - (cell >= 26 ? 4 : 2);
+      int radius = Math.min(Theme.radius(), Math.max(3, box / 6));
+      // The level goes under the pet when there is room, else in its corner.
+      boolean under = c.levels && cell >= 34;
+      float size = cell >= 40 ? 24.0F : 16.0F;
+      int inX = Math.round((box - size) / 2.0F);
+      int inY = under ? Math.round((box - size - 9.0F) / 2.0F) : inX;
       boolean inside = mx >= x && mx < x + w && my >= y && my < y + h;
       int active = Palette.argb(c.activeColor);
       int first = scroll / cell * cols;
-      int last = Math.min(pets.size(), first + (rows + 1) * cols);
-      if (maxScroll > 0) {
-         g.enableScissor(x, y, x + w, y + h);
-      }
+      int last = Math.min(pets.size(), first + (h / cell + 2) * cols);
+      g.enableScissor(x, y, x + w, y + h);
       for (int i = first; i < last; i++) {
          Pet p = pets.get(i);
          int cx = x + i % cols * cell;
          int cy = y + i / cols * cell - scroll;
-         boolean hover = inside && mx >= cx && mx < cx + cell && my >= cy && my < cy + cell;
+         boolean hover = inside && mx >= cx && mx < cx + box && my >= cy && my < cy + box;
          if (hover) {
             over = p;
-            spot(cx, Math.max(y, cy), cell, cell, (s, button) -> pet(s, p, button));
+            spot(cx, Math.max(y, cy), box, box, (s, button) -> pet(s, p, button));
          }
-         if (c.rarity && p.rank >= 0) {
-            Draw.roundFill(g, cx + edge, cy + edge, box, box, 4, Theme.fade(RARITY[p.rank], hover ? 0.32F : 0.2F));
-         } else if (hover) {
-            Draw.roundFill(g, cx + edge, cy + edge, box, box, 4, Theme.cardHover());
-         }
+         int bg = c.rarity && p.rank >= 0 ? Theme.fade(RARITY[p.rank], hover ? 0.32F : 0.2F) : hover ? Theme.raised() : p.active ? Theme.cardHover() : Theme.card();
+         Draw.roundFill(g, cx, cy, box, box, radius, bg);
          if (p.active) {
-            Draw.roundOutline(g, cx + edge, cy + edge, box, box, 4, active);
+            Draw.roundOutline(g, cx, cy, box, box, radius, active);
          }
-         g.item(p.stack, cx + inset, cy + inset);
+         WindowScreen.item(g, p.stack, cx + inX, cy + inY, size);
       }
       g.nextStratum(); // stars, levels and shades belong above the heads
       for (int i = first; i < last; i++) {
@@ -394,98 +364,104 @@ public final class PetsMenuScreen {
          int cx = x + i % cols * cell;
          int cy = y + i / cols * cell - scroll;
          if (edit && c.hidden.contains(p.key)) {
-            Draw.roundFill(g, cx + edge, cy + edge, box, box, 4, Theme.fade(Theme.sunken(), 0.72F));
-            PixelIcons.BAN.centered(g, cx, cy, cell, cell, RED);
+            Draw.roundFill(g, cx, cy, box, box, radius, Theme.fade(Theme.sunken(), 0.72F));
+            PixelIcons.BAN.centered(g, cx, cy, box, box, Ui.BAD);
          }
          if (c.favorites.contains(p.key)) {
-            PixelIcons.STAR.draw(g, cx + edge + 1, cy + edge + 1, GOLD);
+            PixelIcons.STAR.draw(g, cx + 2, cy + 2, Ui.GOLD);
          }
          if (c.levels) {
             String l = String.valueOf(p.level);
-            g.pose().pushMatrix();
-            g.pose().translate(cx + cell - edge - 1 - Fonts.width(font, l) * 0.6F, cy + cell - edge - 6);
-            g.pose().scale(0.6F, 0.6F);
-            Fonts.text(g, font, l, 0, 0, TEXT, true);
-            g.pose().popMatrix();
+            if (under) {
+               Fonts.text(g, font, l, cx + (box - Fonts.width(font, l)) / 2, cy + box - 11, p.level >= 100 ? Ui.GOLD : DIM, false);
+            } else {
+               g.pose().pushMatrix();
+               g.pose().translate(cx + box - 1 - Fonts.width(font, l) * 0.6F, cy + box - 6);
+               g.pose().scale(0.6F, 0.6F);
+               Fonts.text(g, font, l, 0, 0, TEXT, true);
+               g.pose().popMatrix();
+            }
          }
       }
-      if (maxScroll > 0) {
-         g.disableScissor();
-         int bar = Math.max(16, h * h / (h + maxScroll));
-         Draw.roundFill(g, x + w + 3, y, 2, h, 1, Theme.sunken());
-         Draw.roundFill(g, x + w + 3, y + (h - bar) * scroll / maxScroll, 2, bar, 1, Theme.accent(0.8F));
-      }
+      g.disableScissor();
+      Ui.scrollbar(g, x + w + 1, y, h, h + maxScroll, scroll);
       return over;
    }
 
-   /** The bottom bar; returns its height. With {@code draw} off it is only measured. */
+   /** The buttons at the bottom; returns their height. With {@code draw} off they are only measured. */
    private static int footer(GuiGraphicsExtractor g, Font font, int x, int y, int w, int mx, int my, boolean draw) {
       if (edit) {
          if (draw) {
-            String hint = "Click: favourite  Right-click: hide";
-            Fonts.text(g, font, Fonts.width(font, hint) <= w ? hint : "Left: star  Right: hide", x + 1, y + 3, DIM, false);
+            Fonts.text(g, font, FluffyScreen.fit(font, "Click: favorite.  Right-click: hide", w), x + 1, y + 5, DIM, false);
          }
-         return CHIP;
+         return BUTTON;
       }
-      int cx = chip(g, font, PetStore.size() + "/" + max, x, y, mx, my, draw, null, null);
+      int cx = x;
       int cy = y;
       for (Tool t : TOOLS) {
-         int cw = Fonts.width(font, t.label()) + 8;
+         int cw = Math.min(w, Fonts.width(font, t.label()) + 14);
          if (cx + cw > x + w && cx > x) {
             cx = x;
-            cy += CHIP + 3;
+            cy += BUTTON + 4;
          }
-         cx = chip(g, font, t.label(), cx, cy, mx, my, draw, t, (s, button) -> PetPages.slot(s, t.slot(), button));
+         if (draw) {
+            Spot b = spot(cx, cy, cw, BUTTON, (s, button) -> PetPages.slot(s, t.slot(), button));
+            Ui.button(g, font, cx, cy, cw, BUTTON, t.label(), null, b.has(mx, my), false);
+            if (b.has(mx, my)) {
+               g.setTooltipForNextFrame(font, t.item(), mx, my);
+            }
+         }
+         cx += cw + 4;
       }
-      return cy - y + CHIP;
+      return cy - y + BUTTON;
    }
 
-   private static int chip(GuiGraphicsExtractor g, Font font, String text, int x, int y, int mx, int my, boolean draw, Tool tool, Press press) {
-      int w = Fonts.width(font, text) + 8;
-      if (draw) {
-         boolean over = press != null && mx >= x && mx < x + w && my >= y && my < y + CHIP;
-         Theme.button(g, x, y, w, CHIP, over ? 1.0F : 0.0F, false);
-         Fonts.text(g, font, text, x + 4, y + 3, over ? TEXT : DIM, false);
-         if (press != null) {
-            spot(x, y, w, CHIP, press);
-         }
-         if (over) {
-            g.setTooltipForNextFrame(font, tool.item(), mx, my);
-         }
+   /** The pet that is out, or the one under the mouse. Returns the y below it. */
+   private static int active(GuiGraphicsExtractor g, Font font, Pet over, int x, int y, int w) {
+      Pet p = over != null ? over : PetStore.active();
+      int h = 74;
+      Draw.roundFill(g, x, y, w, h, Theme.radius(), Theme.card());
+      if (p == null) {
+         String none = "No pet out";
+         Fonts.text(g, font, none, x + (w - Fonts.width(font, none)) / 2, y + h / 2 - 4, DIM, false);
+         return y + h + 10;
       }
-      return x + w + 3;
+      WindowScreen.item(g, p.stack, x + w / 2 - 16, y + 6, 32);
+      String name = FluffyScreen.fit(font, p.name, w - 12);
+      Fonts.text(g, font, name, x + (w - Fonts.width(font, name)) / 2, y + 44, TEXT, false);
+      String line = "Level " + p.level + (p.active ? ", out now" : "");
+      Fonts.text(g, font, line, x + (w - Fonts.width(font, line)) / 2, y + 57, DIM, false);
+      return y + h + 10;
    }
 
-   private static void share(GuiGraphicsExtractor g, Font font, int x, int y, int w, int mx, int my) {
-      int h = 21 + 3 * 27 + 3;
-      Theme.panel(g, x, y, w, h);
-      Fonts.text(g, font, "Exp Share", x + 7, y + 8, TEXT, false);
+   private static void share(GuiGraphicsExtractor g, Font font, int x, int y, int w, int bottom, int mx, int my) {
+      Fonts.title(g, font, "Exp Share", x, y + 1, Ui.H2, TEXT);
       int slot = share;
       for (int i = 0; i < 3; i++) {
-         int cy = y + 21 + i * 27;
+         int cy = y + 16 + i * 29;
+         if (cy + 26 > bottom) {
+            return;
+         }
          Pet p = PetStore.SHARE[i];
-         boolean over = mx >= x + 5 && mx < x + w - 5 && my >= cy && my < cy + 24;
+         boolean over = mx >= x && mx < x + w && my >= cy && my < cy + 26;
          if (slot >= 0) {
-            spot(x + 5, cy, w - 10, 24, (s, button) -> PetPages.slot(s, slot, 0));
+            spot(x, cy, w, 26, (s, button) -> PetPages.slot(s, slot, 0));
          }
-         Draw.roundFill(g, x + 5, cy, w - 10, 24, Math.min(Theme.radius(), 5), over ? Theme.cardHover() : Theme.card());
+         Draw.roundFill(g, x, cy, w, 26, Math.min(Theme.radius(), 6), over ? Theme.cardHover() : Theme.card());
          boolean on = p != null && PetPages.shareOn(i);
-         String name = p != null ? p.name : PetStore.shareSeen ? "§7Empty" : "§7Not read yet";
-         while (Fonts.width(font, name) > w - 39 && name.length() > 3) {
-            name = name.substring(0, name.length() - 1);
-         }
-         Fonts.text(g, font, name, x + 29, cy + 3, TEXT, false);
-         String state = p == null ? PetStore.shareSeen ? "" : "Click to open" : on ? "Active" : "Inactive";
+         String name = p != null ? p.name : PetStore.shareSeen ? "Empty" : "Not read yet";
+         Fonts.text(g, font, FluffyScreen.fit(font, name, w - 34), x + 28, cy + 4, p == null ? DIM : TEXT, false);
+         String state = p == null ? PetStore.shareSeen ? "Click to add a pet" : "Click to open" : on ? "Active" : "Not active";
          double rate = on ? PetPages.shareRate(p) : 0.0;
          if (rate > 0.0) {
-            state += String.format(Locale.ROOT, " %.1f%%", rate);
+            state += String.format(Locale.ROOT, ", %.1f%%", rate);
          }
-         int color = p == null ? MUTED : on ? GREEN : RED;
          if (p != null) {
-            g.item(p.stack, x + 9, cy + 4);
-            Draw.roundFill(g, x + 29, cy + 16, 3, 3, 1, color);
+            g.item(p.stack, x + 6, cy + 5);
+         } else {
+            PixelIcons.PLUS.centered(g, x + 5, cy, 18, 26, FluffyScreen.TEXT_MUTED);
          }
-         Fonts.text(g, font, state, x + (p == null ? 29 : 35), cy + 13, color, false);
+         Fonts.text(g, font, FluffyScreen.fit(font, state, w - 34), x + 28, cy + 14, p == null ? FluffyScreen.TEXT_MUTED : on ? Ui.OK : Ui.BAD, false);
          if (over && p != null) {
             g.setTooltipForNextFrame(font, p.stack, mx, my);
          }
@@ -512,7 +488,7 @@ public final class PetsMenuScreen {
       if (!PetsMenu.INSTANCE.takesOver(s)) {
          return false;
       }
-      focus(false);
+      SEARCH.focus(false);
       int button = Keys.button(e);
       if (button > 2) {
          return true;
@@ -533,21 +509,20 @@ public final class PetsMenuScreen {
       }
       boolean ctrl = (e.modifiers() & (GLFW.GLFW_MOD_CONTROL | GLFW.GLFW_MOD_SUPER)) != 0;
       if (ctrl && e.key() == GLFW.GLFW_KEY_F) {
-         focus(true);
+         SEARCH.focus(true);
          return true;
       }
-      if (!focused) {
+      if (!SEARCH.focused()) {
          return false;
       }
       if (e.key() == GLFW.GLFW_KEY_ESCAPE) {
-         focus(false);
-      } else if (e.key() == GLFW.GLFW_KEY_BACKSPACE && !query.isEmpty()) {
-         query = ctrl ? "" : query.substring(0, query.length() - 1);
+         SEARCH.focus(false);
+      } else if (SEARCH.erase(e)) {
          scroll = 0;
       } else if (e.key() == GLFW.GLFW_KEY_ENTER || e.key() == GLFW.GLFW_KEY_KP_ENTER) {
-         List<Pet> found = PetStore.view(query, edit);
-         focus(false);
-         if (!edit && !query.isBlank() && !found.isEmpty()) {
+         List<Pet> found = PetStore.view(SEARCH.value, edit);
+         SEARCH.focus(false);
+         if (!edit && !SEARCH.value.isBlank() && !found.isEmpty()) {
             PetPages.click(s, found.getFirst(), 0);
          }
       }
@@ -555,11 +530,10 @@ public final class PetsMenuScreen {
    }
 
    private static boolean type(net.minecraft.client.gui.screens.Screen s, CharacterEvent e) {
-      if (!focused || !PetsMenu.INSTANCE.takesOver(s)) {
+      if (!SEARCH.focused() || !PetsMenu.INSTANCE.takesOver(s)) {
          return false;
       }
-      if (e.isAllowedChatCharacter() && query.length() < 40) {
-         query += e.codepointAsString();
+      if (SEARCH.type(e)) {
          scroll = 0;
       }
       return true;

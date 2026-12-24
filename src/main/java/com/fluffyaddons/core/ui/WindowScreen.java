@@ -18,6 +18,7 @@ import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.ItemStack;
 
 /**
  * Base for the mod's own windows: one panel in the middle of the screen with the shared title bar (see {@link Ui}).
@@ -242,6 +243,44 @@ public abstract class WindowScreen extends FluffyBaseScreen {
 
    protected void card(GuiGraphicsExtractor g, int x, int y, int w, int h) {
       Draw.roundFill(g, x, y, w, h, Theme.radius(), Theme.card());
+   }
+
+   /** An item at any size (16 is its own). */
+   public static void item(GuiGraphicsExtractor g, ItemStack stack, int x, int y, float size) {
+      if (stack.isEmpty()) {
+         return;
+      }
+      g.pose().pushMatrix();
+      g.pose().translate(x, y);
+      g.pose().scale(size / 16.0F, size / 16.0F);
+      g.item(stack, 0, 0);
+      g.pose().popMatrix();
+   }
+
+   /** A square with an item in it; stack may be null. */
+   protected void slot(GuiGraphicsExtractor g, int x, int y, int size, ItemStack stack) {
+      boolean over = stack != null && !stack.isEmpty() && this.over(x, y, size, size);
+      Draw.roundFill(g, x, y, size, size, Math.min(Theme.radius(), Math.max(3, size / 7)), over ? Theme.raised() : Theme.card());
+      if (stack != null) {
+         float in = Math.max(16.0F, size * 0.68F);
+         int at = Math.round((size - in) / 2.0F);
+         item(g, stack, x + at, y + at, in);
+      }
+   }
+
+   /** Small text beside a value on the right; 13 high. */
+   protected void pair(GuiGraphicsExtractor g, int x, int y, int w, String name, String value, int color) {
+      this.fit(g, name, x, y, w - Fonts.width(this.font, value) - 6, FluffyScreen.TEXT_DIM);
+      this.rightText(g, value, x + w, y, color);
+   }
+
+   /** How much of something is done (0-1); 3 high. */
+   protected static void progress(GuiGraphicsExtractor g, int x, int y, int w, double part, int color) {
+      Draw.roundFill(g, x, y, w, 3, 1, Theme.sunken());
+      int f = (int)Math.round(w * Math.max(0.0, Math.min(1.0, part)));
+      if (f > 0) {
+         Draw.roundFill(g, x, y, f, 3, 1, color);
+      }
    }
 
    protected void button(GuiGraphicsExtractor g, int x, int y, int w, int h, String text, PixelIcons icon, boolean primary, Runnable run) {

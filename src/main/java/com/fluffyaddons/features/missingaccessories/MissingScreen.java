@@ -1,47 +1,55 @@
 package com.fluffyaddons.features.missingaccessories;
 
 import com.fluffyaddons.core.ui.Draw;
-import com.fluffyaddons.core.ui.FluffyBaseScreen;
 import com.fluffyaddons.core.ui.FluffyScreen;
+import com.fluffyaddons.core.ui.Fonts;
 import com.fluffyaddons.core.ui.Theme;
-import com.fluffyaddons.core.util.Keys;
+import com.fluffyaddons.core.ui.Ui;
+import com.fluffyaddons.core.ui.WindowScreen;
 import com.fluffyaddons.core.util.Ticks;
 import com.fluffyaddons.features.itemlist.ItemRepo;
 import com.fluffyaddons.features.profileviewer.SkyNetworth;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.CompletableFuture;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 
 /** The list. Click a row to look for it on the Auction House. */
-final class MissingScreen extends FluffyBaseScreen {
-   private static final int ROW = 22;
+final class MissingScreen extends WindowScreen {
+   private static final int ROW = 33;
    /** The item repo's upgrade families; read once a game. */
    private static JsonObject misc;
    private static CompletableFuture<Void> reading;
 
+   private static final String[] ORDER = {"Best value", "Cheapest", "Most power"};
+
    private List<AccessoryMath.Missing> list = List.of();
-   private String summary = "";
+   private List<AccessoryMath.Missing> shown = List.of();
+   private static int order;
+   private int allMp, buyMp, bestMp, buyable;
+   private double buyCost, bestCost;
+   private boolean ready;
    private long builtAt = -1000L;
    private int builtFor = -1;
-   private int scroll;
-   private int px, py, pw, ph;
+   private final Scroll scroll = new Scroll();
 
    MissingScreen() {
-      super(Component.literal("Missing Accessories"), null);
+      super("Missing Accessories", null, 490, 300);
+   }
+
+   @Override
+   protected String sub() {
+      return this.ready && this.w >= 440 ? this.list.size() + " left" : "";
    }
 
    @Override
    protected void init() {
-      this.pw = Math.min(this.width - 16, 400);
-      this.ph = Math.min(this.height - 16, 300);
-      this.px = (this.width - this.pw) / 2;
-      this.py = (this.height - this.ph) / 2;
+      super.init();
       MissingAccessories.INSTANCE.fetch();
       SkyNetworth.loadItems();
       this.builtFor = -1;
@@ -67,33 +75,32 @@ final class MissingScreen extends FluffyBaseScreen {
       boolean prices = SkyNetworth.ready();
       if (misc == null || !prices) return;
       this.list = AccessoryMath.find(SkyNetworth.itemList(), misc, MissingAccessories.INSTANCE.owned(), SkyNetworth::price);
-      int mp = 0, priced = 0;
+      this.allMp = this.buyMp = this.bestMp = this.buyable = 0;
+      this.buyCost = this.bestCost = 0.0;
       for (AccessoryMath.Missing m : this.list) {
+         this.allMp += m.gain();
          if (m.price() > 0) {
-            priced++;
-            mp += m.gain();
+            this.buyMp += m.gain();
+            this.buyCost += m.price();
+            // The list comes with the best value first.
+            if (this.buyable++ < 5) {
+               this.bestMp += m.gain();
+               this.bestCost += m.price();
+            }
          }
       }
-      this.summary = priced + " to buy (+" + mp + " MP), " + (this.list.size() - priced) + " not sold";
-      this.scroll = this.clamp(this.scroll);
+      this.ready = true;
+      this.sort();
    }
 
-   private int top() {
-      return this.py + 34;
-   }
-
-   private int listH() {
-      return this.ph - 34 - 18;
-   }
-
-   private int clamp(int v) {
-      return Math.max(0, Math.min(Math.max(0, this.list.size() * ROW - this.listH()), v));
-   }
-
-   private int rowAt(double mx, double my) {
-      if (mx < this.px + 6 || mx >= this.px + this.pw - 10 || my < this.top() || my >= this.top() + this.listH()) return -1;
-      int i = (int)(my - this.top() + this.scroll) / ROW;
-      return i < this.list.size() ? i : -1;
+   private void sort() {
+      this.shown = new ArrayList<>(this.list);
+      Comparator<AccessoryMath.Missing> sold = Comparator.comparing(m -> m.price() <= 0);
+      if (order == 1) {
+         this.shown.sort(sold.thenComparingDouble(AccessoryMath.Missing::price));
+      } else if (order == 2) {
+         this.shown.sort(sold.thenComparingInt(m -> -m.gain()));
+      }
    }
 
    private static String coins(double v) {
@@ -114,69 +121,69 @@ final class MissingScreen extends FluffyBaseScreen {
       };
    }
 
-   @Override
-   public boolean mouseClicked(MouseButtonEvent e, boolean doubled) {
-      if (Keys.button(e) == 0) {
-         int i = this.rowAt(e.x(), e.y());
-         if (i >= 0 && this.list.get(i).price() > 0) {
-            this.minecraft.gui.setScreen(null);
-            this.minecraft.player.connection.sendCommand("ahs " + this.list.get(i).name());
-            return true;
-         }
-      }
-      return super.mouseClicked(e, doubled);
+   private void search(AccessoryMath.Missing m) {
+      this.minecraft.gui.setScreen(null);
+      this.minecraft.player.connection.sendCommand("ahs " + m.name());
    }
 
    @Override
-   public boolean mouseScrolled(double mx, double my, double sx, double sy) {
-      this.scroll = this.clamp(this.scroll - (int)(sy * ROW * 2));
-      return true;
-   }
-
-   @Override
-   public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float dt) {
+   protected void draw(GuiGraphicsExtractor g) {
       this.build();
-      Theme.panel(g, this.px, this.py, this.pw, this.ph);
-      g.text(this.font, "Missing Accessories", this.px + 8, this.py + 7, 0xFFFFFFFF, true);
-      g.text(this.font, this.summary, this.px + 8, this.py + 21, FluffyScreen.TEXT_DIM, false);
-      String head = "cheapest MP first";
-      g.text(this.font, head, this.px + this.pw - 8 - this.font.width(head), this.py + 7, FluffyScreen.TEXT_MUTED, false);
-      int top = this.top(), h = this.listH(), w = this.pw - 16;
-      Draw.roundFill(g, this.px + 6, top, this.pw - 12, h, 4, Theme.sunken());
-      g.enableScissor(this.px, top, this.px + this.pw, top + h);
-      int over = this.rowAt(mx, my);
+      int sw = Ui.segWidth(this.font, ORDER);
+      this.seg(g, this.right() - sw, this.y + 9, sw, 19, ORDER, order, i -> {
+         order = i;
+         this.sort();
+         this.scroll.top();
+      });
+      int aw = this.w >= 440 ? 122 : 0;
+      int top = this.top(), h = this.bottom() - top;
+      int lx = this.left() - 4, lw = this.right() - lx - (aw == 0 ? 4 : aw + 14);
       ItemStack tip = ItemStack.EMPTY;
-      for (int i = this.scroll / ROW; i < this.list.size() && i * ROW - this.scroll < h; i++) {
-         AccessoryMath.Missing m = this.list.get(i);
-         int y = top + i * ROW - this.scroll;
-         if (i == over) Draw.roundFill(g, this.px + 7, y + 1, w - 2, ROW - 2, 3, Theme.cardHover());
+      int y0 = this.beginScroll(g, this.scroll, lx, top, lw, h);
+      for (int i = this.scroll.offset() / ROW; i < this.shown.size() && i * ROW - this.scroll.offset() < h; i++) {
+         AccessoryMath.Missing m = this.shown.get(i);
+         int y = y0 + i * ROW;
+         boolean sold = m.price() > 0;
+         if (sold && this.over(lx, y, lw, ROW - 2)) Draw.roundFill(g, lx, y, lw, ROW - 2, Math.min(Theme.radius(), 6), Theme.card());
          ItemRepo.Entry entry = ItemRepo.get(m.id());
          ItemStack icon = entry != null ? entry.stack() : null;
-         if (icon != null) g.item(icon, this.px + 9, y + 3);
-         String price = m.price() > 0 ? coins(m.price()) : "not sold";
-         String per = m.price() > 0 ? "+" + m.gain() + " MP, " + coins(m.perMp()) + " each" : "+" + m.gain() + " MP";
-         int right = this.px + this.pw - 12;
-         g.text(this.font, price, right - this.font.width(price), y + 3, m.price() > 0 ? 0xFFFFD040 : FluffyScreen.TEXT_MUTED, false);
-         g.text(this.font, per, right - this.font.width(per), y + 13, FluffyScreen.TEXT_DIM, false);
-         int room = w - 40 - Math.max(this.font.width(price), this.font.width(per));
-         g.text(this.font, this.font.plainSubstrByWidth(color(m.tier()) + m.name(), room), this.px + 29, y + 3, FluffyScreen.TEXT, false);
+         if (icon != null) {
+            item(g, icon, lx + 6, y + 7, 16);
+            if (this.over(lx + 4, y + 5, 20, 20)) tip = icon;
+         }
+         String price = sold ? coins(m.price()) : "Not sold";
+         String gain = "+" + m.gain() + " MP";
+         this.rightText(g, price, lx + lw - 7, y + 11, sold ? Ui.GOLD : FluffyScreen.TEXT_MUTED);
+         this.rightText(g, gain, lx + lw - 56, y + 11, FluffyScreen.ACCENT);
+         int room = lw - 29 - 62 - Fonts.width(this.font, gain);
+         this.fit(g, color(m.tier()) + m.name(), lx + 29, y + 5, room, FluffyScreen.TEXT);
+         String line = sold ? coins(m.perMp()) + " coins per power" : "";
          if (m.from() != null) {
             ItemRepo.Entry from = ItemRepo.get(m.from());
-            String s = "upgrades your " + (from != null ? from.name.replaceAll("§.", "") : m.from());
-            g.text(this.font, this.font.plainSubstrByWidth(s, room), this.px + 29, y + 13, FluffyScreen.TEXT_MUTED, false);
+            line = "Upgrades your " + (from != null ? from.name.replaceAll("§.", "") : m.from()) + (line.isEmpty() ? "" : ", " + line);
          }
-         if (i == over && icon != null && mx < this.px + 27) tip = icon;
+         this.fit(g, line.isEmpty() ? "Earned, not bought" : line, lx + 29, y + 16, room, FluffyScreen.TEXT_DIM);
+         if (sold) this.hit(lx, y, lw, ROW - 2, () -> this.search(m));
       }
-      g.disableScissor();
-      if (this.list.size() * ROW > h) {
-         int size = Math.max(12, h * h / (this.list.size() * ROW));
-         Draw.roundFill(g, this.px + this.pw - 9, top + (h - size) * this.scroll / (this.list.size() * ROW - h), 2, size, 1, Theme.accent(0.6F));
+      this.endScroll(g, this.scroll, this.shown.size() * ROW - 2);
+      if (this.shown.isEmpty()) this.centerText(g, this.ready ? "Nothing missing" : "Loading items and prices...", lx, top + h / 2 - 4, lw, FluffyScreen.TEXT_DIM);
+      if (aw > 0) {
+         int ax = this.right() - aw;
+         this.card(g, ax, top, aw, 116);
+         this.text(g, "You can still get", ax + 10, top + 10, FluffyScreen.TEXT_DIM);
+         Fonts.title(g, this.font, "+" + this.allMp + " MP", ax + 10, top + 23, 1.5F, FluffyScreen.TEXT);
+         this.pair(g, ax + 10, top + 48, aw - 20, "Buyable", "+" + this.buyMp + " MP", Ui.OK);
+         this.pair(g, ax + 10, top + 63, aw - 20, "Cost", coins(this.buyCost), Ui.GOLD);
+         this.pair(g, ax + 10, top + 82, aw - 20, "Best 5", "+" + this.bestMp + " MP", FluffyScreen.ACCENT);
+         this.pair(g, ax + 10, top + 97, aw - 20, "Cost", coins(this.bestCost), Ui.GOLD);
+         String foot = MissingAccessories.INSTANCE.apiState;
+         if (foot.isEmpty()) foot = MissingAccessories.INSTANCE.knowsBag() ? "Click a row to search for it on the Auction House." : "Open your Accessory Bag once, so it knows what you have.";
+         int fy = top + 126;
+         for (String l : Ui.wrap(this.font, foot, aw - 4, 5)) {
+            this.text(g, l, ax + 2, fy, FluffyScreen.TEXT_DIM);
+            fy += 11;
+         }
       }
-      if (this.list.isEmpty()) g.text(this.font, this.builtAt >= 0 && !this.summary.isEmpty() ? "Nothing missing" : "Loading items and prices...", this.px + 12, top + 6, FluffyScreen.TEXT_DIM, false);
-      String foot = MissingAccessories.INSTANCE.apiState;
-      if (foot.isEmpty()) foot = MissingAccessories.INSTANCE.knowsBag() ? "Click a row to search the Auction House" : "Open your Accessory Bag once so it knows what you have";
-      g.text(this.font, FluffyScreen.fit(this.font, foot, this.pw - 16), this.px + 8, this.py + this.ph - 13, FluffyScreen.TEXT_MUTED, false);
-      super.extractRenderState(g, mx, my, dt);
-      if (!tip.isEmpty()) g.setTooltipForNextFrame(this.font, tip, mx, my);
+      if (!tip.isEmpty()) g.setTooltipForNextFrame(this.font, tip, this.mx, this.my);
    }
 }
