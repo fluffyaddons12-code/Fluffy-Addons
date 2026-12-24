@@ -3,10 +3,12 @@ package com.fluffyaddons.features.chatsearch;
 import com.fluffyaddons.core.ui.FluffyScreen;
 import com.fluffyaddons.core.ui.Fonts;
 import com.fluffyaddons.core.ui.PixelIcons;
+import net.minecraft.client.gui.ComponentPath;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.client.gui.navigation.FocusNavigationEvent;
 import net.minecraft.network.chat.Component;
 
 /** The search box, in the gap between the chat and the line you type in. */
@@ -21,6 +23,12 @@ final class SearchBox extends EditBox {
       this.setMaxLength(100);
       this.setTooltip(Tooltip.create(Component.literal("Right-click a message to see it in the whole chat. Esc closes the search.")));
       this.visible = false;
+   }
+
+   /** Only a click or Ctrl+F selects it, never the arrow keys or Tab from the chat line. */
+   @Override
+   public ComponentPath nextFocusPath(FocusNavigationEvent event) {
+      return null;
    }
 
    @Override

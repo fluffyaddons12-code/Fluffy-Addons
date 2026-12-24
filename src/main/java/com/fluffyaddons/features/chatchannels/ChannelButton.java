@@ -3,10 +3,12 @@ package com.fluffyaddons.features.chatchannels;
 import com.fluffyaddons.core.ui.Fonts;
 import com.fluffyaddons.core.ui.Theme;
 import com.fluffyaddons.core.util.Chat;
+import net.minecraft.client.gui.ComponentPath;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.client.gui.navigation.FocusNavigationEvent;
 import net.minecraft.network.chat.Component;
 
 /** One channel's button; solid while that channel is the one you talk in. */
@@ -29,6 +31,12 @@ final class ChannelButton extends Button {
    @Override
    public boolean shouldTakeFocusAfterInteraction() {
       return false;
+   }
+
+   /** The arrow keys and Tab never select it: they belong to the chat line. */
+   @Override
+   public ComponentPath nextFocusPath(FocusNavigationEvent event) {
+      return null;
    }
 
    @Override
