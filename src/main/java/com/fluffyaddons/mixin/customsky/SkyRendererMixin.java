@@ -28,9 +28,25 @@ public abstract class SkyRendererMixin {
       if (CustomSky.drawsEnd()) SkyHook.draw(pass);
    }
 
-   @Inject(method = {"renderSun", "renderMoon", "renderSunriseAndSunset"}, at = @At("HEAD"), cancellable = true)
-   private void fluffy$noSun(CallbackInfo ci) {
-      if (CustomSky.hidesSun()) ci.cancel();
+   @Inject(method = "renderDarkDisc", at = @At("HEAD"), cancellable = true)
+   private void fluffy$noFloor(CallbackInfo ci) {
+      if (CustomSky.hidesDarkDisc()) ci.cancel();
+   }
+
+   /** The sky draws its own sunset glow when it follows the time. */
+   @Inject(method = "renderSunriseAndSunset", at = @At("HEAD"), cancellable = true)
+   private void fluffy$noGlow(CallbackInfo ci) {
+      if (CustomSky.hidesSun() || CustomSky.hidesGlow()) ci.cancel();
+   }
+
+   @Inject(method = "renderSun", at = @At("HEAD"), cancellable = true)
+   private void fluffy$sun(CallbackInfo ci) {
+      if (CustomSky.hidesSun() || CustomSky.hidesLowSun()) ci.cancel();
+   }
+
+   @Inject(method = "renderMoon", at = @At("HEAD"), cancellable = true)
+   private void fluffy$moon(CallbackInfo ci) {
+      if (CustomSky.hidesMoon()) ci.cancel();
    }
 
    @Inject(method = "renderStars", at = @At("HEAD"), cancellable = true)

@@ -13,6 +13,13 @@ layout(std140) uniform SkyConfig {
     vec4 Motion;  // turning, cloud movement, pulse, tilt
     vec4 Hole;    // direction, radius in radians
     vec4 Extra;   // horizon fade, disc spin, coloured stars
+    vec4 Sun;     // sun direction x and y (it moves east to west), how much it is day, star angle
+    vec4 Glow;    // sunrise and sunset colour, strength
+    vec4 Day;     // the game's sky colour, moon phase
+    vec4 Moon;    // moon direction x and y, radius in radians, style (0 = the game's moon)
+    vec4 MoonLook; // tint, glow
+    vec4 Disc;    // sun direction x and y, radius in radians, style (0 = the game's sun)
+    vec4 DiscLook; // tint, glow
 };
 
 layout(location = 0) in vec2 texCoord;
@@ -103,7 +110,7 @@ vec3 clouds(vec3 d, int style) {
         for (int i = 0; i < 3; i++) {
             float k = float(i);
             float base = 0.22 + 0.13 * k + 0.07 * sin(round * (3.0 + k) + t * 0.12 + k * 2.0) + 0.04 * sin(round * (7.0 + 2.0 * k) - t * 0.2);
-            float h = d.y - base;
+            float h = abs(d.y) - base;
             float curtain = h < 0.0 ? exp(h * 45.0) : exp(-h * 7.0);
             float rays = textureLod(CloudSampler, vec2(uv.x * 3.0 + t * 0.004 + k * 0.31, 0.5 + 0.03 * k), 0.0).g;
             c += mix(First.rgb, Second.rgb, clamp(h * 4.0, 0.0, 1.0)) * curtain * (0.15 + 0.85 * rays) * strength * 0.75;
@@ -116,6 +123,106 @@ vec3 clouds(vec3 d, int style) {
     c += Second.rgb * g * strength * 0.6;
     c += vec3(r * g) * strength * (style == 1 ? 0.35 : 0.2);
     return c * (1.0 - one.b * (style == 1 ? 0.75 : 0.35) * min(strength, 1.0));
+}
+
+// The moon as a lit ball, drawn over whatever is behind it.
+vec3 moon(vec3 world, vec3 colour, float pixel) {
+    vec3 at = vec3(Moon.x, Moon.y, 0.0);
+    float up = smoothstep(-0.15, 0.02, at.y);
+    if (up <= 0.0 || dot(world, at) <= 0.0) return colour;
+    vec3 right = vec3(0.0, 0.0, 1.0);
+    vec3 top = cross(right, at);
+    vec2 p = vec2(dot(world, right), dot(world, top)) / Moon.z;
+    float far = length(p);
+    if (far > 6.0) return colour;
+    int style = int(Moon.w + 0.5) - 1;
+    float soft = max(pixel / Moon.z, 0.02);
+    float phase = Day.w / 8.0 * 2.0 * PI;
+    bool phased = style == 0 || style == 2;
+    vec3 tint = style == 0 ? vec3(0.92, 0.93, 0.98) : style == 2 ? vec3(0.95, 0.25, 0.16) : MoonLook.rgb;
+    float seen = phased ? 0.3 + 0.7 * (0.5 + 0.5 * cos(phase)) : 1.0;
+    colour += tint * MoonLook.w * seen * up * (exp(-max(far - 1.0, 0.0) * 2.2) * 0.35 + exp(-far * 0.6) * 0.12);
+
+    float ball = smoothstep(1.0 + soft, 1.0 - soft, far) * up;
+    if (ball > 0.0) {
+        vec3 n = vec3(p, sqrt(max(1.0 - far * far, 0.0)));
+        vec3 face;
+        float noise = textureLod(CloudSampler, p * 0.09 + vec2(0.31, 0.5), 0.0).g;
+        float fine = textureLod(CloudSampler, p * 0.23 + vec2(0.62, 0.45), 0.0).r;
+        if (style == 1) {
+            face = mix(tint, vec3(1.0), 0.1 + 0.5 * n.z * n.z) * (0.9 + 0.2 * fine);
+        } else if (style == 3) {
+            // Bands round the planet.
+            float band = 0.5 + 0.5 * sin((p.y + p.x * 0.25) * 11.0 + noise * 4.0);
+            float light = clamp(dot(n, normalize(vec3(-0.6, 0.4, 0.7))), 0.0, 1.0);
+            face = mix(tint * 0.55, mix(tint, vec3(1.0), 0.45), band) * (0.12 + 0.95 * light);
+        } else {
+            float seas = smoothstep(0.25, 0.75, noise);
+            float craters = 1.0;
+            for (int i = 0; i < 9; i++) {
+                float k = float(i);
+                vec2 c = vec2(hash(vec3(k, 1.0, 5.0)), hash(vec3(k, 2.0, 5.0))) * 1.6 - 0.8;
+                float r = 0.06 + 0.16 * hash(vec3(k, 3.0, 5.0));
+                float q = length(p - c) / r;
+                craters += smoothstep(1.25, 1.0, q) * smoothstep(0.7, 1.0, q) * 0.14 - smoothstep(1.0, 0.6, q) * 0.12;
+            }
+            float light = smoothstep(-0.12, 0.25, dot(n, vec3(sin(phase), 0.0, cos(phase))));
+            face = tint * (1.0 - 0.38 * seas + 0.25 * (fine - 0.5)) * craters * (0.55 + 0.45 * n.z) * (0.07 + 0.93 * light);
+        }
+        colour = mix(colour, face, ball);
+    }
+    if (style == 3) {
+        vec2 q = vec2(p.x * 0.94 + p.y * 0.34, (p.y * 0.94 - p.x * 0.34) * 3.6);
+        float r = length(q);
+        float ring = smoothstep(1.3, 1.45, r) * (1.0 - smoothstep(2.1, 2.3, r)) * (0.6 + 0.4 * sin(r * 26.0));
+        // The far half goes behind the planet.
+        if (q.y > 0.0) ring *= 1.0 - ball;
+        colour = mix(colour, mix(tint, vec3(1.0), 0.55), ring * 0.85 * up);
+    }
+    return colour;
+}
+
+// The sun, drawn over whatever is behind it.
+vec3 sun(vec3 world, vec3 colour, float pixel) {
+    vec3 at = vec3(Disc.x, Disc.y, 0.0);
+    float up = smoothstep(-0.15, 0.02, at.y);
+    if (up <= 0.0 || dot(world, at) <= 0.0) return colour;
+    vec3 right = vec3(0.0, 0.0, 1.0);
+    vec3 top = cross(right, at);
+    vec2 p = vec2(dot(world, right), dot(world, top)) / Disc.z;
+    float far = length(p);
+    if (far > 7.0) return colour;
+    int style = int(Disc.w + 0.5) - 1;
+    float soft = max(pixel / Disc.z, 0.02);
+    vec3 tint = DiscLook.rgb;
+    float out1 = max(far - 1.0, 0.0);
+    // Fades to nothing before the cut at seven radii.
+    float edge = 1.0 - smoothstep(4.5, 7.0, far);
+    float halo = (exp(-out1 * 2.0) * 0.6 + exp(-far * 0.55) * 0.3) * DiscLook.w * edge;
+    float ball = smoothstep(1.0 + soft, 1.0 - soft, far) * up;
+    float angle = atan(p.y, p.x) / (2.0 * PI);
+    if (style == 2) { // eclipse: a black disc inside a thin ragged crown
+        float flare = textureLod(CloudSampler, vec2(angle * 3.0 + Info.y * 0.004, 0.4), 0.0).g;
+        colour += mix(tint, vec3(1.0), exp(-out1 * 8.0)) * (exp(-out1 * (2.5 + 5.0 * (1.0 - flare))) * edge + halo * 0.4) * up;
+        return mix(colour, vec3(0.012, 0.008, 0.02), ball);
+    }
+    colour += tint * halo * up;
+    vec3 face;
+    if (style == 0) { // slowly boiling surface with rays
+        vec2 flow = vec2(Info.y * 0.006, 0.0);
+        float a = textureLod(CloudSampler, p * 0.11 + vec2(0.4, 0.5) + flow, 0.0).r;
+        float b = textureLod(CloudSampler, p * 0.23 + vec2(0.7, 0.45) - flow, 0.0).g;
+        face = mix(tint * 0.85, vec3(1.0, 0.97, 0.85), clamp(0.25 + a * 0.8 + b * 0.5 - far * far * 0.35, 0.0, 1.0));
+        float rays = 0.5 + 0.3 * sin(angle * 2.0 * PI * 9.0 + Info.y * 0.3) + 0.2 * sin(angle * 2.0 * PI * 17.0 - Info.y * 0.5);
+        colour += tint * rays * exp(-out1 * 1.3) * DiscLook.w * edge * (1.0 - ball) * up;
+    } else if (style == 1) {
+        face = mix(tint, vec3(1.0), 0.85 - 0.6 * min(far * far, 1.0));
+    } else { // yellow above, the colour below, cut by dark stripes that widen downwards
+        face = mix(tint * vec3(1.0, 0.45, 1.1), mix(tint, vec3(1.0, 0.95, 0.5), 0.6), clamp(p.y * 0.55 + 0.5, 0.0, 1.0));
+        float below = clamp(-p.y + 0.15, 0.0, 1.0);
+        ball *= below <= 0.0 ? 1.0 : smoothstep(below * 0.55 - 0.08, below * 0.55 + 0.08, fract(p.y * 4.5 - Info.y * 0.15));
+    }
+    return mix(colour, face, ball);
 }
 
 void main() {
@@ -131,6 +238,7 @@ void main() {
     // The sky leans by the tilt and turns slowly about its own axis.
     float ct = cos(Motion.w), st = sin(Motion.w);
     float spin = Info.y * Motion.x * 0.02;
+    float sa = sin(Sun.w), ca = cos(Sun.w);
     float cs = cos(spin), ss = sin(spin);
     vec3 look = world;
     float bend = 0.0;
@@ -146,17 +254,39 @@ void main() {
             look = normalize(world + normalize(world - Hole.xyz + 1e-5) * bend);
         }
     }
-    vec3 d = vec3(look.x, ct * look.y - st * look.z, st * look.y + ct * look.z);
+    // Clouds and stars rise and set with the time, as the game's stars do.
+    vec3 timed = vec3(ca * look.x + sa * look.y, ca * look.y - sa * look.x, look.z);
+    vec3 d = vec3(timed.x, ct * timed.y - st * timed.z, st * timed.y + ct * timed.z);
     d = vec3(cs * d.x - ss * d.z, d.y, ss * d.x + cs * d.z);
     // Gradient and aurora stay level with the horizon.
     vec3 colour = clouds(style == 5 || style == 6 ? look : d, style);
+    float day = Sun.z;
+    if (day > 0.0) {
+        // By day the clouds turn into pale washes of their colours over blue sky.
+        vec3 extra = max(colour - Back.rgb, 0.0);
+        float thick = clamp(max(max(extra.r, extra.g), extra.b) * 1.2, 0.0, 0.8);
+        vec3 tint = extra / max(max(max(extra.r, extra.g), extra.b), 0.001);
+        vec3 light = mix(Day.rgb, mix(tint, vec3(1.0), 0.25), thick);
+        colour = mix(colour, light, day * (style == 5 ? 0.85 : 1.0));
+    }
 
+    float dark = 1.0 - 0.92 * day;
     if (Stars.x > 0.0) {
         float size = 0.0016 * Stars.y;
-        colour += starLayer(d, 60.0, Stars.x * 0.55, size, pixel);
-        colour += starLayer(d, 140.0, Stars.x * 0.35, size * 0.55, pixel) * 0.7;
+        colour += starLayer(d, 60.0, Stars.x * 0.55, size, pixel) * dark;
+        colour += starLayer(d, 140.0, Stars.x * 0.35, size * 0.55, pixel) * 0.7 * dark;
     }
-    if (Stars.w > 0.5) colour += shooting(world);
+    if (Stars.w > 0.5) colour += shooting(world) * dark;
+
+    if (Glow.a > 0.0) {
+        // Strongest along the horizon on the sun's side, with a faint ring all the way round.
+        float side = max(dot(normalize(world.xz + vec2(1e-5, 0.0)), vec2(sign(Sun.x), 0.0)), 0.0);
+        float low = exp(-abs(world.y) * 3.5);
+        colour = mix(colour, Glow.rgb, Glow.a * low * (0.25 + 0.75 * side * side));
+    }
+
+    if (Disc.w > 0.5) colour = sun(world, colour, pixel);
+    if (Moon.w > 0.5) colour = moon(world, colour, pixel);
 
     if (style == 2 && away < 12.0) {
         vec2 p = vec2(dot(world - Hole.xyz, right), dot(world - Hole.xyz, top)) / Hole.w;
