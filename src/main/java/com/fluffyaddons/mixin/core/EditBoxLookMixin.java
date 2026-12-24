@@ -7,9 +7,11 @@ import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -41,6 +43,19 @@ public abstract class EditBoxLookMixin {
       } finally {
          Fonts.ownPass(own);
       }
+   }
+
+   /** The hint ends with "..." where it doesn't fit; the game would write on past the box. */
+   @WrapOperation(method = "extractWidgetRenderState", at = @At(value = "INVOKE",
+      target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;text(Lnet/minecraft/client/gui/Font;Lnet/minecraft/network/chat/Component;III)V"))
+   private void fluffy$hint(GuiGraphicsExtractor g, Font font, Component hint, int x, int y, int color, Operation<Void> original) {
+      if (!WidgetLook.ours()) {
+         original.call(g, font, hint, x, y, color);
+         return;
+      }
+      String text = hint.getString();
+      String shown = FluffyScreen.fit(font, text, ((EditBox) (Object) this).getInnerWidth());
+      original.call(g, font, shown.equals(text) ? hint : Component.literal(shown).withStyle(hint.getStyle()), x, y, color);
    }
 
    // Everything that measures the text has to use the same font, or the cursor lands beside the letters.

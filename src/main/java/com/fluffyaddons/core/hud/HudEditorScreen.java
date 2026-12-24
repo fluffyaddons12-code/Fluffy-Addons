@@ -190,6 +190,7 @@ public class HudEditorScreen extends WindowScreen {
          this.drawTag(g, hover);
       }
       String help = this.list ? "Click one to show or hide it here (the module stays on), right-click for its settings" : "Drag to move, scroll to resize, hold Shift for no snapping";
+      help = FluffyScreen.fit(this.font, help, this.width - 12);
       Fonts.text(g, this.font, help, (this.width - Fonts.width(this.font, help)) / 2, this.height - 12, 0xFFD9D2EA, true);
       if (this.inspecting()) {
          this.drawInspector(g);

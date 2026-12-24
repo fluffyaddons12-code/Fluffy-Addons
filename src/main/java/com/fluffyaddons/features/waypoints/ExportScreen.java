@@ -1,6 +1,7 @@
 package com.fluffyaddons.features.waypoints;
 
 import com.fluffyaddons.core.ui.Draw;
+import com.fluffyaddons.core.ui.Fonts;
 import com.fluffyaddons.core.ui.PixelIcons;
 import com.fluffyaddons.core.ui.Theme;
 import com.fluffyaddons.core.ui.Ui;
@@ -77,7 +78,7 @@ final class ExportScreen extends Menu {
       for (int at = 0; !this.code.isEmpty() && at < s.length() && this.lines.size() < 24;) {
          int end = s.indexOf('\n', at);
          String part = s.substring(at, end < 0 ? s.length() : end);
-         String line = this.font.plainSubstrByWidth(part, this.right() - this.left() - 16);
+         String line = Fonts.cut(this.font, part, this.right() - this.left() - 16);
          this.lines.add(line);
          at += line.length() < part.length() ? Math.max(1, line.length()) : part.length() + 1;
       }
@@ -107,15 +108,36 @@ final class ExportScreen extends Menu {
       int x = this.left();
       int w = this.right() - x;
       int y = this.top();
-      this.text(g, "Made for", x, y, DIM);
-      y += 12;
       List<Export.Target> targets = this.targets();
       int columns = Math.min(4, targets.size());
+      int lines = (targets.size() + columns - 1) / columns;
+      int by = this.bottom() - 19;
+      int line = 20;
+      int options = this.options(g, x, 0, w, line, false);
+      int list = this.routes.size() > 1 ? 43 : 0;
+      int space = by - 23 - options - y - 16 - lines * 25 - list;
+      if (space < 42) {
+         // A small screen: the rows move together so the code keeps its place.
+         line = 17;
+         space += options;
+         options = this.options(g, x, 0, w, line, false);
+         space -= options;
+      }
+      // A very small one shows how long the code is instead of the code.
+      boolean tiny = space < 19;
+      int step = tiny ? 22 : 25;
+      if (tiny) {
+         line = 15;
+         options = this.options(g, x, 0, w, line, false);
+      } else {
+         this.text(g, "Made for", x, y, DIM);
+         y += 12;
+      }
       int cell = (w - 4 * (columns - 1)) / columns;
       for (int i = 0; i < targets.size(); i++) {
          Export.Target t = targets.get(i);
          int cx = x + i % columns * (cell + 4);
-         int cy = y + i / columns * 25;
+         int cy = y + i / columns * step;
          boolean on = t == this.target;
          boolean over = this.over(cx, cy, cell, 21);
          Draw.roundFill(g, cx, cy, cell, 21, Math.min(Theme.radius(), 7), on || over ? Theme.raised() : Theme.card());
@@ -128,33 +150,25 @@ final class ExportScreen extends Menu {
             this.write();
          });
       }
-      y += (targets.size() + columns - 1) / columns * 25 + 4;
+      y += lines * step + 4;
 
-      int by = this.bottom() - 19;
-      int line = 20;
-      int options = this.options(g, x, 0, w, line, false);
-      if (by - 7 - options - 16 - y < 42) {
-         // A small screen: the rows move together so the code keeps its place.
-         line = 17;
-         options = this.options(g, x, 0, w, line, false);
-      }
       int optionsY = by - 7 - options;
       if (this.routes.size() > 1) {
-         int listH = Math.min(this.routes.size() * 18, Math.max(36, (optionsY - y - 70) / 18 * 18));
+         int listH = tiny ? Math.min(this.routes.size() * 18, Math.max(18, optionsY - y - 30)) : Math.min(this.routes.size() * 18, Math.max(36, (optionsY - y - 70) / 18 * 18));
          this.list(g, x, y, w, listH);
          y += listH + 7;
       }
       int n = this.code.length();
-      int boxH = Math.max(19, optionsY - 14 - y);
+      int boxH = Math.max(19, optionsY - (tiny ? 4 : 14) - y);
       Draw.roundFill(g, x, y, w, boxH, Math.min(Theme.radius(), 7), Theme.sunken());
       int room = Math.max(1, (boxH - 10) / 11);
-      for (int i = 0; i < Math.min(room, this.lines.size()); i++) {
+      for (int i = 0; i < Math.min(tiny && n > 0 ? 0 : room, this.lines.size()); i++) {
          boolean cut = !this.code.isEmpty() && i == room - 1 && this.lines.size() > room;
-         this.text(g, cut ? this.font.plainSubstrByWidth(this.lines.get(i), w - 26) + "..." : this.lines.get(i), x + 8, y + 7 + i * 11, this.code.isEmpty() ? Ui.WARN : DIM);
+         this.text(g, cut ? Fonts.cut(this.font, this.lines.get(i), w - 16 - Fonts.width(this.font, "...")) + "..." : this.lines.get(i), x + 8, y + 7 + i * 11, this.code.isEmpty() ? Ui.WARN : DIM);
       }
       if (n > 0) {
          String fits = n <= COMMAND ? "Fits in chat" : n <= CHAT ? "Fits in chat, too long for /pc" : "Too long for chat";
-         this.fit(g, String.format(java.util.Locale.ROOT, "%,d characters. ", n) + fits, x, optionsY - 11, w, n <= COMMAND ? Ui.OK : n <= CHAT ? Ui.WARN : DIM);
+         this.fit(g, String.format(java.util.Locale.ROOT, "%,d characters. ", n) + fits, tiny ? x + 8 : x, tiny ? y + (boxH - 7) / 2 : optionsY - 11, tiny ? w - 16 : w, n <= COMMAND ? Ui.OK : n <= CHAT ? Ui.WARN : DIM);
       }
       this.options(g, x, optionsY, w, line, true);
 

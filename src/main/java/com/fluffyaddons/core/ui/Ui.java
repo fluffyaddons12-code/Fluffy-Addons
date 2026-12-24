@@ -107,13 +107,22 @@ public final class Ui {
       for (int i = 0; i < options.length; i++) {
          String s = Draw.title(options[i]);
          int tw = Fonts.width(f, s);
-         int cw = tw + 2 * SEG_PAD + share(extra, i, options.length);
+         int cw = extra < 0 ? tight(w, i, options.length) : tw + 2 * SEG_PAD + share(extra, i, options.length);
+         if (tw > cw - 4) {
+            s = FluffyScreen.fit(f, s, cw - 4);
+            tw = Fonts.width(f, s);
+         }
          if (i == selected) {
             Draw.roundFill(g, cx, y + 1, cw, h - 2, Math.min(Theme.radius(), 4), Theme.raised());
          }
          Fonts.text(g, f, s, cx + (cw - tw) / 2, y + (h - 7) / 2, i == selected || i == hover ? FluffyScreen.TEXT : FluffyScreen.TEXT_DIM, false);
          cx += cw;
       }
+   }
+
+   /** A choice's width when they don't all fit at their own: the same for each. */
+   private static int tight(int w, int i, int n) {
+      return (w - 2) * (i + 1) / n - (w - 2) * i / n;
    }
 
    private static int share(int extra, int i, int n) {
@@ -128,7 +137,7 @@ public final class Ui {
       int extra = w - segWidth(f, options);
       int cx = x + 1;
       for (int i = 0; i < options.length; i++) {
-         cx += Fonts.width(f, Draw.title(options[i])) + 2 * SEG_PAD + share(extra, i, options.length);
+         cx += extra < 0 ? tight(w, i, options.length) : Fonts.width(f, Draw.title(options[i])) + 2 * SEG_PAD + share(extra, i, options.length);
          if (mx < cx) {
             return i;
          }
@@ -170,6 +179,7 @@ public final class Ui {
       StringBuilder line = new StringBuilder();
       String[] words = text.split(" ");
       for (String word : words) {
+         word = FluffyScreen.fit(f, word, width);
          String next = line.isEmpty() ? word : line + " " + word;
          if (line.isEmpty() || Fonts.width(f, next) <= width) {
             line.setLength(0);
