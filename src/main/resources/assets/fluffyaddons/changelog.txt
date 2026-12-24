@@ -60,7 +60,7 @@
 
 ## 1.21.85
 * Custom Sky has its own sun and moon, goes all the way around and follows the time of day
-* Cleaner menus: every screen of the mod has the same calm, simple look, and module settings slide in beside the list
+* Cleaner menus: the mod menu, module settings, menu settings, changelog and Edit GUI have a calm, simple look
 * Custom Weather: snow now has walls from every side
 * Hand Customization has a Pattern size slider
 - Mod menu: categories with icons on the left, one line about each module, a filter for what's on, and search that also finds settings
