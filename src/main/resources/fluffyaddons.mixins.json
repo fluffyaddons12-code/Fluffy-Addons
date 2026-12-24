@@ -111,7 +111,11 @@
 		"nametags.EntityNameStateMixin",
 		"nametags.NameTagDisplayMixin",
 		"nametags.ArmorStandNameMixin",
-		"scrolltooltips.TooltipPositionMixin"
+		"scrolltooltips.TooltipPositionMixin",
+		"customweather.WeatherLevelMixin",
+		"customweather.VanillaRainMixin",
+		"customweather.VanillaSplashMixin",
+		"customweather.WeatherFogMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1
