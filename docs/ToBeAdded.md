@@ -150,9 +150,9 @@ Every SkyBlock feature from the mods we track, by category, and whether Fluffy-A
 | Chalice highlight, egg hits display, beacon tracer |  |  |  |  |  |  |  |  |  |  |  |  | NoFrills | 1 |  |
 | Vengeance proc timer and damage tracker, carry counter |  |  |  |  |  |  |  |  |  |  |  |  | Zen, Athen | 2 | ✅ |
 | Boss HP indicator for any boss with time to kill (slayer phases are already in the slayer modules) |  |  |  | ● |  |  |  |  |  |  |  |  |  | 1 |  |
-| Slayer RNG meter display |  |  |  | ● |  |  |  |  |  |  |  |  |  | 1 |  |
+| Slayer RNG meter display |  |  |  | ● |  |  |  |  |  |  |  |  |  | 1 | ✅ |
 | Slayer cocoon alert, remaining kills to spawn, wrong slayer warning |  |  |  | ● |  |  |  |  |  |  |  |  |  | 1 |  |
-| Broken Hyperion warning |  |  |  | ● |  |  |  |  |  |  |  |  |  | 1 |  |
+| Broken Hyperion warning |  |  |  | ● |  |  |  |  |  |  |  |  |  | 1 | ✅ |
 
 ## Dungeons
 
@@ -291,6 +291,7 @@ Every SkyBlock feature from the mods we track, by category, and whether Fluffy-A
 | Separate inventory / tooltip scale |  |  |  |  |  |  |  |  |  |  |  | ● |  | 1 |  |
 | Inventory search |  | ● | ● | ● |  |  | ● |  | ● |  |  |  |  | 5 | ✅ |
 | Find any item: one search across storage, sacks, wardrobe, accessory bag and island chests |  |  |  |  |  |  |  |  |  |  |  |  | StorageLens (own license, *idea only*) | 1 | ✅ |
+| Missing accessory helper: what you don't own and the cheapest Magical Power to buy next |  |  |  |  |  |  |  |  |  |  |  |  |  | 0 | ✅ |
 | Wardrobe / loadout / pet keybinds | ● | ● | ● |  |  |  |  |  |  |  |  |  |  | 3 | ✅ |
 | Experiment solvers |  |  |  | ● | ● |  | ● |  |  |  |  |  |  | 3 | ✅ |
 | Sack value / display |  |  |  | ● |  |  |  |  |  |  | ● |  |  | 2 | ✅ |
@@ -302,7 +303,8 @@ Every SkyBlock feature from the mods we track, by category, and whether Fluffy-A
 | AH / BZ search, auction browser |  |  |  |  |  |  | ● |  |  |  |  |  |  | 1 |  |
 | Hotbar lock, durability bar, slot text |  |  |  |  |  |  | ● |  |  |  |  |  |  | 1 |  |
 | Inventory history log |  |  |  |  |  |  |  |  |  |  |  |  | Devonian | 1 |  |
-| Show missing enchants, trash highlighter |  |  |  |  |  |  |  |  |  |  |  |  | Zen | 1 |  |
+| Show missing enchants |  |  |  |  |  |  |  |  |  |  |  |  | Zen | 1 | ✅ |
+| Trash highlighter |  |  |  |  |  |  |  |  |  |  |  |  | Zen | 1 |  |
 | Item pickup log |  |  |  |  |  |  |  |  |  |  |  |  | Zen | 1 |  |
 | Anvil combine helper |  |  |  | ● |  |  |  |  |  |  |  |  | CookiesMod | 2 |  |
 | Reforge helper / reforge filter |  |  |  | ● |  |  |  |  |  |  |  |  | SBT | 2 |  |
