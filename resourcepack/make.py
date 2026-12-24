@@ -4,13 +4,13 @@
     python3 resourcepack/make.py <26.3 client.jar>
 
 Items, blocks and the HUD are drawn here: art.py holds the shapes and shade()
-lights them, with no outlines. Menus and worn armour recolour the client's own
-textures, so the jar is needed to build (it also gives the list of files each
-set must cover).
+lights them, with no outlines. Menus recolour the client's own textures, so the
+jar is needed to build (it also gives the list of files each set must cover).
 """
 import io
 import json
 import math
+import re
 import random
 import shutil
 import sys
@@ -54,11 +54,12 @@ RAMPS = {
     "copper": "6e2f22 9c4a34 cc6c4c e89272 f7c3a4",
     "iron": "6f6f7a 9a9aa6 c4c4ce e4e4ea ffffff",
     "golden": "95560f cc861a f2b630 ffd95a fff2ac",
-    "diamond": "4a3fb4 6f78e8 7fb4f8 a9e0ff effcff",
+    "diamond": "2f62bc 4c96e6 74c2fa a6e2ff effcff",
+    "amethyst": "4726a0 7448d8 a072f4 c8a2ff f1e2ff",
     "netherite": "1d1821 332a39 4d4353 6b6071 978b9c",
     "leather": "4d2c18 6f4226 935d39 b47c52 d3a17a",
     "chainmail": "3f4149 5f626c 83868f a8abb3 d2d4da",
-    "emerald": "0b5a30 159a4c 2fd06c 7df0a2 dcffe6",
+    "emerald": "0a5a2c 128a42 22b85a 5fe08a c0fbd0",
     "hilt": "1a1722 28242f 3a3546 524b61 756d8a",
     "violet": "2c1c5e 4a2fa0 6d48dc 9676fa c9bcfb",
     "string": "8d7fc4 a698dc c0b4f0 d9d0fb f4f0ff",
@@ -68,7 +69,6 @@ RAMPS = {
     "carrot": "a34508 d4640f f5861f ffab4a ffd796",
     "steak": "3e1d12 5b2c1b 7a3f27 985538 b87350",
     "fat": "9a6a48 c08e66 dcb48c efd2b0 fdeeda",
-    "pearl": "0c2f38 125a62 1c8f8c 4fcab8 c4fff0",
     "snow": "9fb4cc bfd0e2 dce8f3 f1f7fc ffffff",
     "cat": "5c48a8 8b76d6 b3a0f2 cfc2fc f1ebff",
 }
@@ -81,6 +81,21 @@ def tone(ramp, v):
     v = max(0, min(1, v)) * (len(ramp) - 1)
     i = min(int(v), len(ramp) - 2)
     return mix(ramp[i], ramp[i + 1], v - i)
+
+
+# Diamond things run from ice blue at the top left to violet at the bottom right.
+BLEND = ("diamond", "amethyst")
+
+
+def darker(ramp, t):
+    if isinstance(ramp, tuple):
+        return tuple(darker(r, t) for r in ramp)
+    return [mix(c, BLACK, t) for c in (RAMPS[ramp] if isinstance(ramp, str) else ramp)]
+
+
+def paint(ramp, v, t):
+    """Like tone(), but a pair of ramps is blended by t."""
+    return mix(tone(ramp[0], v), tone(ramp[1], v), max(0, min(1, t))) if isinstance(ramp, tuple) else tone(ramp, v)
 
 
 def cells(text):
@@ -106,7 +121,7 @@ def shade(text, ramps, size=16, form="flat"):
             v = .62 - .2 * (u + w - 1)
             v += .2 * ((not same(-1, 0)) + (not same(0, -1))) / 2
             v -= .3 * ((not same(1, 0)) + (not same(0, 1))) / 2
-        im.putpixel((x, y), tone(ramps[part], v))
+        im.putpixel((x, y), paint(ramps[part], v, (x + y - size * .45) / (size * 1.0)))
     return im
 
 
@@ -184,19 +199,6 @@ def spade():
     return grid
 
 
-def hoe():
-    """A short straight blade at a right angle to the shaft."""
-    grid = {}
-    for y in range(16):
-        for x in range(16):
-            along, across = x - y, x + y - 15
-            if 5 <= along <= 7 and -10 <= across <= -2:
-                grid[x, y] = "B"
-            elif abs(across) <= 1 and -12 <= along <= 8:
-                grid[x, y] = "g" if along >= 5 or -8 <= along <= -5 else "h"
-    return grid
-
-
 def rod(cast):
     """An even rod with a wooden grip and a small reel; the bobber is gone while the line is out."""
     grid = {}
@@ -218,17 +220,48 @@ def rod(cast):
 
 
 def arrow(head):
+    """Plain: a shaft, a small tip and short feathers."""
     grid = {}
-    for y in range(1, 15):
-        for x in range(1, 15):
-            along, across = x - y, x + y
-            if along >= 9:
+    for y in range(16):
+        for x in range(16):
+            along, across = x - y, x + y - 15
+            if 9 <= along <= 12 and abs(across) <= 12 - along:
                 grid[x, y] = "B"
-            elif 14 <= across <= 16 and along >= -11:
+            elif abs(across) <= 1 and -12 <= along <= 8:
                 grid[x, y] = "h"
-            elif 12 <= across <= 18 and -11 <= along <= -5:
+            elif -12 <= along <= -8 and abs(across) == 2:
                 grid[x, y] = "f"
     return shade(grid, {"B": head, "h": "wooden", "f": "string"})
+
+
+# Trim and stone of each armour; the recesses are always the plate's own colour, darker.
+def armour(mat):
+    plate = RAMPS[mat]
+    trim = {"diamond": [mix(c, RAMPS["violet"][i], .62) for i, c in enumerate(plate)],
+            "iron": [mix(c, RAMPS["hilt"][i], .5) for i, c in enumerate(plate)],
+            "golden": [mix(c, rgb("8a3f12"), .42) for c in plate],
+            "netherite": [mix(c, RAMPS["golden"][i], .55) for i, c in enumerate(plate)],
+            "copper": [mix(c, rgb("4a1c18"), .42) for c in plate],
+            "chainmail": RAMPS["iron"]}[mat]
+    plate = BLEND if mat == "diamond" else plate
+    return {"M": plate, "D": darker(plate, .32), "T": trim, "G": "violet"}
+
+
+# Dyed by the game, so it is grey; the buckles go on a second, undyed picture.
+GREY = [rgb(c * 3) for c in ("5c", "7a", "98", "b4", "d0")]
+DYED = {"M": GREY, "D": [mix(c, BLACK, .3) for c in GREY], "T": [mix(c, WHITE, .7) for c in GREY], "G": GREY}
+
+
+def mesh(im, shape):
+    """Chainmail rings on the plates."""
+    for (x, y), c in cells(shape).items():
+        if c in "MD" and (x + y) % 2:
+            im.putpixel((x, y), mix(im.getpixel((x, y)), BLACK, .2))
+    return im
+
+
+def buckles(shape, size=16):
+    return shade({p: c for p, c in cells(shape).items() if c == "G"}, {"G": "golden"}, size)
 
 
 def orb(ramp, radius, cx=7.5, cy=7.5):
@@ -237,16 +270,15 @@ def orb(ramp, radius, cx=7.5, cy=7.5):
         for x in range(16):
             dx, dy = (x - cx) / radius, (y - cy) / radius
             if dx * dx + dy * dy <= 1.02:
-                im.putpixel((x, y), tone(ramp, 1.02 - .62 * math.hypot(dx + .4, dy + .45)))
+                im.putpixel((x, y), paint(ramp, 1.02 - .62 * math.hypot(dx + .4, dy + .45), (x + y - 6) / 17))
     return im
 
 
 def items():
-    shapes = {"pickaxe": art.PICKAXE, "axe": art.AXE, "shovel": spade(), "hoe": hoe(),
+    shapes = {"pickaxe": art.PICKAXE, "axe": art.AXE, "shovel": spade(), "hoe": art.HOE,
               "spear": art.SPEAR, "helmet": art.HELMET, "chestplate": art.CHESTPLATE,
               "leggings": art.LEGGINGS, "boots": art.BOOTS}
     materials = ("wooden", "stone", "copper", "iron", "golden", "diamond", "netherite", "leather", "chainmail")
-    grey = [rgb(c * 3) for c in ("6e", "92", "b4", "d6", "f4")]
     for mat in materials:
         if f"item/{mat}_sword" in NAMES:
             save(f"item/{mat}_sword", sword(mat))
@@ -254,12 +286,14 @@ def items():
             name = f"item/{mat}_{kind}"
             if name not in NAMES:
                 continue
-            if mat == "leather":  # dyed by the game, so the base is grey; SkyBlock dyes most armour
-                save(name, shade(shape, {"M": grey}))
-                save(name + "_overlay", Image.new("RGBA", (16, 16)))
+            if kind not in ("helmet", "chestplate", "leggings", "boots"):
+                head = (BLEND if kind == "hoe" else BLEND[::-1]) if mat == "diamond" else mat  # ice blue at the tip
+                save(name, shade(shape, {"B": head, "D": darker(head, .3), "h": "hilt", "g": "violet"}))
+            elif mat == "leather":  # SkyBlock dyes most of its armour
+                save(name, shade(shape, DYED))
+                save(name + "_overlay", buckles(shape))
             else:
-                shaded = [mix(c, BLACK, .3) for c in RAMPS[mat]]
-                save(name, shade(shape, {"M": mat, "B": mat, "D": shaded, "h": "hilt", "g": "violet"}))
+                save(name, mesh(shade(shape, armour(mat)), shape) if mat == "chainmail" else shade(shape, armour(mat)))
 
     save("item/bow", bow(0))
     for i in range(3):
@@ -269,10 +303,10 @@ def items():
     save("item/arrow", arrow("iron"))
     save("item/spectral_arrow", arrow("golden"))
 
-    pearl = orb("pearl", 6.3)
+    pearl = orb(BLEND, 6.3)
     for y, half in ((5, 0), (6, 1), (7, 1), (8, 1), (9, 1), (10, 0)):  # a cat's pupil
         for x in range(7, 8 + half):
-            pearl.putpixel((x, y), tone("pearl", .02 + .03 * (x - 7)))
+            pearl.putpixel((x, y), rgb("1d1240"))
     save("item/ender_pearl", pearl)
     save("item/snowball", orb("snow", 5.4))
     for name, ramp in (("golden_apple", "golden"), ("apple", "apple")):
@@ -290,29 +324,21 @@ def items():
     save("item/totem_of_undying", shade(art.TOTEM, {"M": "golden", "g": "violet", "f": "emerald"}))
 
     potions()
-    save("item/diamond", gem(art.GEM, "diamond"))
+    save("item/diamond", gem(art.GEM, BLEND))
     save("item/emerald", gem(art.EMERALD, "emerald"))
     for name, ramp in (("iron", "iron"), ("gold", "golden"), ("copper", "copper"), ("netherite", "netherite")):
         im = Image.new("RGBA", (16, 16))
         for (x, y), c in cells(art.INGOT).items():
-            v = {"T": .98 - .02 * x, "M": .72 - .035 * (y - 8) - .012 * x, "D": .34 - .02 * (y - 5)}[c]
+            v = {"t": 1.0, "T": .82 - .012 * x, "M": .62 - .03 * (y - 9) - .01 * x, "D": .34 - .02 * (y - 5), "d": .14}[c]
             im.putpixel((x, y), tone(ramp, v))
         save(f"item/{name}_ingot", im)
 
 
 def gem(shape, ramp):
-    """Facets: a bright table, light on the left, dark at the lower right."""
+    facets = {"w": 1.0, "a": .9, "b": .74, "c": .56, "d": .66, "e": .46, "f": .24}
     im = Image.new("RGBA", (16, 16))
-    grid = cells(shape)
-    top = min(y for _, y in grid)
-    for x, y in grid:
-        dx = x - 7.5
-        v = .66 - .055 * dx - .03 * (y - top)
-        if y - top < 3 and abs(dx) < 3:
-            v += .2
-        elif abs(dx) > 1.5 and dx > 0 and y - top > 4:
-            v -= .1
-        im.putpixel((x, y), tone(ramp, v))
+    for (x, y), c in cells(shape).items():
+        im.putpixel((x, y), paint(ramp, facets[c] - .012 * (y - 6), (x + y - 6) / 17))
     return im
 
 
@@ -765,6 +791,82 @@ def menus():
         copy_meta("gui/sprites/widget/" + name)
 
 
+def smooth(im, wrap=False, soften=True):
+    """The pack's look for a picture this pack doesn't draw itself: dark outlines take the
+    colour beside them, speckles even out, and items get light from the top left."""
+    w, h = im.size
+    src, out = im.load(), im.copy()
+    px = out.load()
+
+    def at(x, y):
+        if wrap:
+            return src[x % w, y % h]
+        return src[x, y] if 0 <= x < w and 0 <= y < h else CLEAR
+
+    around = [(dx, dy) for dx in (-1, 0, 1) for dy in (-1, 0, 1) if dx or dy]
+    for y in range(h):
+        for x in range(w):
+            c = src[x, y]
+            if not c[3]:
+                continue
+            near = [n for n in (at(x + dx, y + dy) for dx, dy in around) if n[3]]
+            edge = not wrap and any(not at(x + dx, y + dy)[3] for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+            new = c
+            if edge and near:
+                bright = max(near, key=lum)
+                gap = lum(bright) - lum(c)
+                if gap > 30:  # an outline, not just shading
+                    new = mix(c, mix(bright, BLACK, .3), min(.75, gap / 90))
+            if soften:
+                alike = [n for n in near if max(abs(n[i] - c[i]) for i in range(3)) < 34]
+                if len(alike) > 1:
+                    mean = tuple(sum(n[i] for n in alike) / len(alike) for i in range(3))
+                    new = mix(new, mean, .45)
+            if not wrap:
+                t = .10 - .22 * (x + y) / (w + h - 2)
+                new = mix(new, WHITE if t > 0 else BLACK, abs(t))
+            px[x, y] = fade(new, c[3])
+    return out
+
+
+def recolour(im, wood=False, string=False, diamond=False):
+    """Brown wood becomes the pack's dark handle, gray string violet, and teal becomes ice blue to violet."""
+    out = im.copy()
+    for y in range(im.height):
+        for x in range(im.width):
+            c = im.getpixel((x, y))
+            r, g, b, a = c
+            if a and wood and r > g > b and r - b > 14 and r < 170:
+                out.putpixel((x, y), fade(tone("hilt", lum(c) / 125), a))
+            elif a and string and max(r, g, b) - min(r, g, b) < 14:
+                out.putpixel((x, y), fade(tone("violet", .35 + lum(c) / 400), a))
+            elif a and diamond and b < g and b < r:  # the horse's saddle
+                out.putpixel((x, y), fade(tone("hilt", lum(c) / 200), a))
+            elif a and diamond and min(g, b) > r + 18 and abs(g - b) < 45:
+                out.putpixel((x, y), fade(paint(BLEND, lum(c) / 235, (x % 16 + y % 16 - 6) / 17), a))
+    return out
+
+
+def rest():
+    """Every other item and block in the game."""
+    skip = re.compile(r"light_\d+$|barrier|structure_void|empty_|debug|destroy_stage")
+    for path in sorted(NAMES):
+        folder, name = path.split("/", 1)
+        if folder not in ("item", "block") or skip.match(name) or (TEX / (path + ".png")).exists():
+            continue
+        im = vanilla(path)
+        im = recolour(im, wood=name.startswith("crossbow") or name.endswith(("spear_in_hand", "on_a_stick")),
+                      string=name.startswith("crossbow") or name.endswith("on_a_stick"), diamond="diamond" in name)
+        w, h = im.size
+        size = w if h % w == 0 else h  # animated pictures are a column of frames
+        dial = name.startswith(("compass", "clock", "recovery_compass"))
+        out = Image.new("RGBA", im.size)
+        for top in range(0, h, size):
+            part = im.crop((0, top, w, top + size))
+            out.paste(smooth(part, wrap=folder == "block", soften=not dial), (0, top))
+        save(path, out)
+
+
 def copy_meta(path):
     try:
         data = jar.read(VANILLA + path + ".png.mcmeta")
@@ -775,22 +877,35 @@ def copy_meta(path):
 
 # ---------------------------------------------------------------- worn armour, sky, extras
 def worn():
-    for mat, ramp in (("chainmail", "chainmail"), ("copper", "copper"), ("diamond", "diamond"),
-                      ("gold", "golden"), ("iron", "iron"), ("netherite", "netherite")):
-        for folder in ("humanoid", "humanoid_leggings"):
-            path = f"entity/equipment/{folder}/{mat}"
-            if path not in NAMES:
-                continue
-            im = vanilla(path)
-            values = [lum(c) for _, c in im.getcolors(4096) if c[3]]
-            lo, hi = min(values), max(values)
-            px = im.load()
-            for y in range(im.height):
-                for x in range(im.width):
-                    c = px[x, y]
-                    if c[3]:  # squeezed range: smooth plates instead of dark edges
-                        px[x, y] = fade(tone(ramp, .28 + .56 * (lum(c) - lo) / max(1, hi - lo)), c[3])
-            save(path, im)
+    w = art.WORN
+
+    def flip(shape):
+        return "\n".join(row[::-1] for row in shape.strip("\n").split("\n"))
+
+    # Where each side sits on the 64x32 sheet, as the game lays it out.
+    upper = [(8, 0, w["head_top"]), (0, 8, w["head_side"]), (8, 8, w["head_front"]),
+             (16, 8, flip(w["head_side"])), (24, 8, w["head_back"]),
+             (16, 20, w["body_side"]), (20, 20, w["body_front"]), (28, 20, w["body_side"]), (32, 20, w["body_back"]),
+             (44, 16, w["arm_top"])]
+    upper += [(x, 20, w["arm_side"]) for x in (40, 44, 48, 52)]
+    upper += [(x, 26, w["boot_front" if x == 4 else "boot_side"]) for x in (0, 4, 8, 12)]
+    lower = [(16, 27, w["belt_side"]), (20, 27, w["belt_front"]), (28, 27, w["belt_side"]), (32, 27, w["belt_back"])]
+    lower += [(x, 20, w["leg_front" if x == 4 else "leg_side"]) for x in (0, 4, 8, 12)]
+
+    def sheet(sides, paint):
+        im = Image.new("RGBA", (64, 32))
+        for x, y, shape in sides:
+            im.alpha_composite(paint(shape), (x, y))
+        return im
+
+    for folder, sides in (("humanoid", upper), ("humanoid_leggings", lower)):
+        for mat, ramp in (("chainmail", "chainmail"), ("copper", "copper"), ("diamond", "diamond"),
+                          ("gold", "golden"), ("iron", "iron"), ("netherite", "netherite")):
+            colours = armour(ramp)
+            save(f"entity/equipment/{folder}/{mat}", sheet(sides, lambda shape: (
+                mesh(shade(shape, colours, 12), shape) if mat == "chainmail" else shade(shape, colours, 12))))
+        save(f"entity/equipment/{folder}/leather", sheet(sides, lambda shape: shade(shape, DYED, 12)))
+        save(f"entity/equipment/{folder}/leather_overlay", sheet(sides, lambda shape: buckles(shape, 12)))
 
 
 def sky():
@@ -856,6 +971,7 @@ def main():
     sky()
     extras()
     held()
+    rest()
     # A replaced texture loses the game's own settings for it (mipmaps), so carry them over.
     for p in TEX.rglob("*.png"):
         if not Path(str(p) + ".mcmeta").exists():
