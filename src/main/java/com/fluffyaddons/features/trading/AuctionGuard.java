@@ -79,7 +79,7 @@ public final class AuctionGuard extends Feature {
    private long warnedAt;
 
    private AuctionGuard() {
-      super(ID, "Auction Price Guard", "Stops you listing a BIN far below, or buying one far above, the lowest BIN (hold Ctrl to do it anyway)", Category.MISC, false);
+      super(ID, "Auction Price Guard", "Stops you listing a BIN far below, or buying one far above, the lowest BIN (hold Ctrl to do it anyway)", Category.TRADING, false);
    }
 
    @Override

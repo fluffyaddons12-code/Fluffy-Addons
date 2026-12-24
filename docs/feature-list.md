@@ -229,57 +229,76 @@ Every module in the mod, read from the code on Dec 21 2026 (main after v1.21.30,
 | Image Preview in Chat | When an image link (png, jpg, gif, Imgur, Tenor, Giphy) is posted in chat, shows the picture while your chat is open |
 | Party Blacklist | Auto-kicks blacklisted players who join your party. /pblacklist add &lt;name&gt;, /pblacklist remove &lt;name&gt;, /pblacklist list |
 
-### Misc (39)
+### Inventory (14)
 
 | Module | What it does |
 |---|---|
-| Auction Search | Search the auction house in a text box instead of a sign: items with similar names show in a list below it, with their icon and lowest BIN |
-| Auction Price Input | A price box instead of the auction sign: type 10m or 5k, or let Undercut fill in just below the lowest BIN |
-| Auction Price Guard | Stops you listing a BIN far below, or buying one far above, the lowest BIN (hold Ctrl to do it anyway) |
 | Auto Book Combine | Combines matching enchanted books in the Anvil for you |
-| Carnival Helper | Zombie Shootout: outlines zombies by helmet tier (diamond gives the most points) with the tier above them |
+| Custom Pets Menu | All your pets in one menu, like Nebula: search, sorting, favourites, hidden pets and your Exp Share pets |
+| Equipment Display | Shows your equipped necklace, cloak, belt and gloves next to your inventory (click them to open your stats menu) |
+| Inventory Buttons | Buttons beside your inventory that run your own commands. /invbutton add &lt;label&gt; / &lt;command&gt;, /invbutton remove &lt;number&gt;, /invbutton list |
+| Item List | Every SkyBlock item beside your inventory: search, recipes (R), usages (U), favorites (F), calculator and inventory search |
+| Keep Cursor Position | Your cursor stays in the same spot when a new menu opens instead of jumping to the center |
+| Loadout Keys | In the Loadouts menu, press a number key to equip that loadout; every key can be changed |
+| No Recipe Book | Removes the recipe book and its button from your inventory and crafting screens |
+| Pet Display | Shows your active pet and its level in a HUD |
+| Protect Item | Stops protected items being dropped, sold or salvaged. Use /protectitem or the key |
+| Scrollable Tooltips | Move any tooltip with the mouse wheel (Shift: sideways), or hold a key to scroll its lines away |
+| Slot Binding | Bind inventory slots to hotbar slots and shift-click to swap them |
+| Storage Overlay | Replaces /storage with a full-screen view of every ender chest page and backpack |
+| Wardrobe Keys | In the Wardrobe, press 1-9 to equip that slot |
+
+### Trading (11)
+
+| Module | What it does |
+|---|---|
+| Auction Price Guard | Stops you listing a BIN far below, or buying one far above, the lowest BIN (hold Ctrl to do it anyway) |
+| Auction Price Input | A price box instead of the auction sign: type 10m or 5k, or let Undercut fill in just below the lowest BIN |
+| Auction Search | Search the auction house in a text box instead of a sign: items with similar names show in a list below it, with their icon and lowest BIN |
+| Bazaar Search | Search the Bazaar in a text box instead of a sign: items with similar names show in a list below it, with their icon and price |
+| Bazaar Sell Orders | In your Bazaar orders: green when your sell order is the best, red when it isn't with how many items are cheaper, and the total coins all sell orders will give you |
+| Item Value | Adds SkyCofl prices to item tooltips: lowest BIN, value of similar auctions, volume and full craft cost, or Bazaar buy / sell |
+| Profit Tracker | Tracks everything you gain and your profit per hour |
+| Sack Value | Shows the total coin value of the items in an open sack (bazaar sell price) |
+| Sell Protection | Stops you selling valuable items to NPC shops by accident (hold Ctrl to sell anyway) |
+| Sign Calculator | Does maths on auction and bazaar price signs (1.5m*3, 250k/4) and fills in the result |
+| Trade Value | Shows the total value of both sides of a player trade |
+
+### Helpers (5)
+
+| Module | What it does |
+|---|---|
 | Chocolate Factory Helper | Marks the best-value rabbit upgrade and highlights stray rabbits |
+| Experiment Solvers | Solves Chronomatron, Ultrasequencer and Superpairs at the Experimentation Table |
+| Fairy Soul Waypoints | Shows the fairy souls you haven't collected yet on your island; collected ones are remembered |
+| Minion Helper | In a minion's menu, shows the bazaar value of its stored items and how full its storage is |
+| Profile Viewer | /pv &lt;name&gt;: skills, dungeons, slayers, gear, inventory, pets and collections of any player |
+
+### Alerts (6)
+
+| Module | What it does |
+|---|---|
+| Cookie Warning | Warns when your Booster Cookie has run out or is about to |
+| Full Inventory Warning | Warns you with a title and a sound when your inventory fills up |
+| God Potion Warning | Warns before your God Potion runs out, and when it has |
+| Mayor Perks | Shows the current mayor, minister, their perks and the time to the next mayor; a new mayor's perks in chat |
+| Server Restart Warning | Warns when the server you are on is about to restart, and again shortly before it closes |
+| Skyblock Kick | Countdown until you can rejoin SkyBlock after a kick, plus a warp cooldown timer |
+
+### Misc (10)
+
+| Module | What it does |
+|---|---|
 | Clock | Shows your computer's time and date on screen |
 | Command Keybinds | Keys for pets, storage, wardrobe, loadouts, stats, dungeon hub and potion bag |
 | Command Shortcuts | Short commands (/d = /warp dungeon_hub) and keys for commands (G = /storage), with SkyBlock presets |
-| Cookie Warning | Warns when your Booster Cookie has run out or is about to |
-| God Potion Warning | Warns before your God Potion runs out, and when it has |
-| Server Restart Warning | Warns when the server you are on is about to restart, and again shortly before it closes |
-| Mayor Perks | Shows the current mayor, minister, their perks and the time to the next mayor; a new mayor's perks in chat |
-| Equipment Display | Shows your equipped necklace, cloak, belt and gloves next to your inventory (click them to open your stats menu) |
-| Experiment Solvers | Solves Chronomatron, Ultrasequencer and Superpairs at the Experimentation Table |
 | FPS / Ping / TPS | Shows your FPS, ping and the server's TPS, together or as separate HUDs |
-| Fairy Soul Waypoints | Shows the fairy souls you haven't collected yet on your island; collected ones are remembered |
-| Full Inventory Warning | Warns you with a title and a sound when your inventory fills up |
-| Inventory Buttons | Buttons beside your inventory that run your own commands. /invbutton add &lt;label&gt; / &lt;command&gt;, /invbutton remove &lt;number&gt;, /invbutton list |
-| Item List | Every SkyBlock item beside your inventory: search, recipes (R), usages (U), favorites (F), calculator and inventory search |
-| Item Value | Adds SkyCofl prices to item tooltips: lowest BIN, value of similar auctions, volume and full craft cost, or Bazaar buy / sell |
-| Keep Cursor Position | Your cursor stays in the same spot when a new menu opens instead of jumping to the center |
-| Minion Helper | In a minion's menu, shows the bazaar value of its stored items and how full its storage is |
 | Music Display | Shows the song playing on your PC (Spotify, Apple Music, YouTube, etc.) with cover art, time and lyrics |
 | No Confirm Screen | Runs clicked chat commands without the confirm screen (only on Hypixel by default) |
 | No Loading Screen | Skips the loading terrain screen when you switch islands or lobbies |
-| No Recipe Book | Removes the recipe book and its button from your inventory and crafting screens |
 | Pack Disabler | Skips Hypixel's SkyBlock resource pack and keeps the classic item look |
-| Custom Pets Menu | All your pets in one menu, like Nebula: search, sorting, favourites, hidden pets and your Exp Share pets |
-| Pet Display | Shows your active pet and its level in a HUD |
-| Profile Viewer | /pv &lt;name&gt;: skills, dungeons, slayers, gear, inventory, pets and collections of any player |
-| Profit Tracker | Tracks everything you gain and your profit per hour |
-| Protect Item | Stops protected items being dropped, sold or salvaged. Use /protectitem or the key |
-| Bazaar Search | Search the Bazaar in a text box instead of a sign: items with similar names show in a list below it, with their icon and price |
-| Bazaar Sell Orders | In your Bazaar orders: green when your sell order is the best, red when it isn't with how many items are cheaper, and the total coins all sell orders will give you |
-| Sack Value | Shows the total coin value of the items in an open sack (bazaar sell price) |
-| Scrollable Tooltips | Move any tooltip with the mouse wheel (Shift: sideways), or hold a key to scroll its lines away |
-| Sell Protection | Stops you selling valuable items to NPC shops by accident (hold Ctrl to sell anyway) |
-| Sign Calculator | Does maths on auction and bazaar price signs (1.5m*3, 250k/4) and fills in the result |
-| Skyblock Kick | Countdown until you can rejoin SkyBlock after a kick, plus a warp cooldown timer |
-| Slot Binding | Bind inventory slots to hotbar slots and shift-click to swap them |
 | Sound Toggles | Turn Minecraft sounds off or set their volume all at once, by group, or one by one (with search) |
-| Storage Overlay | Replaces /storage with a full-screen view of every ender chest page and backpack |
 | Toggle Sprint | Always sprint when moving forward |
-| Trade Value | Shows the total value of both sides of a player trade |
-| Wardrobe Keys | In the Wardrobe, press 1-9 to equip that slot |
-| Loadout Keys | In the Loadouts menu, press a number key to equip that loadout; every key can be changed |
 
 ### Lore (10)
 
@@ -337,7 +356,7 @@ Every module in the mod, read from the code on Dec 21 2026 (main after v1.21.30,
 | Galaxy | Animated galaxy texture on your hand, held items and (optionally) your whole character |
 | Hats | Pixel hats and animated pets (cat, fox, dog...) on your head. Other Fluffy-Addons users see them too. Includes the Kippy straw hat. |
 
-### Events (10)
+### Events (11)
 
 | Module | What it does |
 |---|---|
@@ -351,6 +370,7 @@ Every module in the mod, read from the code on Dec 21 2026 (main after v1.21.30,
 | Diana Stats | How many Inquisitors since a Chimera and the like, and your best Magic Find per drop |
 | Diana Warp | Shows the name of the warp nearest to your burrow and warps you there with a key |
 | Sphinx Solver | Marks the right answer to the Sphinx's question in chat, and can press it for you after half a second (off by default, against Hypixel's rules) or on a click anywhere in the open chat |
+| Carnival Helper | Zombie Shootout: outlines zombies by helmet tier (diamond gives the most points) with the tier above them |
 
 ### Gambling (3)
 

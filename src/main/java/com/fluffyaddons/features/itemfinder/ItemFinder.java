@@ -71,7 +71,7 @@ public final class ItemFinder extends Feature {
    private String chestLabel = "";
 
    private ItemFinder() {
-      super(ID, "Item Finder", "One search for your ender chest, backpacks, sacks, wardrobe, accessory bag and island chests, and shows where the item is (/finditem)", Category.MISC, false);
+      super(ID, "Item Finder", "One search for your ender chest, backpacks, sacks, wardrobe, accessory bag and island chests, and shows where the item is (/finditem)", Category.INVENTORY, false);
    }
 
    @Override

@@ -80,7 +80,7 @@ public final class SkyblockWrapped extends Feature {
    private String profile = "";
 
    private SkyblockWrapped() {
-      super(ID, "SkyBlock Wrapped", "Counts your playtime, coins, rare drops, slayers and runs, and shows a recap of every month (/fluffy wrapped)", Category.MISC, false);
+      super(ID, "SkyBlock Wrapped", "Counts your playtime, coins, rare drops, slayers and runs, and shows a recap of every month (/fluffy wrapped)", Category.HELPERS, false);
    }
 
    @Override

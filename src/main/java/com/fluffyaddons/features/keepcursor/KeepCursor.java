@@ -22,7 +22,7 @@ public final class KeepCursor extends Feature {
    private long closedAt;
 
    private KeepCursor() {
-      super("keepcursor", "Keep Cursor Position", "Your cursor stays in the same spot when a new menu opens instead of jumping to the center", Category.MISC, true);
+      super("keepcursor", "Keep Cursor Position", "Your cursor stays in the same spot when a new menu opens instead of jumping to the center", Category.INVENTORY, true);
    }
 
    @Override

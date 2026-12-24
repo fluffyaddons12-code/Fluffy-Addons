@@ -25,7 +25,7 @@ public final class MayorPerks extends Feature {
    private List<String> lines = List.of();
 
    private MayorPerks() {
-      super("mayorperks", "Mayor Perks", "Shows the current mayor, minister and their perks, and tells you when a new mayor takes over", Category.MISC, false);
+      super("mayorperks", "Mayor Perks", "Shows the current mayor, minister and their perks, and tells you when a new mayor takes over", Category.ALERTS, false);
    }
 
    @Override

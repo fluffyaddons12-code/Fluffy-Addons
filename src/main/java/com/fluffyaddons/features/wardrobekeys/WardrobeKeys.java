@@ -12,7 +12,7 @@ public final class WardrobeKeys extends Feature {
    public static final WardrobeKeys INSTANCE = new WardrobeKeys();
 
    private WardrobeKeys() {
-      super("wardrobekeys", "Wardrobe Keys", "In the Wardrobe, press 1-9 to equip that slot", Category.MISC, false);
+      super("wardrobekeys", "Wardrobe Keys", "In the Wardrobe, press 1-9 to equip that slot", Category.INVENTORY, false);
    }
 
    @Override

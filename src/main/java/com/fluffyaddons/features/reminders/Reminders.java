@@ -48,7 +48,7 @@ public final class Reminders extends Feature {
 
    private Reminders() {
       super("reminders", "Forge & Daily Reminders", "Tells you when forge items and Kat upgrades are ready and cake buffs run out, on any island",
-         Category.MISC, false);
+         Category.ALERTS, false);
    }
 
    @Override

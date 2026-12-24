@@ -99,7 +99,7 @@ public final class NpcFinder extends Feature {
    private String typed = "";
 
    private NpcFinder() {
-      super(ID, "NPC Finder", "/findnpc <name> draws a route to any SkyBlock NPC, warping to its island first", Category.MISC, false);
+      super(ID, "NPC Finder", "/findnpc <name> draws a route to any SkyBlock NPC, warping to its island first", Category.HELPERS, false);
    }
 
    @Override

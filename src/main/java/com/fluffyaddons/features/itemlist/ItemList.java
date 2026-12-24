@@ -9,7 +9,7 @@ public final class ItemList extends Feature {
    public static final ItemList INSTANCE = new ItemList();
 
    private ItemList() {
-      super("itemlist", "Item List", "Every SkyBlock item beside your inventory: search, recipes (R), usages (U), favorites (F), calculator and inventory search", Category.MISC, true);
+      super("itemlist", "Item List", "Every SkyBlock item beside your inventory: search, recipes (R), usages (U), favorites (F), calculator and inventory search", Category.INVENTORY, true);
    }
 
    @Override

@@ -81,7 +81,7 @@ public final class SellOrders extends Feature {
    private int panelWidth;
 
    private SellOrders() {
-      super(ID, "Bazaar Sell Orders", "In your Bazaar orders: green when your sell order is the best, red when it isn't with how many items are cheaper, and the total coins all sell orders will give you", Category.MISC, false);
+      super(ID, "Bazaar Sell Orders", "In your Bazaar orders: green when your sell order is the best, red when it isn't with how many items are cheaper, and the total coins all sell orders will give you", Category.TRADING, false);
    }
 
    @Override

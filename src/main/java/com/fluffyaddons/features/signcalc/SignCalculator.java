@@ -18,7 +18,7 @@ public final class SignCalculator extends Feature {
    private static Field lines;
 
    private SignCalculator() {
-      super("signcalc", "Sign Calculator", "Does maths on auction and bazaar price signs (1.5m*3, 250k/4) and fills in the result", Category.MISC, false);
+      super("signcalc", "Sign Calculator", "Does maths on auction and bazaar price signs (1.5m*3, 250k/4) and fills in the result", Category.TRADING, false);
    }
 
    @Override

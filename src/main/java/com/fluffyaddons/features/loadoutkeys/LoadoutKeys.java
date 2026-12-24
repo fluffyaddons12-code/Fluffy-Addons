@@ -48,7 +48,7 @@ public final class LoadoutKeys extends Feature {
    }
 
    private LoadoutKeys() {
-      super("loadoutkeys", "Loadout Keys", "In the Loadouts menu, press a number key to equip that loadout", Category.MISC, false);
+      super("loadoutkeys", "Loadout Keys", "In the Loadouts menu, press a number key to equip that loadout", Category.INVENTORY, false);
    }
 
    @Override
