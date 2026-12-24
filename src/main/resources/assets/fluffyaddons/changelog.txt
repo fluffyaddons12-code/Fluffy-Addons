@@ -8,6 +8,8 @@
 - Module settings open beside the module list, with the module's switch and what it does at the top. Short choices show side by side instead of in a list
 - Menu settings: pages for Look, Fonts, HUD, Behavior and Chat Copier, pictures of the four styles, every font written in itself, a search and a live preview
 - Changelog: easier to read, with a button to the full notes on Discord
+- Edit GUI: one slim bar at the top instead of panels all over the screen. It opens a list to show or hide HUDs, turns the grid and snapping on or off, and can put every HUD back
+- Edit GUI: click a HUD for a small panel beside it with its size, settings, reset and hide
 - Text boxes on the mod's own screens use your menu font
 - All your settings, keybinds and HUD positions stay the same
 * Custom Weather: snow now has walls from every side

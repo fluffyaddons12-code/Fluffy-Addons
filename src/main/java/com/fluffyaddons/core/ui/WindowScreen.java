@@ -181,6 +181,12 @@ public abstract class WindowScreen extends FluffyBaseScreen {
       });
    }
 
+   /** Keeps clicks on a panel from reaching what lies under it. Call before drawing what's in the panel. */
+   protected void block(int x, int y, int w, int h) {
+      this.hits.add(new Hit(x, y, w, h, b -> {
+      }));
+   }
+
    /** Like {@link #hit} for every mouse button (0 left, 1 right, 2 middle). */
    protected void hitAny(int x, int y, int w, int h, IntConsumer run) {
       if (this.clip != null) {
@@ -370,6 +376,11 @@ public abstract class WindowScreen extends FluffyBaseScreen {
       this.field(g, b, x, y, w, h, false);
    }
 
+   /** A text box with a magnifier, for searches outside the title bar. */
+   protected void searchField(GuiGraphicsExtractor g, EditBox b, int x, int y, int w, int h) {
+      this.field(g, b, x, y, w, h, true);
+   }
+
    private void field(GuiGraphicsExtractor g, EditBox b, int x, int y, int w, int h, boolean search) {
       if (search) {
          Ui.search(g, x, y, w, h, b.isFocused());
@@ -504,6 +515,45 @@ public abstract class WindowScreen extends FluffyBaseScreen {
       this.putPopup(p, right - p.w, y);
    }
 
+   /** Asks before something that can't be undone. */
+   protected void confirm(String title, String text, String yes, Runnable run) {
+      int w = Math.min(200, this.width - 20);
+      java.util.List<String> lines = Ui.wrap(this.font, text, w - 24, 6);
+      Popup p = new Popup() {
+         @Override
+         protected void draw(WindowScreen s, GuiGraphicsExtractor g, int mx, int my) {
+            Theme.shadow(g, this.x, this.y, this.w, this.h, Theme.radius() + 2);
+            Draw.roundFill(g, this.x, this.y, this.w, this.h, Theme.radius() + 2, Theme.bg());
+            Draw.roundOutline(g, this.x, this.y, this.w, this.h, Theme.radius() + 2, Theme.line());
+            Fonts.title(g, s.font, FluffyScreen.fit(s.font, title, this.w - 24), this.x + 12, this.y + 12, 1.1F, FluffyScreen.TEXT);
+            for (int i = 0; i < lines.size(); i++) {
+               s.text(g, lines.get(i), this.x + 12, this.y + 28 + i * 11, FluffyScreen.TEXT_DIM);
+            }
+            int bw = (this.w - 28) / 2;
+            int by = this.y + this.h - 31;
+            Ui.button(g, s.font, this.x + 12, by, bw, 19, "Cancel", null, Ui.in(mx, my, this.x + 12, by, bw, 19), false);
+            boolean over = Ui.in(mx, my, this.x + 16 + bw, by, bw, 19);
+            Draw.roundFill(g, this.x + 16 + bw, by, bw, 19, Math.min(Theme.radius(), 9), over ? 0xFFD64560 : 0xFFC1354E);
+            s.centerText(g, yes, this.x + 16 + bw, by + 6, bw, 0xFFFFFFFF);
+         }
+
+         @Override
+         protected void click(double mx, double my) {
+            int bw = (this.w - 28) / 2;
+            int by = this.y + this.h - 31;
+            if (Ui.in(mx, my, this.x + 12, by, bw, 19)) {
+               WindowScreen.this.closePopup();
+            } else if (Ui.in(mx, my, this.x + 16 + bw, by, bw, 19)) {
+               WindowScreen.this.closePopup();
+               run.run();
+            }
+         }
+      };
+      p.w = w;
+      p.h = 28 + lines.size() * 11 + 6 + 31;
+      this.putPopup(p, (this.width - p.w) / 2, (this.height - p.h) / 2);
+   }
+
    private void putPopup(Popup p, int x, int y) {
       p.x = Math.max(4, Math.min(x, this.width - 4 - p.w));
       p.y = Math.max(4, Math.min(y, this.height - 4 - p.h));
@@ -535,8 +585,7 @@ public abstract class WindowScreen extends FluffyBaseScreen {
       this.scrolls.clear();
       this.clip = null;
       this.tip = null;
-      Theme.panel(g, this.x, this.y, this.w, this.h);
-      this.drawHead(g);
+      this.drawFrame(g);
       super.extractRenderState(g, this.mx, this.my, partialTick);
       this.draw(g);
       if (this.popup != null) {
@@ -555,6 +604,12 @@ public abstract class WindowScreen extends FluffyBaseScreen {
 
    /** Where the title bar's right side ends for a window's own buttons (left of the search box). */
    protected int headRight;
+
+   /** The window and its title bar. */
+   protected void drawFrame(GuiGraphicsExtractor g) {
+      Theme.panel(g, this.x, this.y, this.w, this.h);
+      this.drawHead(g);
+   }
 
    private void drawHead(GuiGraphicsExtractor g) {
       boolean back = this.parent != null;

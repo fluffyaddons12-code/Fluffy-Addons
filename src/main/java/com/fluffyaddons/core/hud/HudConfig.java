@@ -16,16 +16,9 @@ public final class HudConfig {
    public int messageOffsetY = 0;
    public float messageScale = 1.0F;
 
-   /** Edit GUI category panels by category name: position and whether it's hidden. */
-   /** Version of the default panel layout last applied. */
-   public int panelLayout = 0;
-   public java.util.Map<String, Panel> editorPanels = new java.util.HashMap<>();
-
-   public static final class Panel {
-      public int x = -1;
-      public int y = -1;
-      public boolean hidden;
-   }
+   /** Edit GUI: show the grid, and snap to it and to other HUDs. */
+   public boolean editorGrid = true;
+   public boolean editorSnap = true;
 
    /** Elements hidden from the Edit GUI view only (module id, or "el:" + element name for core elements). */
    public java.util.Set<String> editorHidden = new java.util.HashSet<>();
@@ -41,13 +34,6 @@ public final class HudConfig {
       if (!this.editorHidden.remove(key)) {
          this.editorHidden.add(key);
       }
-   }
-
-   public Panel panel(String id) {
-      if (this.editorPanels == null) {
-         this.editorPanels = new java.util.HashMap<>();
-      }
-      return this.editorPanels.computeIfAbsent(id, k -> new Panel());
    }
 
    private static Path file() {
