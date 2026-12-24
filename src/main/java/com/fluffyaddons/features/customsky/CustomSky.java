@@ -190,7 +190,7 @@ public final class CustomSky extends Feature {
             .color("colour0", "First color", COLOURS[NEBULA][0])
             .color("colour1", "Second color", COLOURS[NEBULA][1])
             .color("colour2", "Background", COLOURS[NEBULA][2]))
-         .slider("brightness", "Brightness", 20, 200, 5, 100, CustomSky::percent)
+         .slider("brightness", "Brightness", 0, 300, 5, 100, CustomSky::percent)
          .slider("Clouds", 0, 200, 5, CustomSky::clouds, v -> set("clouds", v), CustomSky::percent)
          .beside(2)
          .slider("Stars", 0, 100, 5, CustomSky::stars, v -> set("stars", v), CustomSky::percent)

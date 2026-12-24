@@ -4,7 +4,7 @@
     python3 resourcepack/make.py <26.3 client.jar>
 
 Items, blocks and the HUD are drawn here: art.py holds the shapes and shade()
-lights them, with no outlines except on the swords. Menus and worn armour recolour the client's own
+lights them, with no outlines. Menus and worn armour recolour the client's own
 textures, so the jar is needed to build (it also gives the list of files each
 set must cover).
 """
@@ -133,9 +133,9 @@ SWORDS = {  # light, mid, dark
 
 
 def sword(material):
-    """The one outlined set in the pack: a stout blade with a paw pommel."""
+    """A stout blade with a paw pommel."""
     colours = dict(zip("LMD", map(rgb, SWORDS[material].split())))
-    colours |= {"o": rgb("17101f"), "k": rgb("2a2038"), "K": rgb("584477"), "a": ACCENT, "A": rgb("5b3bc4"),
+    colours |= {"k": rgb("2a2038"), "K": rgb("584477"), "a": ACCENT, "A": rgb("5b3bc4"),
                 "l": LIGHT, "p": rgb("ff9ecb"), "P": rgb("d96aa3")}
     im = Image.new("RGBA", (16, 16))
     for p, c in cells(art.SWORD).items():
@@ -177,27 +177,31 @@ def spade():
     for y in range(16):
         for x in range(16):
             along, across = x - y, x + y - 15
-            if 1 <= along <= 13 and abs(across) <= min(4, 14 - along):
+            if 4 <= along <= 12 and abs(across) <= min(3, 14 - along):
                 grid[x, y] = "B" if across <= 0 else "D"
-            elif abs(across) <= 1 and -12 <= along <= 2:
-                grid[x, y] = "g" if along >= -1 or along <= -10 else "h"
+            elif abs(across) <= 1 and -12 <= along <= 6:
+                grid[x, y] = "g" if along >= 2 or along <= -10 else "h"
     return grid
 
 
 def rod(cast):
+    """An even rod with a wooden grip and a small reel; the bobber is gone while the line is out."""
     grid = {}
     for y in range(16):
         for x in range(16):
             along, across = x - y, x + y
-            low, high = (13, 17) if along <= -4 else (14, 17) if along <= 4 else (14, 16)
-            if -13 <= along <= 11 and low <= across <= high:
-                grid[x, y] = "g" if -4 <= along <= -1 else "h"
-    for y in range(3, 4 if cast else 11):
-        grid[14, y] = "s"
-    if not cast:  # hook
-        for p in ((14, 11), (14, 12), (13, 13), (12, 13), (11, 12), (13, 12), (11, 11)):
-            grid[p] = "f"
-    return shade(grid, {"h": "hilt", "g": "violet", "s": "string", "f": "iron"})
+            if 14 <= across <= 16 and -12 <= along <= 11:
+                grid[x, y] = "w" if along <= -6 else "g" if along in (-5, -4, 5) else "h"
+    for p in ((8, 9), (9, 9), (7, 10), (8, 10), (9, 10), (8, 11)):  # reel
+        grid[p] = "r"
+    if not cast:
+        for y in range(3, 10):
+            grid[14, y] = "s"
+        for x in (13, 14, 15):
+            grid[x, 10] = grid[x, 11] = "b"
+            grid[x, 12] = "f"
+    return shade(grid, {"h": "hilt", "g": "violet", "w": "wooden", "r": "iron", "s": "string",
+                        "b": "apple", "f": "snow"})
 
 
 def arrow(head):
@@ -507,6 +511,7 @@ def blocks():
     save("block/grass_block_side_overlay", over)
 
     tnt()
+    fluids()
     ladder = Image.new("RGBA", (16, 16))
     for y in range(16):
         for x, v in ((2, .72), (3, .45), (12, .72), (13, .45)):
@@ -521,6 +526,43 @@ def blocks():
     for name, seed, ramp in (("fire_0", 0, violet), ("fire_1", 1, violet),
                              ("soul_fire_0", 0, soul), ("soul_fire_1", 1, soul)):
         fire(name, seed, [rgb(c) for c in ramp.split()])
+
+
+def swell(x, y, t, waves):
+    """Slow rolling waves from -1 to 1. Whole numbers in waves keep it seamless in space and time."""
+    a, b = x / 16 * math.tau, y / 16 * math.tau
+    a, b = a + .55 * math.sin(b + t), b + .55 * math.sin(a - t)
+    return sum(w * math.sin(kx * a + ky * b + n * t + phase) for kx, ky, n, phase, w in waves)
+
+
+def fluid(name, colour, waves, fall):
+    """Still and flowing sheets with the frame counts and speed of the game's own, so they cost the same."""
+    for kind, size, frames, ticks in (("still", 16, 32, 2), ("flow", 32, 32, 1 if fall > 1 else 3)):
+        sheet = Image.new("RGBA", (size, size * frames))
+        px = sheet.load()
+        for f in range(frames):
+            t = f / frames * math.tau
+            for y in range(size):
+                for x in range(size):
+                    if kind == "still":
+                        v = swell(x, y, t, waves)
+                    else:  # the sheet slides down; whole tiles per loop, so it never jumps
+                        v = swell(x, y - f * fall / 2, 0, waves)
+                    px[x, y + f * size] = colour(max(0, min(1, .5 + v / 2)))
+        save(f"block/{name}_{kind}", sheet)
+        mcmeta(f"block/{name}_{kind}", {"animation": {"frametime": ticks}})
+
+
+def fluids():
+    # Clear, nearly flat water. It is grey because the game tints it with the biome's colour.
+    def water(v):
+        g = round(136 + 26 * v)
+        return g, g, g, 140
+
+    lava = [rgb(c) for c in "c03c0a d04c10 df5d18 ec7222 f68c34".split()]
+    fluid("water", water, ((1, 1, 1, 0, .4), (1, -2, -1, 2, .3), (0, 2, 1, 4, .3)), 2)
+    fluid("lava", lambda v: tone(lava, v), ((1, 0, 1, 1, .24), (0, 1, -1, 3, .24), (1, 1, 1, 5, .16), (1, -1, -1, 2, .16)), 1)
+    save("block/water_overlay", Image.new("RGBA", vanilla("block/water_overlay").size, water(.5)))
 
 
 def tnt():

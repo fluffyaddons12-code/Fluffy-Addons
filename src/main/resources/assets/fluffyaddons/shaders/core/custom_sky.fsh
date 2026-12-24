@@ -303,5 +303,8 @@ void main() {
         colour += First.rgb * exp(-away * 0.9) * 0.25 * smoothstep(0.95, 1.2, away);
     }
 
-    fragColor = vec4(colour * Info.w, Info.z * fade);
+    colour *= Info.w;
+    // Above 100% the black parts are lifted too, or a dark sky would hardly change.
+    if (Info.w > 1.0) colour += max(1.0 - colour, 0.0) * (Info.w - 1.0) * 0.12;
+    fragColor = vec4(colour, Info.z * fade);
 }

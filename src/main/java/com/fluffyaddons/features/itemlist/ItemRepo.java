@@ -294,10 +294,18 @@ public final class ItemRepo {
    private static void parse(Path zip) throws Exception {
       Map<String, Entry> map = new HashMap<>();
       Map<String, JsonObject> raw = new HashMap<>();
+      JsonObject petnums = new JsonObject();
       try (ZipInputStream in = new ZipInputStream(new java.io.BufferedInputStream(Files.newInputStream(zip), 1 << 16))) {
          ZipEntry e;
          while ((e = in.getNextEntry()) != null) {
             String n = e.getName();
+            if (n.endsWith("/constants/petnums.json")) {
+               try {
+                  petnums = JsonParser.parseReader(new InputStreamReader(new NonClosing(in), StandardCharsets.UTF_8)).getAsJsonObject();
+               } catch (Exception ignored) {
+               }
+               continue;
+            }
             int i = n.indexOf("/items/");
             if (i < 0 || !n.endsWith(".json") || n.indexOf('/', i + 7) >= 0) {
                continue;
@@ -332,8 +340,14 @@ public final class ItemRepo {
          } else if (id.contains("_RUNE;")) {
             kind = Kind.RUNE;
          }
+         String name = str(o, "displayname");
+         if (kind == Kind.PET) {
+            PetLevels levels = PetLevels.of(petnums, id);
+            name = levels.fill(name);
+            levels.fill(lore);
+         }
          String wiki = o.get("info") instanceof JsonArray a && !a.isEmpty() ? a.get(0).getAsString() : null;
-         Entry ent = new Entry(id, str(o, "displayname"), str(o, "itemid"), o.has("damage") ? o.get("damage").getAsInt() : 0, lore,
+         Entry ent = new Entry(id, name, str(o, "itemid"), o.has("damage") ? o.get("damage").getAsInt() : 0, lore,
             m.find() ? m.group(1) : null, nbt.contains("ench:[") || nbt.contains("ench:{"), kind, wiki);
          Matcher im = MODEL.matcher(nbt);
          if (im.find()) {

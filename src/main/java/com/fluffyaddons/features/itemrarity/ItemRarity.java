@@ -41,7 +41,7 @@ public enum ItemRarity {
    }
 
    private static final Pattern RARITY;
-   private static final Pattern PET = Pattern.compile("§7\\[Lvl \\d+](?: §8\\[.*])? (§[0-9a-fk-or]).+");
+   private static final Pattern PET = Pattern.compile("§7\\[Lvl [\\d →]+](?: §8\\[.*])? (§[0-9a-fk-or]).+");
    private static final Map<ItemStack, ItemRarity> CACHE = new WeakHashMap<>();
 
    static {
