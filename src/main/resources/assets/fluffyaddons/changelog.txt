@@ -2,6 +2,10 @@
 # Each release starts with a line "##" + space + version. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top, BELOW these comment lines.
 
+## 1.21.86
+* Menu categories are now in alphabetical order
+- The categories in the mod menu are sorted from A to Z, with All at the top
+
 ## 1.21.85
 * Custom Sky has its own sun and moon, goes all the way around and follows the time of day
 * Cleaner menus: every screen of the mod has the same calm, simple look, and module settings slide in beside the list
