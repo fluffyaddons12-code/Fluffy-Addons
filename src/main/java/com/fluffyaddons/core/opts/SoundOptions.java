@@ -30,7 +30,7 @@ public final class SoundOptions {
    static {
       SoundEvent pling = SoundEvents.NOTE_BLOCK_PLING.value();
       add(pling, 1.0F, 1.0F, "sharkcounter", "fishingbests", "revenantslayer", "svenslayer", "voidgloomslayer", "vampireslayer", "rifttime",
-         "vampirehelper", "witherdragons", "melodyalert", "firefreeze", "puzzlesolvers", "contesthelper");
+         "vampirehelper", "witherdragons", "melodyalert", "firefreeze", "puzzlesolvers", "lividsolver", "contesthelper");
       add(pling, 1.0F, 0.6F, "chatcommands", "arrows", "deployables", "twilightpoison", "lassoalert");
       add(pling, 1.0F, 0.5F, "f7titles");
       add(pling, 0.8F, 0.8F, "godpotion", "serverrestart");
@@ -49,7 +49,7 @@ public final class SoundOptions {
       add(pling, 1.2F, 0.6F, "crownofavarice");
       add(pling, 1.6F, 0.6F, "dianaburrows", "axecooldown");
       add(pling, 1.4F, 0.6F, "shardtracker");
-      add(pling, 1.4F, 0.8F, "carrycounter", "partyslayer");
+      add(pling, 1.4F, 0.8F, "roomalerts", "carrycounter", "partyslayer");
       add(SoundEvents.NOTE_BLOCK_HAT.value(), 1.6F, 0.6F, "breakticks");
       add(pling, 0.6F, 0.9F, "lowhealth");
       add(SoundEvents.PLAYER_LEVELUP, 1.0F, 1.0F, "experimentsolver");

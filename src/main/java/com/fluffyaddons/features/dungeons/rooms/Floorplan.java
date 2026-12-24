@@ -27,6 +27,11 @@ public final class Floorplan {
    private Floorplan() {
    }
 
+   /** The recognised room the player is in, or null. */
+   public static Room currentRoom() {
+      return current;
+   }
+
    public static List<Room> rooms() {
       return ROOMS;
    }

@@ -4,7 +4,7 @@ Every SkyBlock feature from the mods we track, by category, and whether Fluffy-A
 
 **Fluffy column:** ✅ = added, ◐ = partly added, ✖ = Akame passed on it or had it removed, empty = not added yet. ● = that mod has it, # = how many mods have it. "Other mods" names mods outside the 12 columns (licenses in the mod tables at the bottom; *idea only* = never copy the code).
 
-**Totals:** 354 features. Added 218, partly 5, passed / removed 9, not added yet 122.
+**Totals:** 356 features. Added 220, partly 6, passed / removed 9, not added yet 121.
 
 ## Mining
 
@@ -189,7 +189,9 @@ Every SkyBlock feature from the mods we track, by category, and whether Fluffy-A
 | Current room name / cleared |  |  |  |  |  |  |  |  |  |  |  |  | Devonian | 1 |  |
 | Goldor frenzy timer, boss splits |  |  |  |  |  |  |  |  |  |  |  |  | Devonian | 1 |  |
 | Crypt reminder, reaper timer, server lag timer |  |  |  |  |  |  |  |  |  |  |  |  | Zen | 1 |  |
-| Livid ice spray timer, Scarf spawn timers |  |  |  |  |  |  |  |  |  |  |  |  | Zen | 1 |  |
+| Livid ice spray timer, Scarf spawn timers |  |  |  |  |  |  |  |  |  |  |  |  | Zen | 1 | ◐ |
+| Room cleared / secrets done alerts |  | ● |  |  |  |  |  |  |  |  |  |  |  | 1 | ✅ |
+| Architect's First Draft party message |  | ● |  |  |  |  |  |  |  |  |  |  |  | 1 | ✅ |
 | Dungeon copilot (what to do next) |  |  |  | ● |  |  |  |  |  |  |  |  |  | 1 |  |
 | Clean ending (hide mobs and particles after the boss dies), hide items lying around |  |  |  | ● |  |  |  |  |  |  |  |  |  | 1 |  |
 | Kismet tracking, Croesus limit warning and unopened chest count |  |  |  | ● |  |  |  |  |  |  |  |  |  | 1 |  |

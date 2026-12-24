@@ -20,7 +20,8 @@ import net.minecraft.client.multiplayer.ClientLevel;
 
 /**
  * Tick Timers: countdowns in server ticks for things that happen on a fixed beat: respawns while clearing (every 40
- * ticks), Storm's pads (20), Goldor's damage (60), and the one-off waits before Goldor starts and Storm can be crushed.
+ * ticks), Storm's pads (20), Goldor's damage (60), and the one-off waits before Maxor and Goldor start and Storm can be
+ * crushed.
  */
 public final class TickTimers extends Feature {
    public static final TickTimers INSTANCE = new TickTimers();
@@ -59,6 +60,7 @@ public final class TickTimers extends Feature {
    }
 
    private final Countdown respawn = new Countdown(39, true);
+   private final Countdown maxor = new Countdown(83, false);
    private final Countdown pad = new Countdown(20, true);
    private final Countdown crush = new Countdown(55, false);
    private final Countdown goldorSoon = new Countdown(64, false);
@@ -68,7 +70,7 @@ public final class TickTimers extends Feature {
    private ClientLevel level;
 
    private TickTimers() {
-      super("ticktimers", "Tick Timers", "Server tick timers: death tick, Storm pad, Storm PY, Goldor start and Goldor death tick", Category.DUNGEONS, false);
+      super("ticktimers", "Tick Timers", "Server tick timers: death tick, Maxor start, Storm pad, Storm PY, Goldor start and Goldor death tick", Category.DUNGEONS, false);
    }
 
    @Override
@@ -102,6 +104,8 @@ public final class TickTimers extends Feature {
          () -> this.pad.running() ? line("§bPad", this.pad.left, 20) : List.of());
       this.hud("Death Tick", "ticktimers_death", () -> Config.get().deathPos, 0.54F, () -> Config.get().deathTimer, () -> line("§cDeath", 15, 40),
          () -> this.respawn.running() && Dungeon.inClear() ? line("§cDeath", this.respawn.left, 40) : List.of());
+      this.hud("Maxor Start Tick", "ticktimers_maxor", () -> Config.get().maxorPos, 0.70F, () -> Config.get().maxorTimer, () -> line("§dMaxor starts", 60, 83),
+         () -> this.maxor.running() ? line("§dMaxor starts", this.maxor.left, 83) : List.of());
       this.hud("Goldor Tick", "ticktimers_goldor", () -> Config.get().goldorPos, 0.62F, () -> Config.get().goldorTimer, () -> line("§6Goldor", 40, 60), () -> {
          if (this.goldorSoon.running() && Config.get().goldorStartTimer) return line("§6Goldor starts", this.goldorSoon.left, 64);
          return this.goldor.running() ? line("§6Goldor", this.goldor.left, 60) : List.of();
@@ -118,6 +122,7 @@ public final class TickTimers extends Feature {
          if (!this.isEnabled()) return;
          this.respawn.tick();
          this.pad.tick();
+         this.maxor.tick();
          this.crush.tick();
          if (!this.goldorSoon.running()) this.goldor.tick();
          else if (this.goldorSoon.tick()) this.goldor.start();
@@ -125,7 +130,7 @@ public final class TickTimers extends Feature {
       Guard.endTick(mc -> {
          if (mc.level == this.level) return;
          this.level = mc.level;
-         for (Countdown c : List.of(this.respawn, this.pad, this.crush, this.goldorSoon, this.goldor)) c.stop();
+         for (Countdown c : List.of(this.respawn, this.maxor, this.pad, this.crush, this.goldorSoon, this.goldor)) c.stop();
          this.stormCalled = false;
       });
       ChatBus.listen((message, overlay) -> {
@@ -140,6 +145,7 @@ public final class TickTimers extends Feature {
       }
       if (!F7.inBoss()) return;
       switch (line) {
+         case "[BOSS] Maxor: WELL! WELL! WELL! LOOK WHO'S HERE!" -> this.maxor.start();
          case "[BOSS] Storm: Pathetic Maxor, just like expected." -> this.pad.start();
          case "[BOSS] Storm: ENERGY HEED MY CALL!", "[BOSS] Storm: THUNDER LET ME BE YOUR CATALYST!" -> {
             if (!this.stormCalled) this.crush.start();
@@ -175,6 +181,8 @@ public final class TickTimers extends Feature {
       public int opacity = 60;
       public HudPos padPos = new HudPos(0.47F, 0.58F);
       public HudPos goldorPos = new HudPos(0.47F, 0.62F);
+      public boolean maxorTimer = true;
+      public HudPos maxorPos = new HudPos(0.47F, 0.70F);
       public boolean pyTimer = true;
       public HudPos pyPos = new HudPos(0.47F, 0.66F);
 
@@ -185,6 +193,7 @@ public final class TickTimers extends Feature {
             if (instance.padPos == null) instance.padPos = d.padPos;
             if (instance.goldorPos == null) instance.goldorPos = d.goldorPos;
             if (instance.deathPos == null) instance.deathPos = d.deathPos;
+            if (instance.maxorPos == null) instance.maxorPos = d.maxorPos;
             if (instance.pyPos == null) instance.pyPos = d.pyPos;
          }
          return instance;
@@ -206,6 +215,7 @@ public final class TickTimers extends Feature {
          this.rows.add(new Toggle("Enabled", INSTANCE::isEnabled, INSTANCE::setEnabled));
          this.rows.add(new Toggle("Show in ticks (not seconds)", () -> c.ticks, v -> c.ticks = v));
          this.rows.add(new Toggle("Death tick (clear)", () -> c.deathTimer, v -> c.deathTimer = v));
+         this.rows.add(new Toggle("Maxor start timer", () -> c.maxorTimer, v -> c.maxorTimer = v));
          this.rows.add(new Toggle("Storm pad timer", () -> c.padTimer, v -> c.padTimer = v));
          this.rows.add(new Toggle("Storm PY timer", () -> c.pyTimer, v -> c.pyTimer = v));
          this.rows.add(new Toggle("Goldor death tick", () -> c.goldorTimer, v -> c.goldorTimer = v));

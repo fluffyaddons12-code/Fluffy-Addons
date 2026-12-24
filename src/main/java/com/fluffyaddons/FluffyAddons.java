@@ -212,6 +212,9 @@ public final class FluffyAddons implements ClientModInitializer {
       FeatureManager.register(com.fluffyaddons.features.dungeons.SecretBox.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.dungeons.SpiritBowHighlight.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.dungeons.PuzzleSolvers.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.dungeons.LividSolver.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.dungeons.RoomAlerts.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.dungeons.ArchitectDraft.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.dungeons.TerminalSolvers.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.dungeons.HideDungeonTags.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.screenstretch.ScreenStretch.INSTANCE);

@@ -44,6 +44,11 @@ public final class FeatureConfig {
       return instance;
    }
 
+   /** Whether this module was ever turned on or off here. */
+   public boolean knows(String id) {
+      return this.enabled.containsKey(id);
+   }
+
    public boolean isEnabled(String id) {
       return this.enabled.getOrDefault(id, false);
    }

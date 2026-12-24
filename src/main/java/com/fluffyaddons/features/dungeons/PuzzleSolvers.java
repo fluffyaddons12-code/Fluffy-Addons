@@ -15,7 +15,6 @@ import com.fluffyaddons.core.hud.HudLayout;
 import com.fluffyaddons.core.hud.HudPos;
 import com.fluffyaddons.core.hud.PosElement;
 import com.fluffyaddons.core.render.WorldBoxes;
-import com.fluffyaddons.core.ui.Palette;
 import com.fluffyaddons.core.ui.FluffyScreen;
 import com.fluffyaddons.core.util.Chat;
 import com.fluffyaddons.core.util.Dungeon;
@@ -41,7 +40,6 @@ import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
@@ -71,7 +69,7 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * Puzzle Solvers: Blaze, Three Weirdos, Creeper Beams, Boulder, Quiz, Teleport Maze, Water Board, Tic Tac Toe, Ice Path,
- * Ice Fill, plus the F5 Livid finder. Each can be turned on on its own. Needs the room data and rotation from the
+ * Ice Fill. Each can be turned on on its own. Needs the room data and rotation from the
  * Dungeon Map scanner. Ported from NoammAddons' puzzle solvers (https://github.com/Noamm9/NoammAddons, CC0); the
  * solution tables (beams, boulder, quiz, water) are NoammAddons' data, downloaded with the room data.
  */
@@ -130,7 +128,6 @@ public final class PuzzleSolvers extends Feature {
             String s = PlainText.of(msg);
             this.weirdosChat(s);
             this.quizChat(s);
-            this.lividChat(s);
          } catch (Throwable ignored) {
          }
       });
@@ -200,13 +197,10 @@ public final class PuzzleSolvers extends Feature {
          this.exitRoom();
          this.clearState();
          this.quizReset();
-         this.lividId = null;
-         this.lividTimer = -1;
       }
       if (!this.isEnabled() || mc.player == null || mc.level == null || !Dungeon.inDungeon()) {
          return;
       }
-      this.tickLivid(mc);
       if (Dungeon.inBoss()) {
          this.exitRoom();
          return;
@@ -1326,60 +1320,6 @@ public final class PuzzleSolvers extends Feature {
       }
    }
 
-   // ---------------------------------------------------------------- Livid (F5 boss)
-
-   private static final Map<Block, String> LIVIDS = new HashMap<>();
-   private static final BlockPos LIVID_WOOL = new BlockPos(5, 108, 40);
-   private java.util.UUID lividId;
-   private long lividTimer = -1;
-
-   static {
-      LIVIDS.put(Blocks.WOOL.green(), "Frog Livid");
-      LIVIDS.put(Blocks.WOOL.purple(), "Purple Livid");
-      LIVIDS.put(Blocks.WOOL.gray(), "Doctor Livid");
-      LIVIDS.put(Blocks.WOOL.blue(), "Scream Livid");
-      LIVIDS.put(Blocks.WOOL.lime(), "Smile Livid");
-      LIVIDS.put(Blocks.WOOL.red(), "Hockey Livid");
-      LIVIDS.put(Blocks.WOOL.magenta(), "Crossed Livid");
-      LIVIDS.put(Blocks.WOOL.yellow(), "Arcade Livid");
-      LIVIDS.put(Blocks.WOOL.white(), "Vendetta Livid");
-   }
-
-   private void tickLivid(Minecraft mc) {
-      if (!c().livid || Dungeon.floor() != 5 || !Dungeon.inBoss()) {
-         return;
-      }
-      String target = LIVIDS.get(mc.level.getBlockState(LIVID_WOOL).getBlock());
-      if (target == null) {
-         return;
-      }
-      for (AbstractClientPlayer p : mc.level.players()) {
-         if (p.getName().getString().equals(target)) {
-            this.lividId = p.getUUID();
-            return;
-         }
-      }
-   }
-
-   private void lividChat(String s) {
-      if (c().livid && s.startsWith("[BOSS] Livid: Welcome, you've arrived right on time.")) {
-         this.lividTimer = System.currentTimeMillis() + 17000L;
-      }
-   }
-
-   private Entity livid() {
-      Minecraft mc = Minecraft.getInstance();
-      if (this.lividId == null || mc.level == null) {
-         return null;
-      }
-      for (AbstractClientPlayer p : mc.level.players()) {
-         if (p.getUUID().equals(this.lividId)) {
-            return p;
-         }
-      }
-      return null;
-   }
-
    // ---------------------------------------------------------------- drawing
 
    private List<String> hudLines() {
@@ -1387,9 +1327,6 @@ public final class PuzzleSolvers extends Feature {
       long now = System.currentTimeMillis();
       if (this.in("Quiz") && this.quizStage > 0 && this.quizUntil > now && c().quiz && c().quizTimer) {
          out.add(String.format(java.util.Locale.ROOT, "§dQuiz §7(§f%d/3§7): §b%.1fs", this.quizStage, (this.quizUntil - now) / 1000.0));
-      }
-      if (this.lividTimer > now && c().livid) {
-         out.add(String.format(java.util.Locale.ROOT, "§5Livid invulnerable: §e%.1fs", (this.lividTimer - now) / 1000.0));
       }
       return out;
    }
@@ -1403,12 +1340,6 @@ public final class PuzzleSolvers extends Feature {
       float pt = mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
       Vec3 eye = mc.player.getEyePosition(pt).add(mc.player.getViewVector(pt).scale(0.6));
       boolean walls = c.throughWalls;
-      Entity livid = c.livid ? this.livid() : null;
-      if (livid != null && livid.isAlive()) {
-         AABB b = livid.getBoundingBox();
-         WorldBoxes.outline(ctx, b, 0xFF000000 | Palette.rgb(c.lividColor, 0), 2.5F, true);
-         WorldBoxes.line(ctx, eye, b.getCenter(), 0xFF000000 | Palette.rgb(c.lividColor, 0), 2.0F, true);
-      }
       if (!this.active()) {
          return;
       }
@@ -1547,6 +1478,7 @@ public final class PuzzleSolvers extends Feature {
       public boolean tttBlockWrong = false;
       public boolean icePath = true;
       public boolean iceFill = true;
+      /** Only read once, by {@link LividSolver}, which took this over. */
       public boolean livid = true;
       public int lividColor = 6;
 
@@ -1572,7 +1504,7 @@ public final class PuzzleSolvers extends Feature {
          Config c = Config.get();
          this.rows.add(new Toggle("Enabled", INSTANCE::isEnabled, INSTANCE::setEnabled));
          this.rows.add(new Toggle("Highlights through walls", () -> c.throughWalls, v -> c.throughWalls = v));
-         this.rows.add(new Link("Move puzzle info (quiz / Livid timers)", () -> "Edit GUI", () -> new HudEditorScreen(this)));
+         this.rows.add(new Link("Move puzzle info (quiz timer)", () -> "Edit GUI", () -> new HudEditorScreen(this)));
          this.rows.add(new Header("Blaze"));
          this.rows.add(new Toggle("Blaze order", () -> c.blaze, v -> c.blaze = v));
          this.rows.add(new Slider("Blazes to show", 1, 10, 1, () -> c.blazeCount, v -> c.blazeCount = (int)Math.round(v), v -> String.valueOf(Math.round(v))));
@@ -1592,9 +1524,6 @@ public final class PuzzleSolvers extends Feature {
          this.rows.add(new Toggle("Tic Tac Toe: block wrong buttons", () -> c.tttBlockWrong, v -> c.tttBlockWrong = v));
          this.rows.add(new Toggle("Ice Path", () -> c.icePath, v -> c.icePath = v));
          this.rows.add(new Toggle("Ice Fill", () -> c.iceFill, v -> c.iceFill = v));
-         this.rows.add(new Header("Floor 5"));
-         this.rows.add(new Toggle("Livid finder", () -> c.livid, v -> c.livid = v));
-         this.rows.add(new ColorPicker("Livid colour", () -> c.lividColor, v -> c.lividColor = v));
          this.rows.add(new Header("Room data"));
          this.rows.add(new Link("Room data", RoomDb::status, () -> null));
       }

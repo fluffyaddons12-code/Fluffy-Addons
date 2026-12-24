@@ -61,6 +61,12 @@ public class OptsScreen extends FluffyScreen {
       return this;
    }
 
+   /** A colour bound to a module's own config field. */
+   public OptsScreen color(String label, java.util.function.IntSupplier get, java.util.function.IntConsumer set) {
+      this.rows.add(new ColorPicker(label, get, set));
+      return this;
+   }
+
    /** A dropdown whose choices can change while the screen is open, saved under key. */
    public OptsScreen dropdown(String key, String label, java.util.function.Supplier<String[]> options, int def) {
       String id = this.feature.id;
