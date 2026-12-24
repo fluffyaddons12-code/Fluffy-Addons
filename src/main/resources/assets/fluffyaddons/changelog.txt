@@ -2,6 +2,10 @@
 # Each release starts with a line "##" + space + version. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top, BELOW these comment lines.
 
+## 1.21.79
+* The up arrow with chat open only goes through your sent messages, without selecting the chat buttons
+- Chat: the up arrow and Tab no longer select the search button, search box or channel buttons above the chat line
+
 ## 1.21.78
 * Party Requirements can kick duplicate classes
 - Party Requirements: new "Kick duplicate classes" setting (off by default) kicks a joiner whose class is already in the party
