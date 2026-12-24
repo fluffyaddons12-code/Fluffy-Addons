@@ -6,11 +6,18 @@ import com.fluffyaddons.core.opts.Opts;
 import com.fluffyaddons.core.opts.OptsScreen;
 import com.fluffyaddons.core.util.ContainerHooks;
 import com.fluffyaddons.core.util.ItemData;
+import com.fluffyaddons.core.util.PacketHooks;
 import com.fluffyaddons.core.util.Skyblock;
 import com.mojang.blaze3d.platform.InputConstants;
+import net.fabricmc.fabric.api.client.message.v1.ClientSendMessageEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.multiplayer.ClientPacketListener;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientboundContainerClosePacket;
+import net.minecraft.network.protocol.game.ClientboundOpenScreenPacket;
+import net.minecraft.network.protocol.game.ServerboundContainerClosePacket;
 import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.item.ItemStack;
 
@@ -26,7 +33,13 @@ public final class LoadoutKeys extends Feature {
    };
    /** A held key repeats faster than the menu answers. */
    private static final long PAUSE_MS = 250L;
+   /** How long after a pick the server may still show the menu again. */
+   private static final long REOPEN_MS = 2000L;
    private long lastClick;
+   /** Until when the Loadouts menu stays closed: a pick makes the server show it once more. 0 when nothing was picked. */
+   private long keepClosedUntil;
+   /** The menu that was kept closed last, or -1. */
+   private int keptClosed = -1;
 
    static {
       for (int i = 0; i < OPTION.length; i++) {
@@ -79,6 +92,26 @@ public final class LoadoutKeys extends Feature {
    @Override
    public void init() {
       ContainerHooks.KEYS.add((screen, e) -> this.isEnabled() && Skyblock.inSkyblock() && this.key(screen, e.key()));
+      PacketHooks.register(this::keepClosed);
+      // A command may ask for the menu again, for example /loadout.
+      ClientSendMessageEvents.COMMAND.register(command -> this.keepClosedUntil = 0L);
+   }
+
+   /** Drops the menu the server shows again after a pick, so it doesn't flash. The server is told that it is closed. */
+   private boolean keepClosed(Packet<?> packet) {
+      if (this.keepClosedUntil == 0L) return false;
+      if (packet instanceof ClientboundOpenScreenPacket menu) {
+         ClientPacketListener server = Minecraft.getInstance().getConnection();
+         if (server == null || System.currentTimeMillis() > this.keepClosedUntil || !isLoadouts(menu.getTitle().getString())) {
+            this.keepClosedUntil = 0L;
+            return false;
+         }
+         this.keptClosed = menu.getContainerId();
+         server.send(new ServerboundContainerClosePacket(this.keptClosed));
+         return true;
+      }
+      // Closing a menu that never opened would close whatever is open now, such as the chat.
+      return packet instanceof ClientboundContainerClosePacket close && close.getContainerId() == this.keptClosed;
    }
 
    private boolean key(AbstractContainerScreen<?> screen, int key) {
@@ -94,6 +127,8 @@ public final class LoadoutKeys extends Feature {
          if (Opts.b(this.id, "close", true)) {
             // The click was sent first and the server handles them in order, so the pick still counts.
             mc.player.closeContainer();
+            this.keepClosedUntil = now + REOPEN_MS;
+            this.keptClosed = -1;
          }
       }
       return true;
