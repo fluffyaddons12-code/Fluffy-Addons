@@ -4,7 +4,9 @@
 
 ## 1.21.83
 * Misc is tidied up: new Inventory, Trading, Helpers and Alerts categories
+* Custom Sky: nebulas, a galaxy, a black hole, aurora and more over your world
 - 45 modules moved out of Misc into Inventory, Trading, Helpers, Alerts and Events. Your settings, keys and HUD positions stay the same
+- Custom Sky (Visual, off by default): Nebula, Galaxy, Black hole, Void, Starry night, Aurora and Gradient skies with your own colours, stars, shooting stars, animation and a quality setting for weak PCs; only your screen changes
 
 ## 1.21.82
 * Your own pictures and GIFs: on screen, behind menus and behind your inventory
