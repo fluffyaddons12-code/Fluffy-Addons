@@ -7,6 +7,7 @@
 * Fluffy Pack is redrawn: smooth items and blocks, clear glass and calm SkyBlock menus
 * Missing MP has a button in the top right of the Accessory Bag
 * Hide Armor Bar: one switch to remove the armor icons above the hotbar
+* Item List pets show their numbers from the lowest to the highest level
 - New module in Helpers, off by default. Each missing item or armor set shows its price, its XP and the coins per XP, and clicking it searches the Auction House
 - Shows what you already own and can donate for free, counts the lower tiers a higher one covers, and can be filtered by Museum category. Needs the Museum API turned on
 - Fluffy Pack: items and blocks are new (the swords stay as they were), with smooth shading in full 16x16 detail. Black and gray filler panes almost disappear in SkyBlock menus, other colors stay easy to tell apart, and menus are flat and neutral
@@ -14,6 +15,7 @@
 - Fluffy Pack: health shows as cat heads, block colors match SkyBlock's islands, and ores stand out without a frame
 - Missing MP: a button in the top right of every Accessory Bag page opens the list (when Missing MP is on)
 - Hide Armor Bar (Visual, off by default): removes the armor icons above the hotbar on every server, without needing Player Display
+- Item List: pet stats and ability numbers read like "+0.5 → +50" (level 1 to 100). Golden, Jade and Rose Dragon show level 100 to 200
 
 ## 1.21.87
 * Custom Sky is lighter to draw and looks the same
