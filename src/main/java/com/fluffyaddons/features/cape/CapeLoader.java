@@ -67,6 +67,9 @@ public final class CapeLoader {
    }
 
    public static boolean sharedHost(String url) {
+      if (url.startsWith(CapeFiles.serverPrefix())) {
+         return true;
+      }
       try {
          URI u = URI.create(url);
          if (!"https".equals(u.getScheme()) || u.getHost() == null) {
@@ -201,7 +204,10 @@ public final class CapeLoader {
       if (!"https".equals(u.getScheme())) {
          throw new Exception("link must start with https://");
       }
-      HttpRequest req = HttpRequest.newBuilder(u).timeout(Duration.ofSeconds(20))
+      // Uploaded capes are only given to key holders; the key is added for our own server's links and nothing else.
+      HttpRequest.Builder b = url.startsWith(CapeFiles.serverPrefix())
+         ? com.fluffyaddons.core.Api.get(url.substring(com.fluffyaddons.core.Api.base().length())) : HttpRequest.newBuilder(u);
+      HttpRequest req = b.timeout(Duration.ofSeconds(20))
          .header("User-Agent", "Mozilla/5.0 (Fluffy-Addons cape loader)")
          .header("Accept", "image/gif,image/png,image/jpeg,text/html;q=0.8,*/*;q=0.5")
          .GET().build();
@@ -226,6 +232,9 @@ public final class CapeLoader {
 
    /** Disk cache first (so expiring Discord links keep working once seen), then the network. */
    private static byte[] fetch(String url) throws Exception {
+      if (CapeFiles.local(url)) {
+         return CapeFiles.read(url);
+      }
       Path f = cacheFile(url);
       if (Files.exists(f)) {
          return Files.readAllBytes(f);

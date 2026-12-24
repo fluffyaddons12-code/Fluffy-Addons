@@ -9,7 +9,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 
-/** Cape wardrobe: your character from behind in each saved cape, then a card that adds one from a copied link. */
+/** Cape wardrobe: your character from behind in each saved cape, then cards that add one from a copied link or a file. */
 public final class CapeScreen extends WardrobeScreen {
    /** You put on another cape here: tell the server once, when the menu closes. */
    private boolean changed;
@@ -86,14 +86,19 @@ public final class CapeScreen extends WardrobeScreen {
       return i >= CapeConfig.get().saved.size();
    }
 
+   /** The last card: pick a file from the computer. */
+   private static boolean isFile(int i) {
+      return i > CapeConfig.get().saved.size();
+   }
+
    @Override
    protected int count() {
-      return CapeConfig.get().saved.size() + 1;
+      return CapeConfig.get().saved.size() + 2;
    }
 
    @Override
    protected String name(int i) {
-      return isAdd(i) ? "Paste a link" : CapeConfig.get().nameOf(i);
+      return isFile(i) ? "Add a file" : isAdd(i) ? "Paste a link" : CapeConfig.get().nameOf(i);
    }
 
    @Override
@@ -110,6 +115,12 @@ public final class CapeScreen extends WardrobeScreen {
    protected void select(int i) {
       this.deleting = null;
       CapeFeature.INSTANCE.setEnabled(true);
+      if (isFile(i)) {
+         this.known = CapeConfig.get().saved.size();
+         com.fluffyaddons.core.util.FilePicker.picture(CapeFeature.INSTANCE::addFile,
+            () -> com.fluffyaddons.core.util.Chat.mod("§cCouldn't open the file window."));
+         return;
+      }
       if (isAdd(i)) {
          String clip = this.minecraft.keyboardHandler.getClipboard();
          if (clip != null && !clip.isBlank()) {
@@ -154,7 +165,8 @@ public final class CapeScreen extends WardrobeScreen {
       int by = y + h / 2 - s - 2;
       Draw.roundFill(g, bx, by, s, s, Math.min(Theme.radius() + 2, s / 2), Theme.mix(Theme.sunken(), Theme.accent(), 0.4F * hover));
       PixelIcons.PLUS.centered(g, bx, by, s, s, Theme.mix(TEXT_DIM, TEXT, hover));
-      String[] lines = {"Copy the link", "of a picture or", "GIF, then click"};
+      String[] lines = isFile(i) ? new String[]{"Pick a picture", "or GIF on your", "computer"}
+         : new String[]{"Copy the link", "of a picture or", "GIF, then click"};
       for (int k = 0; k < lines.length; k++) {
          String t = fit(this.font, lines[k], w);
          Fonts.text(g, this.font, t, x + (w - Fonts.width(this.font, t)) / 2, by + s + 7 + k * 10, TEXT_DIM, false);

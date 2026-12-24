@@ -46,11 +46,14 @@ public final class CapeFeature extends Feature {
    private volatile boolean fetching;
    private long nextFetch;
    private long nextSweep;
+   /** The picked file the server holds now, and its link there. */
+   private String sentRef = "";
+   private String sentUrl = "";
    /** Shown on the settings screen. */
    public volatile String syncStatus = "";
 
    private CapeFeature() {
-      super("cape", "Cape", "Wear any image or GIF (Discord, Giphy, Tenor, Imgur...) as a cape. Other Fluffy-Addons users see it too.", Category.COSMETICS, true);
+      super("cape", "Cape", "Wear any image or GIF, from a link or a file on your computer, as a cape. Other Fluffy-Addons users see it too.", Category.COSMETICS, true);
    }
 
    @Override
@@ -269,6 +272,28 @@ public final class CapeFeature extends Feature {
       }));
    }
 
+   /** Wears a picture picked from the computer. Messages go to chat. */
+   public void addFile(String picked) {
+      say("§7Loading cape...");
+      CompletableFuture.supplyAsync(() -> {
+         try {
+            return CapeFiles.add(java.nio.file.Path.of(picked));
+         } catch (Exception e) {
+            throw new RuntimeException(e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage());
+         }
+      }).whenComplete((ref, err) -> Minecraft.getInstance().execute(() -> {
+         if (err != null) {
+            Throwable c = err.getCause() != null ? err.getCause() : err;
+            say("§cCouldn't use that file: " + c.getMessage());
+            return;
+         }
+         this.apply(ref);
+         this.saveCurrent();
+         say("§aCape set! §7Press F5 to see it.");
+         this.share();
+      }));
+   }
+
    /** Saves a new crop from the editor and shares it. */
    public void saveCrop(CapeCrop crop) {
       CapeConfig c = CapeConfig.get();
@@ -277,8 +302,8 @@ public final class CapeFeature extends Feature {
       if (c.savedIndex() >= 0) {
          this.saveCurrent();
       }
-      if (!c.url.isEmpty() && CapeLoader.sharedHost(c.url)) {
-         this.upload(c.url);
+      if (!c.url.isEmpty()) {
+         this.share();
       }
    }
 
@@ -320,6 +345,10 @@ public final class CapeFeature extends Feature {
       CapeConfig c = CapeConfig.get();
       if (c.saved.remove(s)) {
          c.save();
+         // Its copy of a picked file goes too, unless it's still worn or on another card.
+         if (CapeFiles.local(s.url) && !s.url.equals(c.url) && c.saved.stream().noneMatch(o -> o.url.equals(s.url))) {
+            CapeFiles.delete(s.url);
+         }
       }
    }
 
@@ -339,9 +368,53 @@ public final class CapeFeature extends Feature {
       String url = CapeConfig.get().url;
       if (url.isEmpty() || CapeLoader.sharedHost(url)) {
          this.upload(url);
+      } else if (CapeFiles.local(url)) {
+         this.shareFile(url);
       } else {
          this.syncStatus = "Only you (site not shared)";
       }
+   }
+
+   /** Sends a picked file to the server, then shares the link it got like any other cape. */
+   private void shareFile(String ref) {
+      Minecraft mc = Minecraft.getInstance();
+      if (mc.player == null || !License.canSync()) {
+         this.syncStatus = "Not shared (no key)";
+         return;
+      }
+      UUID player = mc.player.getUUID();
+      // The server keeps the last file we sent: no need to send the same one again.
+      if (ref.equals(this.sentRef)) {
+         this.upload(this.sentUrl);
+         return;
+      }
+      this.syncStatus = "Uploading...";
+      CompletableFuture.supplyAsync(() -> {
+         try {
+            return CapeFiles.upload(ref, player);
+         } catch (Exception e) {
+            throw new RuntimeException(e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage());
+         }
+      }).whenComplete((url, err) -> mc.execute(() -> {
+         if (err == null) {
+            this.sentRef = ref;
+            this.sentUrl = url;
+         }
+         // Another cape was put on while this one was uploading: that one has been shared instead.
+         if (!CapeConfig.get().url.equals(ref)) {
+            return;
+         }
+         if (err != null) {
+            Throwable c = err.getCause() != null ? err.getCause() : err;
+            this.syncStatus = "Only you (upload failed)";
+            say("§eOnly you see this cape for now: " + c.getMessage());
+            return;
+         }
+         if (CapeFiles.tooBigToAnimate(ref)) {
+            say("§7This GIF is over 5 MB, so others see it as a still picture. §7You still see it move.");
+         }
+         this.upload(url);
+      }));
    }
 
    private void upload(String url) {
