@@ -118,7 +118,9 @@
 		"customweather.WeatherLevelMixin",
 		"customweather.VanillaRainMixin",
 		"customweather.VanillaSplashMixin",
-		"customweather.WeatherFogMixin"
+		"customweather.WeatherFogMixin",
+		"witherborn.WitherParticlesMixin",
+		"witherborn.WitherBarMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1
