@@ -2,6 +2,14 @@
 # Each release starts with a line "##" + space + version. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top, BELOW these comment lines.
 
+## 1.21.77
+* Chat stays after you disconnect and reconnect
+* The party join card shows stats for the floor you queued, and party finder buttons keep their size
+- Chat and the messages you typed are kept when you disconnect and reconnect (always on). F3+D still clears the chat
+- Party Join Profile: the join card shows stats for the floor you queued
+- Party Join Profile: the SkyBlock Menu is left out of the hotbar list
+- Party Finder overlay: buttons no longer shrink
+
 ## 1.21.76
 * The HOTM tree shows the powder needed for the next 10 and 100 upgrades
 * The fairy room entrance highlight follows the route from the start, so it no longer marks a side doorway
