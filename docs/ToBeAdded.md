@@ -4,7 +4,7 @@ Every SkyBlock feature from the mods we track, by category, and whether Fluffy-A
 
 **Fluffy column:** ✅ = added, ◐ = partly added, ✖ = Akame passed on it or had it removed, empty = not added yet. ● = that mod has it, # = how many mods have it. "Other mods" names mods outside the 12 columns (licenses in the mod tables at the bottom; *idea only* = never copy the code).
 
-**Totals:** 359 features. Added 223, partly 6, passed / removed 9, not added yet 121.
+**Totals:** 359 features. Added 224, partly 6, passed / removed 9, not added yet 120.
 
 ## Mining
 
@@ -458,7 +458,7 @@ Every SkyBlock feature from the mods we track, by category, and whether Fluffy-A
 | Custom alert sounds from your own .ogg files |  |  |  |  |  |  |  |  |  |  |  |  | SBO, Feesh, Scatha-Pro (*idea only*) | 3 |  |
 | Achievements |  |  |  | ● |  |  |  |  |  |  |  |  | SBO | 2 |  |
 | Confirm disconnect, no double sneak on high ping |  |  |  |  |  |  |  |  |  |  |  |  | SkyBlock Enhancements | 1 |  |
-| Area / NPC navigation (/shnavigate, "Navigate" button in recipes) |  |  |  | ● |  |  |  |  |  |  |  |  | Enhanced SkyRecipes | 2 |  |
+| Area / NPC navigation (/shnavigate, "Navigate" button in recipes) |  |  |  | ● |  |  |  |  |  |  |  |  | Enhanced SkyRecipes | 2 | ✅ |
 | Mark players (/shmarkplayer): highlight in world and chat |  |  |  | ● |  |  |  |  |  |  |  |  |  | 1 |  |
 | /wiki command, /shcalc chat calculator, /shtodos todo list |  |  |  | ● |  |  |  |  |  |  |  |  | SBT | 2 |  |
 | Hub selector lobby fullness colours, coloured HOTM / unclaimed menus |  |  |  | ● |  |  |  |  |  |  |  |  | SBT | 2 |  |

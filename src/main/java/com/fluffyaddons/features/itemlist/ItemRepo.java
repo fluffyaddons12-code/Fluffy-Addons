@@ -182,6 +182,28 @@ public final class ItemRepo {
       return null;
    }
 
+   /** The text of every items/*_NPC.json file, or null if the repo isn't downloaded yet. Call off the main thread. */
+   public static List<String> npcFiles() {
+      Path zip = dir().resolve("repo.zip");
+      if (!Files.exists(zip)) {
+         load(false);
+         return null;
+      }
+      try (java.util.zip.ZipFile z = new java.util.zip.ZipFile(zip.toFile())) {
+         List<String> out = new ArrayList<>();
+         var en = z.entries();
+         while (en.hasMoreElements()) {
+            ZipEntry e = en.nextElement();
+            if (e.getName().contains("/items/") && e.getName().endsWith("_NPC.json")) {
+               out.add(new String(z.getInputStream(e).readAllBytes(), StandardCharsets.UTF_8));
+            }
+         }
+         return out;
+      } catch (Exception e) {
+         return null;
+      }
+   }
+
    public static Entry get(String id) {
       return items.get(id);
    }

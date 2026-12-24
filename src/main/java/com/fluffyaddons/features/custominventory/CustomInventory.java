@@ -67,7 +67,7 @@ public final class CustomInventory extends Feature {
          return false;
       }
       Screen s = Minecraft.getInstance().gui.screen();
-      return active(s) || takenOver(s);
+      return active(s) || takenOver(s) || com.fluffyaddons.features.pictures.InventoryBackgrounds.INSTANCE.active(s);
    }
 
    /** Screens a module draws completely by itself (Leap Menu, Storage Overlay): no container panel or texture behind them. */
@@ -84,6 +84,9 @@ public final class CustomInventory extends Feature {
 
    /** Label colour swap: vanilla draws container titles in dark grey, unreadable on the dark panel. */
    public static int labelColor(int color) {
+      if (inLabels && (color & 0xFFFFFF) == 0x404040 && com.fluffyaddons.features.pictures.InventoryBackgrounds.lightLabels()) {
+         return 0xFFFFFFFF;
+      }
       if (inLabels && (color & 0xFFFFFF) == 0x404040 && active(Minecraft.getInstance().gui.screen())) {
          return 0xFF000000 | Colors.argb(c().labelColor);
       }

@@ -54,12 +54,14 @@ public final class PickupLog extends Feature {
    /** Plain name to line, oldest change first. */
    private final Map<String, Line> lines = new LinkedHashMap<>();
 
-   private record Have(String shown, String key, int count) {
+   private record Have(String plain, String shown, String key, int count) {
    }
 
    private Map<String, Have> lastInv;
    private final ItemStack[] slots = new ItemStack[36];
    private final int[] counts = new int[36];
+   /** Name and price key of each slot's stack, so only a slot that got a new stack is read again. */
+   private final Have[] read = new Have[36];
    private boolean screenWasOpen;
    private long purse = -1L;
    private Object level;
@@ -147,6 +149,9 @@ public final class PickupLog extends Feature {
       for (int i = 0; i < 36; i++) {
          ItemStack s = p.getInventory().getItem(i);
          if (s != this.slots[i] || s.getCount() != this.counts[i]) {
+            if (s != this.slots[i]) {
+               this.read[i] = null;
+            }
             this.slots[i] = s;
             this.counts[i] = s.getCount();
             changed = true;
@@ -161,11 +166,14 @@ public final class PickupLog extends Feature {
          if (i == MENU_SLOT || s.isEmpty()) {
             continue;
          }
-         Component name = s.getHoverName();
-         String plain = PlainText.of(name).trim();
-         Have h = have.get(plain);
-         have.put(plain, h == null ? new Have(com.fluffyaddons.core.util.ItemData.formatted(name), ItemValue.priceKey(s), s.getCount())
-            : new Have(h.shown, h.key, h.count + s.getCount()));
+         Have one = this.read[i];
+         if (one == null) {
+            Component name = s.getHoverName();
+            one = this.read[i] = new Have(PlainText.of(name).trim(), com.fluffyaddons.core.util.ItemData.formatted(name), ItemValue.priceKey(s), 0);
+         }
+         Have h = have.get(one.plain);
+         have.put(one.plain, h == null ? new Have(one.plain, one.shown, one.key, s.getCount())
+            : new Have(h.plain, h.shown, h.key, h.count + s.getCount()));
       }
       if (this.lastInv != null && !this.screenWasOpen && opt("inventory", true)) {
          for (Map.Entry<String, Have> e : have.entrySet()) {

@@ -268,6 +268,9 @@ public final class FluffyAddons implements ClientModInitializer {
       FeatureManager.register(com.fluffyaddons.features.crimson.RescueMission.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.fairysouls.FairySouls.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.clock.Clock.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.pictures.GifHud.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.pictures.MenuBackgrounds.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.pictures.InventoryBackgrounds.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.helditemname.HeldItemName.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.carnival.Carnival.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.foraging.ForagingHelpers.Galatea.INSTANCE);
@@ -369,6 +372,7 @@ public final class FluffyAddons implements ClientModInitializer {
       FeatureManager.register(com.fluffyaddons.features.fun.LimboTimer.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.fun.TicTacToeCrash.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.wrapped.SkyblockWrapped.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.npcfinder.NpcFinder.INSTANCE);
       com.fluffyaddons.features.lore.LoreModifications.registerAll();
       com.fluffyaddons.features.trading.TradingHelpers.registerAll();
       com.fluffyaddons.features.warnings.Warnings.registerAll();

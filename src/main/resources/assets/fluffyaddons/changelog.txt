@@ -2,6 +2,10 @@
 # Each release starts with a line "##" + space + version. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top, BELOW these comment lines.
 
+## 1.21.82
+* NPC Finder: /findnpc shows you the way to any NPC
+- NPC Finder (off by default): /findnpc <name> draws a route around walls to any SkyBlock NPC, warping to its island first if needed; click [Stop] or type /findnpc stop to end it
+
 ## 1.21.81
 * Fluffy Shaders: stack screen filters like bloom, sharpen and color grading, from Video Settings
 * Galaxy has shooting stars, sparkling stars and glowing gas
