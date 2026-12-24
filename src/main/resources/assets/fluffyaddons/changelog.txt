@@ -47,6 +47,8 @@
 - Custom Weather: "Falling range" (6 to 48 blocks) sets how far around you the rain, snow and other particles fall
 * Menu categories are now in alphabetical order
 - The categories in the mod menu are sorted from A to Z, with All at the top
+* Missing Enchants uses the current enchant list
+- Missing Enchants: Divine Gift and other removed enchants are no longer listed, renamed ones show their new names (Drain, Gravity, Pyroclasm, Prismatic, the Vitality enchants), and newer ones are added
 
 ## 1.21.85
 * Custom Sky has its own sun and moon, goes all the way around and follows the time of day
