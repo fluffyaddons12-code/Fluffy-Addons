@@ -20,8 +20,8 @@ import com.google.gson.JsonParser;
 import com.mojang.blaze3d.platform.InputConstants;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.HashSet;
-import java.util.Set;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
@@ -36,7 +36,7 @@ import net.minecraft.world.item.ItemStack;
 import org.slf4j.LoggerFactory;
 
 /**
- * Missing Accessory Helper: the accessories you don't own, cheapest Magical Power first. What you own comes from your
+ * Missing MP: every way to gain Magical Power, cheapest first. What you own comes from your
  * inventory, your profile on the server and the Accessory Bag pages you have opened. Nothing runs while it isn't open.
  */
 public final class MissingAccessories extends Feature {
@@ -49,7 +49,7 @@ public final class MissingAccessories extends Feature {
    private boolean opening;
    private AbstractContainerScreen<?> watched;
    /** Ids from the profile on the server, and whose they are. */
-   private Set<String> api = Set.of();
+   private Map<String, Boolean> api = Map.of();
    private String apiOwner = "";
    private long apiAt;
    String apiState = "";
@@ -60,7 +60,7 @@ public final class MissingAccessories extends Feature {
    int version;
 
    private MissingAccessories() {
-      super("missingaccessories", "Missing Accessory Helper", "Lists the accessories you don't own and the cheapest Magical Power to buy next (/missingacc)", Category.HELPERS, false);
+      super("missingaccessories", "Missing MP", "Every way to gain Magical Power, cheapest first: missing accessories, upgrades and recombobulators (/missingmp)", Category.HELPERS, false);
    }
 
    @Override
@@ -94,7 +94,7 @@ public final class MissingAccessories extends Feature {
    /** Opens the list, from a command. */
    public static void request() {
       if (!INSTANCE.isEnabled()) {
-         Chat.mod("§7Turn on §fMissing Accessory Helper §7in the Misc category first.");
+         Chat.mod("§7Turn on §fMissing MP §7in the Misc category first.");
          return;
       }
       INSTANCE.opening = true;
@@ -123,7 +123,8 @@ public final class MissingAccessories extends Feature {
          if (slot.container instanceof Inventory || slot.getItem().isEmpty()) continue;
          any = true;
          String id = ItemData.id(slot.getItem());
-         if (!id.isEmpty()) ids.add(id);
+         // "!" marks a recombobulated one.
+         if (!id.isEmpty()) ids.add(recombed(slot.getItem()) ? id + "!" : id);
       }
       if (!any) return; // closed before its items arrived
       JsonObject all = this.saved();
@@ -134,7 +135,7 @@ public final class MissingAccessories extends Feature {
          Files.createDirectories(file().getParent());
          Files.writeString(file(), all.toString());
       } catch (Exception e) {
-         LoggerFactory.getLogger("fluffyaddons").error("Missing Accessory Helper could not save", e);
+         LoggerFactory.getLogger("fluffyaddons").error("Missing MP could not save", e);
       }
    }
 
@@ -168,16 +169,20 @@ public final class MissingAccessories extends Feature {
       return player == null || profile.isEmpty() ? "" : player.getUUID() + "-" + profile;
    }
 
-   /** Everything known to be yours right now. */
-   Set<String> owned() {
-      Set<String> out = new HashSet<>();
+   /** Everything known to be yours right now, true for recombobulated ones. */
+   Map<String, Boolean> owned() {
+      Map<String, Boolean> out = new HashMap<>();
       var player = Minecraft.getInstance().player;
       if (player == null) return out;
       for (int i = 0; i <= 40; i++) add(out, player.getInventory().getItem(i));
       String owner = this.owner();
       JsonObject pages = this.saved().get(owner) instanceof JsonObject o ? o : null;
-      if (pages != null) pages.entrySet().forEach(p -> p.getValue().getAsJsonArray().forEach(id -> out.add(id.getAsString())));
-      if (this.apiOwner.equals(owner)) out.addAll(this.api);
+      if (pages != null) pages.entrySet().forEach(p -> p.getValue().getAsJsonArray().forEach(e -> {
+         String id = e.getAsString();
+         boolean recombed = id.endsWith("!");
+         out.merge(recombed ? id.substring(0, id.length() - 1) : id, recombed, Boolean::logicalOr);
+      }));
+      if (this.apiOwner.equals(owner)) this.api.forEach((id, r) -> out.merge(id, r, Boolean::logicalOr));
       return out;
    }
 
@@ -187,9 +192,13 @@ public final class MissingAccessories extends Feature {
       return this.saved().has(owner) || this.apiOwner.equals(owner) && !this.api.isEmpty();
    }
 
-   private static void add(Set<String> out, ItemStack st) {
+   private static boolean recombed(ItemStack st) {
+      return ItemData.tag(st).getIntOr("rarity_upgrades", 0) > 0;
+   }
+
+   private static void add(Map<String, Boolean> out, ItemStack st) {
       String id = ItemData.id(st);
-      if (!id.isEmpty()) out.add(id);
+      if (!id.isEmpty()) out.merge(id, recombed(st), Boolean::logicalOr);
    }
 
    /** Asks the server for your profile, at most every ten minutes. */
@@ -217,7 +226,7 @@ public final class MissingAccessories extends Feature {
          }));
    }
 
-   private record Profile(String name, Set<String> ids) {
+   private record Profile(String name, Map<String, Boolean> ids) {
    }
 
    /** The named profile, or the selected one. Null when the answer has neither. */
@@ -229,7 +238,9 @@ public final class MissingAccessories extends Feature {
          String name = p.has("cute") ? p.get("cute").getAsString() : "";
          boolean wanted = cute.isEmpty() ? p.has("selected") && p.get("selected").getAsBoolean() : name.equalsIgnoreCase(cute);
          if (!wanted || !(p.get("member") instanceof JsonObject mem)) continue;
-         Set<String> ids = new HashSet<>();
+         Map<String, Boolean> ids = new HashMap<>();
+         if (mem.get("rift") instanceof JsonObject rift && rift.get("access") instanceof JsonObject access
+            && access.has("consumed_prism") && access.get("consumed_prism").getAsBoolean()) ids.put("RIFT_PRISM", false);
          if (mem.get("inventory") instanceof JsonObject inv) {
             decode(ids, inv.get("inv_contents"));
             decode(ids, inv.get("ender_chest_contents"));
@@ -242,7 +253,7 @@ public final class MissingAccessories extends Feature {
       return null;
    }
 
-   private static void decode(Set<String> ids, JsonElement e) {
+   private static void decode(Map<String, Boolean> ids, JsonElement e) {
       if (e instanceof JsonObject o && o.has("data")) PvItems.decode(o.get("data").getAsString()).forEach(st -> add(ids, st));
    }
 

@@ -3,6 +3,9 @@
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top, BELOW these comment lines.
 
 ## 1.21.86
+* Missing Accessory Helper is now Missing MP, and it includes recombobulators (/missingmp)
+- Missing Accessory Helper is renamed to Missing MP (/missingmp; /missingacc still works)
+- Missing MP also lists "Recomb <rarity> Accessories (number)" rows for the accessories you own without a recombobulator, sorted by coins per Magical Power with the rest. Hover a row for the names, click it for the Bazaar
 * The mod menu opens where you closed it: the same category or module settings, scrolled to the same place, also after a restart
 * All item menus have the new clean look: Item Rename, Item List, recipes, Item Finder, pets, storage, Missing Accessories and the auction boxes
 * /pv, Party Finder and SkyBlock Wrapped are redone to match
