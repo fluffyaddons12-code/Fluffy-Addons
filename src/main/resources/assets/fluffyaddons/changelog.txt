@@ -4,8 +4,10 @@
 
 ## 1.21.85
 * Custom Sky has its own moon, goes all the way around and follows the time of day
+* Custom Weather: snow now has walls from every side
 - Custom Sky: its own moon (Cratered, Glowing orb, Blood moon, Ringed planet or Minecraft's) with size, colour, glow and phases
 - Custom Sky: covers the whole view below the horizon too, distant land fades into the sky's colour and Minecraft's clouds are out of the way; day, sunset and night follow the time you see, including Time Changer
+- Custom Weather: fixed missing sides on the 3D snow next to covered spots, on ledges above eye level and, on Low quality, further than a few blocks away
 
 ## 1.21.84
 * Runs lighter: Custom Weather, Custom Sky, Item Pickup Log and Fairy Soul waypoints
