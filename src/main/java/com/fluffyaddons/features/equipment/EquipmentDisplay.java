@@ -28,7 +28,7 @@ public final class EquipmentDisplay extends Feature {
    }
 
    private EquipmentDisplay() {
-      super("equipmentdisplay", "Equipment Display", "Shows your equipped necklace, cloak, belt and gloves next to your inventory (click them to open your stats menu)", Category.MISC, false);
+      super("equipmentdisplay", "Equipment Display", "Shows your equipped necklace, cloak, belt and gloves next to your inventory (click them to open your stats menu)", Category.INVENTORY, false);
    }
 
    @Override

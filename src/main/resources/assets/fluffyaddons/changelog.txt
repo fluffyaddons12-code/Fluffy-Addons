@@ -2,9 +2,29 @@
 # Each release starts with a line "##" + space + version. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top, BELOW these comment lines.
 
+## 1.21.83
+* Misc is tidied up: new Inventory, Trading, Helpers and Alerts categories
+* Custom Sky: nebulas, a galaxy, a black hole, aurora and more over your world
+* Custom Weather: rain, snow, storms and more, with 3D snow layers and shining puddles
+- 45 modules moved out of Misc into Inventory, Trading, Helpers, Alerts and Events. Your settings, keys and HUD positions stay the same
+- Custom Sky (Visual, off by default): Nebula, Galaxy, Black hole, Void, Starry night, Aurora and Gradient skies with your own colours, stars, shooting stars, animation and a quality setting for weak PCs; only your screen changes
+- Custom Weather (Visual, off by default): clear, cloudy, rainy, thunderstorm, snowy, blizzard, foggy, petals, leaves or ash, with intensity, density, wind strength and direction. Snow piles up in layers you can't trip on and rain leaves shining puddles, never under a roof. All ground effects can be turned off; only your screen changes
+
 ## 1.21.82
+* Your own pictures and GIFs: on screen, behind menus and behind your inventory
 * NPC Finder: /findnpc shows you the way to any NPC
+* Menu Settings that did nothing now work, and the four look-alike menu styles are gone
+* Item Pickup Log and Fairy Soul Waypoints are lighter on your PC
+- GIF HUD (off by default): up to 5 of your own pictures or GIFs anywhere on screen; move and resize them in Edit GUI
+- Menu Backgrounds (off by default): your own picture or GIF behind the main menu, other menus and loading screens, with slideshow and effects
+- Inventory Backgrounds (off by default): your own picture or GIF behind your inventory, chests and SkyBlock menus
 - NPC Finder (off by default): /findnpc <name> draws a route around walls to any SkyBlock NPC, warping to its island first if needed; click [Stop] or type /findnpc stop to end it
+- HUD Font now changes the text in the mod's HUDs, and no longer takes over the menu font
+- Smooth Edges now works with the Pixel style
+- "One opacity for every HUD" now covers the dungeon map, inventory HUD and scoreboard too
+- Removed the Neon, Terminal, Minimal and Midnight menu styles (Modern, Bubble, Pixel and Soft stay; you are moved to the closest one)
+- Item Pickup Log only reads an item again when its slot changes
+- Fairy Soul Waypoints do less work every frame
 
 ## 1.21.81
 * Fluffy Shaders: stack screen filters like bloom, sharpen and color grading, from Video Settings

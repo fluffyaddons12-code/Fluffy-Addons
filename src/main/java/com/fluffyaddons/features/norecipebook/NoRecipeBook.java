@@ -8,7 +8,7 @@ public final class NoRecipeBook extends Feature {
    public static final NoRecipeBook INSTANCE = new NoRecipeBook();
 
    private NoRecipeBook() {
-      super("norecipebook", "No Recipe Book", "Removes the recipe book and its button from your inventory and crafting screens", Category.MISC, false);
+      super("norecipebook", "No Recipe Book", "Removes the recipe book and its button from your inventory and crafting screens", Category.INVENTORY, false);
    }
 
    @Override

@@ -16,7 +16,7 @@ public final class AuctionSearch extends Feature {
    private static boolean auctions;
 
    private AuctionSearch() {
-      super(ID, "Auction Search", "Search the auction house in a text box instead of a sign: items with similar names show in a list below it, with their icon and lowest BIN", Category.MISC, false);
+      super(ID, "Auction Search", "Search the auction house in a text box instead of a sign: items with similar names show in a list below it, with their icon and lowest BIN", Category.TRADING, false);
    }
 
    @Override

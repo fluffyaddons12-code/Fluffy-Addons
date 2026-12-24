@@ -28,7 +28,7 @@ public final class SlotBinding extends Feature {
    private Integer previous;
 
    private SlotBinding() {
-      super("slotbinding", "Slot Binding", "Bind inventory slots to hotbar slots and shift-click to swap them", Category.MISC, false);
+      super("slotbinding", "Slot Binding", "Bind inventory slots to hotbar slots and shift-click to swap them", Category.INVENTORY, false);
    }
 
    @Override

@@ -54,7 +54,7 @@ public final class FairySouls extends Feature {
    private Found found;
 
    private FairySouls() {
-      super(ID, "Fairy Soul Waypoints", "Shows the fairy souls you haven't collected yet on your island; collected ones are remembered", Category.MISC, false);
+      super(ID, "Fairy Soul Waypoints", "Shows the fairy souls you haven't collected yet on your island; collected ones are remembered", Category.HELPERS, false);
    }
 
    @Override

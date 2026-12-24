@@ -63,7 +63,7 @@ public final class ItemValue extends Feature {
    private static boolean motesBusy;
 
    private ItemValue() {
-      super("itemvalue", "Item Value", "Adds SkyCofl prices to item tooltips: lowest BIN, item value with upgrades, value of similar auctions, volume and full craft cost, or Bazaar buy / sell", Category.MISC, false);
+      super("itemvalue", "Item Value", "Adds SkyCofl prices to item tooltips: lowest BIN, item value with upgrades, value of similar auctions, volume and full craft cost, or Bazaar buy / sell", Category.TRADING, false);
    }
 
    @Override

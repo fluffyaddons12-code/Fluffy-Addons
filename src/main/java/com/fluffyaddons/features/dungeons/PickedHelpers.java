@@ -150,7 +150,7 @@ public final class PickedHelpers {
       private String text;
 
       private SackValue() {
-         super("sackvalue", "Sack Value", "Shows the total coin value of the items in an open sack (bazaar sell price)", Category.MISC, false);
+         super("sackvalue", "Sack Value", "Shows the total coin value of the items in an open sack (bazaar sell price)", Category.TRADING, false);
       }
 
       @Override

@@ -53,7 +53,7 @@ public final class StorageValue extends Feature {
    private double total;
 
    private StorageValue() {
-      super("storagevalue", "Storage Value", "Shows the value of the items in chests, ender chests and backpacks, sorted by value", Category.MISC, false);
+      super("storagevalue", "Storage Value", "Shows the value of the items in chests, ender chests and backpacks, sorted by value", Category.TRADING, false);
    }
 
    @Override

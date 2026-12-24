@@ -39,7 +39,7 @@ public final class ProtectItem extends Feature {
    public enum Type { UUID, SKYBLOCK_ID, STARRED, RECOMBOBULATED, NONE }
 
    private ProtectItem() {
-      super("protectitem", "Protect Item", "Stops protected items being dropped, sold or salvaged. Use /protectitem or the key", Category.MISC, false);
+      super("protectitem", "Protect Item", "Stops protected items being dropped, sold or salvaged. Use /protectitem or the key", Category.INVENTORY, false);
    }
 
    @Override

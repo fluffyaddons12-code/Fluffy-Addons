@@ -16,7 +16,7 @@ public final class BazaarSearch extends Feature {
    private static boolean bazaar;
 
    private BazaarSearch() {
-      super(ID, "Bazaar Search", "Search the Bazaar in a text box instead of a sign: items with similar names show in a list below it, with their icon and price", Category.MISC, false);
+      super(ID, "Bazaar Search", "Search the Bazaar in a text box instead of a sign: items with similar names show in a list below it, with their icon and price", Category.TRADING, false);
    }
 
    @Override

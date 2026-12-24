@@ -228,6 +228,7 @@ public final class FluffyAddons implements ClientModInitializer {
       FeatureManager.register(com.fluffyaddons.features.screenstretch.ScreenStretch.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.timechanger.TimeChanger.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.customweather.CustomWeather.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.customsky.CustomSky.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.autoclosechest.AutoCloseChest.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.nametags.NametagTweaks.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.floor7.F7Devices.INSTANCE);

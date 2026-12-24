@@ -64,7 +64,7 @@ public final class ScrollableTooltips extends Feature {
    private long drawnAt;
 
    private ScrollableTooltips() {
-      super("scrolltooltips", "Scrollable Tooltips", "Move any tooltip with the mouse wheel (Shift: sideways), or hold a key to scroll its lines away", Category.MISC, false);
+      super("scrolltooltips", "Scrollable Tooltips", "Move any tooltip with the mouse wheel (Shift: sideways), or hold a key to scroll its lines away", Category.INVENTORY, false);
    }
 
    @Override

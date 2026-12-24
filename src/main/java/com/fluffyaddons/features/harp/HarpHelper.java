@@ -34,7 +34,7 @@ public final class HarpHelper extends Feature {
    private boolean harp;
 
    private HarpHelper() {
-      super("harphelper", "Harp Helper", "Highlights the next notes in Melody's Harp; you do the clicking", Category.MISC, false);
+      super("harphelper", "Harp Helper", "Highlights the next notes in Melody's Harp; you do the clicking", Category.HELPERS, false);
    }
 
    @Override

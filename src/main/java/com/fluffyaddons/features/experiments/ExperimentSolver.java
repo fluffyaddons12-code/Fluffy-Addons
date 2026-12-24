@@ -81,7 +81,7 @@ public final class ExperimentSolver extends Feature {
    private static final int POWERUP = 0x80FF00FF;
 
    private ExperimentSolver() {
-      super("experimentsolver", "Experiment Solvers", "Solves Chronomatron, Ultrasequencer and Superpairs at the Experimentation Table", Category.MISC, false);
+      super("experimentsolver", "Experiment Solvers", "Solves Chronomatron, Ultrasequencer and Superpairs at the Experimentation Table", Category.HELPERS, false);
    }
 
    public static final class Config {

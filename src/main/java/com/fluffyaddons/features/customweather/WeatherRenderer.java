@@ -639,17 +639,20 @@ final class WeatherRenderer {
             if (d > range * range) continue;
             // Each spot flashes on its own beat, dark most of the time.
             float beat = (float) Math.sin(time * (1.3 + spot * 1.7) + spot * 80f);
-            if (beat < 0.7f) continue;
-            float flash = (beat - 0.7f) / 0.3f;
+            if (beat < 0.5f) continue;
+            float flash = (beat - 0.5f) / 0.5f;
             float wetness = puddle(gx, gz);
             if (wetness < 0.4f) continue;
-            float s = (0.05f + 0.09f * flash) * (0.7f + 0.3f * CustomWeather.shine);
-            float y = (float) (top - cam.y) + 0.03f;
-            int c = alpha(0xFFFFFF, flash * flash * Math.min(1f, CustomWeather.shine) * wetness * Math.min(1f, cover * 3f));
-            vertex(p, v, x - s, y, z - s, c, 0f, 0f, g.light[i]);
-            vertex(p, v, x - s, y, z + s, c, 0f, 1f, g.light[i]);
-            vertex(p, v, x + s, y, z + s, c, 1f, 1f, g.light[i]);
-            vertex(p, v, x + s, y, z - s, c, 1f, 0f, g.light[i]);
+            float s = (0.07f + 0.11f * flash) * (0.7f + 0.3f * CustomWeather.shine);
+            float y = (float) (top - cam.y) + 0.03f + s * 0.6f;
+            int c = alpha(0xFFFFFF, flash * Math.min(1f, CustomWeather.shine) * wetness * Math.min(1f, cover * 3f));
+            // Stands up and faces the camera: lying flat it would be squashed to nothing seen from the side.
+            float away = (float) Math.sqrt(d) + 0.001f;
+            float sx = -z / away * s, sz = x / away * s;
+            vertex(p, v, x - sx, y + s, z - sz, c, 0f, 0f, g.light[i]);
+            vertex(p, v, x - sx, y - s, z - sz, c, 0f, 1f, g.light[i]);
+            vertex(p, v, x + sx, y - s, z + sz, c, 1f, 1f, g.light[i]);
+            vertex(p, v, x + sx, y + s, z + sz, c, 1f, 0f, g.light[i]);
          }
       }
    }
