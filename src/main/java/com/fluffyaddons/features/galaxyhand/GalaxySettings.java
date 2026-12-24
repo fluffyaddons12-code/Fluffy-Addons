@@ -76,6 +76,8 @@ public final class GalaxySettings {
    public boolean effects = true;
    /** Which pattern is drawn, see {@link #DESIGN_NAMES}. */
    public int design = 0;
+   /** How big the design is drawn (1 = original); smaller fits more of it on the hand. */
+   public float patternSize = 1.0F;
    /** Use the three colours below instead of the {@link #style} theme. Stored as Palette values. */
    public boolean customColors = false;
    public int color1 = Palette.custom(0x24095C);
@@ -149,6 +151,7 @@ public final class GalaxySettings {
       this.outlineBrightness = o.outlineBrightness;
       this.effects = o.effects;
       this.design = o.design;
+      this.patternSize = o.patternSize;
       this.customColors = o.customColors;
       this.color1 = o.color1;
       this.color2 = o.color2;
@@ -160,6 +163,7 @@ public final class GalaxySettings {
    public void clamp() {
       this.style = Math.floorMod(this.style, STYLE_NAMES.length);
       this.design = Math.floorMod(this.design, DESIGN_NAMES.length);
+      this.patternSize = Math.max(0.2F, Math.min(2.0F, this.patternSize));
       this.brightness = Math.max(0.2F, Math.min(3.0F, this.brightness));
       this.vaporSpeed = Math.max(0.0F, Math.min(3.0F, this.vaporSpeed));
       this.vaporOpacity = Math.max(0.0F, Math.min(1.0F, this.vaporOpacity));

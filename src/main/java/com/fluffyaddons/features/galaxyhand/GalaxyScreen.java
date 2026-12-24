@@ -66,6 +66,7 @@ public class GalaxyScreen extends FluffyScreen {
       this.rows.add(new Toggle("Effect on cape", () -> s.galaxyCape, v -> s.galaxyCape = v));
       this.rows.add(this.designDropdown);
       this.rows.add(this.colourDropdown);
+      this.rows.add(new Slider("Pattern size", 0.2, 2.0, () -> s.patternSize, v -> s.patternSize = (float)v, v -> Math.round(v * 100.0) + "%"));
       if (s.customColors) {
          this.rows.add(new ColorPicker("Color 1", false, () -> s.color1, v -> s.color1 = v));
          this.rows.add(new ColorPicker("Color 2", false, () -> s.color2, v -> s.color2 = v));
