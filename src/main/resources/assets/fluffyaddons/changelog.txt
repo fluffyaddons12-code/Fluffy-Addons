@@ -5,6 +5,7 @@
 ## 1.21.86
 * The mod menu opens where you closed it: the same category or module settings, scrolled to the same place, also after a restart
 * All item menus have the new clean look: Item Rename, Item List, recipes, Item Finder, pets, storage, Missing Accessories and the auction boxes
+* /pv, Party Finder and SkyBlock Wrapped are redone to match
 - Item Rename: your worn items and inventory in one place, color and style buttons under the name, and a big live preview with the item's text
 - Skins, dyes and item models are in one picker with a search
 - Item List: one tidy panel with the search on top and pages at the bottom, and it makes room for the Storage Overlay
@@ -14,6 +15,10 @@
 - Storage Overlay: a search through every page, by name or lore
 - Missing Accessories: sort by best value, cheapest or most power, with what everything would cost
 - Auction Price Input: buttons for 1% or 5% under the lowest BIN, or the same price
+- /pv: the overview shows the player with their armor, equipment and class, and skills, dungeons, slayers and money next to each other. Click a card to open its page
+- /pv: inventories have a list of pages beside them, items have a tint of their rarity, and dungeon floors switch between Normal and Master
+- Party Finder: bigger rows with the floor, the note and who is missing, new party and refresh in the title bar, and a Join button beside the party's members
+- SkyBlock Wrapped: how long you played each day at a glance, and arrows to look at other months
 
 ## 1.21.85
 * Custom Sky has its own sun and moon, goes all the way around and follows the time of day

@@ -3,6 +3,10 @@ package com.fluffyaddons.features.profileviewer;
 import com.fluffyaddons.core.ui.Draw;
 import com.fluffyaddons.core.ui.FluffyBaseScreen;
 import com.fluffyaddons.core.ui.PixelIcons;
+import com.fluffyaddons.core.ui.Ui;
+import com.fluffyaddons.core.ui.WindowScreen;
+import com.fluffyaddons.core.ui.Fonts;
+import com.fluffyaddons.core.ui.FluffyScreen;
 import com.fluffyaddons.core.ui.Theme;
 import com.fluffyaddons.core.util.ItemData;
 import com.fluffyaddons.features.itemlist.ItemRepo;
@@ -30,23 +34,23 @@ import net.minecraft.world.item.Items;
  * page holds the category's pages and the player search box. Drawing helpers are in {@link PvDraw}.
  */
 final class PvScreen extends FluffyBaseScreen implements com.fluffyaddons.core.ui.SharpItems.Wanted {
-   private record Tab(String name, Item icon, String[] subs, Item[] subIcons) {
+   private record Tab(String name, PixelIcons icon, String[] subs, Item[] subIcons) {
    }
 
    private static final Tab[] TABS = {
-      new Tab("Overview", Items.PLAYER_HEAD, new String[]{"Overview", "Networth"}, new Item[]{Items.PLAYER_HEAD, Items.GOLD_INGOT}),
-      new Tab("Skills", Items.DIAMOND_PICKAXE, new String[]{"Skills"}, new Item[]{Items.DIAMOND_PICKAXE}),
-      new Tab("Dungeons", Items.SKELETON_SKULL, new String[]{"Dungeons"}, new Item[]{Items.SKELETON_SKULL}),
-      new Tab("Slayer", Items.ROTTEN_FLESH, new String[]{"Slayer"}, new Item[]{Items.ROTTEN_FLESH}),
-      new Tab("Inventories", Items.CHEST,
+      new Tab("Overview", PixelIcons.HOME, new String[]{"Overview", "Networth"}, new Item[]{Items.PLAYER_HEAD, Items.GOLD_INGOT}),
+      new Tab("Skills", PixelIcons.EVENTS, new String[]{"Skills"}, new Item[]{Items.DIAMOND_PICKAXE}),
+      new Tab("Dungeons", PixelIcons.DUNGEONS, new String[]{"Dungeons"}, new Item[]{Items.SKELETON_SKULL}),
+      new Tab("Slayer", PixelIcons.SLAYERS, new String[]{"Slayer"}, new Item[]{Items.ROTTEN_FLESH}),
+      new Tab("Inventories", PixelIcons.INVENTORY,
          new String[]{"Inventory", "Ender Chest", "Backpacks", "Wardrobe", "Accessories", "Potion Bag", "Fishing Bag", "Quiver", "Sacks"},
          new Item[]{Items.CHEST, Items.ENDER_CHEST, Items.BUNDLE, Items.LEATHER_CHESTPLATE, Items.GOLD_NUGGET, Items.POTION, Items.FISHING_ROD, Items.ARROW, Items.HAY_BLOCK}),
-      new Tab("Loadouts", Items.ARMOR_STAND, new String[]{"Loadout"}, new Item[]{Items.ARMOR_STAND}),
-      new Tab("Pets", Items.BONE, new String[]{"Pets"}, new Item[]{Items.BONE}),
-      new Tab("Collections", Items.WHEAT, new String[]{"Collections"}, new Item[]{Items.WHEAT}),
-      new Tab("Bestiary", Items.ZOMBIE_HEAD, new String[]{"Bestiary", "Kills", "Deaths"}, new Item[]{Items.ZOMBIE_HEAD, Items.IRON_SWORD, Items.SKELETON_SKULL}),
-      new Tab("Crimson Isle", Items.BLAZE_ROD, new String[]{"Crimson Isle"}, new Item[]{Items.BLAZE_ROD}),
-      new Tab("Rift", Items.ENDER_EYE, new String[]{"Rift", "Rift Inventory"}, new Item[]{Items.ENDER_EYE, Items.CHEST}),
+      new Tab("Loadouts", PixelIcons.LAYOUT, new String[]{"Loadout"}, new Item[]{Items.ARMOR_STAND}),
+      new Tab("Pets", PixelIcons.COSMETICS, new String[]{"Pets"}, new Item[]{Items.BONE}),
+      new Tab("Collections", PixelIcons.FARMING, new String[]{"Collections"}, new Item[]{Items.WHEAT}),
+      new Tab("Bestiary", PixelIcons.COMBAT, new String[]{"Bestiary", "Kills", "Deaths"}, new Item[]{Items.ZOMBIE_HEAD, Items.IRON_SWORD, Items.SKELETON_SKULL}),
+      new Tab("Crimson Isle", PixelIcons.EVENTS, new String[]{"Crimson Isle"}, new Item[]{Items.BLAZE_ROD}),
+      new Tab("Rift", PixelIcons.RIFT, new String[]{"Rift", "Rift Inventory"}, new Item[]{Items.ENDER_EYE, Items.CHEST}),
    };
    private static final String[][] SKILLS = {
       {"farming", "Farming"}, {"mining", "Mining"}, {"combat", "Combat"}, {"foraging", "Foraging"}, {"fishing", "Fishing"},
@@ -248,6 +252,7 @@ final class PvScreen extends FluffyBaseScreen implements com.fluffyaddons.core.u
       if (stamp != this.itemsStamp) {
          this.itemsStamp = stamp;
          this.items.clear();
+         this.tints.clear();
          this.petIcons.clear();
          this.collIcons.clear();
          this.nw = null;
@@ -256,10 +261,12 @@ final class PvScreen extends FluffyBaseScreen implements com.fluffyaddons.core.u
 
    private List<ItemStack> items(String path) {
       String key = this.profile + ":" + path;
-      return this.items.computeIfAbsent(key, k -> {
-         JsonElement e = at(this.member(), path);
-         return PvItems.decode(e != null && e.isJsonPrimitive() ? e.getAsString() : null);
-      });
+      return this.items.computeIfAbsent(key, k -> this.items0(path));
+   }
+
+   private List<ItemStack> items0(String path) {
+      JsonElement e = at(this.member(), path);
+      return PvItems.decode(e != null && e.isJsonPrimitive() ? e.getAsString() : null);
    }
 
    private double skillXp(String id) {
@@ -675,10 +682,12 @@ final class PvScreen extends FluffyBaseScreen implements com.fluffyaddons.core.u
    }
 
    // ----- window -----
-   private static final int HEADER = 34, MARGIN = 10;
+   private static final int HEADER = Ui.HEAD + 2, MARGIN = 12;
    private final PvDraw d = new PvDraw();
    /** The page's area: left, top, width and height. */
    private int cx, cy, cw, ch;
+   /** Where the pages of a category with many of them are listed: left edge, or -1 when they are tabs in the title bar. */
+   private int listX = -1;
    private int scroll, maxScroll;
    /** The scroll position on screen, which glides to the wanted one. */
    private float shown;
@@ -711,31 +720,48 @@ final class PvScreen extends FluffyBaseScreen implements com.fluffyaddons.core.u
    }
 
    private int navTop() {
-      return this.winY() + 36;
+      return this.winY() + 40;
    }
 
    private int navStep() {
-      return Math.min(22, (this.winH() - 36 - 30) / TABS.length);
+      return Math.min(21, (this.winH() - 40 - 32) / TABS.length);
    }
 
    private int pickerY() {
-      return this.winY() + this.winH() - 26;
+      return this.winY() + this.winH() - 28;
    }
 
    @Override
    protected void init() {
       SkyNetworth.nonCosmetic = nonCosmetic;
       super.init();
-      int right = this.winX() + this.winW() - MARGIN, bw = this.wide() ? 130 : 104;
-      this.nameBox = new EditBox(this.font, right - bw, this.winY() + 9, bw, 16, Component.literal("Player"));
-      this.nameBox.setMaxLength(16);
-      this.nameBox.setHint(Component.literal("§8Search player..."));
-      this.addRenderableWidget(this.nameBox);
-      this.mobSearch = new EditBox(this.font, right - bw, this.winY() + HEADER, bw, 16, Component.literal("Mob"));
-      this.mobSearch.setMaxLength(32);
-      this.mobSearch.setHint(Component.literal("§8Search mob..."));
+      this.nameBox = this.box(this.wide() ? "Look up a player" : "Player name", 16);
+      this.mobSearch = this.box("Search mobs", 32);
       this.mobSearch.setResponder(v -> this.scrollTo(0));
-      this.addRenderableWidget(this.mobSearch);
+   }
+
+   private EditBox box(String hint, int max) {
+      EditBox b = new EditBox(this.font, 0, 0, this.searchW() - 26, 12, Component.literal(hint));
+      b.setMaxLength(max);
+      b.setBordered(false);
+      b.setHint(Component.literal(hint).withStyle(st -> st.withColor(FluffyScreen.TEXT_DIM & 0xFFFFFF)));
+      return this.addWidget(b);
+   }
+
+   private int searchW() {
+      return this.wide() ? 120 : 104;
+   }
+
+   /** Left edge of both search boxes. */
+   private int searchX() {
+      return this.winX() + this.winW() - MARGIN - this.searchW();
+   }
+
+   private void drawBox(GuiGraphicsExtractor g, EditBox b, int y, int h, int mx, int my, float pt) {
+      Ui.search(g, this.searchX(), y, this.searchW(), h, b.isFocused());
+      b.setX(this.searchX() + 20);
+      b.setY(y + (h - 8) / 2);
+      b.extractRenderState(g, mx, my, pt);
    }
 
    private void scrollTo(int to) {
@@ -793,13 +819,22 @@ final class PvScreen extends FluffyBaseScreen implements com.fluffyaddons.core.u
       boolean mobs = t.name().equals("Bestiary");
       this.mobSearch.visible = mobs;
       this.header(g, t, x + nav + MARGIN, y);
+      this.drawBox(g, this.nameBox, y + 9, 18, mx, my, pt);
       this.cx = x + nav + MARGIN;
       this.cy = y + HEADER;
       this.cw = w - nav - 2 * MARGIN;
+      this.listX = -1;
+      if (this.listed(t)) {
+         this.listX = this.cx;
+         this.pageList(g, t);
+         this.cx += LIST_W + 8;
+         this.cw -= LIST_W + 8;
+      }
       this.ch = h - HEADER - MARGIN;
       if (mobs) { // its search box has a line of its own
-         this.cy += 22;
-         this.ch -= 22;
+         this.cy += 24;
+         this.ch -= 24;
+         this.drawBox(g, this.mobSearch, y + HEADER, 18, mx, my, pt);
       }
       g.enableScissor(this.cx, this.cy, this.cx + this.cw, this.cy + this.ch);
       this.d.begin(g, this.font, hx, hy, this.cy, this.cy + this.ch);
@@ -819,12 +854,12 @@ final class PvScreen extends FluffyBaseScreen implements com.fluffyaddons.core.u
       }
       if (mobs) {
          this.d.top = 0;
-         this.mobLine(this.cx, y + HEADER, this.nameBox.getX() - this.cx - 8);
+         this.mobLine(this.cx, y + HEADER + 1, this.searchX() - this.cx - 8);
       }
       if (this.maxScroll > 0) {
          int th = this.thumbH();
          int ty = this.cy + Math.round((this.ch - th) * Math.min(1F, this.shown / this.maxScroll));
-         Draw.roundFill(g, x + w - 6, ty, 2, th, 1, this.dragging || this.d.over(x + w - MARGIN, this.cy, MARGIN, this.ch) ? Theme.accent() : Theme.accent(0.5F));
+         Draw.roundFill(g, x + w - 7, ty, 2, th, 1, this.dragging || this.d.over(x + w - MARGIN, this.cy, MARGIN, this.ch) ? Theme.accent() : Theme.raised());
       }
       if (!hovered.isEmpty() && hy >= this.cy && hy < this.cy + this.ch) {
          g.setTooltipForNextFrame(this.font, hovered, mx, my);
@@ -853,12 +888,14 @@ final class PvScreen extends FluffyBaseScreen implements com.fluffyaddons.core.u
 
    private ItemStack page(GuiGraphicsExtractor g, String page, int x, int y, int w) {
       switch (page) {
-         case "Overview/Overview" -> this.overviewPage(g, x, y, w);
+         case "Overview/Overview" -> {
+            return this.overviewPage(g, x, y, w);
+         }
          case "Overview/Networth" -> {
             return this.networthPage(g, x, y, w);
          }
          case "Skills/Skills" -> this.skills(g, x, y, w);
-         case "Dungeons/Dungeons" -> this.dungeons(x, y, w);
+         case "Dungeons/Dungeons" -> this.dungeons(g, x, y, w);
          case "Slayer/Slayer" -> this.slayers(g, x, y, w);
          case "Inventories/Inventory" -> {
             return this.invPage(g, x, y, w, this.inventory(), 9, "inventory.");
@@ -911,39 +948,42 @@ final class PvScreen extends FluffyBaseScreen implements com.fluffyaddons.core.u
       int r = Theme.radius() + 1;
       Draw.roundFill(g, x + 1, y + 1, w, h - 2, r, Theme.sunken());
       g.fill(x + 1 + w - r, y + 1, x + 1 + w, y + h - 1, Theme.sunken());
-      g.fill(x + 1 + w, y + 1, x + 2 + w, y + h - 1, Theme.line());
       boolean wide = this.wide();
       String name = this.data.get("name").getAsString();
       int level = (int) (this.num("leveling.experience") / 100);
-      g.item(this.headItem(), x + (wide ? 9 : 8), y + 10);
+      WindowScreen.item(g, this.headItem(), x + (wide ? 9 : 6), y + 9, 20);
       if (wide) {
-         this.d.fit(name, x + 30, y + 9, w - 34);
-         this.d.fit("§8Level §7" + level, x + 30, y + 20, w - 34);
+         if (Fonts.titleWidth(this.font, name, 1.1F) <= w - 38) {
+            this.d.title(name, x + 35, y + 10, 1.1F);
+         } else {
+            this.d.fit(name, x + 35, y + 10, w - 38);
+         }
+         this.d.fit("§7Level " + level, x + 35, y + 21, w - 38);
       } else if (this.d.over(x, y, w, 32)) {
          this.d.tip(name, "§7Level " + level);
       }
-      int step = this.navStep(), rowH = Math.min(20, step);
+      int step = this.navStep(), rowH = Math.min(19, step);
       for (int i = 0; i < TABS.length; i++) {
          int ty = this.navTop() + i * step;
          boolean sel = i == this.tab, hov = this.d.over(x + 5, ty, w - 8, rowH);
          if (sel || hov) {
-            Draw.roundFill(g, x + 5, ty, w - 8, rowH, PvDraw.radius(5), sel ? Theme.accent(0.28F) : Theme.card());
+            Draw.roundFill(g, x + 5, ty, w - 8, rowH, PvDraw.radius(5), sel ? Theme.cardHover() : Theme.card());
          }
-         g.item(TABS[i].icon() == Items.PLAYER_HEAD ? this.headItem() : new ItemStack(TABS[i].icon()), x + (wide ? 9 : 8), ty + (rowH - 16) / 2);
+         TABS[i].icon().centered(g, x + (wide ? 10 : 5), ty, wide ? 12 : w - 8, rowH, sel ? Theme.accentLight() : hov ? FluffyScreen.TEXT : FluffyScreen.TEXT_DIM);
          if (wide) {
-            this.d.fit((sel || hov ? "" : "§7") + TABS[i].name(), x + 30, ty + (rowH - 8) / 2, w - 36);
+            this.d.fit((sel || hov ? "" : "§7") + TABS[i].name(), x + 28, ty + (rowH - 7) / 2, w - 34);
          } else if (hov) {
             this.d.tip(TABS[i].name());
          }
       }
       int py = this.pickerY();
       boolean hov = this.d.over(x + 5, py, w - 8, 20);
-      Draw.roundFill(g, x + 5, py, w - 8, 20, PvDraw.radius(5), hov || this.pickerOpen ? Theme.cardHover() : Theme.card());
+      Draw.roundFill(g, x + 5, py, w - 8, 20, PvDraw.radius(5), hov || this.pickerOpen ? Theme.raised() : Theme.cardHover());
       if (wide) {
-         this.d.fit(this.profileLabel(this.profile), x + 11, py + 6, w - 30);
-         (this.pickerOpen ? PixelIcons.DOWN : PixelIcons.UP).centered(g, x + w - 16, py, 8, 20, com.fluffyaddons.core.ui.FluffyScreen.TEXT_MUTED);
+         this.d.fit(this.profileLabel(this.profile), x + 11, py + 6, w - 32);
+         (this.pickerOpen ? PixelIcons.DOWN : PixelIcons.UP).centered(g, x + w - 17, py, 8, 20, FluffyScreen.TEXT_DIM);
       } else {
-         PixelIcons.LIST.centered(g, x + 5, py, w - 8, 20, com.fluffyaddons.core.ui.FluffyScreen.TEXT_DIM);
+         PixelIcons.LIST.centered(g, x + 5, py, w - 8, 20, FluffyScreen.TEXT_DIM);
          if (hov) {
             this.d.tip(this.profileLabel(this.profile), "§7Click to change profile");
          }
@@ -964,60 +1004,65 @@ final class PvScreen extends FluffyBaseScreen implements com.fluffyaddons.core.u
          int ry = y + 3 + i * PICKER_ROW;
          boolean hov = this.d.over(x, ry, PICKER_W, PICKER_ROW);
          if (hov || i == this.profile) {
-            Draw.roundFill(g, x + 3, ry, PICKER_W - 6, PICKER_ROW - 1, PvDraw.radius(4), i == this.profile ? Theme.accent(0.28F) : Theme.cardHover());
+            Draw.roundFill(g, x + 3, ry, PICKER_W - 6, PICKER_ROW - 1, PvDraw.radius(4), i == this.profile ? Theme.raised() : Theme.cardHover());
          }
          this.d.fit(this.profileLabel(i), x + 9, ry + 5, PICKER_W - 18);
       }
    }
 
-   /** Where each page's tab is: left edge and width. Tabs without room for a name are just an icon. */
-   private int[][] subTabs(Tab t, int x) {
-      int n = t.subs().length, room = this.nameBox.getX() - x - 8, all = 0;
-      int[][] out = new int[n][2];
-      for (int i = 0; i < n; i++) {
-         all += this.d.width(t.subs()[i]) + 18;
+   private static final int LIST_W = 74;
+
+   /** Whether the category's pages are listed beside them, because there are too many for the title bar. */
+   private boolean listed(Tab t) {
+      return t.subs().length > 3 && this.winW() - this.navW() - 2 * MARGIN >= LIST_W + 330;
+   }
+
+   private void pageList(GuiGraphicsExtractor g, Tab t) {
+      for (int i = 0; i < t.subs().length; i++) {
+         int ty = this.winY() + HEADER + i * 20;
+         Ui.nav(g, this.font, this.listX, ty, LIST_W, 19, t.subs()[i], i == this.sub, this.d.over(this.listX, ty, LIST_W, 20) ? 1F : 0F);
       }
-      for (int i = 0; i < n; i++) {
-         out[i][0] = x;
-         out[i][1] = all <= room || i == this.sub ? this.d.width(t.subs()[i]) + (all <= room ? 16 : 32) : 20;
-         x += out[i][1] + 2;
+   }
+
+   /** Where the page tabs start; a few are one choice bar, many are icons with only the open one's name. */
+   private int[] tabsAt(Tab t) {
+      int n = t.subs().length, w = 0;
+      if (n > 1 && !this.listed(t)) {
+         w = n <= 3 ? Ui.segWidth(this.font, t.subs()) : n * 21 - 2;
       }
-      return out;
+      return new int[]{this.searchX() - 8 - w, w};
    }
 
    private void header(GuiGraphicsExtractor g, Tab t, int x, int y) {
-      int end = x;
-      if (t.subs().length == 1) {
-         this.d.text(t.name(), x + 1, y + 13);
-         end += this.d.width(t.name());
-      } else {
-         int[][] at = this.subTabs(t, x);
-         for (int i = 0; i < at.length; i++) {
-            int tx = at[i][0], tw = at[i][1];
-            String s = t.subs()[i];
-            boolean sel = i == this.sub, hov = this.d.over(tx, y + 7, tw, 20), named = tw > 20, icon = !named || tw > this.d.width(s) + 16;
-            if (sel || hov) {
-               Draw.roundFill(g, tx, y + 7, tw, 20, PvDraw.radius(5), sel ? Theme.accent(0.28F) : Theme.card());
-            }
-            if (icon) {
-               g.item(new ItemStack(t.subIcons()[i]), tx + 2, y + 9);
-            }
-            if (named) {
-               this.d.text((sel || hov ? "" : "§7") + s, tx + (icon ? 23 : 8), y + 13);
-            } else if (hov) {
-               this.d.tip(s);
-            }
-            end = tx + tw;
-         }
+      int[] at = this.tabsAt(t);
+      boolean icons = at[1] > 0 && t.subs().length > 3;
+      String title = icons ? t.subs()[this.sub] : t.name();
+      int end = x + Fonts.titleWidth(this.font, title, Ui.H1);
+      if (end < at[0]) {
+         this.d.title(title, x, y + 13, Ui.H1);
       }
-      if (ProfileViewer.loading && this.nameBox.getX() - end > 60) {
-         this.d.right("§eLoading...", this.nameBox.getX() - 8, y + 13);
+      if (icons) {
+         for (int i = 0; i < t.subs().length; i++) {
+            int tx = at[0] + i * 21;
+            boolean sel = i == this.sub, hov = this.d.over(tx, y + 8, 19, 20);
+            if (sel || hov) {
+               Draw.roundFill(g, tx, y + 8, 19, 20, PvDraw.radius(5), sel ? Theme.raised() : Theme.cardHover());
+            }
+            g.item(new ItemStack(t.subIcons()[i]), tx + 1, y + 10);
+            if (hov) {
+               this.d.tip(t.subs()[i]);
+            }
+         }
+      } else if (at[1] > 0) {
+         Ui.seg(g, this.font, at[0], y + 9, at[1], 18, t.subs(), this.sub, this.d.mx, this.d.my);
+      }
+      if (ProfileViewer.loading && at[0] - end > 60) {
+         this.d.text("§eLoading...", end + 8, y + 15);
       }
    }
 
    // ----- overview -----
-   /** Everything the overview shows, read once per profile. */
-   private record Overview(List<PvPanels.Tile> tiles, String[][] skills, double[] skillBars, String[][] slayers, String[][] essence, List<String[]> about, List<String[]> purse, String cls) {
+   private record Overview(List<PvPanels.Tile> tiles, String[][] skills, double[] skillBars, String average, String[][] slayers, String slayerXp, String[][] essence, List<String[]> dungeons, List<String[]> about, List<String[]> purse, String cls) {
    }
 
    private Overview overview;
@@ -1071,12 +1116,22 @@ final class PvScreen extends FluffyBaseScreen implements com.fluffyaddons.core.u
       double cata = PvLevels.level(this.num("dungeons.dungeon_types.catacombs.experience"), PvLevels.DUNGEON, 99, 200_000_000L);
       String cls = at(this.member(), "dungeons.selected_dungeon_class") instanceof JsonElement e && e.isJsonPrimitive() ? nice(e.getAsString()) : "No class";
       List<PvPanels.Tile> tiles = List.of(
-         new PvPanels.Tile("SkyBlock Level", String.valueOf((int) (sbXp / 100)), (int) (sbXp % 100) + "/100", sbXp % 100 / 100),
+         new PvPanels.Tile("Level", String.valueOf((int) (sbXp / 100)), (int) (sbXp % 100) + " of 100 XP", -1),
          new PvPanels.Tile("Networth", "", "", -1),
-         new PvPanels.Tile("Skill Average", String.format(Locale.ROOT, "%.2f", n == 0 ? 0 : avg / n), "", -1),
-         new PvPanels.Tile("Catacombs", String.format(Locale.ROOT, "%.2f", cata), "", cata - (int) cata),
-         new PvPanels.Tile("Slayer XP", PvLevels.fmt(slayerXp), "", -1),
-         new PvPanels.Tile("Magical Power", whole(this.num("accessory_bag_storage.highest_magical_power")), "", -1));
+         new PvPanels.Tile("Magical Power", whole(this.num("accessory_bag_storage.highest_magical_power")), this.power(), -1));
+      List<String[]> dungeons = new ArrayList<>();
+      dungeons.add(new String[]{"§7Catacombs", String.format(Locale.ROOT, "%.2f", cata)});
+      dungeons.add(new String[]{"§7Secrets", PvLevels.fmt(this.num("dungeons.secrets"))});
+      String best = "";
+      double bestLevel = -1;
+      for (String c : PvPanels.CLASSES) {
+         double l = PvLevels.level(this.num("dungeons.player_classes." + c + ".experience"), PvLevels.DUNGEON, 50, 0);
+         if (l > bestLevel) {
+            bestLevel = l;
+            best = nice(c);
+         }
+      }
+      dungeons.add(new String[]{"§7Best class", best + " " + (int) bestLevel});
       int members = p.get("members").getAsInt();
       List<String[]> about = new ArrayList<>();
       about.add(new String[]{"§7Profile", p.get("cute").getAsString() + " §8" + nice(p.get("mode").getAsString())});
@@ -1095,7 +1150,7 @@ final class PvScreen extends FluffyBaseScreen implements com.fluffyaddons.core.u
          double left = this.num("mining_core.powder_" + w[0]);
          purse.add(new String[]{"§7" + nice(w[0]) + " Powder", w[1] + PvLevels.fmt(left) + " §8/ " + PvLevels.fmt(left + this.num("mining_core.powder_spent_" + w[0]))});
       }
-      this.overview = new Overview(tiles, skills, bars, slayers, essence, about, purse, cls);
+      this.overview = new Overview(tiles, skills, bars, String.format(Locale.ROOT, "%.2f", n == 0 ? 0 : avg / n), slayers, PvLevels.fmt(slayerXp), essence, dungeons, about, purse, cls);
       this.overviewOf = this.profile;
       return this.overview;
    }
@@ -1109,65 +1164,112 @@ final class PvScreen extends FluffyBaseScreen implements com.fluffyaddons.core.u
    }
 
    /** The page each overview tile opens: category and page. */
-   private static final int[][] TILE_PAGES = {{-1, 0}, {0, 1}, {1, 0}, {2, 0}, {3, 0}, {4, 4}};
+   private static final int[][] TILE_PAGES = {{-1, 0}, {0, 1}, {4, 4}};
 
-   private void overviewPage(GuiGraphicsExtractor g, int x, int y, int w) {
+   private ItemStack overviewPage(GuiGraphicsExtractor g, int x, int y, int w) {
       Overview o = this.overview();
-      int mid = Math.max(104, Math.min(150, w / 4));
+      int mid = Math.max(104, Math.min(140, w / 4));
       // The player stays in view while the rest scrolls
-      this.d.card(x, this.cy, mid, this.ch);
-      this.d.bottom = 0;
+      Draw.roundFill(g, x, this.cy, mid, this.ch, PvDraw.radius(6), Theme.sunken());
       if (!this.wide()) { // the sidebar has no room for it
          this.d.centered(this.data.get("name").getAsString(), x + 6, this.cy + 10, mid - 12);
       }
-      this.d.centered("§8" + o.cls(), x + 6, this.cy + this.ch - 16, mid - 12);
-      this.drawPlayer(g, x + 4, this.cy + 24, mid - 8, this.ch - 46, this.d.mx < 0 ? x + mid / 2 : this.d.mx, this.d.my < 0 ? this.cy + this.ch / 2 : this.d.my);
+      this.drawPlayer(g, x + 4, this.cy + 24, mid - 8, this.ch - 88, this.d.mx < 0 ? x + mid / 2 : this.d.mx, this.d.my < 0 ? this.cy + this.ch / 2 : this.d.my);
+      this.d.centered("§7" + o.cls(), x + 6, this.cy + this.ch - 62, mid - 12);
+      ItemStack hov = this.grid(g, x + (mid - 4 * 24 + 2) / 2, this.cy + this.ch - 50, this.wornItems(), 4, 22);
       x += mid + PvDraw.GAP;
       w -= mid + PvDraw.GAP;
-      int cols = w >= 300 ? 3 : 2, cw = (w - (cols - 1) * PvDraw.GAP) / cols;
+      // The three main figures
+      int cw = (w - 2 * PvDraw.GAP) / 3;
+      if (cw < 74) {
+         cw = (w - PvDraw.GAP) / 2;
+      }
+      int cols = (w + PvDraw.GAP) / (cw + PvDraw.GAP);
       for (int i = 0; i < o.tiles().size(); i++) {
          PvPanels.Tile t = o.tiles().get(i);
          int tx = x + i % cols * (cw + PvDraw.GAP), ty = y + i / cols * (PvDraw.TILE_H + PvDraw.GAP);
          int[] to = TILE_PAGES[i];
-         boolean hov = to[0] >= 0 && this.d.overPage(tx, ty, cw, PvDraw.TILE_H);
+         boolean over = to[0] >= 0 && this.d.overPage(tx, ty, cw, PvDraw.TILE_H);
          if (i == 1) {
             double nw = this.networth().total;
-            t = new PvPanels.Tile(SkyNetworth.nonCosmetic ? "Networth, no cosmetics" : "Networth", "§6" + PvLevels.fmt(nw), pricesComing() ? "loading" : "", -1);
-            if (hov) {
+            t = new PvPanels.Tile("Networth", "§6" + PvLevels.fmt(nw), pricesComing() ? "Loading prices" : SkyNetworth.nonCosmetic ? "Without cosmetics" : "With cosmetics", -1);
+            if (over) {
                this.d.tip("§6" + whole(nw) + " coins", pricesComing() ? "§8Prices are still loading" : "§8Click for details");
             }
          }
-         this.d.tile(t, tx, ty, cw, hov);
+         this.d.tile(t, tx, ty, cw, over);
          if (to[0] >= 0) {
             this.zone(tx, ty, cw, PvDraw.TILE_H, () -> this.go(to[0], to[1]));
          }
       }
       y += (o.tiles().size() + cols - 1) / cols * (PvDraw.TILE_H + PvDraw.GAP);
-      // Skills
-      cols = w >= 340 ? 3 : 2;
-      int rows = (SKILLS.length + cols - 1) / cols, in = w - 2 * PvDraw.PAD, sw = (in - (cols - 1) * 12) / cols;
-      this.d.box("Skills", x, y, w, PvDraw.HEAD + rows * 21 + 4);
+      // Skills on the left, the rest beside it, or everything below each other without the room
+      boolean two = w >= 270;
+      int lw = two ? (w - PvDraw.GAP) / 2 : w, rx = two ? x + lw + PvDraw.GAP : x, rw = two ? w - lw - PvDraw.GAP : w;
+      int essH = PvDraw.HEAD + (ESSENCE.length + 3) / 4 * 20 + 3;
+      int right = 3 * PvDraw.GAP + 2 * (PvDraw.HEAD + 3) + (o.dungeons().size() + o.purse().size()) * PvDraw.LINE + SLAYER_H + PvDraw.HEAD + o.about().size() * PvDraw.LINE + 3;
+      int skH = two ? right - essH - PvDraw.GAP : PvDraw.HEAD + SKILLS.length * 20 + 3, step = (skH - PvDraw.HEAD - 3) / SKILLS.length;
+      boolean lit = this.d.overPage(x, y, lw, PvDraw.HEAD);
+      this.d.card(x, y, lw, skH);
+      this.d.box("Skills §7Average " + (lit ? "§f" : "") + o.average(), x, y, lw, skH);
+      this.zone(x, y, lw, skH, () -> this.go(1, 0));
       for (int i = 0; i < SKILLS.length; i++) {
-         int sx = x + PvDraw.PAD + i % cols * (sw + 12), sy = y + PvDraw.HEAD + i / cols * 21;
-         g.item(new ItemStack(SKILL_ICONS[i]), sx, sy - 1);
-         this.d.row("§7" + o.skills()[i][0], o.skills()[i][1], sx + 21, sy, sw - 21);
+         int sx = x + PvDraw.PAD, sy = y + PvDraw.HEAD + i * step, sw = lw - 2 * PvDraw.PAD;
+         if (this.d.hidden(sy, step)) {
+            continue;
+         }
+         g.item(new ItemStack(SKILL_ICONS[i]), sx - 1, sy - 1);
+         this.d.row(o.skills()[i][0], o.skills()[i][1], sx + 21, sy, sw - 21);
          this.d.bar(sx + 21, sy + 11, sw - 21, o.skillBars()[i]);
          if (this.d.overPage(sx, sy - 1, sw, 18)) {
             this.d.tip(o.skills()[i][0] + " " + o.skills()[i][1], o.skills()[i][2]);
          }
       }
-      y += PvDraw.HEAD + rows * 21 + 4 + PvDraw.GAP;
-      // Slayers and essence next to each other, then the small print
-      int half = (w - PvDraw.GAP) / 2, ih = PvDraw.HEAD + 2 * 20 + 4;
-      int sl = (w - PvDraw.GAP) * 2 / 5, ex = x + sl + PvDraw.GAP, ew = w - sl - PvDraw.GAP;
-      this.d.box("Slayers", x, y, sl, ih);
-      this.figures(g, SLAYER_ICONS, o.slayers(), x + PvDraw.PAD, y + PvDraw.HEAD, sl - PvDraw.PAD, 3);
-      this.d.box("Essence", ex, y, ew, ih);
-      this.figures(g, ESSENCE_ICONS, o.essence(), ex + PvDraw.PAD, y + PvDraw.HEAD, ew - PvDraw.PAD, 4);
-      y += ih + PvDraw.GAP;
-      int bh = PvDraw.HEAD + Math.max(o.about().size(), o.purse().size()) * PvDraw.LINE + 3;
-      this.list("Profile", o.about(), x, y, half, bh);
-      this.list("Wealth & Mining", o.purse(), x + half + PvDraw.GAP, y, w - half - PvDraw.GAP, bh);
+      int ey = y + skH + PvDraw.GAP;
+      this.d.box("Essence", x, ey, lw, essH);
+      this.figures(g, ESSENCE_ICONS, o.essence(), x + PvDraw.PAD - 1, ey + PvDraw.HEAD - 1, lw - PvDraw.PAD, 4);
+      int ry = two ? y : ey + essH + PvDraw.GAP;
+      int dh = PvDraw.HEAD + o.dungeons().size() * PvDraw.LINE + 3;
+      this.list("Dungeons", o.dungeons(), rx, ry, rw, dh);
+      this.zone(rx, ry, rw, dh, () -> this.go(2, 0));
+      ry += dh + PvDraw.GAP;
+      this.d.box("Slayer §7" + o.slayerXp() + " XP", rx, ry, rw, SLAYER_H);
+      this.zone(rx, ry, rw, SLAYER_H, () -> this.go(3, 0));
+      int in = rw - 2 * PvDraw.PAD, n = SLAYERS.length;
+      for (int i = 0; i < n; i++) {
+         int sx = rx + PvDraw.PAD + i * (in + 3) / n, sw = rx + PvDraw.PAD + (i + 1) * (in + 3) / n - 3 - sx, sy = ry + PvDraw.HEAD - 1;
+         if (this.d.hidden(sy, 34)) {
+            continue;
+         }
+         Draw.roundFill(g, sx, sy, sw, 33, PvDraw.radius(5), Theme.cardHover());
+         g.item(new ItemStack(SLAYER_ICONS[i]), sx + (sw - 16) / 2, sy + 4);
+         this.d.centered(o.slayers()[i][1], sx, sy + 22, sw);
+         if (this.d.overPage(sx, sy, sw, 33)) {
+            this.d.tip(o.slayers()[i][0] + " " + o.slayers()[i][1], o.slayers()[i][2]);
+         }
+      }
+      ry += SLAYER_H + PvDraw.GAP;
+      int ph = PvDraw.HEAD + o.purse().size() * PvDraw.LINE + 3;
+      this.list("Money and mining", o.purse(), rx, ry, rw, ph);
+      ry += ph + PvDraw.GAP;
+      this.list("Profile", o.about(), rx, ry, rw, PvDraw.HEAD + o.about().size() * PvDraw.LINE + 3);
+      return hov;
+   }
+
+   private static final int SLAYER_H = PvDraw.HEAD + 40;
+
+   /** Worn armor from the helmet down, then the equipment. */
+   private List<ItemStack> wornItems() {
+      return this.items.computeIfAbsent(this.profile + ":worn", k -> {
+         List<ItemStack> armor = new ArrayList<>(this.items0("inventory.inv_armor.data")), out = new ArrayList<>();
+         java.util.Collections.reverse(armor);
+         List<ItemStack> equip = this.items0("inventory.equipment_contents.data");
+         for (int i = 0; i < 8; i++) {
+            List<ItemStack> l = i < 4 ? armor : equip;
+            out.add(i % 4 < l.size() ? l.get(i % 4) : ItemStack.EMPTY);
+         }
+         return out;
+      });
    }
 
    /** Icons with a figure next to each, in even columns; the mouse shows what they are. */
@@ -1248,7 +1350,7 @@ final class PvScreen extends FluffyBaseScreen implements com.fluffyaddons.core.u
    private boolean itemLine(GuiGraphicsExtractor g, ItemStack s, String name, String value, int x, int y, int w) {
       boolean hov = this.d.overPage(x, y, w, 20);
       if (hov) {
-         Draw.roundFill(g, x, y, w, 20, PvDraw.radius(4), 0x14E4DCFF);
+         Draw.roundFill(g, x, y, w, 20, PvDraw.radius(4), Theme.cardHover());
       }
       g.item(s, x + 4, y + 2);
       int vw = this.d.width(value);
@@ -1259,7 +1361,7 @@ final class PvScreen extends FluffyBaseScreen implements com.fluffyaddons.core.u
 
    // ----- skills -----
    private void skills(GuiGraphicsExtractor g, int x, int y, int w) {
-      int cols = Math.max(2, Math.min(4, (w + PvDraw.GAP) / 150)), cw = (w - (cols - 1) * PvDraw.GAP) / cols, h = 42;
+      int cols = Math.max(2, Math.min(4, (w + PvDraw.GAP) / 145)), cw = (w - (cols - 1) * PvDraw.GAP) / cols, h = 62;
       for (int i = 0; i < SKILLS.length; i++) {
          String id = SKILLS[i][0];
          int bx = x + i % cols * (cw + PvDraw.GAP), by = y + i / cols * (h + PvDraw.GAP);
@@ -1272,12 +1374,16 @@ final class PvScreen extends FluffyBaseScreen implements com.fluffyaddons.core.u
          if (this.d.hidden(by, h)) {
             continue;
          }
-         g.item(new ItemStack(SKILL_ICONS[i]), bx + 7, by + 7);
-         int tx = bx + 29, tw = cw - 29 - PvDraw.PAD;
-         this.d.row(SKILLS[i][1], maxed ? "§6" + cap + (whole > cap ? " §d+" + (whole - cap) : "") : String.valueOf(whole), tx, by + 7, tw);
-         this.d.bar(tx, by + 19, tw, maxed ? 1 : lvl - whole);
-         String more = maxed ? "§d+" + PvLevels.fmt(PvLevels.overflowXp(xp, PvLevels.skillTable(id), cap)) : String.format(Locale.ROOT, "§8%.0f%%", 100 * (lvl - whole));
-         this.d.row("§8" + PvLevels.fmt(xp) + " XP", more, tx, by + 27, tw);
+         Draw.roundFill(g, bx + PvDraw.PAD, by + 8, 24, 24, PvDraw.radius(5), Theme.raised());
+         g.item(new ItemStack(SKILL_ICONS[i]), bx + PvDraw.PAD + 4, by + 12);
+         String level = (maxed ? "§6" : "") + Math.min(whole, cap);
+         int lw = this.d.bigWidth(level), tx = bx + PvDraw.PAD + 31, tw = cw - PvDraw.PAD * 2 - 35 - lw, in = cw - 2 * PvDraw.PAD;
+         this.d.big(level, bx + cw - PvDraw.PAD - lw, by + 13);
+         this.d.fit(SKILLS[i][1], tx, by + 11, tw);
+         this.d.fit(maxed ? whole > cap ? "§7Maxed, §d+" + (whole - cap) : "§7Maxed" : "§7" + (cap - whole) + " to go", tx, by + 22, tw);
+         this.d.bar(bx + PvDraw.PAD, by + 39, in, maxed ? 1 : lvl - whole);
+         String more = maxed ? "§d+" + PvLevels.fmt(PvLevels.overflowXp(xp, PvLevels.skillTable(id), cap)) : String.format(Locale.ROOT, "§7%.0f%%", 100 * (lvl - whole));
+         this.d.row("§7" + PvLevels.fmt(xp) + " XP", more, bx + PvDraw.PAD, by + 47, in);
          if (this.d.overPage(bx, by, cw, h)) {
             if (maxed) {
                this.d.tip(SKILLS[i][1] + " §6" + cap, "§7Total: §f" + whole(xp) + " XP", "§7Overflow: §d" + whole(PvLevels.overflowXp(xp, PvLevels.skillTable(id), cap)) + " XP",
@@ -1291,6 +1397,14 @@ final class PvScreen extends FluffyBaseScreen implements com.fluffyaddons.core.u
    }
 
    // ----- items -----
+   /** Rarity colors by item, 0 for none. */
+   private final Map<ItemStack, Integer> tints = new java.util.IdentityHashMap<>();
+
+   private static int tint(ItemStack s) {
+      int t = tier(ItemData.lore(s));
+      return t < 0 ? 0 : PvDraw.color(RARITY_COLORS[t].charAt(1));
+   }
+
    /** Item slots with square cells of size s; the last row of a 36-slot inventory (the hotbar) stands apart. */
    private ItemStack grid(GuiGraphicsExtractor g, int x, int y, List<ItemStack> list, int cols, int s) {
       ItemStack hov = ItemStack.EMPTY;
@@ -1303,7 +1417,8 @@ final class PvScreen extends FluffyBaseScreen implements com.fluffyaddons.core.u
          }
          ItemStack st = list.get(i);
          boolean over = !st.isEmpty() && this.d.overPage(sx, sy, s, s);
-         Draw.roundFill(g, sx, sy, s, s, r, over ? 0x38E4DCFF : st.isEmpty() ? 0x0AE4DCFF : 0x16E4DCFF);
+         int tint = st.isEmpty() ? 0 : this.tints.computeIfAbsent(st, PvScreen::tint);
+         Draw.roundFill(g, sx, sy, s, s, r, over ? Theme.raised() : tint == 0 ? Theme.card() : Theme.mix(Theme.card(), tint, 0.14F));
          if (st.isEmpty()) {
             continue;
          }
@@ -1345,11 +1460,11 @@ final class PvScreen extends FluffyBaseScreen implements com.fluffyaddons.core.u
             side.add(i < equip.size() ? equip.get(i) : ItemStack.EMPTY);
          }
          int sideW = 2 * step - 2 + 2 * pad;
-         this.d.card(x, y, sideW, h);
+         this.slots(g, x, y, sideW, h);
          hov = this.grid(g, x + pad, y + pad, side, 2, cell);
          gx += sideW + PvDraw.GAP;
       }
-      this.d.card(gx, y, gridW, h);
+      this.slots(g, gx, y, gridW, h);
       hov = this.or(hov, this.grid(g, gx + pad, y + pad, list, cols, cell));
       if (none) {
          this.d.centered("§7Nothing here, or this API is off.", gx + 6, y + h / 2 - 4, gridW - 12);
@@ -1371,6 +1486,14 @@ final class PvScreen extends FluffyBaseScreen implements com.fluffyaddons.core.u
          }
       }
       return this.or(hov, this.valuables(g, c, x, below, w));
+   }
+
+   /** The sunken field that slots lie in. */
+   private void slots(GuiGraphicsExtractor g, int x, int y, int w, int h) {
+      this.d.bottom = Math.max(this.d.bottom, y + h);
+      if (!this.d.hidden(y, h)) {
+         Draw.roundFill(g, x, y, w, h, PvDraw.radius(6), Theme.sunken());
+      }
    }
 
    /** The items worth most. */
@@ -1395,14 +1518,19 @@ final class PvScreen extends FluffyBaseScreen implements com.fluffyaddons.core.u
          return this.invPage(g, x, y, w, List.of(), 9, "inventory.");
       }
       this.pageIdx = Math.min(this.pageIdx, pages.size() - 1);
-      int bw = 26, per = Math.max(1, (w + 2) / (bw + 2)), rows = (pages.size() + per - 1) / per;
+      int bw = 28, per = Math.max(1, (w + 2) / (bw + 2)), rows = (pages.size() + per - 1) / per;
       ItemStack hov = ItemStack.EMPTY;
       for (int i = 0; i < pages.size(); i++) {
          int bx = x + i % per * (bw + 2), by = y + i / per * 24;
          boolean sel = i == this.pageIdx, over = this.d.overPage(bx, by, bw, 22), own = icons != null && i < icons.size() && !icons.get(i).isEmpty();
-         Draw.roundFill(g, bx, by, bw, 22, PvDraw.radius(5), sel ? Theme.accent(0.32F) : over ? 0x24E4DCFF : 0x0EE4DCFF);
-         g.item(own ? icons.get(i) : new ItemStack(fallback), bx + 2, by + 3);
-         this.d.right(sel ? String.valueOf(i + 1) : "§7" + (i + 1), bx + bw - 2, by + 12);
+         Draw.roundFill(g, bx, by, bw, 22, PvDraw.radius(5), sel ? Theme.accent() : over ? Theme.raised() : Theme.card());
+         String num = String.valueOf(i + 1);
+         if (own) {
+            g.item(icons.get(i), bx + 1, by + 3);
+            this.d.right(sel || over ? num : "§7" + num, bx + bw - 3, by + 12);
+         } else if (!this.d.hidden(by, 22)) {
+            Fonts.text(g, this.font, num, bx + (bw - Fonts.width(this.font, num)) / 2, by + 8, sel ? Theme.onAccent() : over ? FluffyScreen.TEXT : FluffyScreen.TEXT_DIM, false);
+         }
          if (over && own) {
             hov = icons.get(i);
          }
@@ -1465,7 +1593,7 @@ final class PvScreen extends FluffyBaseScreen implements com.fluffyaddons.core.u
          Sack s = list.get(i);
          boolean hov = this.d.overPage(sx, sy, cw, 26);
          if (hov) {
-            Draw.roundFill(g, sx, sy, cw, 26, PvDraw.radius(4), 0x14E4DCFF);
+            Draw.roundFill(g, sx, sy, cw, 26, PvDraw.radius(4), Theme.cardHover());
          }
          g.item(s.icon(), sx + 5, sy + 5);
          this.d.fit(s.name(), sx + 26, sy + 4, cw - 30);
@@ -1547,8 +1675,8 @@ final class PvScreen extends FluffyBaseScreen implements com.fluffyaddons.core.u
    private void mobLine(int x, int y, int w) {
       if (this.mobBack()) {
          boolean hov = this.d.over(x, y, 46, 16);
-         Draw.roundFill(this.d.g, x, y, 46, 16, PvDraw.radius(5), hov ? Theme.accent(0.4F) : Theme.card());
-         PixelIcons.LEFT.centered(this.d.g, x + 5, y, 6, 16, com.fluffyaddons.core.ui.FluffyScreen.TEXT_DIM);
+         Draw.roundFill(this.d.g, x, y, 46, 16, PvDraw.radius(5), hov ? Theme.raised() : Theme.cardHover());
+         PixelIcons.LEFT.centered(this.d.g, x + 5, y, 6, 16, FluffyScreen.TEXT_DIM);
          this.d.text("Back", x + 16, y + 4);
          x += 54;
          w -= 54;
@@ -1735,13 +1863,18 @@ final class PvScreen extends FluffyBaseScreen implements com.fluffyaddons.core.u
 
    private List<PvPanels.Tile> dungeonTiles = List.of();
 
-   private void dungeons(int x, int y, int w) {
+   private boolean masterFloors;
+   private static final String[] FLOOR_KINDS = {"Normal", "Master"};
+   private static final Item[] CLASS_ICONS = {Items.POTION, Items.BLAZE_ROD, Items.DIAMOND_SWORD, Items.BOW, Items.IRON_CHESTPLATE};
+
+   private void dungeons(GuiGraphicsExtractor g, int x, int y, int w) {
       String key = this.profile + "dungeons";
       if (!key.equals(this.panelsKey)) {
          PvPanels p = this.panelData();
          this.floors = List.of(p.floors(false), p.floors(true));
          this.dungeonTiles = p.dungeonTiles();
       }
+      // Classes, records and, if there are any, the last runs
       List<PvPanels.Panel> list = this.panels("dungeons", () -> {
          List<PvPanels.Panel> l = new ArrayList<>(this.panelData().dungeons());
          PvPanels.Panel recent = this.panelData().recentRuns();
@@ -1751,25 +1884,45 @@ final class PvScreen extends FluffyBaseScreen implements com.fluffyaddons.core.u
          return l;
       });
       y += this.d.tiles(this.dungeonTiles, x, y, w);
-      this.flow(list, x, y, w);
-      y = this.d.bottom + PvDraw.GAP;
-      // Both floor tables, side by side when their numbers have room
-      boolean both = w >= 540;
-      int tw = both ? (w - PvDraw.GAP) / 2 : w, th = PvDraw.HEAD + 10 * 12 + 4;
-      for (int t = 0; t < 2; t++) {
-         int tx = both ? x + t * (tw + PvDraw.GAP) : x, ty = both ? y : y + t * (th + PvDraw.GAP);
-         this.d.box(t == 0 ? "Catacombs Floors" : "Master Mode Floors", tx, ty, tw, th);
-         int ry = ty + PvDraw.HEAD;
-         this.floorRow(PvPanels.FLOOR_HEAD, tx, ry, tw);
-         for (String[] r : this.floors.get(t)) {
-            ry += 12;
-            this.floorRow(r, tx, ry, tw);
+      boolean two = w >= 420;
+      int lw = two ? (w - PvDraw.GAP) * 32 / 100 : w, rx = two ? x + lw + PvDraw.GAP : x, rw = two ? w - lw - PvDraw.GAP : w;
+      PvPanels.Panel classes = list.get(0);
+      int ch = PvDraw.HEAD + classes.rows().size() * 24 + 2;
+      this.d.box(classes.title(), x, y, lw, ch);
+      for (int i = 0; i < classes.rows().size(); i++) {
+         PvPanels.Row r = classes.rows().get(i);
+         int ry = y + PvDraw.HEAD + i * 24;
+         if (this.d.hidden(ry, 20)) {
+            continue;
          }
+         g.item(new ItemStack(CLASS_ICONS[i]), x + PvDraw.PAD, ry);
+         this.d.row(r.left(), r.right(), x + PvDraw.PAD + 23, ry + 1, lw - 2 * PvDraw.PAD - 23);
+         this.d.bar(x + PvDraw.PAD + 23, ry + 13, lw - 2 * PvDraw.PAD - 23, r.bar());
+      }
+      this.flow(list.subList(1, 2), x, y + ch + PvDraw.GAP, lw);
+      int left = this.d.bottom, ry = two ? y : left + PvDraw.GAP;
+      List<String[]> floors = this.floors.get(this.masterFloors ? 1 : 0);
+      int th = PvDraw.HEAD + 6 + 16 * (floors.size() + 1) + 2;
+      this.d.box("Floors", rx, ry, rw, th);
+      int sw = Ui.segWidth(this.font, FLOOR_KINDS), sx = rx + rw - PvDraw.PAD - sw, sy = ry + 6;
+      if (!this.d.hidden(sy, 16)) {
+         boolean in = this.d.my >= this.d.top && this.d.my < this.d.foot;
+         Ui.seg(g, this.font, sx, sy, sw, 16, FLOOR_KINDS, this.masterFloors ? 1 : 0, in ? this.d.mx : -1, in ? this.d.my : -1);
+      }
+      this.zone(sx, sy, sw, 16, () -> this.masterFloors = !this.masterFloors);
+      int fy = ry + PvDraw.HEAD + 5;
+      this.floorRow(PvPanels.FLOOR_HEAD, rx, fy, rw);
+      for (String[] r : floors) {
+         fy += 16;
+         this.floorRow(r, rx, fy, rw);
+      }
+      if (list.size() > 2) {
+         this.flow(list.subList(2, 3), rx, ry + th + PvDraw.GAP, rw);
       }
    }
 
    /** Where each column of a floor table ends, in percent of the width. */
-   private static final int[] FLOOR_ENDS = {0, 22, 36, 54, 66, 79, 100};
+   private static final int[] FLOOR_ENDS = {0, 22, 36, 54, 68, 82, 100};
 
    /** The floor on the left, its numbers lined up on their right edge. */
    private void floorRow(String[] r, int x, int y, int w) {
@@ -1780,7 +1933,7 @@ final class PvScreen extends FluffyBaseScreen implements com.fluffyaddons.core.u
    }
 
    private void slayers(GuiGraphicsExtractor g, int x, int y, int w) {
-      int cols = w >= 480 ? 3 : 2, bw = (w - (cols - 1) * PvDraw.GAP) / cols, bh = 88;
+      int cols = w >= 480 ? 3 : 2, bw = (w - (cols - 1) * PvDraw.GAP) / cols, bh = 92;
       for (int i = 0; i < SLAYERS.length; i++) {
          int bx = x + i % cols * (bw + PvDraw.GAP), by = y + i / cols * (bh + PvDraw.GAP), in = bw - 2 * PvDraw.PAD;
          String[] b = SLAYERS[i];
@@ -1938,16 +2091,22 @@ final class PvScreen extends FluffyBaseScreen implements com.fluffyaddons.core.u
          }
       }
       Tab t = TABS[this.tab];
-      if (t.subs().length > 1) {
-         int[][] at = this.subTabs(t, x + w + MARGIN);
-         for (int i = 0; i < at.length; i++) {
-            if (this.in(mx, my, at[i][0], y + 7, at[i][1], 20)) {
-               this.go(this.tab, i);
-               return true;
-            }
+      int sub = -1;
+      if (this.listX >= 0 && this.in(mx, my, this.listX, y + HEADER, LIST_W, t.subs().length * 20)) {
+         sub = (int) (my - y - HEADER) / 20;
+      } else if (this.listX < 0 && t.subs().length > 1) {
+         int[] at = this.tabsAt(t);
+         if (t.subs().length <= 3) {
+            sub = Ui.segAt(this.font, at[0], y + 9, at[1], 18, t.subs(), mx, my);
+         } else if (this.in(mx, my, at[0], y + 8, at[1], 20)) {
+            sub = (int) (mx - at[0]) / 21;
          }
       }
-      if (this.mobBack() && this.in(mx, my, this.cx, y + HEADER, 46, 16)) {
+      if (sub >= 0) {
+         this.go(this.tab, sub);
+         return true;
+      }
+      if (this.mobBack() && this.in(mx, my, this.cx, y + HEADER + 1, 46, 16)) {
          this.island = null;
          this.mobSearch.setValue("");
          this.scrollTo(0);

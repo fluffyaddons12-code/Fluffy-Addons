@@ -4,11 +4,11 @@ import com.fluffyaddons.core.ui.Draw;
 import com.fluffyaddons.core.ui.FluffyScreen;
 import com.fluffyaddons.core.ui.Fonts;
 import com.fluffyaddons.core.ui.Theme;
+import com.fluffyaddons.core.ui.Ui;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
@@ -16,16 +16,16 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
 import net.minecraft.util.FormattedCharSequence;
 
-/** The profile viewer's building blocks: text in the menu's calm colours, cards, bars, stat tiles and "name ... value" lines. */
+/** The profile viewer's building blocks: text in the menu's calm colors, cards, bars, stat tiles and "name ... value" lines. */
 final class PvDraw {
    /** Space between two cards. */
    static final int GAP = 6;
    /** Space between a card's edge and what's in it. */
    static final int PAD = 8;
    /** Height of a card's title line; its content starts below. */
-   static final int HEAD = 22;
+   static final int HEAD = 25;
    static final int LINE = 13;
-   private static final int CARD = 0x0EE4DCFF, CARD_HOVER = 0x20E4DCFF, EDGE = 0x12E4DCFF, TRACK = 0x1CE4DCFF, GOLD = 0xFFF2BE5C;
+   private static final int GOLD = Ui.GOLD;
 
    private record Text(Component text, int width) {
    }
@@ -56,8 +56,8 @@ final class PvDraw {
       }
    }
 
-   /** Minecraft's colour codes in softer shades that belong to the menu. */
-   private static int color(char code) {
+   /** Minecraft's color codes in softer shades that belong to the menu. */
+   static int color(char code) {
       return switch (code) {
          case '0', '8' -> FluffyScreen.TEXT_MUTED;
          case '7' -> FluffyScreen.TEXT_DIM;
@@ -163,27 +163,32 @@ final class PvDraw {
       this.fit(s, x + Math.max(0, (w - this.width(s)) / 2), y, w);
    }
 
-   /** About one and a half times the size, but always whole screen pixels, so it stays sharp. */
-   static float bigScale() {
-      double gui = Math.max(1, Minecraft.getInstance().getWindow().getGuiScale());
-      return (float) (Math.max(gui + 1, Math.floor(gui * 1.5)) / gui);
+   private static final float BIG = 1.9F;
+
+   /** The color a text starts with. */
+   private static int colorOf(String s) {
+      return s.length() > 1 && s.charAt(0) == '§' ? color(Character.toLowerCase(s.charAt(1))) : FluffyScreen.TEXT;
+   }
+
+   private static String plain(String s) {
+      return s.indexOf('§') < 0 ? s : s.replaceAll("§.", "");
+   }
+
+   /** A line in the title font, in one color. */
+   void title(String s, int x, int y, float size) {
+      if (!this.hidden(y, 16)) {
+         Fonts.title(this.g, this.font, plain(s), x, y, size, colorOf(s));
+      }
    }
 
    /** A large figure; returns its width. */
    int big(String s, int x, int y) {
-      float k = bigScale();
-      if (!this.hidden(y, 16)) {
-         this.g.pose().pushMatrix();
-         this.g.pose().translate(x, y);
-         this.g.pose().scale(k, k);
-         this.g.text(this.font, this.parse(s).text(), 0, 0, 0xFFFFFFFF, false);
-         this.g.pose().popMatrix();
-      }
+      this.title(s, x, y, BIG);
       return this.bigWidth(s);
    }
 
    int bigWidth(String s) {
-      return (int) Math.ceil(this.width(s) * bigScale());
+      return Fonts.titleWidth(this.font, plain(s), BIG);
    }
 
    void tip(String... lines) {
@@ -208,8 +213,7 @@ final class PvDraw {
          return;
       }
       int r = radius(6);
-      Draw.roundFill(this.g, x, y, w, h, r, lit ? CARD_HOVER : CARD);
-      Draw.roundOutline(this.g, x, y, w, h, r, EDGE);
+      Draw.roundFill(this.g, x, y, w, h, r, lit ? Theme.cardHover() : Theme.card());
    }
 
    /** A card with its name on the left. Anything after " §" in the title goes to the right edge. */
@@ -218,10 +222,15 @@ final class PvDraw {
       int cut = title.indexOf(" §");
       String name = cut > 0 ? title.substring(0, cut) : title, note = cut > 0 ? title.substring(cut + 1) : "";
       int nw = note.isEmpty() ? 0 : this.width(note) + 6;
-      if (nw > 0 && this.width(name) + nw <= w - 2 * PAD) {
-         this.right(note, x + w - PAD, y + 8);
+      int tw = Fonts.titleWidth(this.font, plain(name), 1.15F);
+      if (nw > 0 && tw + nw <= w - 2 * PAD) {
+         this.right(note, x + w - PAD, y + 9);
       }
-      this.fit(name, x + PAD, y + 8, w - 2 * PAD);
+      if (tw <= w - 2 * PAD) {
+         this.title(name, x + PAD, y + 8, 1.15F);
+      } else {
+         this.fit(name, x + PAD, y + 8, w - 2 * PAD);
+      }
    }
 
    /** What something is on the left, how much on the right. The value keeps its room; a long name is cut. */
@@ -231,37 +240,45 @@ final class PvDraw {
       this.fit(right, x + w - rw, y, rw);
    }
 
-   /** A thin progress bar in the accent colour; a full one is gold. */
+   /** A thin progress bar in the accent color; a full one is gold. */
    void bar(int x, int y, int w, double frac) {
       if (w <= 0 || this.hidden(y, 3)) {
          return;
       }
-      Draw.roundFill(this.g, x, y, w, 3, 1, TRACK);
+      Draw.roundFill(this.g, x, y, w, 3, 1, Theme.groove());
       int fw = (int) (w * Math.max(0, Math.min(1, frac)));
       if (fw > 0) {
          Draw.roundFill(this.g, x, y, Math.max(2, fw), 3, 1, frac >= 1 ? GOLD : Theme.accent());
       }
    }
 
-   static final int TILE_H = 42;
+   static final int TILE_H = 53;
 
    /** One main figure: what it is, the number in large, a side note, and a bar when bar is 0 or more. */
    void tile(PvPanels.Tile t, int x, int y, int w, boolean lit) {
       this.card(x, y, w, TILE_H, lit);
-      this.fit("§7" + t.label(), x + PAD, y + 7, w - 2 * PAD);
-      int vy = t.bar() >= 0 ? y + 18 : y + 21, vw = this.big(t.value(), x + PAD, vy);
-      if (!t.note().isEmpty()) {
-         int nw = Math.min(this.width(t.note()), w - 2 * PAD - vw - 6);
-         this.fit("§8" + t.note(), x + w - PAD - nw, vy + 4, nw);
+      int in = w - 2 * PAD;
+      this.fit("§7" + t.label(), x + PAD, y + 8, in);
+      if (this.bigWidth(t.value()) <= in) {
+         this.big(t.value(), x + PAD, y + 20);
+      } else {
+         this.fit(t.value(), x + PAD, y + 23, in);
       }
+      int nw = t.note().isEmpty() ? 0 : Math.min(this.width(t.note()), in);
       if (t.bar() >= 0) {
-         this.bar(x + PAD, y + 34, w - 2 * PAD, t.bar());
+         int bw = in - (nw > 0 ? nw + 6 : 0);
+         if (bw >= 20) {
+            this.bar(x + PAD, y + 41, bw, t.bar());
+         }
+         this.fit("§8" + t.note(), x + w - PAD - nw, y + 39, nw);
+      } else {
+         this.fit("§8" + t.note(), x + PAD, y + 39, in);
       }
    }
 
    /** Tiles side by side, as many in a line as fit; returns the height used, with the gap below. */
    int tiles(List<PvPanels.Tile> list, int x, int y, int w) {
-      int cols = Math.max(1, Math.min(list.size(), (w + GAP) / 126));
+      int cols = Math.max(1, Math.min(list.size(), (w + GAP) / 106));
       if (cols == 3 && list.size() == 4) {
          cols = 2;
       }

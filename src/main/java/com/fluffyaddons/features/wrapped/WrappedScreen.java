@@ -2,9 +2,12 @@ package com.fluffyaddons.features.wrapped;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import com.fluffyaddons.core.ui.Draw;
-import com.fluffyaddons.core.ui.FluffyBaseScreen;
+import com.fluffyaddons.core.ui.FluffyScreen;
 import com.fluffyaddons.core.ui.Fonts;
+import com.fluffyaddons.core.ui.PixelIcons;
 import com.fluffyaddons.core.ui.Theme;
+import com.fluffyaddons.core.ui.Ui;
+import com.fluffyaddons.core.ui.WindowScreen;
 import com.fluffyaddons.core.util.Ticks;
 import com.fluffyaddons.features.wrapped.WrappedData.Drop;
 import com.fluffyaddons.features.wrapped.WrappedData.Month;
@@ -20,25 +23,22 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 
 /** One month at a time: an overview, then pages for time, coins and drops, and fights. */
-final class WrappedScreen extends FluffyBaseScreen {
-   private static final int W = 400;
-   private static final int H = 236;
-   private static final int PAD = 12;
-   private static final int TOP = 48;
-   private static final int TEXT = 0xFFF2EEF9;
-   private static final int DIM = 0xFFA9A1BA;
-   private static final int MUTED = 0xFF857D99;
-   private static final int GOOD = 0xFF7BE0A0;
-   private static final int BAD = 0xFFF08A98;
-   private static final int GOLD = 0xFFFFC66B;
-   private static final String[] PAGES = {"Overview", "Time", "Coins & drops", "Fights"};
+final class WrappedScreen extends WindowScreen {
+   private static final int GAP = 7;
+   private static final int TEXT = FluffyScreen.TEXT;
+   private static final int DIM = FluffyScreen.TEXT_DIM;
+   private static final int MUTED = FluffyScreen.TEXT_MUTED;
+   private static final int GOOD = Ui.OK;
+   private static final int BAD = Ui.BAD;
+   private static final int GOLD = Ui.GOLD;
+   private static final String[] PAGES = {"Overview", "Time", "Coins and drops", "Fights"};
    private static final String[] WEEK = {"M", "T", "W", "T", "F", "S", "S"};
 
-   private final Screen parent;
    private final WrappedData data;
    private final List<String> keys;
    private int index;
@@ -50,7 +50,10 @@ final class WrappedScreen extends FluffyBaseScreen {
    private record Line(String label, String value, float bar, int color) {
    }
 
-   private record Tile(String label, String value, String note, int noteColor) {
+   private record Tile(String label, String value, String note, int noteColor, Item icon, int color) {
+      Tile with(Item icon, int color) {
+         return new Tile(this.label, this.value, this.note, this.noteColor, icon, color);
+      }
    }
 
    // Worked out once a second (the running month still counts), not every frame.
@@ -68,13 +71,12 @@ final class WrappedScreen extends FluffyBaseScreen {
    private final List<Line> slayers = new ArrayList<>();
    private final List<Line> runs = new ArrayList<>();
 
-   private float scale = 1.0F;
-   private int left;
-   private int top;
-
+   /** The month's best drop, colored, or null. */
+   private String bestDrop;
+   private double bestWorth;
+   private String playedNote = "";
    WrappedScreen(Screen parent, WrappedData data) {
-      super(Component.literal("SkyBlock Wrapped"), parent);
-      this.parent = parent;
+      super("SkyBlock Wrapped", parent, 540, 320);
       this.data = data;
       this.keys = data.filled();
    }
@@ -112,7 +114,7 @@ final class WrappedScreen extends FluffyBaseScreen {
    }
 
    private static Tile tile(String label, String value, String note) {
-      return new Tile(label, value, note, MUTED);
+      return new Tile(label, value, note, DIM, null, TEXT);
    }
 
    /** A tile whose note compares with the month before, when there is one worth comparing with. */
@@ -120,7 +122,7 @@ final class WrappedScreen extends FluffyBaseScreen {
       if (before <= 0.0) return tile(label, value, note);
       long pct = Math.round((now - before) / before * 100.0);
       if (pct == 0L) return tile(label, value, "same as " + beforeName);
-      return new Tile(label, value, (pct > 0 ? "+" : "") + pct + "% vs " + beforeName, pct > 0 ? GOOD : BAD);
+      return new Tile(label, value, (pct > 0 ? "+" : "") + pct + "% vs " + beforeName, pct > 0 ? GOOD : BAD, null, TEXT);
    }
 
    private static int best(long[] a) {
@@ -163,21 +165,25 @@ final class WrappedScreen extends FluffyBaseScreen {
       int kuudraRuns = Month.sum(m.kuudra);
       this.tiles.clear();
       this.tiles.add(this.versus("Playtime", time(played), "on " + count(active, "day"), played, prev == null ? 0 : prev.played(), pn));
-      this.tiles.add(this.versus("Coins earned", num(m.earned), num(m.spent) + " spent", m.earned, prev == null ? 0 : prev.earned, pn));
-      this.tiles.add(this.versus("Rare drops", String.format(Locale.ROOT, "%,d", m.dropCount()), "worth " + num(m.dropValue()), m.dropCount(), prev == null ? 0 : prev.dropCount(), pn));
-      this.tiles.add(this.versus("Slayer bosses", String.format(Locale.ROOT, "%,d", m.bosses()), "slain", m.bosses(), prev == null ? 0 : prev.bosses(), pn));
-      this.tiles.add(this.versus("Dungeon runs", String.format(Locale.ROOT, "%,d", dungeonRuns), count(m.sPlus, "S+ score"), dungeonRuns, prev == null ? 0 : Month.sum(prev.floors), pn));
-      this.tiles.add(this.versus("Kuudra runs", String.format(Locale.ROOT, "%,d", kuudraRuns), "finished", kuudraRuns, prev == null ? 0 : Month.sum(prev.kuudra), pn));
+      this.tiles.add(this.versus("Coins earned", num(m.earned), num(m.spent) + " spent", m.earned, prev == null ? 0 : prev.earned, pn).with(Items.GOLD_INGOT, GOLD));
+      this.tiles.add(this.versus("Rare drops", String.format(Locale.ROOT, "%,d", m.dropCount()), "worth " + num(m.dropValue()), m.dropCount(), prev == null ? 0 : prev.dropCount(), pn).with(Items.NETHER_STAR, Theme.accentLight()));
+      this.tiles.add(this.versus("Slayer bosses", String.format(Locale.ROOT, "%,d", m.bosses()), "slain", m.bosses(), prev == null ? 0 : prev.bosses(), pn).with(Items.ROTTEN_FLESH, TEXT));
+      this.tiles.add(this.versus("Dungeon runs", String.format(Locale.ROOT, "%,d", dungeonRuns), count(m.sPlus, "S+ score"), dungeonRuns, prev == null ? 0 : Month.sum(prev.floors), pn).with(Items.WITHER_SKELETON_SKULL, TEXT));
+      this.tiles.add(this.versus("Kuudra runs", String.format(Locale.ROOT, "%,d", kuudraRuns), "finished", kuudraRuns, prev == null ? 0 : Month.sum(prev.kuudra), pn).with(Items.MAGMA_CREAM, TEXT));
 
+      Tile first = this.tiles.get(0);
+      this.playedNote = "Played on " + count(active, "day") + (first.note.startsWith("on ") ? "" : ", §" + (first.noteColor == BAD ? "c" : "a") + first.note);
       int bd = best(m.days);
       this.mostDay = m.days[bd];
       this.mostHour = m.hours[best(m.hours)];
       this.facts.clear();
       this.facts.add("Busiest day: §f" + this.day(bd) + "§r with " + time(this.mostDay));
-      this.facts.add("Favourite hour: §f" + hour(best(m.hours)) + "§r");
+      this.facts.add("Favorite hour: §f" + hour(best(m.hours)) + "§r");
       m.islands.entrySet().stream().max(Map.Entry.comparingByValue())
          .ifPresent(e -> this.facts.add("Home island: §f" + e.getKey() + "§r"));
       Map.Entry<String, Drop> top = m.drops.entrySet().stream().max(java.util.Comparator.comparingDouble(e -> e.getValue().value / Math.max(1, e.getValue().count))).orElse(null);
+      this.bestDrop = top == null ? null : "§" + top.getValue().color + top.getKey();
+      this.bestWorth = top == null ? 0.0 : top.getValue().value / Math.max(1, top.getValue().count);
       if (top != null) this.facts.add("Best drop: §" + top.getValue().color + top.getKey() + "§r");
       if (!m.skillUps.isEmpty()) this.facts.add("Skill levels gained: §f" + Month.sum(m.skillUps) + "§r");
       if (m.commissions > 0) this.facts.add("Commissions done: §f" + String.format(Locale.ROOT, "%,d", m.commissions) + "§r");
@@ -192,7 +198,7 @@ final class WrappedScreen extends FluffyBaseScreen {
       m.drops.entrySet().stream().sorted((a, b) -> {
          int c = Double.compare(b.getValue().value, a.getValue().value);
          return c != 0 ? c : Integer.compare(b.getValue().count, a.getValue().count);
-      }).limit(11).forEach(e -> {
+      }).limit(14).forEach(e -> {
          Drop d = e.getValue();
          this.drops.add(new Line((d.count > 1 ? "§7" + d.count + "x " : "") + "§" + d.color + e.getKey(), d.value > 0.0 ? num(d.value) : "?", -1.0F, GOLD));
       });
@@ -241,208 +247,196 @@ final class WrappedScreen extends FluffyBaseScreen {
 
    // ---------------------------------------------------------------- drawing
 
-   private void text(GuiGraphicsExtractor g, String s, int x, int y, int color) {
-      Fonts.text(g, this.font, s, x, y, color, false);
-   }
-
-   private void right(GuiGraphicsExtractor g, String s, int x, int y, int color) {
-      this.text(g, s, x - Fonts.width(this.font, s), y, color);
-   }
-
-   private String fit(String s, int w) {
-      if (Fonts.width(this.font, s) <= w) return s;
-      while (s.length() > 1 && Fonts.width(this.font, s + "...") > w) s = s.substring(0, s.length() - 1);
-      return s + "...";
-   }
-
-   private void place() {
-      // Small windows get it smaller instead of cut off.
-      this.scale = Math.min(1.0F, Math.min((this.width - 8.0F) / W, (this.height - 8.0F) / H));
-      this.left = Math.round((this.width - W * this.scale) / 2.0F);
-      this.top = Math.round((this.height - H * this.scale) / 2.0F);
+   @Override
+   protected String heading() {
+      return this.keys.isEmpty() ? super.heading() : this.title;
    }
 
    @Override
-   public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
-      super.extractRenderState(g, mouseX, mouseY, delta);
-      this.place();
+   protected void drawBehind(GuiGraphicsExtractor g) {
       this.build();
-      Theme.dim(g, this.width, this.height);
-      int mx = (int)((mouseX - this.left) / this.scale);
-      int my = (int)((mouseY - this.top) / this.scale);
-      g.pose().pushMatrix();
-      g.pose().translate(this.left, this.top);
-      g.pose().scale(this.scale, this.scale);
-      Theme.panel(g, 0, 0, W, H);
+      super.drawBehind(g);
+   }
+
+   @Override
+   protected void draw(GuiGraphicsExtractor g) {
       if (this.keys.isEmpty()) {
-         this.empty(g);
+         int cy = this.y + this.h / 2;
+         this.centerText(g, "Nothing counted yet", this.x, cy - 12, this.w, TEXT);
+         this.centerText(g, SkyblockWrapped.INSTANCE.isEnabled() ? "Play some SkyBlock and your month shows up here" : "Turn SkyBlock Wrapped on in /fluffy to start counting",
+            this.x, cy + 3, this.w, DIM);
+         return;
+      }
+      this.header(g);
+      switch (this.page) {
+         case 0 -> this.overview(g);
+         case 1 -> this.timePage(g);
+         case 2 -> this.coinPage(g);
+         default -> this.fightPage(g);
+      }
+   }
+
+   private void header(GuiGraphicsExtractor g) {
+      String copy = System.currentTimeMillis() - this.copiedAt < 1500L ? "Copied" : "Copy as text";
+      int hx = this.headRight, y = this.y + 9;
+      int tight = this.w < 500 ? 18 : this.buttonW("Copy as text", PixelIcons.COPY);
+      hx -= tight;
+      Runnable run = () -> {
+         Minecraft.getInstance().keyboardHandler.setClipboard(this.summary());
+         this.copiedAt = System.currentTimeMillis();
+      };
+      if (tight == 18) {
+         this.icon(g, hx, y, 18, PixelIcons.COPY, copy, true, run);
       } else {
-         this.header(g, mx, my);
-         switch (this.page) {
-            case 0 -> this.overview(g);
-            case 1 -> this.timePage(g, mx, my);
-            case 2 -> this.coinPage(g);
-            default -> this.fightPage(g);
+         this.button(g, hx, y, tight, 18, copy, PixelIcons.COPY, false, run);
+      }
+      int sw = Ui.segWidth(this.font, PAGES);
+      hx -= sw + 6;
+      this.seg(g, hx, y, sw, 18, PAGES, this.page, i -> this.page = i);
+      if (this.keys.size() > 1) {
+         int tx = this.x + Ui.PAD + (this.parent == null ? 20 : 26) + Fonts.titleWidth(this.font, this.title, Ui.H1) + 7;
+         if (tx + 38 < hx) {
+            this.icon(g, tx, y, 18, PixelIcons.LEFT, "Month before", this.index < this.keys.size() - 1, () -> this.step(1));
+            this.icon(g, tx + 20, y, 18, PixelIcons.RIGHT, "Month after", this.index > 0, () -> this.step(-1));
          }
       }
-      g.pose().popMatrix();
    }
 
-   private void empty(GuiGraphicsExtractor g) {
-      String a = "Nothing counted yet";
-      String b = SkyblockWrapped.INSTANCE.isEnabled() ? "Play some SkyBlock and your month shows up here" : "Turn SkyBlock Wrapped on in /fluffy to start counting";
-      this.text(g, a, (W - Fonts.width(this.font, a)) / 2, H / 2 - 12, TEXT);
-      this.text(g, b, (W - Fonts.width(this.font, b)) / 2, H / 2 + 2, DIM);
-   }
-
-   private void header(GuiGraphicsExtractor g, int mx, int my) {
-      this.arrow(g, "<", PAD, this.index < this.keys.size() - 1, mx, my);
-      this.arrow(g, ">", PAD + 18, this.index > 0, mx, my);
-      this.text(g, this.title, PAD + 40, 13, TEXT);
-      this.text(g, this.subtitle, PAD + 46 + Fonts.width(this.font, this.title), 13, MUTED);
-      int[] c = this.copyBox();
-      Theme.button(g, c[0], c[1], c[2], c[3], in(c, mx, my) ? 1.0F : 0.0F, false);
-      this.text(g, this.copyLabel(), c[0] + 6, c[1] + 4, TEXT);
-      for (int i = 0; i < PAGES.length; i++) {
-         int[] t = this.tab(i);
-         boolean on = i == this.page;
-         this.text(g, PAGES[i], t[0], t[1] + 2, on ? TEXT : in(t, mx, my) ? DIM : MUTED);
-         if (on) g.fill(t[0], t[1] + 13, t[0] + t[2], t[1] + 14, Theme.accent());
-      }
-      g.fill(PAD, 42, W - PAD, 43, Theme.line());
-   }
-
-   private void arrow(GuiGraphicsExtractor g, String s, int x, boolean on, int mx, int my) {
-      Theme.button(g, x, 9, 15, 15, on && in(new int[]{x, 9, 15, 15}, mx, my) ? 1.0F : 0.0F, false);
-      this.text(g, s, x + 8 - Fonts.width(this.font, s) / 2, 13, on ? TEXT : 0xFF4A4458);
-   }
-
-   private String copyLabel() {
-      return System.currentTimeMillis() - this.copiedAt < 1500L ? "Copied" : "Copy as text";
-   }
-
-   private int[] copyBox() {
-      int w = Fonts.width(this.font, this.copyLabel()) + 12;
-      return new int[]{W - PAD - w, 9, w, 15};
-   }
-
-   private int[] tab(int i) {
-      int x = PAD;
-      for (int k = 0; k < i; k++) x += Fonts.width(this.font, PAGES[k]) + 14;
-      return new int[]{x, 29, Fonts.width(this.font, PAGES[i]), 14};
-   }
-
-   private static boolean in(int[] b, double x, double y) {
-      return x >= b[0] && x < b[0] + b[2] && y >= b[1] && y < b[1] + b[3];
-   }
-
-   private void card(GuiGraphicsExtractor g, int x, int y, int w, int h) {
-      Draw.roundFill(g, x, y, w, h, Math.min(Theme.radius(), 6), Theme.card());
+   private void head(GuiGraphicsExtractor g, String s, String note, int x, int y, int w) {
+      Fonts.title(g, this.font, s, x + 10, y + 9, 1.15F, TEXT);
+      if (!note.isEmpty()) this.rightText(g, note, x + w - 10, y + 10, DIM);
    }
 
    private void overview(GuiGraphicsExtractor g) {
-      int w = (W - PAD * 2 - 12) / 3;
-      for (int i = 0; i < this.tiles.size(); i++) {
-         Tile t = this.tiles.get(i);
-         int x = PAD + i % 3 * (w + 6);
-         int y = TOP + 2 + i / 3 * 56;
-         this.card(g, x, y, w, 50);
-         this.text(g, t.label, x + 8, y + 7, DIM);
-         g.pose().pushMatrix();
-         g.pose().translate(x + 8, y + 18);
-         g.pose().scale(1.75F, 1.75F);
-         this.text(g, t.value, 0, 0, TEXT);
-         g.pose().popMatrix();
-         this.text(g, this.fit(t.note, w - 14), x + 8, y + 37, t.noteColor);
-      }
-      int half = (W - PAD * 2) / 2;
+      int x = this.left(), y = this.top() + 2, w = this.right() - x, h = this.bottom() - y;
+      int lw = (w - GAP) * 56 / 100, dh = Math.min(100, h * 38 / 100), th = h - dh - GAP;
+      // How long, and a few things about the month
+      Draw.roundGradient(g, x, y, lw, th, Theme.radius(), Theme.mix(Theme.card(), Theme.accent(), 0.42F), Theme.card());
+      float size = th > 130 ? 3.6F : 2.6F;
+      Fonts.title(g, this.font, this.tiles.get(0).value, x + 13, y + 14, size, TEXT);
+      int fy = y + 14 + Math.round(size * 8) + 6;
+      this.fit(g, this.playedNote, x + 13, fy, lw - 26, TEXT);
+      if (!this.subtitle.isEmpty()) this.fit(g, this.subtitle, x + 13, fy + 12, lw - 26, DIM);
+      int narrow = lw < 230 ? 1 : 2, rows = (this.facts.size() + narrow - 1) / narrow, half = (lw - 26) / narrow, ly = y + th - rows * 14 - 6;
       for (int i = 0; i < this.facts.size(); i++) {
-         this.text(g, this.fit(this.facts.get(i), half - 6), PAD + 2 + i % 2 * half, TOP + 121 + i / 2 * 14, DIM);
+         int fly = ly + i / narrow * 14;
+         if (fly > fy + 18) this.fit(g, this.facts.get(i), x + 13 + i % narrow * half, fly, half - 6, DIM);
+      }
+      this.dayBars(g, x, y + th + GAP, lw, dh);
+      // The counts
+      int rx = x + lw + GAP, cw = (x + w - rx - GAP) / 2, ch = (h - 2 * GAP) / 3;
+      for (int i = 0; i < 6; i++) {
+         int tx = rx + i % 2 * (cw + GAP), ty = y + i / 2 * (ch + GAP);
+         this.card(g, tx, ty, cw, ch);
+         boolean tall = ch >= 78;
+         if (i == 5) {
+            if (tall) item(g, new ItemStack(Items.DIAMOND), tx + 9, ty + 9, 18);
+            this.fit(g, "Best drop", tx + 10, ty + ch - 46, cw - 20, DIM);
+            this.fit(g, this.bestDrop == null ? "None yet" : this.bestDrop, tx + 10, ty + ch - 32, cw - 20, this.bestDrop == null ? DIM : TEXT);
+            this.fit(g, this.bestWorth > 0.0 ? "worth " + num(this.bestWorth) : "", tx + 10, ty + ch - 16, cw - 20, DIM);
+            continue;
+         }
+         Tile t = this.tiles.get(i + 1);
+         if (tall) item(g, new ItemStack(t.icon), tx + 9, ty + 9, 18);
+         this.fit(g, t.label, tx + 10, ty + ch - 46, cw - 20, DIM);
+         Fonts.title(g, this.font, t.value, tx + 10, ty + ch - 34, 1.9F, t.color);
+         this.fit(g, t.note, tx + 10, ty + ch - 16, cw - 20, t.noteColor);
       }
    }
 
-   private void timePage(GuiGraphicsExtractor g, int mx, int my) {
-      int cell = 17;
-      int gx = PAD + 2;
-      int gy = TOP + 16;
-      for (int i = 0; i < 7; i++) this.text(g, WEEK[i], gx + i * cell + 5, TOP + 4, MUTED);
-      int first = this.ym.atDay(1).getDayOfWeek().getValue() - DayOfWeek.MONDAY.getValue();
+   /** How long each day was played. */
+   private void dayBars(GuiGraphicsExtractor g, int x, int y, int w, int h) {
+      this.card(g, x, y, w, h);
+      int bd = best(this.m.days), n = this.ym.lengthOfMonth(), in = w - 20, base = y + h - 18, room = h - 46;
+      this.head(g, "Hours a day", this.mostDay > 0L ? "Most on " + this.day(bd) + ", " + time(this.mostDay) : "", x, y, w);
       LocalDate today = LocalDate.now();
-      String hover = null;
+      for (int d = 0; d < n; d++) {
+         int bx = x + 10 + d * in / n, bw = Math.max(2, (d + 1) * in / n - d * in / n - 2);
+         int tall = this.mostDay <= 0L ? 0 : Math.round((float)room * this.m.days[d] / this.mostDay);
+         Draw.roundFill(g, bx, base - Math.max(2, tall), bw, Math.max(2, tall), 1, this.m.days[d] <= 0L ? Theme.raised() : d == bd ? GOLD : Theme.accent());
+         if (d == 0 || (d + 1) % 10 == 0) this.text(g, Integer.toString(d + 1), bx, base + 5, DIM);
+         if (this.over(bx, y + 26, bw + 2, h - 26)) this.tip(this.day(d) + ": " + this.played(d, today));
+      }
+   }
+
+   private String played(int d, LocalDate today) {
+      return this.m.days[d] > 0L ? time(this.m.days[d]) : d + 1 >= this.m.since && !this.ym.atDay(d + 1).isAfter(today) ? "not played" : "not counted";
+   }
+
+   private void timePage(GuiGraphicsExtractor g) {
+      int x = this.left(), y = this.top() + 2, w = this.right() - x, h = this.bottom() - y;
+      int hh = Math.min(84, h * 32 / 100), uh = h - hh - GAP, lw = (w - GAP) / 2;
+      // Calendar
+      this.card(g, x, y, lw, uh);
+      int first = this.ym.atDay(1).getDayOfWeek().getValue() - DayOfWeek.MONDAY.getValue();
+      int weeks = (first + this.ym.lengthOfMonth() + 6) / 7, cw = (lw - 18) / 7, ch = Math.min(26, (uh - 28) / weeks);
+      for (int i = 0; i < 7; i++) this.centerText(g, WEEK[i], x + 10 + i * cw, y + 9, cw - 2, DIM);
+      LocalDate today = LocalDate.now();
       for (int d = 0; d < this.ym.lengthOfMonth(); d++) {
-         int x = gx + (first + d) % 7 * cell;
-         int y = gy + (first + d) / 7 * cell;
+         int cx = x + 10 + (first + d) % 7 * cw, cy = y + 22 + (first + d) / 7 * ch;
          boolean known = d + 1 >= this.m.since && !this.ym.atDay(d + 1).isAfter(today);
          float f = this.mostDay <= 0L ? 0.0F : (float)this.m.days[d] / this.mostDay;
-         int color = this.m.days[d] <= 0L ? known ? Theme.card() : Theme.sunken() : Theme.mix(Theme.card(), Theme.accent(), 0.2F + 0.8F * f);
-         Draw.roundFill(g, x, y, cell - 2, cell - 2, 3, color);
-         String n = Integer.toString(d + 1);
-         this.text(g, n, x + (cell - 2 - Fonts.width(this.font, n)) / 2 + 1, y + 4, this.m.days[d] > 0L ? TEXT : known ? MUTED : 0xFF4A4458);
-         if (in(new int[]{x, y, cell, cell}, mx, my)) hover = this.day(d) + ": " + (this.m.days[d] > 0L ? time(this.m.days[d]) : known ? "not played" : "not counted");
+         int color = this.m.days[d] <= 0L ? known ? Theme.cardHover() : Theme.sunken() : Theme.mix(Theme.cardHover(), Theme.accent(), 0.2F + 0.8F * f);
+         Draw.roundFill(g, cx, cy, cw - 2, ch - 2, Math.min(4, Theme.radius()), color);
+         this.centerText(g, Integer.toString(d + 1), cx, cy + (ch - 9) / 2, cw - 1, this.m.days[d] > 0L ? f > 0.5F ? Theme.onAccent() : TEXT : MUTED);
+         if (this.over(cx, cy, cw, ch)) this.tip(this.day(d) + ": " + this.played(d, today));
       }
-      int rx = PAD + 7 * cell + 16;
-      int rw = W - PAD - rx;
-      this.text(g, "Where you were", rx, TOP + 4, DIM);
-      this.list(g, this.islands, rx, TOP + 19, rw, 16);
-      // Hours of the day, under both.
-      int hy = H - 20;
-      int step = 15;
-      int hx = PAD + (W - PAD * 2 - 24 * step) / 2;
-      for (int h = 0; h < 24; h++) {
-         int tall = this.mostHour <= 0L ? 0 : Math.round(30.0F * this.m.hours[h] / this.mostHour);
-         int x = hx + h * step;
-         g.fill(x, hy - 1, x + step - 3, hy, Theme.line());
-         if (tall > 0) g.fill(x, hy - tall, x + step - 3, hy, h == best(this.m.hours) ? Theme.accentLight() : Theme.accent());
-         if (h % 6 == 0) this.text(g, hour(h), x, hy + 5, MUTED);
-         if (in(new int[]{x, hy - 32, step, 34}, mx, my)) hover = hour(h) + " to " + hour((h + 1) % 24) + ": " + time(this.m.hours[h]);
+      // Islands
+      int rx = x + lw + GAP, rw = w - lw - GAP;
+      this.card(g, rx, y, rw, uh);
+      this.head(g, "Where you were", "", rx, y, rw);
+      int is = Math.max(18, Math.min(24, (uh - 30) / 6));
+      this.list(g, this.islands.subList(0, Math.min(this.islands.size(), (uh - 28) / is)), rx + 10, y + 28, rw - 20, is);
+      // Hours of the day
+      int hy = y + uh + GAP, base = hy + hh - 17, room = hh - 44, in = w - 20;
+      this.card(g, x, hy, w, hh);
+      int top = best(this.m.hours);
+      this.head(g, "Hours of the day", this.mostHour > 0L ? "Most often at " + hour(top) : "", x, hy, w);
+      for (int i = 0; i < 24; i++) {
+         int bx = x + 10 + i * in / 24, bw = in / 24 - 3;
+         int tall = this.mostHour <= 0L ? 0 : Math.round((float)room * this.m.hours[i] / this.mostHour);
+         Draw.roundFill(g, bx, base - Math.max(2, tall), bw, Math.max(2, tall), 1, this.m.hours[i] <= 0L ? Theme.raised() : i == top ? GOLD : Theme.accent());
+         if (i % 6 == 0) this.text(g, hour(i), bx, base + 5, DIM);
+         if (this.over(bx, hy + 24, bw + 3, hh - 24)) this.tip(hour(i) + " to " + hour((i + 1) % 24) + ": " + time(this.m.hours[i]));
       }
-      if (hover != null) this.tip(g, hover, mx, my);
-   }
-
-   private void tip(GuiGraphicsExtractor g, String s, int mx, int my) {
-      int w = Fonts.width(this.font, s) + 10;
-      int x = Math.min(mx + 8, W - w - 4);
-      int y = Math.max(4, my - 18);
-      g.nextStratum();
-      Theme.popup(g, x, y, w, 16);
-      this.text(g, s, x + 5, y + 4, TEXT);
    }
 
    private void coinPage(GuiGraphicsExtractor g) {
-      int lw = 216;
-      this.text(g, "Rare drops, by what they were worth", PAD + 2, TOP + 4, DIM);
-      if (this.drops.isEmpty()) this.text(g, "No rare drops this month", PAD + 2, TOP + 20, MUTED);
-      this.list(g, this.drops, PAD + 2, TOP + 19, lw - 4, 14);
-      int x = PAD + lw + 10;
-      int w = W - PAD - x;
-      this.card(g, x, TOP + 2, w, 22 + this.coins.size() * 14);
-      this.text(g, "Coins", x + 8, TOP + 9, DIM);
-      this.list(g, this.coins, x + 8, TOP + 23, w - 16, 14);
+      int x = this.left(), y = this.top() + 2, w = this.right() - x, h = this.bottom() - y, lw = (w - GAP) * 58 / 100;
+      this.card(g, x, y, lw, h);
+      this.head(g, "Rare drops", this.drops.isEmpty() ? "" : "worth " + num(this.m.dropValue()), x, y, lw);
+      if (this.drops.isEmpty()) this.text(g, "No rare drops this month", x + 10, y + 29, DIM);
+      int fits = Math.min(this.drops.size(), (h - 32) / 16);
+      this.list(g, this.drops.subList(0, fits), x + 10, y + 29, lw - 20, 16);
+      int rx = x + lw + GAP, rw = w - lw - GAP;
+      this.card(g, rx, y, rw, 34 + this.coins.size() * 16);
+      this.head(g, "Coins", "", rx, y, rw);
+      this.list(g, this.coins, rx + 10, y + 29, rw - 20, 16);
    }
 
    private void fightPage(GuiGraphicsExtractor g) {
-      int w = (W - PAD * 2 - 16) / 2;
-      int x = PAD + 2;
-      this.text(g, "Slayer bosses", x, TOP + 4, DIM);
-      if (this.slayers.isEmpty()) this.text(g, "No bosses this month", x, TOP + 20, MUTED);
-      this.list(g, this.slayers, x, TOP + 19, w, 20);
-      int x2 = PAD + 2 + w + 14;
-      this.text(g, "Dungeons and Kuudra", x2, TOP + 4, DIM);
-      if (this.runs.isEmpty()) this.text(g, "No runs this month", x2, TOP + 20, MUTED);
-      this.list(g, this.runs, x2, TOP + 19, w, 20);
-      this.text(g, "S+ runs: §f" + this.m.sPlus + "§r     Deaths: §f" + this.m.deaths, x, H - 24, DIM);
+      int x = this.left(), y = this.top() + 2, w = this.right() - x, h = this.bottom() - y, lw = (w - GAP) / 2, uh = h - 28 - GAP;
+      int step = Math.max(18, Math.min(26, (uh - 32) / 6)), fits = (uh - 28) / step;
+      this.card(g, x, y, lw, uh);
+      this.head(g, "Slayer bosses", this.tiles.get(3).value + " slain", x, y, lw);
+      if (this.slayers.isEmpty()) this.text(g, "No bosses this month", x + 10, y + 29, DIM);
+      this.list(g, this.slayers.subList(0, Math.min(fits, this.slayers.size())), x + 10, y + 29, lw - 20, step);
+      int rx = x + lw + GAP, rw = w - lw - GAP;
+      this.card(g, rx, y, rw, uh);
+      this.head(g, "Dungeons and Kuudra", "", rx, y, rw);
+      if (this.runs.isEmpty()) this.text(g, "No runs this month", rx + 10, y + 29, DIM);
+      this.list(g, this.runs.subList(0, Math.min(fits, this.runs.size())), rx + 10, y + 29, rw - 20, step);
+      this.card(g, x, y + uh + GAP, w, 28);
+      this.pair(g, x + 10, y + uh + GAP + 10, lw - 20, "Runs with S+", String.format(Locale.ROOT, "%,d", this.m.sPlus), GOLD);
+      this.pair(g, rx + 10, y + uh + GAP + 10, rw - 20, "Deaths", String.format(Locale.ROOT, "%,d", this.m.deaths), TEXT);
    }
 
    /** Label left, value right, and a thin bar under lines that have one. */
    private void list(GuiGraphicsExtractor g, List<Line> lines, int x, int y, int w, int step) {
       for (Line l : lines) {
-         int vw = Fonts.width(this.font, l.value);
-         this.text(g, this.fit(l.label, w - vw - 8), x, y, TEXT);
-         this.right(g, l.value, x + w, y, l.color);
-         if (l.bar >= 0.0F) {
-            g.fill(x, y + 10, x + w, y + 12, Theme.card());
-            g.fill(x, y + 10, x + Math.max(2, Math.round(w * l.bar)), y + 12, Theme.accent());
-         }
+         this.fit(g, l.label, x, y, w - Fonts.width(this.font, l.value) - 8, TEXT);
+         this.rightText(g, l.value, x + w, y, l.color);
+         if (l.bar >= 0.0F) progress(g, x, y + 11, w, l.bar, Theme.accent());
          y += step;
       }
    }
@@ -464,35 +458,6 @@ final class WrappedScreen extends FluffyBaseScreen {
    }
 
    @Override
-   public boolean mouseClicked(MouseButtonEvent e, boolean twice) {
-      this.place();
-      this.build();
-      double mx = (e.x() - this.left) / this.scale;
-      double my = (e.y() - this.top) / this.scale;
-      if (this.keys.isEmpty()) return super.mouseClicked(e, twice);
-      if (in(new int[]{PAD, 9, 15, 15}, mx, my)) {
-         this.step(1);
-         return true;
-      }
-      if (in(new int[]{PAD + 18, 9, 15, 15}, mx, my)) {
-         this.step(-1);
-         return true;
-      }
-      if (in(this.copyBox(), mx, my)) {
-         Minecraft.getInstance().keyboardHandler.setClipboard(this.summary());
-         this.copiedAt = System.currentTimeMillis();
-         return true;
-      }
-      for (int i = 0; i < PAGES.length; i++) {
-         if (in(this.tab(i), mx, my)) {
-            this.page = i;
-            return true;
-         }
-      }
-      return super.mouseClicked(e, twice);
-   }
-
-   @Override
    public boolean mouseScrolled(double x, double y, double sx, double sy) {
       this.page = Math.max(0, Math.min(PAGES.length - 1, this.page + (sy < 0.0 ? 1 : -1)));
       return true;
@@ -504,10 +469,5 @@ final class WrappedScreen extends FluffyBaseScreen {
       else if (e.key() == InputConstants.KEY_RIGHT) this.step(-1);
       else return super.keyPressed(e);
       return true;
-   }
-
-   @Override
-   public void onClose() {
-      Minecraft.getInstance().gui.setScreen(this.parent);
    }
 }
