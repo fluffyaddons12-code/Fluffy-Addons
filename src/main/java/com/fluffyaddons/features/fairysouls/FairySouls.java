@@ -76,8 +76,11 @@ public final class FairySouls extends Feature {
       return this.found().accounts.computeIfAbsent(id, k -> new HashSet<>());
    }
 
-   private static String key(Vec3 v) {
-      return (int) v.x + "," + (int) v.y + "," + (int) v.z;
+   /** Each soul's key is built once, not for every soul every frame. */
+   private final Map<Vec3, String> keys = new HashMap<>();
+
+   private String key(Vec3 v) {
+      return this.keys.computeIfAbsent(v, k -> (int) k.x + "," + (int) k.y + "," + (int) k.z);
    }
 
    private List<Vec3> here() {
