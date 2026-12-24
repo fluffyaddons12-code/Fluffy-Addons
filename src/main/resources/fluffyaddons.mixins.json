@@ -119,6 +119,7 @@
 		"customweather.VanillaRainMixin",
 		"customweather.VanillaSplashMixin",
 		"customweather.WeatherFogMixin",
+		"connected.BlockAtlasMixin",
 		"witherborn.WitherParticlesMixin",
 		"witherborn.WitherBarMixin"
 	],
