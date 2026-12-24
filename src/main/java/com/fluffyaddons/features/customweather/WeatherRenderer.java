@@ -543,7 +543,6 @@ final class WeatherRenderer {
    /** Snow is drawn as real layers: a top at its height and sides wherever the snow next to it is lower. */
    private static void snow(PoseStack.Pose p, VertexConsumer v, Vec3 cam, Vector3fc look) {
       float range = CustomWeather.groundRange;
-      float sides = CustomWeather.quality == 0 ? Math.min(range, 14f) : range;
       int rgb = CustomWeather.snowColor;
       for (Ground g : NEAR) {
          if (!seen(g, cam, look)) continue;
@@ -553,7 +552,7 @@ final class WeatherRenderer {
          for (int i = 0; i < 256; i++) {
             int n = g.snow[i];
             float top = g.top[i];
-            if (n == 0 || Float.isNaN(top) || top > cam.y + 0.5) continue;
+            if (n == 0 || Float.isNaN(top)) continue;
             int cx = i & 15, cz = i >> 4;
             float x = (float) (bx + cx - cam.x), z = (float) (bz + cz - cam.z);
             float d = (x + 0.5f) * (x + 0.5f) + (z + 0.5f) * (z + 0.5f);
@@ -562,31 +561,33 @@ final class WeatherRenderer {
             float fade = Math.min(1f, (range - (float) Math.sqrt(d)) / 4f);
             float base = (float) (top - cam.y), y = base + n * 0.125f + 0.004f;
             int l = g.light[i];
-            int color = alpha(rgb, fade);
-            vertex(p, v, x, y, z, color, 0f, 0f, l);
-            vertex(p, v, x, y, z + 1, color, 0f, 1f, l);
-            vertex(p, v, x + 1, y, z + 1, color, 1f, 1f, l);
-            vertex(p, v, x + 1, y, z, color, 1f, 0f, l);
-            if (d > sides * sides) continue;
+            // The top is out of sight from below, but the sides of snow on a ledge or a wall still show.
+            if (y < 0f) {
+               int color = alpha(rgb, fade);
+               vertex(p, v, x, y, z, color, 0f, 0f, l);
+               vertex(p, v, x, y, z + 1, color, 0f, 1f, l);
+               vertex(p, v, x + 1, y, z + 1, color, 1f, 1f, l);
+               vertex(p, v, x + 1, y, z, color, 1f, 0f, l);
+            }
             // Only the sides that face the camera can be seen. A slightly darker tint makes the steps stand out.
             int side = alpha(shade(rgb), fade);
             float low;
-            if (x > 0 && (low = edge(cx > 0 ? g : west, cx > 0 ? i - 1 : i + 15, top, base, y, cam)) < y) side(p, v, x, z, x, z + 1, low, y, side, l, -1f, 0f);
-            if (x + 1 < 0 && (low = edge(cx < 15 ? g : east, cx < 15 ? i + 1 : i - 15, top, base, y, cam)) < y) side(p, v, x + 1, z + 1, x + 1, z, low, y, side, l, 1f, 0f);
-            if (z > 0 && (low = edge(cz > 0 ? g : north, cz > 0 ? i - 16 : i + 240, top, base, y, cam)) < y) side(p, v, x + 1, z, x, z, low, y, side, l, 0f, -1f);
-            if (z + 1 < 0 && (low = edge(cz < 15 ? g : south, cz < 15 ? i + 16 : i - 240, top, base, y, cam)) < y) side(p, v, x, z + 1, x + 1, z + 1, low, y, side, l, 0f, 1f);
+            if (x > 0 && (low = edge(cx > 0 ? g : west, cx > 0 ? i - 1 : i + 15, top, base, cam)) < y) side(p, v, x, z, x, z + 1, low, y, side, l, -1f, 0f);
+            if (x + 1 < 0 && (low = edge(cx < 15 ? g : east, cx < 15 ? i + 1 : i - 15, top, base, cam)) < y) side(p, v, x + 1, z + 1, x + 1, z, low, y, side, l, 1f, 0f);
+            if (z > 0 && (low = edge(cz > 0 ? g : north, cz > 0 ? i - 16 : i + 240, top, base, cam)) < y) side(p, v, x + 1, z, x, z, low, y, side, l, 0f, -1f);
+            if (z + 1 < 0 && (low = edge(cz < 15 ? g : south, cz < 15 ? i + 16 : i - 240, top, base, cam)) < y) side(p, v, x, z + 1, x + 1, z + 1, low, y, side, l, 0f, 1f);
          }
       }
    }
 
-   /** How far down a side has to reach to meet the neighbouring column; {@code y} or more when there is none to see. */
-   private static float edge(Ground g, int i, float top, float base, float y, Vec3 cam) {
-      if (g == null) return y;
+   /**
+    * How far down a side has to reach. Only snow on ground at the same height covers part of it. Anything else next
+    * door (lower, higher, a roof, a fence, water) gets the whole wall; where a block is in the way it hides it anyway.
+    */
+   private static float edge(Ground g, int i, float top, float base, Vec3 cam) {
+      if (g == null) return base;
       float other = g.top[i];
-      // A taller block next door hides the side; a drop or a gap shows the whole layer.
-      if (Float.isNaN(other)) return g.height[i] > Math.ceil(top) ? y : base;
-      if (other > top + 0.01f) return y;
-      if (other < top - 0.01f) return base;
+      if (Float.isNaN(other) || Math.abs(other - top) > 0.01f || g.snow[i] == 0) return base;
       return (float) (other - cam.y) + g.snow[i] * 0.125f + 0.004f;
    }
 

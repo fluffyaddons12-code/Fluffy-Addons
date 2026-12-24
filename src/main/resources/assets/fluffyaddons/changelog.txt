@@ -2,6 +2,10 @@
 # Each release starts with a line "##" + space + version. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top, BELOW these comment lines.
 
+## 1.21.85
+* Custom Weather: snow now has walls from every side
+- Custom Weather: fixed missing sides on the 3D snow next to covered spots, on ledges above eye level and, on Low quality, further than a few blocks away
+
 ## 1.21.84
 * Runs lighter: Custom Weather, Custom Sky, Item Pickup Log and Fairy Soul waypoints
 - Custom Weather: rain puddles take about half as long to draw, and ground effects and falling weather no longer create temporary memory every frame
