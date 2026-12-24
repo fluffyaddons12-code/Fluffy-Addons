@@ -10,12 +10,12 @@ import com.fluffyaddons.core.util.Dungeon;
 import com.fluffyaddons.core.util.Guard;
 import com.fluffyaddons.core.util.PlainText;
 import com.fluffyaddons.core.util.Skyblock;
-import com.fluffyaddons.features.dungeons.rooms.Door.Type;
 import com.fluffyaddons.features.dungeons.rooms.Floorplan;
 import com.fluffyaddons.features.dungeons.rooms.Room;
 import com.fluffyaddons.features.dungeons.rooms.RoomType;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
@@ -177,16 +177,18 @@ public final class DoorEsp extends Feature {
    }
 
    /**
-    * The way into the fairy room has no door blocks, only an empty doorway, so it is found from the scanned rooms: the
-    * fairy room's sides you can walk through. The dungeon map can draw that doorway pink or as a Wither door, so if one
-    * of them is drawn like that, it is the one. Whether there really is a door is read from the blocks, never the map.
+    * The way into the fairy room has no door blocks, only an empty doorway, and the fairy room can have more of those
+    * (puzzles, side rooms). No two rooms are connected in more than one way, so the entrance is the one doorway whose
+    * other side leads back to the start without passing the fairy room.
     */
    private void findFairyDoor(Minecraft mc) {
       Room fairy = null;
+      Room start = null;
       for (Room r : Floorplan.rooms()) {
          if (r.info.type() == RoomType.FAIRY) {
             fairy = r;
-            break;
+         } else if (r.info.type() == RoomType.ENTRANCE) {
+            start = r;
          }
       }
       if (fairy == null) {
@@ -194,9 +196,13 @@ public final class DoorEsp extends Feature {
       }
       int col = fairy.cells.getFirst() % Floorplan.CELLS * 2;
       int row = fairy.cells.getFirst() / Floorplan.CELLS * 2;
-      this.fairyVisited |= Floorplan.at(mc.player.getX(), mc.player.getZ()) == fairy;
-      List<Door> open = new ArrayList<>(4);
-      List<Door> marked = new ArrayList<>(4);
+      Room here = Floorplan.at(mc.player.getX(), mc.player.getZ());
+      this.fairyVisited |= here == fairy;
+      Set<Room> fromStart = Floorplan.connected(start, fairy);
+      // Until the rooms in between are known: you haven't been in the fairy room, so you are on the start's side of it.
+      Set<Room> fromHere = this.fairyVisited ? Set.of() : Floorplan.connected(here, fairy);
+      Door entrance = null;
+      Door likely = null;
       for (int side = 0; side < 4; side++) {
          int gx = col + (side == 0 ? 1 : side == 1 ? -1 : 0);
          int gz = row + (side == 2 ? 1 : side == 3 ? -1 : 0);
@@ -213,14 +219,19 @@ public final class DoorEsp extends Feature {
             }
             continue;
          }
-         var door = Floorplan.door(gx, gz);
-         Type type = door == null ? null : door.type;
-         boolean passable = chunk != null ? openDoorway(chunk, x, z) : type != null && type != Type.WITHER && type != Type.BLOOD;
-         if (passable) {
-            (type == Type.FAIRY || type == Type.WITHER ? marked : open).add(new Door(doorBox(x, z), false, true));
+         if (Floorplan.door(gx, gz) == null && (chunk == null || !openDoorway(chunk, x, z))) {
+            continue;
+         }
+         Room outside = Floorplan.cell(gx + gx - col >> 1, gz + gz - row >> 1);
+         if (fromStart.contains(outside)) {
+            entrance = new Door(doorBox(x, z), false, true);
+         } else if (fromHere.contains(outside)) {
+            likely = new Door(doorBox(x, z), false, true);
          }
       }
-      this.doors.addAll(marked.isEmpty() ? open : marked);
+      if (entrance != null || likely != null) {
+         this.doors.add(entrance != null ? entrance : likely);
+      }
    }
 
    /** A floor with room to walk through above it. Outside a doorway there is a wall or nothing at all. */

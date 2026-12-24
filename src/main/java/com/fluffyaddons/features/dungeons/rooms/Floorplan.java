@@ -3,8 +3,10 @@ package com.fluffyaddons.features.dungeons.rooms;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * The current dungeon: 6 x 6 cells of 32 blocks. Between the middles of the cells lies a grid of 11 x 11 steps of 16
@@ -52,6 +54,28 @@ public final class Floorplan {
    /** The doorway at a grid step, or null. */
    public static Door door(int gridX, int gridZ) {
       return DOOR[gridZ * GRID + gridX];
+   }
+
+   /** The rooms you can get to from a room, itself included, without going through another one. Null in, none out. */
+   public static Set<Room> connected(Room from, Room without) {
+      Set<Room> found = new HashSet<>();
+      if (from == null || from == without) {
+         return found;
+      }
+      found.add(from);
+      for (boolean more = true; more;) {
+         more = false;
+         for (Door door : DOORS) {
+            Room a = cell(door.gridX / 2, door.gridZ / 2);
+            Room b = cell((door.gridX + 1) / 2, (door.gridZ + 1) / 2);
+            if (a != null && b != null && a != without && b != without && found.contains(a) != found.contains(b)) {
+               found.add(a);
+               found.add(b);
+               more = true;
+            }
+         }
+      }
+      return found;
    }
 
    public static Room mimicRoom() {
