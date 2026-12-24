@@ -54,6 +54,11 @@ public final class FluffyAddons implements ClientModInitializer {
 
    @Override
    public void onInitializeClient() {
+      // Listed in Resource Packs, off until the player turns it on.
+      net.fabricmc.loader.api.FabricLoader.getInstance().getModContainer(MOD_ID).ifPresent(mod ->
+            net.fabricmc.fabric.api.resource.v1.ResourceLoader.registerBuiltinPack(id("fluffy_pack"), mod,
+                  net.minecraft.network.chat.Component.literal("Fluffy Pack"),
+                  net.fabricmc.fabric.api.resource.v1.pack.PackActivationType.NORMAL));
       if ("1".equals(System.getenv("FLUFFY_MIXIN_AUDIT"))) {
          // CI only: force every mixin target to load so a bad injection shows up before release.
          try {

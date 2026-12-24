@@ -2,10 +2,13 @@
 
 A cat-themed 16x PvP resource pack for Minecraft 26.3, in Fluffy-Addons purple.
 
-**Install:** download `Fluffy-Pack-26.3.zip`, put it in `.minecraft/resourcepacks`
-(in game: Options > Resource Packs > Open Pack Folder) and turn it on.
+**Using it:** it comes with Fluffy-Addons. In game, open Options > Resource Packs
+and turn on Fluffy Pack. It is off until you do.
 
-Short swords, low fire, outlined ores, lucky-cat totem, yarn-ball ender pearl,
+Without the mod, download `Fluffy-Pack-26.3.zip` and put it in the resource pack
+folder.
+
+Short swords that sit small in your hand, low fire, outlined ores, lucky-cat totem, yarn-ball ender pearl,
 cat-loaf snowball, fish instead of steak, cat hearts and hunger, and a purple
 hotbar, menus and buttons.
 

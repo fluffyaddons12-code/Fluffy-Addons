@@ -40,6 +40,8 @@
 - Command Shortcuts: your own shortcuts in folders and the ready-made ones by kind, in one window with a search
 - Leap Menu, Diana events, Mogblock ranks, Storage Value, the color codes and the terminal simulator match the new look
 - Cape: a new "Add a file" card takes a .png, .jpg or .gif from your computer. Other Fluffy-Addons users see it too (a GIF over 5 MB moves for you and shows as a still picture to others)
+* Fluffy Pack: a cat-themed PvP texture pack comes with the mod. Turn it on in Options > Resource Packs
+- Fluffy Pack (16x, off until you turn it on): short cat-handle swords that sit small in your hand, low fire, paw-print ores, a yarn-ball ender pearl, lucky-cat totem, cat hearts and hunger, cat sun and moon, and purple hotbar, menus and buttons
 
 ## 1.21.85
 * Custom Sky has its own sun and moon, goes all the way around and follows the time of day
