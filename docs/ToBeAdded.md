@@ -150,9 +150,9 @@ Every SkyBlock feature from the mods we track, by category, and whether Fluffy-A
 | Chalice highlight, egg hits display, beacon tracer |  |  |  |  |  |  |  |  |  |  |  |  | NoFrills | 1 |  |
 | Vengeance proc timer and damage tracker, carry counter |  |  |  |  |  |  |  |  |  |  |  |  | Zen, Athen | 2 | ✅ |
 | Boss HP indicator for any boss with time to kill (slayer phases are already in the slayer modules) |  |  |  | ● |  |  |  |  |  |  |  |  |  | 1 |  |
-| Slayer RNG meter display |  |  |  | ● |  |  |  |  |  |  |  |  |  | 1 |  |
+| Slayer RNG meter display |  |  |  | ● |  |  |  |  |  |  |  |  |  | 1 | ✅ |
 | Slayer cocoon alert, remaining kills to spawn, wrong slayer warning |  |  |  | ● |  |  |  |  |  |  |  |  |  | 1 |  |
-| Broken Hyperion warning |  |  |  | ● |  |  |  |  |  |  |  |  |  | 1 |  |
+| Broken Hyperion warning |  |  |  | ● |  |  |  |  |  |  |  |  |  | 1 | ✅ |
 
 ## Dungeons
 
