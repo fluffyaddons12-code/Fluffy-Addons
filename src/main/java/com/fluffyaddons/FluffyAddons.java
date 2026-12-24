@@ -86,6 +86,7 @@ public final class FluffyAddons implements ClientModInitializer {
       FeatureManager.register(com.fluffyaddons.features.itemquality.ItemQuality.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.itemlist.ItemList.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.itemfinder.ItemFinder.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.missingaccessories.MissingAccessories.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.waypoints.Waypoints.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.croesus.ChestProfit.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.mobhighlight.MobHighlight.INSTANCE);
@@ -161,7 +162,10 @@ public final class FluffyAddons implements ClientModInitializer {
       FeatureManager.register(com.fluffyaddons.features.compactdamage.CompactDamage.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.breakticks.BreakTicks.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.profittracker.ProfitTracker.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.pickuplog.PickupLog.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.slayerprofit.SlayerProfit.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.slayerextras.SlayerRngMeter.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.slayerextras.SlayerWarnings.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.partyslayer.PartySlayer.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.soundtoggles.SoundToggles.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.scrolltooltips.ScrollableTooltips.INSTANCE);
@@ -367,6 +371,7 @@ public final class FluffyAddons implements ClientModInitializer {
       com.fluffyaddons.features.lore.LoreModifications.registerAll();
       com.fluffyaddons.features.trading.TradingHelpers.registerAll();
       com.fluffyaddons.features.warnings.Warnings.registerAll();
+      FeatureManager.register(com.fluffyaddons.features.reminders.Reminders.INSTANCE);
       com.fluffyaddons.core.util.PartyTracker.register();
       com.fluffyaddons.core.util.Ticks.register();
       com.fluffyaddons.core.util.F7.register();

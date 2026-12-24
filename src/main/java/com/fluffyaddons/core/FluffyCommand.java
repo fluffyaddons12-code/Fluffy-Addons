@@ -16,6 +16,7 @@ public final class FluffyCommand {
 
    public static void register() {
       ClientCommandRegistrationCallback.EVENT.register((dispatcher, context) -> dispatcher.register(finder("finditem")));
+      ClientCommandRegistrationCallback.EVENT.register((dispatcher, context) -> dispatcher.register(accessories("missingacc")));
       ClientCommandRegistrationCallback.EVENT.register((dispatcher, context) -> dispatcher.register(
          ClientCommands.literal("fluffy")
             .executes(ctx -> {
@@ -98,6 +99,7 @@ public final class FluffyCommand {
                return 1;
             }))
             .then(finder("find"))
+            .then(accessories("accessories"))
             .then(ClientCommands.literal("resetburrows").executes(ctx -> {
                com.fluffyaddons.features.diana.BurrowGuesser.INSTANCE.resetCommand();
                return 1;
@@ -123,6 +125,13 @@ public final class FluffyCommand {
       }
       com.fluffyaddons.features.wrapped.SkyblockWrapped.command(month);
       return 1;
+   }
+
+   private static com.mojang.brigadier.builder.LiteralArgumentBuilder<FabricClientCommandSource> accessories(String name) {
+      return ClientCommands.literal(name).executes(ctx -> {
+         com.fluffyaddons.features.missingaccessories.MissingAccessories.request();
+         return 1;
+      });
    }
 
    /** Item Finder's search, with or without text to start with. */
