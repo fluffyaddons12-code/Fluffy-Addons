@@ -10,6 +10,8 @@
 - Changelog: easier to read, with a button to the full notes on Discord
 - Text boxes on the mod's own screens use your menu font
 - All your settings, keybinds and HUD positions stay the same
+* Custom Weather: snow now has walls from every side
+- Custom Weather: fixed missing sides on the 3D snow next to covered spots, on ledges above eye level and, on Low quality, further than a few blocks away
 
 ## 1.21.84
 * Runs lighter: Custom Weather, Custom Sky, Item Pickup Log and Fairy Soul waypoints
