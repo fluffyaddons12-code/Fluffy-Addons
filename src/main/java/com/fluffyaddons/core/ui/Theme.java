@@ -15,7 +15,7 @@ public final class Theme {
 
    /**
     * How a style draws module cards. Colours are ARGB; "on" mixes the body toward the accent (at onAlpha) by onMix.
-    * radius = the style's starting corner roundness (-1 = keep the current one); the Corner roundness slider always wins.
+    * radius and smooth are what picking the style sets; the Corner roundness slider and Smooth edges switch can change them after.
     * outline 0 = none.
     */
    public record StyleDef(String name, int font, int radius, boolean smooth, int body, int bodyHover, float onAlpha, float onMix,
@@ -23,14 +23,10 @@ public final class Theme {
    }
 
    public static final StyleDef[] STYLE_DEFS = {
-      new StyleDef("Modern", Fonts.SLEEK, -1, true, 0x12E4DCFF, 0x22E4DCFF, 0.20F, 1.0F, 0x10E4DCFF, 0x30E4DCFF, 0.65F, false, false),
-      new StyleDef("Bubble", Fonts.SLEEK, -1, true, 0xA0101014, 0xB01A1A22, 0.35F, 0.25F, 0x30FFFFFF, 0x60FFFFFF, 0.85F, true, true),
+      new StyleDef("Modern", Fonts.SLEEK, 6, true, 0x12E4DCFF, 0x22E4DCFF, 0.20F, 1.0F, 0x10E4DCFF, 0x30E4DCFF, 0.65F, false, false),
+      new StyleDef("Bubble", Fonts.SLEEK, 6, true, 0xA0101014, 0xB01A1A22, 0.35F, 0.25F, 0x30FFFFFF, 0x60FFFFFF, 0.85F, true, true),
       new StyleDef("Pixel", Fonts.MINECRAFT, 2, false, 0xD10C0C10, 0xD1201828, 0.55F, 0.70F, 0x40FFFFFF, 0x60FFFFFF, 1.0F, false, false),
-      new StyleDef("Neon", Fonts.SLEEK, 3, true, 0xE0050508, 0xE00B0B14, 0.25F, 0.50F, 0x50FFFFFF, 0x80FFFFFF, 1.0F, true, false),
-      new StyleDef("Terminal", Fonts.MINECRAFT, 0, false, 0xF0000000, 0xF00A0F0A, 0.20F, 0.50F, 0x30FFFFFF, 0x50FFFFFF, 0.9F, false, true),
-      new StyleDef("Soft", Fonts.SLEEK, 10, true, 0x26FFFFFF, 0x36FFFFFF, 0.35F, 0.80F, 0, 0x30FFFFFF, 0.5F, false, false),
-      new StyleDef("Minimal", Fonts.SLEEK, 4, true, 0x06FFFFFF, 0x14FFFFFF, 0.14F, 1.0F, 0, 0, 0.0F, false, true),
-      new StyleDef("Midnight", Fonts.SLEEK, -1, true, 0xC0080B1A, 0xC0111733, 0.30F, 0.45F, 0x283C5AFF, 0x50607AFF, 0.85F, true, false)
+      new StyleDef("Soft", Fonts.SLEEK, 10, true, 0x26FFFFFF, 0x36FFFFFF, 0.35F, 0.80F, 0, 0x30FFFFFF, 0.5F, false, false)
    };
    public static final String[] STYLES = java.util.Arrays.stream(STYLE_DEFS).map(StyleDef::name).toArray(String[]::new);
 
@@ -38,6 +34,8 @@ public final class Theme {
    public static final class Config {
       public int accent = 17;
       public int style = MODERN;
+      /** Settings version for the style list: 0 = saved while there were eight styles. */
+      public int styleVersion = 0;
       /** Main menu size, set by dragging its edges (0 = default). */
       public int menuW = 0;
       public int menuH = 0;
@@ -104,11 +102,20 @@ public final class Theme {
             config.fontsVersion = 3;
             save();
          }
+         if (config.styleVersion < 1) {
+            // Neon, Terminal, Minimal and Midnight looked nearly the same as other styles and were removed.
+            int[] kept = {0, 1, 2, 1, 2, 3, 0, 1};
+            config.style = kept[Math.max(0, Math.min(kept.length - 1, config.style))];
+            if (config.style == PIXEL) {
+               config.smooth = false; // Pixel used to ignore the Smooth edges switch.
+            }
+            config.styleVersion = 1;
+            save();
+         }
          if (config.radiusVersion < 1) {
             // Styles used to override the slider; start from what the style looked like so nothing jumps.
-            int r = STYLE_DEFS[style()].radius();
-            if (r >= 0) {
-               config.radius = r;
+            if (style() >= PIXEL) {
+               config.radius = STYLE_DEFS[style()].radius();
             }
             config.radiusVersion = 1;
             save();
@@ -122,7 +129,12 @@ public final class Theme {
    }
 
    public static void reset() {
-      JsonConfig.assign(get(), new Config());
+      Config c = new Config();
+      // A reset menu is already up to date: without these the next start would "upgrade" it again.
+      c.fontsVersion = 3;
+      c.radiusVersion = 1;
+      c.styleVersion = 1;
+      JsonConfig.assign(get(), c);
    }
 
    public static int accent() {
@@ -157,10 +169,8 @@ public final class Theme {
    public static void setStyle(int style) {
       Config c = get();
       c.style = style;
-      int r = STYLE_DEFS[style()].radius();
-      if (r >= 0) {
-         c.radius = r;
-      }
+      c.radius = STYLE_DEFS[style()].radius();
+      c.smooth = STYLE_DEFS[style()].smooth();
    }
 
    /** Smoothing factor for hover/fade animations this frame (instant when animations are off). */

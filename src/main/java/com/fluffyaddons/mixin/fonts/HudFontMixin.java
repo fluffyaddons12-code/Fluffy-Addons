@@ -1,15 +1,15 @@
 package com.fluffyaddons.mixin.fonts;
 
 import com.fluffyaddons.core.ui.Fonts;
-import net.minecraft.client.gui.Gui;
+import net.minecraft.client.gui.Hud;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /** Marks the in-game HUD drawing, so HUD text uses the HUD font setting (menus keep the menu font). */
-@Mixin(Gui.class)
-public class GuiFontMixin {
+@Mixin(Hud.class)
+public class HudFontMixin {
    @Inject(method = "extractRenderState", at = @At("HEAD"), require = 0)
    private void fluffy$hudFontOn(CallbackInfo ci) {
       Fonts.hudPass(true);

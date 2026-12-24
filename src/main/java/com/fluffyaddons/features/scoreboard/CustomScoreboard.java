@@ -355,7 +355,7 @@ public final class CustomScoreboard extends Feature {
    private static void draw(GuiGraphicsExtractor g, List<String> lines, int[] sz) {
       Config c = c();
       Font font = Minecraft.getInstance().font;
-      int a = Math.round(Math.max(0, Math.min(100, c.opacity)) * 2.55F);
+      int a = Math.round(Math.max(0, Math.min(100, com.fluffyaddons.core.hud.HudStyle.opacity(c.opacity))) * 2.55F);
       if (c.bgMode == 1 && ScoreboardBackground.ready()) {
          ScoreboardBackground.draw(g, sz[0], sz[1], c.bgFit, Math.round(Math.max(0, Math.min(100, c.bgOpacity)) * 2.55F));
          int dim = Math.round(Math.max(0, Math.min(90, c.bgDim)) * 2.55F);

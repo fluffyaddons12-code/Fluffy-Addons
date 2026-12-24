@@ -436,7 +436,12 @@ public class HudEditorScreen extends Screen {
          g.pose().pushMatrix();
          g.pose().translate(b[0], b[1]);
          g.pose().scale(m.scale(), m.scale());
-         m.drawPreview(g);
+         boolean before = com.fluffyaddons.core.ui.Fonts.ownPass(true);
+         try {
+            m.drawPreview(g);
+         } finally {
+            com.fluffyaddons.core.ui.Fonts.ownPass(before);
+         }
          g.pose().popMatrix();
          if (h) {
             named.add(m);

@@ -26,6 +26,8 @@ public final class Fonts {
       "rajdhani", "audiowide", "russoone"};
    /** True while the in-game HUD is drawn (see GuiFontMixin), so HUD text can use its own font. */
    private static boolean hud;
+   /** True while one of the mod's own HUDs is drawn, so its text takes the chosen font however it is drawn. */
+   private static boolean own;
    private static final FontDescription[] DESC = new FontDescription[IDS.length];
    /** Styled text and widths are cached per font + string, so menus don't rebuild them every frame. */
    @SuppressWarnings("unchecked")
@@ -78,6 +80,18 @@ public final class Fonts {
       String[] n = NAMES.clone();
       n[0] = "Same as menu";
       return n;
+   }
+
+   /** Called around each of the mod's HUDs; returns the value to put back afterwards. */
+   public static boolean ownPass(boolean on) {
+      boolean before = own;
+      own = on;
+      return before;
+   }
+
+   /** The font to give text in one of the mod's HUDs that is drawn right now, or null to leave it. */
+   public static FontDescription ownFont() {
+      return own ? desc() : null;
    }
 
    /** Called around the HUD drawing, so HUD text uses the HUD font. */
@@ -153,10 +167,12 @@ public final class Fonts {
       return w;
    }
 
-   /** The font to use for all game text, or null when "Use font everywhere" is off or the font is Minecraft's. */
+   /**
+    * The font that replaces the Minecraft one for the text being worked on: everywhere with "Use font everywhere",
+    * otherwise only in the mod's own HUDs. Null to leave the text alone.
+    */
    public static FontDescription everywhereFont() {
-      Theme.Config c = Theme.get();
-      return c.fontEverywhere ? desc() : null;
+      return own || Theme.get().fontEverywhere ? desc() : null;
    }
 
    public static boolean isDefault(FontDescription d) {

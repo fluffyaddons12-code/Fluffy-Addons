@@ -44,10 +44,13 @@ public final class FancyTabList extends Feature {
       Guard.hudReplace(VanillaHudElements.PLAYER_LIST, old -> (g, d) -> {
          Minecraft mc = Minecraft.getInstance();
          if (this.isEnabled() && Skyblock.inSkyblock() && mc.options.keyPlayerList.isDown() && mc.getConnection() != null) {
+            boolean before = com.fluffyaddons.core.ui.Fonts.ownPass(true);
             try {
                this.draw(g, mc);
                return;
             } catch (Throwable ignored) {
+            } finally {
+               com.fluffyaddons.core.ui.Fonts.ownPass(before);
             }
          }
          old.extractRenderState(g, d);

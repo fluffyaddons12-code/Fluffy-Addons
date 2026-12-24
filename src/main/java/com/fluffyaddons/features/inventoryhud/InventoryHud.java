@@ -117,7 +117,7 @@ public final class InventoryHud extends Feature {
       Minecraft mc = Minecraft.getInstance();
       LocalPlayer p = mc.player;
       int[] sz = size();
-      int a = Math.round(Math.max(0, Math.min(100, c.opacity)) * 2.55F);
+      int a = Math.round(Math.max(0, Math.min(100, com.fluffyaddons.core.hud.HudStyle.opacity(c.opacity))) * 2.55F);
       if (com.fluffyaddons.core.hud.HudStyle.themed()) {
          com.fluffyaddons.core.hud.HudStyle.box(g, sz[0], sz[1], c.background ? c.opacity : 0, c.outline);
       } else {

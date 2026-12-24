@@ -128,10 +128,13 @@ public final class Guard {
       Guard guard = new Guard(hook);
       return (g, delta) -> {
          if (guard.resting()) return;
+         boolean before = com.fluffyaddons.core.ui.Fonts.ownPass(true);
          try {
             hook.extractRenderState(g, delta);
          } catch (Throwable t) {
             guard.failed("HUD", t);
+         } finally {
+            com.fluffyaddons.core.ui.Fonts.ownPass(before);
          }
       };
    }

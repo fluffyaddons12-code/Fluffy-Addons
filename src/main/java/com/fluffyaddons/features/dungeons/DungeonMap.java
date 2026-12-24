@@ -198,7 +198,8 @@ public final class DungeonMap extends Feature {
       Font font = mc.font;
       int h = forLeap ? 128 : height();
       if (!forLeap) {
-         Draw.roundFill(g, 0, 0, 128, h, c.radius, c.background);
+         int alpha = com.fluffyaddons.core.hud.HudStyle.opacity(Math.round((c.background >>> 24) / 2.55F));
+         Draw.roundFill(g, 0, 0, 128, h, c.radius, Math.round(alpha * 2.55F) << 24 | c.background & 0xFFFFFF);
          if (c.borderWidth > 0) {
             int t = c.borderWidth;
             g.fill(0, 0, 128, t, c.border);
