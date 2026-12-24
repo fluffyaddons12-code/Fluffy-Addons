@@ -18,7 +18,20 @@ public final class GalaxyPreview {
       {{0.55, 0.75, 1.0}, {1.0, 0.6, 0.85}, {1.0, 0.95, 1.0}, {0.4, 0.5, 0.85}, {0.6, 0.85, 1.0}, {1.0, 1.0, 1.0}, {1.0, 1.0, 1.0}},
       {{0.05, 0.1, 0.0}, {0.35, 0.65, 0.0}, {0.8, 1.0, 0.1}, {0.02, 0.05, 0.0}, {0.6, 1.0, 0.0}, {0.9, 1.0, 0.7}, {0.8, 1.0, 0.5}},
       {{0.55, 0.7, 0.85}, {0.85, 0.95, 1.0}, {1.0, 1.0, 1.0}, {0.3, 0.45, 0.65}, {0.7, 0.9, 1.0}, {1.0, 1.0, 1.0}, {1.0, 1.0, 1.0}},
-      {{0.15, 0.1, 0.35}, {0.55, 0.45, 0.85}, {0.85, 0.75, 1.0}, {0.06, 0.04, 0.18}, {0.75, 0.6, 1.0}, {0.95, 0.9, 1.0}, {0.9, 0.85, 1.0}}
+      {{0.15, 0.1, 0.35}, {0.55, 0.45, 0.85}, {0.85, 0.75, 1.0}, {0.06, 0.04, 0.18}, {0.75, 0.6, 1.0}, {0.95, 0.9, 1.0}, {0.9, 0.85, 1.0}},
+      {{0.239, 0.000, 0.078}, {0.769, 0.039, 0.235}, {1.000, 0.302, 0.475}, {0.071, 0.000, 0.039}, {1.000, 0.184, 0.388}, {1.000, 0.816, 0.863}, {1.000, 0.651, 0.741}},
+      {{0.478, 0.149, 0.000}, {1.000, 0.478, 0.000}, {1.000, 0.753, 0.302}, {0.180, 0.051, 0.000}, {1.000, 0.580, 0.149}, {1.000, 0.902, 0.769}, {1.000, 0.824, 0.604}},
+      {{0.541, 0.353, 0.000}, {1.000, 0.824, 0.122}, {1.000, 0.949, 0.478}, {0.227, 0.141, 0.000}, {1.000, 0.875, 0.200}, {1.000, 0.984, 0.878}, {1.000, 0.949, 0.659}},
+      {{0.043, 0.290, 0.235}, {0.310, 0.878, 0.690}, {0.761, 1.000, 0.941}, {0.012, 0.129, 0.106}, {0.427, 1.000, 0.800}, {0.914, 1.000, 0.973}, {0.784, 1.000, 0.933}},
+      {{0.004, 0.165, 0.227}, {0.000, 0.655, 0.627}, {0.361, 0.949, 0.839}, {0.000, 0.067, 0.110}, {0.122, 0.878, 0.784}, {0.827, 1.000, 0.973}, {0.659, 0.961, 0.918}},
+      {{0.012, 0.063, 0.290}, {0.090, 0.275, 0.847}, {0.310, 0.545, 1.000}, {0.004, 0.020, 0.133}, {0.184, 0.420, 1.000}, {0.816, 0.871, 0.996}, {0.663, 0.761, 1.000}},
+      {{0.145, 0.027, 0.275}, {0.478, 0.169, 0.820}, {0.780, 0.545, 1.000}, {0.055, 0.008, 0.125}, {0.659, 0.302, 1.000}, {0.925, 0.863, 1.000}, {0.847, 0.722, 1.000}},
+      {{0.290, 0.000, 0.208}, {1.000, 0.122, 0.561}, {1.000, 0.541, 0.816}, {0.110, 0.000, 0.086}, {1.000, 0.247, 0.682}, {1.000, 0.878, 0.949}, {1.000, 0.749, 0.894}},
+      {{0.690, 0.325, 0.247}, {1.000, 0.690, 0.541}, {1.000, 0.878, 0.761}, {0.416, 0.173, 0.165}, {1.000, 0.616, 0.478}, {1.000, 0.957, 0.918}, {1.000, 0.902, 0.839}},
+      {{0.071, 0.000, 0.420}, {1.000, 0.180, 0.769}, {0.000, 0.898, 1.000}, {0.035, 0.000, 0.188}, {0.000, 0.941, 1.000}, {0.902, 0.992, 1.000}, {1.000, 0.608, 0.918}},
+      {{0.169, 0.071, 0.024}, {0.710, 0.396, 0.165}, {0.941, 0.690, 0.478}, {0.071, 0.027, 0.000}, {0.878, 0.541, 0.271}, {1.000, 0.910, 0.824}, {0.957, 0.792, 0.635}},
+      {{0.078, 0.078, 0.086}, {0.467, 0.467, 0.490}, {0.847, 0.847, 0.871}, {0.012, 0.012, 0.016}, {0.769, 0.769, 0.800}, {1.000, 1.000, 1.000}, {0.863, 0.863, 0.886}},
+      {{0.102, 0.039, 0.227}, {1.000, 0.353, 0.122}, {1.000, 0.902, 0.420}, {0.027, 0.008, 0.078}, {1.000, 0.690, 0.180}, {1.000, 0.969, 0.839}, {1.000, 0.851, 0.627}}
    };
    static final double PERIOD = 12.0;
    static final double[][][] ARM = new double[][][]{
@@ -173,6 +186,147 @@ public final class GalaxyPreview {
       return (ss(0.022, 0.0, d) * 1.4 * tail + ss(0.07, 0.0, d) * 0.25 * tail) * Math.sin(life * Math.PI);
    }
 
+   /** The seven colours in use: low, high, accent, void, glow, line, vapour. */
+   static double[][] palette(GalaxySettings s) {
+      if (!s.customColors) {
+         return PAL[Math.floorMod(s.style, PAL.length)];
+      }
+      double[] a = rgb(s.color1), b = rgb(s.color2), c = rgb(s.color3);
+      return new double[][]{a, b, c, {a[0] * 0.3, a[1] * 0.3, a[2] * 0.3}, c, mix(c, WHITE, 0.7), mix(c, WHITE, 0.55)};
+   }
+
+   private static final double[] WHITE = {1.0, 1.0, 1.0};
+
+   private static double[] rgb(int value) {
+      int c = com.fluffyaddons.core.ui.Palette.rgb(value);
+      return new double[]{(c >> 16 & 255) / 255.0, (c >> 8 & 255) / 255.0, (c & 255) / 255.0};
+   }
+
+   private static double[] mix(double[] a, double[] b, double k) {
+      return new double[]{a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k};
+   }
+
+   private static double[] add(double[] a, double[] b, double k) {
+      return new double[]{a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k};
+   }
+
+   private static double clamp01(double x) {
+      return Math.max(0.0, Math.min(1.0, x));
+   }
+
+   private static double pow8(double x) {
+      x *= x;
+      x *= x;
+      return x * x;
+   }
+
+   /** The other designs; same maths as g_lava() ... g_crystal() in the shader. */
+   static double[] design(int design, double[][] P, double px, double py, double uvy, double t) {
+      double[] lo = P[0], hi = P[1], acc = P[2], dark = P[3], glow = P[4], line = P[5];
+      double[] col;
+      switch (design) {
+         case 1 -> {
+            double w = noise(px * 3.0, py * 3.0 + t * 0.25, 36.0);
+            double n = fbm(px * 1.5 + w * 0.9, py * 1.5 + w * 0.6 - t * 0.12, 18.0, 3);
+            double ridge = clamp01(1.0 - Math.abs(n - 0.46) * 5.0);
+            col = mix(mix(dark, lo, ss(0.25, 0.65, n)), hi, ss(0.35, 0.85, ridge));
+            col = mix(col, new double[]{glow[0] * 1.25, glow[1] * 1.25, glow[2] * 1.25}, ss(0.75, 1.0, ridge));
+         }
+         case 2 -> {
+            double w = noise(px * 2.0 + t * 0.2, py * 2.0 + t * 0.15, 24.0);
+            double qx = px * 3.0 + w * 1.4, qy = py * 3.0 + w * 1.4;
+            double a = noise(qx + t * 0.45, qy + t * 0.3, 36.0);
+            double b = noise(qx - t * 0.35 + 5.2, qy - t * 0.4 + 5.2, 36.0);
+            double c = pow8(1.0 - Math.abs(a - b));
+            col = add(add(mix(lo, hi, clamp01(uvy * 0.5 + 0.35 + w * 0.4)), glow, c * 0.55), line, c * c * c * 0.45);
+         }
+         case 3 -> {
+            col = mix(dark, lo, ss(0.25, 0.8, fbm(px * 1.5 + t * 0.1, py * 1.5, 18.0, 3)));
+            double c0 = Math.floor(px / 0.6);
+            for (int i = -1; i <= 1; i++) {
+               double c = c0 + i;
+               double k = mod(c, 20.0);
+               double beat = Math.floor(t * 3.0 + hash(k, 2.0) * 3.0);
+               double power = 0.25 + 0.75 * ss(0.2, 0.8, hash(k, beat));
+               double x = (c + 0.5) * 0.6 + (noise(py * 3.0 + k * 7.0, beat, 0.0) - 0.5) * 0.55
+                  + (noise(py * 11.0 + k * 3.0, beat, 0.0) - 0.5) * 0.16;
+               double d = Math.abs(px - x);
+               col = add(add(col, glow, ss(0.22, 0.0, d) * 0.6 * power), line, ss(0.022, 0.004, d) * power);
+            }
+         }
+         case 4 -> {
+            col = mix(dark, new double[]{lo[0] * 0.6, lo[1] * 0.6, lo[2] * 0.6}, clamp01(0.5 - uvy * 0.5));
+            double streak = 0.55 + 0.45 * noise(px * 14.0 + t * 0.3, t * 0.2, 168.0);
+            for (int i = 0; i < 3; i++) {
+               double y0 = Math.sin(px * Math.PI * 0.5 + t * 0.4 + i * 2.1) * 0.18 + noise(px * 2.0 + i * 9.0, t * 0.15 + i, 24.0) * 0.45;
+               double h = mod(py - y0 - i * 0.55 + 0.2, 1.65);
+               double a = ss(0.0, 0.06, h) * Math.exp(-h * 2.3);
+               col = add(col, mix(hi, i == 1 ? acc : glow, Math.exp(-h * 6.0)), a * streak * 1.5);
+            }
+            col = add(col, line, stars(px, py, 13.0, t, 0.05, 0.06, 0.6, 9, false) * 0.7);
+         }
+         case 5 -> {
+            double w = noise(px * 3.0, py * 2.0 - t * 1.1, 36.0);
+            double n = fbm(px * 3.0 + w * 0.8, py * 2.2 - t * 1.8, 36.0, 3);
+            double heat = clamp01(n * 1.6 - (uvy + 0.75) * 0.40);
+            col = mix(mix(dark, lo, ss(0.02, 0.3, heat)), hi, ss(0.25, 0.55, heat));
+            col = mix(mix(col, glow, ss(0.5, 0.75, heat)), line, ss(0.8, 1.0, heat) * 0.65);
+         }
+         case 6 -> {
+            double a = (px * 0.5 + py * 0.8 + noise(px * 2.0, py * 2.0 + t * 0.2, 24.0) * 0.45 + t * 0.12) * Math.PI * 2.0;
+            col = mix(mix(lo, hi, 0.5 + 0.5 * Math.sin(a)), acc, 0.5 + 0.5 * Math.sin(a * 2.0 + 2.1));
+            double glint = pow8(Math.max(Math.sin(a * 5.0), 0.0));
+            double scan = 0.9 + 0.1 * Math.sin(py * 160.0 - t * 4.0);
+            for (int i = 0; i < 3; i++) {
+               col[i] = Math.max(0.0, (col[i] + 0.18 * Math.cos(a * 2.0 + i * 2.1)) * scan + line[i] * glint * 0.45);
+            }
+         }
+         case 7 -> {
+            double cx = Math.floor(px / 0.075), cy = Math.floor(py / 0.095);
+            double lx = px / 0.075 - cx, ly = py / 0.095 - cy;
+            double k = mod(cx, 160.0);
+            double h = hash(k, 7.0);
+            double v = fract(cy * 0.095 / 2.2 + t * (0.18 + 0.3 * h) + h * 13.0);
+            double glyph = 0.0;
+            if (lx > 0.12 && lx < 0.88 && ly > 0.08 && ly < 0.92) {
+               double bx = Math.floor((lx - 0.12) / 0.76 * 3.0), by = Math.floor((ly - 0.08) / 0.84 * 5.0);
+               double change = Math.floor(t * (0.6 + h) + hash(k, cy) * 5.0);
+               glyph = hash(bx + k * 3.0 + change * 11.0, by + cy * 7.0) >= 0.48 ? 1.0 : 0.0;
+            }
+            double tail = (1.0 - v) * (1.0 - v);
+            tail *= tail;
+            col = add(new double[]{dark[0] * 0.6, dark[1] * 0.6, dark[2] * 0.6}, lo, tail * 0.25);
+            col = add(add(col, mix(hi, glow, tail), glyph * (tail * 1.3 + 0.08)), line, glyph * ss(0.06, 0.0, v));
+         }
+         default -> {
+            double qx = px * 4.0, qy = py * 4.0, cbx = Math.floor(qx), cby = Math.floor(qy);
+            double f1 = 9.0, f2 = 9.0, id = 0.0;
+            for (int j = -1; j <= 1; j++) {
+               for (int i = -1; i <= 1; i++) {
+                  double cx = cbx + i, cy = cby + j, hx = mod(cx, 48.0);
+                  double h = hash(hx, cy);
+                  double posX = cx + 0.5 + 0.35 * Math.sin(h * 40.0 + t * 0.35);
+                  double posY = cy + 0.5 + 0.35 * Math.sin(hash(hx + 3.1, cy + 3.1) * 40.0 + t * 0.35);
+                  double d = Math.hypot(qx - posX, qy - posY);
+                  if (d < f1) {
+                     f2 = f1;
+                     f1 = d;
+                     id = h;
+                  } else if (d < f2) {
+                     f2 = d;
+                  }
+               }
+            }
+            col = mix(mix(lo, hi, fract(id * 7.3)), acc, fract(id * 3.7) >= 0.72 ? 0.7 : 0.0);
+            double k = 0.65 + 0.55 * clamp01(1.0 - f1);
+            col = new double[]{col[0] * k, col[1] * k, col[2] * k};
+            col = add(col, glow, pow8(Math.max(Math.sin(t * 1.3 + id * 43.0), 0.0)) * 0.45);
+            col = mix(col, line, ss(0.07, 0.0, f2 - f1) * 0.75);
+         }
+      }
+      return col;
+   }
+
    static double vapor(double ux, double uy, double phase, double angle01) {
       double th = angle01 * Math.PI * 2.0;
       double dx = Math.sin(th);
@@ -200,8 +354,8 @@ public final class GalaxyPreview {
    }
 
    public static double[] color(double ux, double uy, GalaxySettings s, double t, double phase, double vaporAngle, double yaw01, double pitch01) {
-      int st = Math.floorMod(s.style, PAL.length);
-      double[][] P = PAL[st];
+      int st = s.customColors ? -1 : Math.floorMod(s.style, PAL.length);
+      double[][] P = palette(s);
       double lookX = 0.0;
       double lookY = 0.0;
       if (s.backgroundMode == 0) {
@@ -211,6 +365,13 @@ public final class GalaxyPreview {
 
       double px = ux + lookX;
       double py = uy + lookY;
+      if (s.design != 0) {
+         double[] d = design(s.design, P, px, py, uy, phase);
+         if (st == 7) {
+            d = hueRotate(d[0], d[1], d[2], t * 0.6 + ux * 0.8 + yaw01 * Math.PI * 2.0);
+         }
+         return new double[]{d[0] * s.brightness, d[1] * s.brightness, d[2] * s.brightness};
+      }
       double gy = Math.max(0.0, Math.min(1.0, (uy + ux * 0.35) * 0.9 + 0.55));
       double k = ss(0.0, 1.0, gy);
       double r = P[0][0] + (P[1][0] - P[0][0]) * k;
@@ -312,9 +473,9 @@ public final class GalaxyPreview {
     * top-to-bottom dissolve with a glowing front; the galaxy colour is still computed once per pixel.
     */
    public static void renderPreview(int[] out, GalaxySettings s, double t, double phase, double vaporAngle, double yaw01, double pitch01, double pxPerScreenPx, double body) {
-      int st = Math.floorMod(s.style, PAL.length);
+      int st = s.customColors ? -1 : Math.floorMod(s.style, PAL.length);
       double ob = s.outlineBrightness;
-      double[] line = PAL[st][5].clone();
+      double[] line = palette(s)[5].clone();
       if (st == 7) {
          double[] c = hueRotate(0.95, 0.42, 0.9, t * 0.6 + yaw01 * Math.PI * 2.0);
          line = new double[]{0.7 + 0.3 * c[0], 0.7 + 0.3 * c[1], 0.7 + 0.3 * c[2]};

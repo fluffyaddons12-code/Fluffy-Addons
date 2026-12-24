@@ -1,5 +1,6 @@
 package com.fluffyaddons.features.galaxyhand;
 
+import com.fluffyaddons.core.ui.Palette;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import java.nio.file.Files;
@@ -26,7 +27,24 @@ public final class GalaxySettings {
       "Cotton Candy",
       "Toxic",
       "Frost",
-      "Lavender Dusk"
+      "Lavender Dusk",
+      "Ruby",
+      "Tangerine",
+      "Sunflower",
+      "Mint",
+      "Lagoon",
+      "Sapphire",
+      "Amethyst",
+      "Hot Pink",
+      "Peach",
+      "Synthwave",
+      "Copper",
+      "Monochrome",
+      "Supernova"
+   };
+   /** Order is shared with the shader and with other players: only add at the end. */
+   public static final String[] DESIGN_NAMES = new String[]{
+      "Galaxy", "Lava", "Water", "Lightning", "Aurora", "Fire", "Holographic", "Matrix", "Crystal"
    };
    public static final String[] VAPOR_DIRECTIONS = new String[]{
       "North", "North-East", "East", "South-East", "South", "South-West", "West", "North-West", "Random"
@@ -56,6 +74,13 @@ public final class GalaxySettings {
    public float outlineBrightness = 1.0F;
    /** Shooting stars, sparkling stars, gas filaments and dust lanes. */
    public boolean effects = true;
+   /** Which pattern is drawn, see {@link #DESIGN_NAMES}. */
+   public int design = 0;
+   /** Use the three colours below instead of the {@link #style} theme. Stored as Palette values. */
+   public boolean customColors = false;
+   public int color1 = Palette.custom(0x24095C);
+   public int color2 = Palette.custom(0x0B7A99);
+   public int color3 = Palette.custom(0xFF5CD6);
    /** Draw other Fluffy-Addons users' galaxy. */
    public boolean showOthers = true;
    /** Let the whole-body galaxy cover capes too. */
@@ -123,12 +148,18 @@ public final class GalaxySettings {
       this.bodyOutline = o.bodyOutline;
       this.outlineBrightness = o.outlineBrightness;
       this.effects = o.effects;
+      this.design = o.design;
+      this.customColors = o.customColors;
+      this.color1 = o.color1;
+      this.color2 = o.color2;
+      this.color3 = o.color3;
       this.showOthers = o.showOthers;
       this.galaxyCape = o.galaxyCape;
    }
 
    public void clamp() {
       this.style = Math.floorMod(this.style, STYLE_NAMES.length);
+      this.design = Math.floorMod(this.design, DESIGN_NAMES.length);
       this.brightness = Math.max(0.2F, Math.min(3.0F, this.brightness));
       this.vaporSpeed = Math.max(0.0F, Math.min(3.0F, this.vaporSpeed));
       this.vaporOpacity = Math.max(0.0F, Math.min(1.0F, this.vaporOpacity));

@@ -22,9 +22,10 @@ public class GalaxyScreen extends FluffyScreen {
    private PreviewWorker worker;
    private boolean haveFrame;
    private Dropdown colourDropdown;
+   private Dropdown designDropdown;
 
    public GalaxyScreen(Screen parent) {
-      super("Galaxy", parent);
+      super("Hand Customization", parent);
    }
 
    @Override
@@ -47,25 +48,51 @@ public class GalaxyScreen extends FluffyScreen {
    protected void buildRows() {
       GalaxySettings s = this.s;
       this.rows.add(new Toggle("Enabled", GalaxyHandFeature.INSTANCE::isEnabled, GalaxyHandFeature.INSTANCE::setEnabled));
-      this.colourDropdown = new Dropdown("Colour", GalaxySettings.STYLE_NAMES, () -> s.style, v -> s.style = v);
+      int custom = GalaxySettings.STYLE_NAMES.length;
+      String[] colours = java.util.Arrays.copyOf(GalaxySettings.STYLE_NAMES, custom + 1);
+      colours[custom] = "Custom";
+      this.designDropdown = new Dropdown("Design", GalaxySettings.DESIGN_NAMES, () -> s.design, v -> {
+         s.design = v;
+         this.rebuild();
+      });
+      this.colourDropdown = new Dropdown("Colour", colours, () -> s.customColors ? custom : s.style, v -> {
+         s.customColors = v == custom;
+         if (v < custom) s.style = v;
+         this.rebuild();
+      });
+      boolean galaxy = s.design == 0;
       this.rows.add(new Toggle("Whole body (F5)", () -> s.wholeBody, v -> s.wholeBody = v));
       this.rows.add(new Toggle("Body outline", () -> s.bodyOutline, v -> s.bodyOutline = v));
-      this.rows.add(new Toggle("Galaxy on cape", () -> s.galaxyCape, v -> s.galaxyCape = v));
+      this.rows.add(new Toggle("Effect on cape", () -> s.galaxyCape, v -> s.galaxyCape = v));
+      this.rows.add(this.designDropdown);
       this.rows.add(this.colourDropdown);
+      if (s.customColors) {
+         this.rows.add(new ColorPicker("Colour 1", false, () -> s.color1, v -> s.color1 = v));
+         this.rows.add(new ColorPicker("Colour 2", false, () -> s.color2, v -> s.color2 = v));
+         this.rows.add(new ColorPicker("Glow colour", false, () -> s.color3, v -> s.color3 = v));
+      }
       this.rows.add(new Dropdown("Background Direction", GalaxySettings.BACKGROUND_MODES, () -> s.backgroundMode, v -> s.backgroundMode = v));
-      this.rows.add(new Dropdown("Vapour direction", GalaxySettings.VAPOR_DIRECTIONS, () -> s.vaporDirection, v -> s.vaporDirection = v));
-      this.rows.add(new Dropdown("Star drift", GalaxySettings.STAR_DRIFT, () -> s.starDrift, v -> s.starDrift = v));
+      if (galaxy) {
+         this.rows.add(new Dropdown("Vapour direction", GalaxySettings.VAPOR_DIRECTIONS, () -> s.vaporDirection, v -> s.vaporDirection = v));
+         this.rows.add(new Dropdown("Star drift", GalaxySettings.STAR_DRIFT, () -> s.starDrift, v -> s.starDrift = v));
+      }
       this.rows.add(new Toggle("Hand outline", () -> s.outline, v -> s.outline = v));
-      this.rows.add(new Toggle("Cosmic effects", () -> s.effects, v -> s.effects = v));
-      this.rows.add(new Toggle("Star twinkle", () -> s.twinkle, v -> s.twinkle = v));
+      if (galaxy) {
+         this.rows.add(new Toggle("Cosmic effects", () -> s.effects, v -> s.effects = v));
+         this.rows.add(new Toggle("Star twinkle", () -> s.twinkle, v -> s.twinkle = v));
+      }
       this.rows.add(new Slider("Brightness", 0.2, 3.0, () -> s.brightness, v -> s.brightness = (float)v, v -> Math.round(v * 100.0) + "%"));
       this.rows.add(new Slider("Outline brightness", 0.0, 2.0, () -> s.outlineBrightness, v -> s.outlineBrightness = (float)v, v -> Math.round(v * 100.0) + "%"));
-      this.rows.add(new Slider("Twinkle brightness", 0.0, 1.0, () -> s.twinkleBrightness, v -> s.twinkleBrightness = (float)v, v -> Math.round(v * 100.0) + "%"));
-      this.rows.add(new Slider("Star density", 0.0, 0.5, () -> s.starDensity, v -> s.starDensity = (float)v, v -> Math.round(v * 200.0) + "%"));
-      this.rows.add(new Slider("Vapour speed", 0.0, 3.0, () -> s.vaporSpeed, v -> s.vaporSpeed = (float)v, v -> String.format("%.2fx", v)));
-      this.rows.add(new Slider("Vapour opacity", 0.0, 1.0, () -> s.vaporOpacity, v -> s.vaporOpacity = (float)v, v -> Math.round(v * 100.0) + "%"));
-      this.rows.add(new Slider("Galaxy opacity", 0.0, 1.0, () -> s.galaxyOpacity, v -> s.galaxyOpacity = (float)v, v -> Math.round(v * 100.0) + "%"));
-      this.rows.add(new Toggle("Show other players' galaxy", () -> s.showOthers, v -> s.showOthers = v));
+      if (galaxy) {
+         this.rows.add(new Slider("Twinkle brightness", 0.0, 1.0, () -> s.twinkleBrightness, v -> s.twinkleBrightness = (float)v, v -> Math.round(v * 100.0) + "%"));
+         this.rows.add(new Slider("Star density", 0.0, 0.5, () -> s.starDensity, v -> s.starDensity = (float)v, v -> Math.round(v * 200.0) + "%"));
+      }
+      this.rows.add(new Slider(galaxy ? "Vapour speed" : "Animation speed", 0.0, 3.0, () -> s.vaporSpeed, v -> s.vaporSpeed = (float)v, v -> String.format("%.2fx", v)));
+      if (galaxy) {
+         this.rows.add(new Slider("Vapour opacity", 0.0, 1.0, () -> s.vaporOpacity, v -> s.vaporOpacity = (float)v, v -> Math.round(v * 100.0) + "%"));
+      }
+      this.rows.add(new Slider("Design opacity", 0.0, 1.0, () -> s.galaxyOpacity, v -> s.galaxyOpacity = (float)v, v -> Math.round(v * 100.0) + "%"));
+      this.rows.add(new Toggle("Show other players' hands", () -> s.showOthers, v -> s.showOthers = v));
       this.rows.add(new WhitelistRow());
    }
 
@@ -139,6 +166,7 @@ public class GalaxyScreen extends FluffyScreen {
    protected void drawCard(GuiGraphicsExtractor g, int x, int y, int w, int h, int mx, int my) {
       if (this.worker != null) {
          this.worker.styleOverride = this.openDropdown == this.colourDropdown && this.colourDropdown != null ? this.colourDropdown.hoveredItem(mx, my) : -1;
+         this.worker.designOverride = this.openDropdown == this.designDropdown && this.designDropdown != null ? this.designDropdown.hoveredItem(mx, my) : -1;
       }
       g.text(this.font, "Preview", x + PAD + 1, y + PAD, -1, false);
       if (this.haveFrame) {

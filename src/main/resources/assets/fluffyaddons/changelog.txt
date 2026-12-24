@@ -2,6 +2,12 @@
 # Each release starts with a line "##" + space + version. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top, BELOW these comment lines.
 
+## 1.21.83
+* Galaxy is now Hand Customization, with 8 new designs, 13 new colour themes and your own colours
+- Hand Customization: the Galaxy module has a new name. Your settings are kept, and /galaxy still opens it
+- Hand Customization: new "Design" setting with Lava, Water, Lightning, Aurora, Fire, Holographic, Matrix and Crystal besides the galaxy
+- Hand Customization: 13 new colour themes, and a "Custom" colour where you pick three colours yourself. Every design works with every colour
+
 ## 1.21.82
 * Your own pictures and GIFs: on screen, behind menus and behind your inventory
 * NPC Finder: /findnpc shows you the way to any NPC

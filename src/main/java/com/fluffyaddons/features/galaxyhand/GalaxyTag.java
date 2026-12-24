@@ -21,7 +21,7 @@ public final class GalaxyTag {
       return packedLight & -16;
    }
 
-   /** Light for a cape: galaxy removed unless "Galaxy on cape" is on. */
+   /** Light for a cape: galaxy removed unless "Effect on cape" is on. */
    public static int cape(int packedLight) {
       return GalaxySettings.get().galaxyCape ? packedLight : untag(packedLight);
    }

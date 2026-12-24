@@ -21,7 +21,7 @@ public class CapeLayerMixin {
       }
    }
 
-   /** Keeps the Galaxy whole-body effect off vanilla capes unless "Galaxy on cape" is on. */
+   /** Keeps the Galaxy whole-body effect off vanilla capes unless "Effect on cape" is on. */
    @ModifyVariable(method = "submit(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;ILnet/minecraft/client/renderer/entity/state/AvatarRenderState;FF)V", at = @At("HEAD"), argsOnly = true)
    private int fluffy$noGalaxyCape(int light) {
       return com.fluffyaddons.features.galaxyhand.GalaxyTag.cape(light);

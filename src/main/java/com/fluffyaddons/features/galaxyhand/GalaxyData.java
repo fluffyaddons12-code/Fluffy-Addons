@@ -1,6 +1,7 @@
 package com.fluffyaddons.features.galaxyhand;
 
 import com.fluffyaddons.mixin.galaxyhand.OverlayTextureAccessor;
+import com.fluffyaddons.core.ui.Palette;
 import com.mojang.blaze3d.platform.NativeImage;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.DynamicTexture;
@@ -74,9 +75,9 @@ public final class GalaxyData {
       }
    }
 
-   /** Writes one set of galaxy settings into texels 0..8 of a row of the overlay texture. */
+   /** Writes one set of galaxy settings into texels 0..11 of a row of the overlay texture. */
    private static void writeRow(NativeImage img, int y, GalaxySettings s, double phase, double yaw01, double pitch01) {
-      write(img, 0, y, s.style / 31.0, s.brightness / 3.0);
+      write(img, 0, y, ((s.customColors ? 31 : s.style) + 32 * s.design) / 511.0, s.brightness / 3.0);
       write(img, 1, y, phase / 600.0, s.vaporOpacity);
       write(img, 2, y, s.galaxyOpacity, yaw01);
       writeRaw(img, 3, y, u16(pitch01), MARKER);
@@ -85,6 +86,9 @@ public final class GalaxyData {
       write(img, 6, y, s.twinkleBrightness, s.twinkle ? 1.0 : 0.0);
       write(img, 7, y, s.starDrift / 15.0, s.bodyOutline ? 1.0 : 0.0);
       write(img, 8, y, s.outlineBrightness / 2.0, s.effects ? 1.0 : 0.0);
+      img.setPixel(9, y, 0xFF000000 | Palette.rgb(s.color1));
+      img.setPixel(10, y, 0xFF000000 | Palette.rgb(s.color2));
+      img.setPixel(11, y, 0xFF000000 | Palette.rgb(s.color3));
    }
 
    private static int u16(double v) {
