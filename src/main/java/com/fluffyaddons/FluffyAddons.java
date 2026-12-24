@@ -367,6 +367,7 @@ public final class FluffyAddons implements ClientModInitializer {
       com.fluffyaddons.features.lore.LoreModifications.registerAll();
       com.fluffyaddons.features.trading.TradingHelpers.registerAll();
       com.fluffyaddons.features.warnings.Warnings.registerAll();
+      FeatureManager.register(com.fluffyaddons.features.reminders.Reminders.INSTANCE);
       com.fluffyaddons.core.util.PartyTracker.register();
       com.fluffyaddons.core.util.Ticks.register();
       com.fluffyaddons.core.util.F7.register();
