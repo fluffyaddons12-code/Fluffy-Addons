@@ -201,6 +201,7 @@ public final class FluffyAddons implements ClientModInitializer {
       FeatureManager.register(com.fluffyaddons.features.garden.VisitorHelper.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.garden.PestTracker.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.powder.Powder.Display.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.powder.HotmCosts.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.powder.Powder.Tracker.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.dungeons.DoorEsp.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.dungeons.LeapMenu.INSTANCE);
