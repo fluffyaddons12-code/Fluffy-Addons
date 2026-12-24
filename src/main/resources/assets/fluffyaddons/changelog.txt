@@ -2,6 +2,10 @@
 # Each release starts with a line "##" + space + version. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top, BELOW these comment lines.
 
+## 1.21.75
+* Loadout Keys: the menu no longer flashes back up after you pick a loadout
+- Loadout Keys: after a pick, the Loadouts menu stays closed instead of showing again for a moment. Opening it yourself, for example with /loadout, works right away
+
 ## 1.21.74
 * New dungeon helpers: Room Alerts, Architect Draft and a Livid Solver of its own
 - Room Alerts (new, Dungeons category, off by default): shows and plays a sound when the room you are in is cleared and when its secrets are done
