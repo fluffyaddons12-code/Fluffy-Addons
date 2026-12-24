@@ -37,6 +37,9 @@ public final class CustomSky extends Feature {
    private static final int[][] AMOUNTS = {{100, 45}, {100, 70}, {50, 50}, {70, 15}, {35, 100}, {100, 45}, {100, 30}};
    private static final String[] QUALITY = {"Low (weak PCs)", "Medium", "High"};
    private static final int[] WIDTHS = {512, 1024, 2048};
+   private static final String[] MOONS = {"Cratered", "Glowing orb", "Blood moon", "Ringed planet", "Minecraft's"};
+   static final int VANILLA_MOON = 4;
+   static final int MOON_COLOUR = 0xFFC9B8FF;
    private static final String[] WHEN = {"Always", "Stronger at night", "Only at night"};
 
    private SkyDraw draw;
@@ -94,6 +97,10 @@ public final class CustomSky extends Feature {
       return num("stars", -1) < 0 ? AMOUNTS[style()][1] : num("stars", 0);
    }
 
+   static int moon() {
+      return Math.floorMod(Opts.i(ID, "moon", 0), MOONS.length);
+   }
+
    static int width() {
       return WIDTHS[Math.floorMod(Opts.i(ID, "quality", 1), WIDTHS.length)];
    }
@@ -101,6 +108,20 @@ public final class CustomSky extends Feature {
    /** Whether the game's own sun and moon are still drawn. */
    public static boolean hidesSun() {
       return INSTANCE.isEnabled() && !flag("sun", true);
+   }
+
+   public static boolean hidesGlow() {
+      return hidesDarkDisc() && flag("followTime", true);
+   }
+
+   public static boolean hidesMoon() {
+      // Under the horizon the dark floor used to cover it.
+      return hidesSun() || hidesDarkDisc() && moon() != VANILLA_MOON;
+   }
+
+   /** The sun under your feet, now that nothing covers the lower half. */
+   public static boolean hidesLowSun() {
+      return hidesDarkDisc() && INSTANCE.draw.sunUp < -0.15F;
    }
 
    public static boolean hidesStars() {
@@ -117,6 +138,29 @@ public final class CustomSky extends Feature {
          INSTANCE.draw = new SkyDraw();
       }
       return INSTANCE.draw;
+   }
+
+   private boolean showing() {
+      // The sky is not drawn under water, in the Nether or while blind, so those keep the game's own fog.
+      return this.isEnabled() && this.draw != null && !this.draw.broken && System.nanoTime() - this.draw.drawn < 250_000_000L;
+   }
+
+   /** The game's dark floor under the horizon would cover the lower half of the sky. */
+   public static boolean hidesDarkDisc() {
+      return INSTANCE.showing() && INSTANCE.draw.alpha > 0.5F;
+   }
+
+   /** Distant land fades into the sky's own horizon colour, and the game's clouds are taken out of the way. */
+   public static void fog(net.minecraft.client.renderer.fog.FogData data) {
+      if (data == null || !INSTANCE.showing()) return;
+      float a = INSTANCE.draw.alpha;
+      float[] c = INSTANCE.draw.fog;
+      if (data.color != null) {
+         data.color.x += (c[0] - data.color.x) * a;
+         data.color.y += (c[1] - data.color.y) * a;
+         data.color.z += (c[2] - data.color.z) * a;
+      }
+      if (!flag("clouds", false) && a > 0.5F) data.cloudEnd = 0;
    }
 
    static void failed(Throwable t) {
@@ -136,6 +180,7 @@ public final class CustomSky extends Feature {
          .header("Sky")
          .dropdown("style", "Style", STYLES, NEBULA)
          .dropdown("when", "Show it", WHEN, 0)
+         .toggle("followTime", "Follow the time of day (and Time Changer)", true)
          .slider("opacity", "Opacity", 10, 100, 5, 100, CustomSky::percent)
          .slider("brightness", "Brightness", 20, 200, 5, 100, CustomSky::percent)
          .header("Colours")
@@ -163,10 +208,17 @@ public final class CustomSky extends Feature {
          .slider("holeTurn", "Direction", 0, 355, 5, 200, v -> Math.round(v) + "°")
          .slider("holeHeight", "Height", -20, 90, 5, 35, v -> Math.round(v) + "°")
          .slider("spin", "Disc spin", 0, 200, 10, 60, CustomSky::percent)
+         .header("Moon")
+         .dropdown("moon", "Moon", MOONS, 0)
+         .slider("moonSize", "Moon size", 2, 15, 0.5, 5, v -> String.format(java.util.Locale.ROOT, "%.1f", v))
+         .color("moonColour", "Orb and planet colour", MOON_COLOUR)
+         .slider("moonGlow", "Moon glow", 0, 100, 5, 50, CustomSky::percent)
+         .toggle("moonPhases", "Moon phases (cratered and blood moon)", true)
          .header("World")
          .toggle("sun", "Sun, moon and sunset glow", true)
          .toggle("vanillaStars", "Minecraft's own stars too", false)
-         .slider("horizon", "Fade out at the horizon", 0, 100, 5, 25, CustomSky::percent)
+         .slider("horizon", "Fade out at the horizon", 0, 100, 5, 0, CustomSky::percent)
+         .toggle("clouds", "Minecraft's clouds in front", false)
          .toggle("rain", "Fade in rain", true)
          .toggle("end", "Also in the End", false)
          .header("Performance")

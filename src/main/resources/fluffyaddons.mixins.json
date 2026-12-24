@@ -16,6 +16,7 @@
 		"screenstretch.ProjectionMixin",
 		"timechanger.TimelineSamplerMixin",
 		"customsky.SkyCameraMixin",
+		"customsky.SkyFogMixin",
 		"customsky.SkyRendererMixin",
 		"packdisabler.ItemModelResolverMixin",
 		"packdisabler.PackRepositorySourceMixin",

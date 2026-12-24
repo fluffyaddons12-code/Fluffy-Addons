@@ -2,6 +2,11 @@
 # Each release starts with a line "##" + space + version. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top, BELOW these comment lines.
 
+## 1.21.85
+* Custom Sky has its own moon, goes all the way around and follows the time of day
+- Custom Sky: its own moon (Cratered, Glowing orb, Blood moon, Ringed planet or Minecraft's) with size, colour, glow and phases
+- Custom Sky: covers the whole view below the horizon too, distant land fades into the sky's colour and Minecraft's clouds are out of the way; day, sunset and night follow the time you see, including Time Changer
+
 ## 1.21.84
 * Runs lighter: Custom Weather, Custom Sky, Item Pickup Log and Fairy Soul waypoints
 - Custom Weather: rain puddles take about half as long to draw, and ground effects and falling weather no longer create temporary memory every frame
