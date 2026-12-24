@@ -277,8 +277,8 @@ public final class SlayerProfit extends Feature {
    private void drawButton(AbstractContainerScreen<?> s, GuiGraphicsExtractor g, int mx, int my) {
       Font f = Minecraft.getInstance().font;
       String label = "Reset " + SHORT[this.boss] + (c().overallView ? " overall" : " session");
-      int w = f.width(label) + 8;
-      int h = 12;
+      int w = Fonts.width(f, label) + 12;
+      int h = 16;
       if (this.drag != null) {
          double dx = mx - this.drag[0];
          double dy = my - this.drag[1];
@@ -296,15 +296,15 @@ public final class SlayerProfit extends Feature {
       this.button = new int[]{x, y, w, h};
       boolean hover = mx >= x && mx < x + w && my >= y && my < y + h;
       com.fluffyaddons.core.ui.Theme.button(g, x, y, w, h, hover ? 1.0F : 0.0F, false);
-      g.text(f, label, x + 4, y + 2, hover ? 0xFFFFFFFF : 0xFFFFB84D, false);
+      Fonts.text(g, f, label, x + 6, y + 4, 0xFFF2EEF9, false);
       // Session / Overall switch right of the reset button.
       String tl = c().overallView ? "Overall" : "Session";
-      int tw = f.width(tl) + 8;
+      int tw = Fonts.width(f, tl) + 12;
       int tx = x + w + 2 + tw > s.width ? x - tw - 2 : x + w + 2;
       this.toggle = new int[]{tx, y, tw, h};
       boolean th = mx >= tx && mx < tx + tw && my >= y && my < y + h;
       com.fluffyaddons.core.ui.Theme.button(g, tx, y, tw, h, th ? 1.0F : 0.0F, false);
-      g.text(f, tl, tx + 4, y + 2, th ? 0xFFFFFFFF : 0xFFA9A1BA, false);
+      Fonts.text(g, f, tl, tx + 6, y + 4, th ? 0xFFF2EEF9 : 0xFFA9A1BA, false);
    }
 
    private boolean slaying() {

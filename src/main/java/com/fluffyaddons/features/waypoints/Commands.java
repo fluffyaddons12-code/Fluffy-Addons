@@ -276,7 +276,7 @@ final class Commands {
    }
 
    private static int color(String s) {
-      int c = ColorScreen.read(s);
+      int c = Texts.read(s);
       if (c < 0) {
          throw new Stop("\"" + s + "\" is not a valid color. Use a 6-digit hex code, such as 58C878.");
       }
@@ -449,7 +449,7 @@ final class Commands {
                this.editMode();
             } else {
                Route r = w.isEmpty() ? this.target() : this.route(w.rest());
-               this.open(new RouteScreen(new ListScreen(null), r));
+               this.open(ListScreen.of(r));
             }
          }
          case "appearance" -> this.appearance(w);
@@ -535,11 +535,11 @@ final class Commands {
       }
       if (ref.startsWith("@") && ref.indexOf('#') > 0) {
          At at = this.waypoint(ref, null);
-         RouteScreen s = new RouteScreen(new ListScreen(null), at.route);
+         ListScreen s = ListScreen.of(at.route);
          s.select(at.i);
          this.open(s);
       } else {
-         this.open(new RouteScreen(new ListScreen(null), this.route(ref)));
+         this.open(ListScreen.of(this.route(ref)));
       }
    }
 
@@ -723,7 +723,7 @@ final class Commands {
          case "color" -> {
             r.single = color(w.next("Specify a color, such as 58C878."));
             r.colors(Route.Colors.STATIC);
-            yield "One color: " + ColorScreen.code(r.single) + ".";
+            yield "One color: " + Texts.code(r.single) + ".";
          }
          case "gradient" -> {
             int start = color(w.next("Specify a start and an end color."));
@@ -731,7 +731,7 @@ final class Commands {
             r.start = start;
             r.end = end;
             r.colors(Route.Colors.AUTO);
-            yield "Gradient: " + ColorScreen.code(start) + " to " + ColorScreen.code(end) + ".";
+            yield "Gradient: " + Texts.code(start) + " to " + Texts.code(end) + ".";
          }
          case "zone" -> {
             String z = this.zone(w.isEmpty() ? "current" : w.rest());
@@ -842,7 +842,7 @@ final class Commands {
             Folder f = this.folder(w.next("Specify a folder name."));
             f.color = color(w.next("Specify a color, such as 58C878."));
             this.library.changed();
-            say("Folder \"" + f.name + "\" color: " + ColorScreen.code(f.color) + ".");
+            say("Folder \"" + f.name + "\" color: " + Texts.code(f.color) + ".");
          }
          case "delete" -> {
             Folder f = this.folder(w.next("Specify a folder name."));
@@ -1038,7 +1038,7 @@ final class Commands {
                yield label + " follows the route color again.";
             }
             r.pick(p, color(hex));
-            yield label + " color: " + ColorScreen.code(p.color) + ".";
+            yield label + " color: " + Texts.code(p.color) + ".";
          }
          case "radius" -> {
             double radius = number(w.next("Specify the radius in blocks."));

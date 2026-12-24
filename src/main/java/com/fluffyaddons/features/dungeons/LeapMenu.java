@@ -6,6 +6,7 @@ import com.fluffyaddons.core.JsonConfig;
 import com.fluffyaddons.core.ui.Draw;
 import com.fluffyaddons.core.ui.Fonts;
 import com.fluffyaddons.core.ui.Theme;
+import com.fluffyaddons.core.ui.Ui;
 import com.fluffyaddons.core.ui.FluffyScreen;
 import com.fluffyaddons.core.util.Chat;
 import com.fluffyaddons.core.util.ContainerHooks;
@@ -225,11 +226,11 @@ public final class LeapMenu extends Feature {
          Theme.panel(g, px, py, pw, ph);
       }
       String title = "Spirit Leap";
-      Fonts.text(g, font, title, px + (pw - Fonts.width(font, title)) / 2, py + 8, Theme.accent(), true);
+      Fonts.title(g, font, title, px + (pw - Fonts.titleWidth(font, title, 1.0F)) / 2, py + 9, 1.0F, FluffyScreen.TEXT);
       this.cards.clear();
       if (this.entries.isEmpty()) {
          String none = "No teammates to leap to";
-         Fonts.text(g, font, none, px + (pw - Fonts.width(font, none)) / 2, py + headerH + pad + 4, 0xFFFF6B6B, false);
+         Fonts.text(g, font, none, px + (pw - Fonts.width(font, none)) / 2, py + headerH + pad + 4, FluffyScreen.TEXT_DIM, false);
          return;
       }
       int gx = px + (pw - gridW) / 2;
@@ -241,13 +242,13 @@ public final class LeapMenu extends Feature {
          int y = gy + (grid ? i / 2 : i) * (cardH + gap);
          this.cards.add(new int[]{x, y, cardW, cardH});
          boolean hover = mx >= x && mx < x + cardW && my >= y && my < y + cardH;
-         int bg = hover ? Theme.accent(0.35F) : 0x18E4DCFF;
+         int bg = hover ? Theme.raised() : c.panel ? Theme.card() : Theme.bg();
          if (e.dead() && c.tintDead) {
-            bg = hover ? 0x70FF4040 : 0x40FF4040;
+            bg = Theme.mix(bg, Ui.BAD, hover ? 0.35F : 0.2F);
          }
          Draw.roundFill(g, x, y, cardW, cardH, r, bg);
-         Draw.roundOutline(g, x, y, cardW, cardH, r, hover ? Theme.accent() : 0x18E4DCFF);
-         int classCol = c.classColors ? Dungeon.classColor(e.clazz()) : 0xFFFFFFFF;
+         if (hover) Draw.roundOutline(g, x, y, cardW, cardH, r, Theme.accent());
+         int classCol = c.classColors ? Dungeon.classColor(e.clazz()) : FluffyScreen.TEXT;
          // Head, scaled to the card.
          float hs = (cardH - 12) / 16.0F;
          g.pose().pushMatrix();
@@ -257,13 +258,15 @@ public final class LeapMenu extends Feature {
          g.pose().popMatrix();
          int tx = x + 12 + Math.round(16 * hs);
          int ty = y + cardH / 2 - 9;
-         Fonts.text(g, font, e.name(), tx, ty, classCol, true);
-         String sub = e.dead() ? "DEAD" : e.clazz().isEmpty() ? "Unknown" : e.clazz();
-         Fonts.text(g, font, sub, tx, ty + 11, e.dead() ? 0xFFFF6B6B : 0xFFA9A1BA, false);
+         Fonts.text(g, font, e.name(), tx, ty, classCol, false);
+         String sub = e.dead() ? "Dead" : e.clazz().isEmpty() ? "Unknown" : e.clazz();
+         Fonts.text(g, font, sub, tx, ty + 11, e.dead() ? Ui.BAD : FluffyScreen.TEXT_DIM, false);
          if (c.keybinds && i < 4) {
             String k = keyName(c.keys[i]);
             if (!k.isEmpty()) {
-               Fonts.text(g, font, k, x + cardW - Fonts.width(font, k) - 6, y + 5, 0xFF857D99, false);
+               int kw = Math.max(13, Fonts.width(font, k) + 7);
+               Draw.roundFill(g, x + cardW - kw - 5, y + 5, kw, 13, Math.min(r, 4), Theme.sunken());
+               Fonts.text(g, font, k, x + cardW - kw - 5 + (kw - Fonts.width(font, k)) / 2, y + 8, FluffyScreen.TEXT_DIM, false);
             }
          }
       }
@@ -277,8 +280,8 @@ public final class LeapMenu extends Feature {
       this.mapX = (sw - size) / 2.0F;
       this.mapY = (sh - size) / 2.0F + 6;
       this.mapScale = scale;
-      String title = "Spirit Leap §7- click a head";
-      Fonts.text(g, font, title, (sw - Fonts.width(font, title)) / 2, Math.round(this.mapY) - 14, Theme.accent(), true);
+      String title = "Click a head to leap";
+      Fonts.text(g, font, title, (sw - Fonts.width(font, title)) / 2, Math.round(this.mapY) - 14, FluffyScreen.TEXT, true);
       g.pose().pushMatrix();
       g.pose().translate(this.mapX, this.mapY);
       g.pose().scale(scale, scale);
@@ -317,7 +320,7 @@ public final class LeapMenu extends Feature {
          int x = lx + i * 84;
          this.cards.add(new int[]{x, ly, 80, 14});
          boolean hover = mx >= x && mx < x + 80 && my >= ly && my < ly + 14;
-         com.fluffyaddons.core.ui.Draw.roundFill(g, x, ly, 80, 14, 4, hover || i == hovered ? Theme.accent(0.45F) : Theme.fade(Theme.bg(), 0.9F));
+         Draw.roundFill(g, x, ly, 80, 14, 4, hover || i == hovered ? Theme.raised() : Theme.fade(Theme.bg(), 0.9F));
          int col = e.dead() ? 0xFFFF6B6B : c.classColors ? Dungeon.classColor(e.clazz()) : 0xFFFFFFFF;
          Fonts.text(g, font, e.name(), x + 40 - Fonts.width(font, e.name()) / 2, ly + 3, col, false);
       }

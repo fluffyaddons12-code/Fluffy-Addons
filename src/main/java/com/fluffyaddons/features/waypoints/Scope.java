@@ -156,7 +156,7 @@ final class Scope {
    }
 
    List<String> path() {
-      List<String> out = new ArrayList<>(List.of("Global"));
+      List<String> out = new ArrayList<>(List.of("Everywhere"));
       if (this.level != Level.ZONE) {
          Prefs.zonesOf(this.zone).forEach(z -> out.add(zoneName(z)));
       }
@@ -168,7 +168,7 @@ final class Scope {
 
    /** What it falls back to, for texts. */
    String parent() {
-      return this.level == Level.POINT ? "its route" : this.level == Level.ROUTE ? "its zone and Global" : "Global";
+      return this.level == Level.POINT ? "its route" : this.level == Level.ROUTE ? "its island" : "everywhere";
    }
 
    /** The same value as above it isn't a value of its own. */

@@ -1,6 +1,7 @@
 package com.fluffyaddons.core.opts;
 
 import com.fluffyaddons.core.JsonConfig;
+import com.fluffyaddons.core.util.Ticks;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -38,7 +39,20 @@ public final class Opts {
    }
 
    static void save() {
+      waiting = false;
       JsonConfig.save("modopts", get());
+   }
+
+   private static boolean waiting;
+
+   /** Saves half a second from now, so dragging a slider doesn't write the file every frame. */
+   private static void soon() {
+      if (!waiting) {
+         waiting = true;
+         Ticks.later(10, () -> {
+            if (waiting) save();
+         });
+      }
    }
 
    public static boolean b(String id, String key, boolean def) {
@@ -62,14 +76,20 @@ public final class Opts {
 
    /** Saves one number, for screens that aren't an {@link OptsScreen}. */
    public static void set(String id, String key, double v) {
-      get().nums.put(id + "." + key, v);
-      save();
+      Double old = get().nums.put(id + "." + key, v);
+      if (old == null || old != v) soon();
    }
 
    /** Saves one switch, for screens that aren't an {@link OptsScreen}. */
    public static void setB(String id, String key, boolean v) {
       get().bools.put(id + "." + key, v);
-      save();
+      soon();
+   }
+
+   /** Saves one color, for screens that aren't an {@link OptsScreen}. */
+   public static void setColor(String id, String key, int argb) {
+      Integer old = get().colors.put(id + "." + key, argb);
+      if (old == null || old != argb) soon();
    }
 
    static void reset(String id) {

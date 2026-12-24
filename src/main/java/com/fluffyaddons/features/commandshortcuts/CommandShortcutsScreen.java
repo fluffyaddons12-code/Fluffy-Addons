@@ -1,162 +1,73 @@
 package com.fluffyaddons.features.commandshortcuts;
 
 import com.fluffyaddons.core.JsonConfig;
-import com.fluffyaddons.core.ui.FluffyScreen;
 import com.fluffyaddons.core.ui.Draw;
+import com.fluffyaddons.core.ui.FluffyScreen;
 import com.fluffyaddons.core.ui.Fonts;
-import java.util.Collections;
-import java.util.IdentityHashMap;
+import com.fluffyaddons.core.ui.PixelIcons;
+import com.fluffyaddons.core.ui.Theme;
+import com.fluffyaddons.core.ui.WindowScreen;
+import com.mojang.blaze3d.platform.InputConstants;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
 import java.util.Map;
-import java.util.Set;
-import java.util.function.BooleanSupplier;
-import java.util.function.Consumer;
-import java.util.function.Supplier;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 
-/** Add / edit your own shortcuts (name, folder, shortcut, command, optional key) and turn presets on and off. */
-public class CommandShortcutsScreen extends FluffyScreen {
-   private boolean showPresets = true;
-   /** Shortcuts whose settings are shown; a new one starts open. */
-   private final Set<CommandShortcuts.Shortcut> open = Collections.newSetFromMap(new IdentityHashMap<>());
+/** Your own shortcuts in folders, and the ready-made ones, each with what you type and what it runs. */
+public class CommandShortcutsScreen extends WindowScreen {
+   private static final int NAV = 108;
+   private static final int ROW = 25;
+   private static final int YOURS = 0;
+   private static final String[] READY = {"Warps", "Menus", "Party", "Dungeons", "Kuudra"};
+   private static final PixelIcons[] READY_ICONS = {PixelIcons.GLOBE, PixelIcons.LAYOUT, PixelIcons.DISCORD, PixelIcons.KEY, PixelIcons.STAR};
+   /** 0: all of yours, above 0: a folder's id, below 0: ready-made ones. */
+   private static int page = YOURS;
+
+   private final Scroll scroll = new Scroll();
+   private final Scroll pages = new Scroll();
+   private String search = "";
+   private EditBox folder;
 
    public CommandShortcutsScreen(Screen parent) {
-      super("Command Shortcuts", parent);
+      super("Commands", parent, 520, 310);
+   }
+
+   private static CommandShortcuts.Config c() {
+      return CommandShortcuts.c();
    }
 
    @Override
-   protected void buildRows() {
-      CommandShortcuts.Config c = CommandShortcuts.c();
-      this.rows.add(new Toggle("Enabled", CommandShortcuts.INSTANCE::isEnabled, CommandShortcuts.INSTANCE::setEnabled));
-      this.rows.add(new Header("Your shortcuts"));
-      for (CommandShortcuts.Folder f : c.folders) {
-         int count = (int)c.custom.stream().filter(s -> s.folder == f.id).count();
-         this.rows.add(new Expander(true, () -> folderName(f), () -> count + (count == 1 ? " shortcut" : " shortcuts"), () -> f.open, v -> f.open = v));
-         if (!f.open) {
-            continue;
-         }
-         this.rows.add(new TextInput("  Folder name", "My folder", 32, () -> f.name, v -> f.name = v));
-         for (CommandShortcuts.Shortcut s : c.custom) {
-            if (s.folder == f.id) {
-               this.addShortcut(c, s, "  ");
-            }
-         }
-         this.rows.add(new Link("  Add a shortcut here", () -> "+", () -> {
-            this.add(c, f.id);
-            return null;
-         }));
-         this.rows.add(new Link("  Delete folder (keeps its shortcuts)", () -> "Delete", () -> {
-            for (CommandShortcuts.Shortcut s : c.custom) {
-               if (s.folder == f.id) {
-                  s.folder = 0;
-               }
-            }
-            c.folders.remove(f);
-            this.rebuild();
-            return null;
-         }));
+   protected void init() {
+      super.init();
+      if (page > 0 && c().folder(page) == null || page == YOURS && c().custom.isEmpty() && c().folders.isEmpty()) {
+         page = page > 0 ? YOURS : -1;
       }
-      for (CommandShortcuts.Shortcut s : c.custom) {
-         if (s.folder == 0) {
-            this.addShortcut(c, s, "");
+      this.searchBox("Search", this.search, s -> {
+         this.search = s;
+         this.scroll.top();
+      });
+      CommandShortcuts.Folder f = c().folder(page);
+      this.folder = this.box("Name of the folder", f == null ? "" : f.name, 32, s -> {
+         CommandShortcuts.Folder now = c().folder(page);
+         if (now != null) {
+            now.name = s;
          }
-      }
-      this.rows.add(new Link("Add a shortcut", () -> "+", () -> {
-         this.add(c, 0);
-         return null;
-      }));
-      this.rows.add(new Link("New folder", () -> "+", () -> {
-         CommandShortcuts.Folder f = new CommandShortcuts.Folder();
-         f.id = c.nextFolderId++;
-         f.name = "Folder " + (c.folders.size() + 1);
-         c.folders.add(f);
-         this.rebuild();
-         return null;
-      }));
-      this.rows.add(new Header("Presets (custom ones override them)"));
-      this.rows.add(new Toggle("Show presets", () -> this.showPresets, v -> {
-         this.showPresets = v;
-         this.rebuild();
-      }));
-      if (this.showPresets) {
-         this.rows.add(new Toggle("All presets on", () -> c.disabledPresets.isEmpty(), v -> {
-            c.disabledPresets.clear();
-            if (!v) {
-               c.disabledPresets.addAll(CommandShortcuts.PRESETS.keySet());
-            }
-         }));
-         for (Map.Entry<String, String> e : CommandShortcuts.PRESETS.entrySet()) {
-            String key = e.getKey();
-            String shown = "/" + key + " = /" + e.getValue().replace("joininstance ", "").replace("catacombs_floor_", "floor ").replace("master_", "M ");
-            if (shown.length() > 30) {
-               shown = shown.substring(0, 28) + "..";
-            }
-            this.rows.add(new Toggle(shown, () -> !c.disabledPresets.contains(key), v -> {
-               c.disabledPresets.remove(key);
-               if (!v) {
-                  c.disabledPresets.add(key);
-               }
-            }));
-         }
-      }
+      });
    }
 
-   private void add(CommandShortcuts.Config c, int folder) {
-      CommandShortcuts.Shortcut s = new CommandShortcuts.Shortcut();
-      s.folder = folder;
-      c.custom.add(s);
-      this.open.add(s);
-      this.rebuild();
+   private void show(int to) {
+      page = to;
+      this.scroll.top();
+      this.setFocused(null);
+      CommandShortcuts.Folder f = c().folder(to);
+      this.folder.setValue(f == null ? "" : f.name);
+      this.folder.setFocused(false);
    }
 
-   /** One shortcut: a row with its name that opens its settings (name, on, shortcut, command, key, folder). */
-   private void addShortcut(CommandShortcuts.Config c, CommandShortcuts.Shortcut s, String indent) {
-      boolean isOpen = this.open.contains(s);
-      this.rows.add(new Expander(false, () -> indent + shortcutName(s), () -> s.enabled ? "" : "off", () -> this.open.contains(s), v -> {
-         if (v) {
-            this.open.add(s);
-         } else {
-            this.open.remove(s);
-         }
-      }));
-      if (!isOpen) {
-         return;
-      }
-      String in = indent + "  ";
-      this.rows.add(new TextInput(in + "Name", "My shortcut", 32, () -> s.name, v -> s.name = v));
-      this.rows.add(new Toggle(in + "On", () -> s.enabled, v -> s.enabled = v));
-      this.rows.add(new TextInput(in + "Type", "d", 24, () -> s.alias, v -> s.alias = v.replace("/", "").replace(" ", "")));
-      this.rows.add(new TextInput(in + "Runs", "warp dungeon_hub", 120, () -> s.command, v -> s.command = v));
-      this.rows.add(new KeyCapture(in + "Key (optional)", () -> s.key, v -> s.key = v));
-      this.rows.add(new Dropdown(in + "Folder", () -> {
-         String[] o = new String[c.folders.size() + 1];
-         o[0] = "No folder";
-         for (int i = 0; i < c.folders.size(); i++) {
-            o[i + 1] = folderName(c.folders.get(i));
-         }
-         return o;
-      }, () -> {
-         for (int i = 0; i < c.folders.size(); i++) {
-            if (c.folders.get(i).id == s.folder) {
-               return i + 1;
-            }
-         }
-         return 0;
-      }, i -> {
-         s.folder = i <= 0 || i > c.folders.size() ? 0 : c.folders.get(i - 1).id;
-         CommandShortcuts.Folder f = c.folder(s.folder);
-         if (f != null) {
-            f.open = true;
-         }
-         this.rebuild();
-      }));
-      this.rows.add(new Link(in + "Remove", () -> "Delete", () -> {
-         c.custom.remove(s);
-         this.open.remove(s);
-         this.rebuild();
-         return null;
-      }));
-   }
+   // ----- the lists -----
 
    static String folderName(CommandShortcuts.Folder f) {
       return f.name == null || f.name.isBlank() ? "Unnamed folder" : f.name;
@@ -166,74 +77,244 @@ public class CommandShortcutsScreen extends FluffyScreen {
       if (s.name != null && !s.name.isBlank()) {
          return s.name;
       }
-      if (s.alias != null && !s.alias.isBlank()) {
-         return "/" + s.alias;
-      }
-      return "New shortcut";
+      return s.command == null || s.command.isBlank() ? "Nothing yet" : slash(s.command);
    }
 
-   /** Row with a live name that opens and closes the rows under it. */
-   private class Expander extends Row {
-      private final Supplier<String> name;
-      private final Supplier<String> info;
-      private final BooleanSupplier get;
-      private final Consumer<Boolean> set;
-      private final boolean folder;
+   static String keyName(int key) {
+      return key < 0 ? "Set key" : InputConstants.Type.KEYSYM.getOrCreate(key).getDisplayName().getString();
+   }
 
-      Expander(boolean folder, Supplier<String> name, Supplier<String> info, BooleanSupplier get, Consumer<Boolean> set) {
-         super("");
-         this.folder = folder;
-         this.name = name;
-         this.info = info;
-         this.get = get;
-         this.set = set;
+   private static String slash(String s) {
+      s = s.strip();
+      return s.startsWith("/") ? s : "/" + s;
+   }
+
+   private static int group(String command) {
+      return command.startsWith("warp ") ? 0 : command.startsWith("party ") || command.equals("reparty") ? 2 : command.startsWith("joininstance kuudra") ? 4
+         : command.startsWith("joininstance ") ? 3 : 1;
+   }
+
+   /** What a ready-made one does, in words. */
+   private static String words(String command) {
+      if (command.startsWith("joininstance ")) {
+         String[] p = command.substring(13).split("_");
+         String last = Character.toUpperCase(p[p.length - 1].charAt(0)) + p[p.length - 1].substring(1);
+         return p[0].equals("kuudra") ? "Join Kuudra, " + last : (p[0].equals("master") ? "Join Master Floor " : "Join Floor ") + (List.of("one", "two", "three", "four", "five", "six", "seven").indexOf(p[p.length - 1]) + 1);
       }
+      return "/" + command;
+   }
 
-      @Override
-      protected String value() {
-         String i = this.info.get();
-         return (i.isEmpty() ? "" : i + "  ") + (this.get.getAsBoolean() ? "▾" : "▸");
-      }
+   private static boolean has(String text, String q) {
+      return text != null && text.toLowerCase(Locale.ROOT).contains(q);
+   }
 
-      @Override
-      protected void click(double mx, double my) {
-         this.set.accept(!this.get.getAsBoolean());
-         CommandShortcutsScreen.this.rebuild();
-      }
-
-      @Override
-      protected void draw(GuiGraphicsExtractor g) {
-         super.draw(g);
-         int ty = this.textY();
-         String v = Draw.title(this.value());
-         int room = this.w - 21 - Fonts.width(CommandShortcutsScreen.this.font, v);
-         String n = this.name.get();
-         while (n.length() > 1 && Fonts.width(CommandShortcutsScreen.this.font, n) > room) {
-            n = n.substring(0, n.length() - 1);
+   private List<CommandShortcuts.Shortcut> own() {
+      String q = this.search.strip().toLowerCase(Locale.ROOT);
+      List<CommandShortcuts.Shortcut> out = new ArrayList<>();
+      for (CommandShortcuts.Shortcut s : c().custom) {
+         if (q.isEmpty() ? page == YOURS || page == s.folder : has(s.name, q) || has("/" + s.alias, q) || has(slash(s.command), q)) {
+            out.add(s);
          }
-         Fonts.text(g, CommandShortcutsScreen.this.font, n, this.x + 8, ty, this.folder ? ACCENT : TEXT, false);
+      }
+      return out;
+   }
+
+   private List<Map.Entry<String, String>> ready() {
+      String q = this.search.strip().toLowerCase(Locale.ROOT);
+      List<Map.Entry<String, String>> out = new ArrayList<>();
+      for (Map.Entry<String, String> e : CommandShortcuts.PRESETS.entrySet()) {
+         if (q.isEmpty() ? page == -1 - group(e.getValue()) : has("/" + e.getKey(), q) || has("/" + e.getValue(), q) || has(words(e.getValue()), q)) {
+            out.add(e);
+         }
+      }
+      return out;
+   }
+
+   private void add() {
+      CommandShortcuts.Shortcut s = new CommandShortcuts.Shortcut();
+      s.folder = Math.max(0, page);
+      this.minecraft.gui.setScreen(new ShortcutScreen(this, s, true));
+   }
+
+   private void newFolder() {
+      CommandShortcuts.Folder f = new CommandShortcuts.Folder();
+      f.id = c().nextFolderId++;
+      f.name = "Folder " + (c().folders.size() + 1);
+      c().folders.add(f);
+      this.show(f.id);
+      this.setFocused(this.folder);
+      this.folder.setFocused(true);
+      this.folder.moveCursorToStart(false);
+      this.folder.moveCursorToEnd(true);
+   }
+
+   // ----- drawing -----
+
+   @Override
+   protected void drawHead(GuiGraphicsExtractor g) {
+      super.drawHead(g);
+      int bw = this.w < 420 ? 19 : this.buttonW("New shortcut", PixelIcons.PLUS);
+      int bx = this.headRight - bw;
+      if (bw == 19) {
+         this.button(g, bx, this.y + 9, 19, 19, "", PixelIcons.PLUS, true, this::add);
+         if (this.over(bx, this.y + 9, 19, 19)) {
+            this.tip("New shortcut");
+         }
+      } else {
+         this.button(g, bx, this.y + 9, bw, 19, "New shortcut", PixelIcons.PLUS, true, this::add);
       }
    }
 
    @Override
-   protected String headerHint() {
-      return "Type the shortcut in chat, e.g. /d";
+   protected void draw(GuiGraphicsExtractor g) {
+      int nav = this.w < 420 ? 90 : NAV;
+      int x = this.left() - 4;
+      this.side(g, x, this.top(), nav);
+      x += nav + 10;
+      int w = this.right() - x;
+      int y = this.top();
+      boolean searching = !this.search.isBlank();
+      CommandShortcuts.Folder f = searching ? null : c().folder(page);
+      if (f != null) {
+         this.field(g, this.folder, x, y, Math.min(w - 26, 180), 19);
+         this.icon(g, x + w - 19, y, 19, PixelIcons.TRASH, "Delete the folder", true, () -> this.confirm("Delete " + folderName(f) + "?", "Its shortcuts stay, in \"All yours\".", "Delete", () -> {
+            c().custom.stream().filter(s -> s.folder == f.id).forEach(s -> s.folder = 0);
+            c().folders.remove(f);
+            this.show(YOURS);
+         }));
+         y += 25;
+      }
+      boolean mine = page >= 0;
+      List<CommandShortcuts.Shortcut> own = searching || mine ? this.own() : List.of();
+      List<Map.Entry<String, String>> ready = searching || !mine ? this.ready() : List.of();
+      int run = x + 9 + Math.min(80, w / 5);
+      if (!own.isEmpty() || !ready.isEmpty()) {
+         this.text(g, "You type", x + 9, y + 3, FluffyScreen.TEXT_DIM);
+         this.text(g, "It runs", run, y + 3, FluffyScreen.TEXT_DIM);
+         if (!own.isEmpty()) {
+            this.text(g, "Key", x + w - 134, y + 3, FluffyScreen.TEXT_DIM);
+         } else if (!searching) {
+            boolean all = ready.stream().noneMatch(e -> c().disabledPresets.contains(e.getKey()));
+            String s = all ? "Turn all off" : "Turn all on";
+            int sw = Fonts.width(this.font, s);
+            boolean over = this.over(x + w - sw - 6, y, sw + 6, 14);
+            this.text(g, s, x + w - sw, y + 3, over ? FluffyScreen.TEXT : FluffyScreen.ACCENT);
+            this.hit(x + w - sw - 6, y, sw + 6, 14, () -> {
+               ready.forEach(e -> c().disabledPresets.remove(e.getKey()));
+               if (all) {
+                  ready.forEach(e -> c().disabledPresets.add(e.getKey()));
+               }
+            });
+         }
+         y += 15;
+      } else {
+         this.centerText(g, searching ? "Nothing found" : "No shortcuts here yet", x, y + 40, w, FluffyScreen.TEXT_DIM);
+         if (!searching) {
+            this.centerText(g, "Make one with \"New shortcut\", like /d for /warp dungeon_hub", x, y + 53, w, FluffyScreen.TEXT_MUTED);
+         }
+         return;
+      }
+      int h = this.bottom() - y;
+      int top = this.beginScroll(g, this.scroll, x, y, w, h);
+      int ry = top;
+      for (CommandShortcuts.Shortcut s : own) {
+         if (ry + ROW > y && ry < y + h) {
+            this.own(g, s, x, ry, w, run);
+         }
+         ry += ROW;
+      }
+      for (Map.Entry<String, String> e : ready) {
+         if (ry + ROW > y && ry < y + h) {
+            this.preset(g, e.getKey(), e.getValue(), x, ry, w, run);
+         }
+         ry += ROW;
+      }
+      this.endScroll(g, this.scroll, ry - top - 3);
    }
 
-   @Override
-   protected boolean canReset() {
-      return true;
+   private void own(GuiGraphicsExtractor g, CommandShortcuts.Shortcut s, int x, int y, int w, int run) {
+      int h = ROW - 3;
+      Draw.roundFill(g, x, y, w, h, Math.min(Theme.radius(), 6), this.over(x, y, w, h) ? Theme.raised() : Theme.card());
+      Runnable edit = () -> this.minecraft.gui.setScreen(new ShortcutScreen(this, s, false));
+      this.hit(x, y, w, h, edit);
+      int right = x + w - 4;
+      this.icon(g, right -= 17, y + 2, 17, PixelIcons.TRASH, "Delete", false, () -> this.confirm("Delete " + (s.alias.isBlank() ? shortcutName(s) : "/" + s.alias) + "?", "This can't be undone.", "Delete", () -> c().custom.remove(s)));
+      this.icon(g, right -= 18, y + 2, 17, PixelIcons.EDIT, "Change it", false, edit);
+      right -= Theme.SWITCH_W + 6;
+      Theme.toggle(g, right, y + 6, this.anim(s, s.enabled, 16.0F));
+      this.hit(right - 2, y, Theme.SWITCH_W + 4, h, () -> s.enabled = !s.enabled);
+      right -= 62;
+      Draw.roundFill(g, right, y + 3, 54, h - 6, Math.min(Theme.radius(), 5), Theme.sunken());
+      this.centerText(g, keyName(s.key), right + 2, y + 7, 50, s.key < 0 ? FluffyScreen.TEXT_DIM : FluffyScreen.TEXT);
+      int c = s.enabled ? FluffyScreen.TEXT : FluffyScreen.TEXT_DIM;
+      this.fit(g, s.alias.isBlank() ? "Only a key" : "/" + s.alias, x + 9, y + 7, run - x - 14, s.alias.isBlank() ? FluffyScreen.TEXT_DIM : s.enabled ? FluffyScreen.ACCENT : FluffyScreen.TEXT_DIM);
+      this.fit(g, shortcutName(s), run, y + 7, right - run - 6, c);
    }
 
-   @Override
-   protected boolean reset() {
-      JsonConfig.assign(CommandShortcuts.c(), new CommandShortcuts.Config());
-      this.rebuild();
-      return true;
+   private void preset(GuiGraphicsExtractor g, String alias, String command, int x, int y, int w, int run) {
+      int h = ROW - 3;
+      boolean on = !c().disabledPresets.contains(alias);
+      Draw.roundFill(g, x, y, w, h, Math.min(Theme.radius(), 6), this.over(x, y, w, h) ? Theme.raised() : Theme.card());
+      this.text(g, "/" + alias, x + 9, y + 7, on ? FluffyScreen.ACCENT : FluffyScreen.TEXT_DIM);
+      this.fit(g, words(command), run, y + 7, x + w - 40 - run, on ? FluffyScreen.TEXT : FluffyScreen.TEXT_DIM);
+      Theme.toggle(g, x + w - 8 - Theme.SWITCH_W, y + 6, this.anim("preset" + alias, on, 16.0F));
+      this.hit(x, y, w, h, () -> {
+         c().disabledPresets.remove(alias);
+         if (on) {
+            c().disabledPresets.add(alias);
+         }
+      });
+   }
+
+   private void side(GuiGraphicsExtractor g, int x, int y, int w) {
+      int foot = this.bottom() - 19;
+      this.button(g, x + 4, foot, w - 4, 19, "Reset", PixelIcons.UNDO, false, () -> this.confirm("Reset the commands?", "Deletes your own shortcuts and folders, and turns every ready-made one on.", "Reset", () -> {
+         JsonConfig.assign(c(), new CommandShortcuts.Config());
+         this.show(-1);
+      }));
+      int h = foot - 6 - y;
+      int top = this.beginScroll(g, this.pages, x, y, w, h);
+      int ny = top;
+      this.page(g, x, ny, w, YOURS, "All yours", PixelIcons.ALL, c().custom.size());
+      ny += 20;
+      for (CommandShortcuts.Folder f : c().folders) {
+         this.page(g, x, ny, w, f.id, folderName(f), PixelIcons.FOLDER, (int)c().custom.stream().filter(s -> s.folder == f.id).count());
+         ny += 20;
+      }
+      this.button(g, x + 4, ny + 2, w - 4, 18, "New folder", PixelIcons.PLUS, false, this::newFolder);
+      ny += 28;
+      this.text(g, "Ready-made", x + 9, ny + 2, FluffyScreen.TEXT_DIM);
+      ny += 14;
+      for (int i = 0; i < READY.length; i++) {
+         int n = i;
+         this.page(g, x, ny, w, -1 - i, READY[i], READY_ICONS[i], (int)CommandShortcuts.PRESETS.values().stream().filter(v -> group(v) == n).count());
+         ny += 20;
+      }
+      this.endScroll(g, this.pages, ny - top);
+   }
+
+   private void page(GuiGraphicsExtractor g, int x, int y, int w, int id, String name, PixelIcons icon, int count) {
+      boolean on = page == id && this.search.isBlank();
+      float over = this.anim("page" + id, this.over(x, y, w, 18), 18.0F);
+      if (on || over > 0.01F) {
+         Draw.roundFill(g, x, y, w, 18, Math.min(Theme.radius(), 6), on ? Theme.raised() : Theme.fade(Theme.raised(), over * 0.6F));
+      }
+      int color = on ? FluffyScreen.TEXT : FluffyScreen.TEXT_DIM;
+      icon.centered(g, x + 5, y, 14, 18, on ? FluffyScreen.ACCENT : color);
+      String n = String.valueOf(count);
+      this.fit(g, name, x + 23, y + 5, w - 34 - Fonts.width(this.font, n), color);
+      this.rightText(g, n, x + w - 6, y + 5, FluffyScreen.TEXT_DIM);
+      this.hit(x, y, w, 18, () -> {
+         if (!this.search.isEmpty()) {
+            this.search = "";
+            this.init(this.width, this.height);
+         }
+         this.show(id);
+      });
    }
 
    @Override
    protected void save() {
-      CommandShortcuts.c().save();
+      c().save();
    }
 }

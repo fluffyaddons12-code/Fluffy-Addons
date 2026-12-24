@@ -225,13 +225,6 @@ public final class PanelHud {
       });
    }
 
-   /** Draws a finished panel on a screen, in this HUD's style. Returns its size when {@code g} is null. */
-   int[] still(GuiGraphicsExtractor g, Panel p) {
-      if (g == null) return this.size(p);
-      this.draw(g, p, false, -1, -1);
-      return null;
-   }
-
    private Panel preview() {
       Panel p = this.build.apply(true);
       return p == null ? new Panel("Diana") : p;

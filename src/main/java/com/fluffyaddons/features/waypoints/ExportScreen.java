@@ -1,56 +1,48 @@
 package com.fluffyaddons.features.waypoints;
 
+import com.fluffyaddons.core.ui.Draw;
+import com.fluffyaddons.core.ui.PixelIcons;
+import com.fluffyaddons.core.ui.Theme;
+import com.fluffyaddons.core.ui.Ui;
 import com.mojang.blaze3d.platform.InputConstants;
-import com.mojang.blaze3d.platform.cursor.CursorTypes;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.network.chat.Component;
 
 /** Turns routes into a code to copy, for us or another mod. */
 final class ExportScreen extends Menu {
    private static final int CHAT = 256;
    private static final int COMMAND = 230;
-   private static final int LINE = 10;
-   private static final int ROW = 16;
    private static Export.Target last = Export.Target.OWN;
 
    private final List<Route> routes;
    private final String from;
    private final Set<Route> chosen;
-   private boolean listed;
    private Export.Target target;
    private String code = "";
    private String problem = "";
    private List<String> lines = List.of();
    private long copied;
-   private Knob copy;
-   private Knob format;
-   private int margin;
-   private int left;
-   private int inner;
-   private int formatY;
-   private int routesY;
-   private int listH;
-   private int sizeY;
-   private int codeH;
+   private boolean discord;
    private final Scroll scroll = new Scroll();
 
    /** @param from the zone or folder they come from, or null */
    ExportScreen(Screen parent, List<Route> routes, String from) {
-      super("Export Waypoints", parent);
+      super("Share", parent, 380, routes.size() > 1 ? 320 : 262);
       this.routes = routes.stream().map(Editing::saved).toList();
       this.from = from;
       this.chosen = new HashSet<>(this.routes);
       this.target = this.targets().contains(last) ? last : Export.Target.OWN;
+   }
+
+   @Override
+   protected String heading() {
+      return "Share " + (this.routes.size() == 1 ? Texts.styled(this.routes.getFirst().name).getString() : this.from != null ? Texts.styled(this.from).getString() : this.routes.size() + " routes");
    }
 
    private boolean rooms() {
@@ -70,7 +62,7 @@ final class ExportScreen extends Menu {
       this.problem = "";
       List<Route> now = this.picked();
       if (now.stream().allMatch(r -> r.size() == 0)) {
-         this.problem = now.isEmpty() ? "No routes selected." : "Nothing to share: these routes have no waypoints.";
+         this.problem = now.isEmpty() ? "Pick at least one route." : "These routes have no points yet.";
       } else {
          try {
             this.code = Export.write(now, this.target, Share.With.of(this.prefs.all), this.prefs, this.library);
@@ -79,292 +71,166 @@ final class ExportScreen extends Menu {
          }
       }
       // Only what fits in the box is measured; a big code can be megabytes.
-      List<String> out = new ArrayList<>();
       String s = this.code.isEmpty() ? this.problem : this.code;
-      for (String part : s.substring(0, Math.min(s.length(), 4000)).split("\n")) {
-         String rest = part;
-         while (!rest.isEmpty() && out.size() < 64) {
-            String line = this.font.plainSubstrByWidth(rest, this.inner - 16);
-            if (line.isEmpty()) {
-               break;
-            }
-            // Messages break between words, codes anywhere.
-            int space = this.code.isEmpty() && line.length() < rest.length() ? line.lastIndexOf(' ') : -1;
-            line = space > 0 ? line.substring(0, space + 1) : line;
-            out.add(line);
-            rest = rest.substring(line.length());
-         }
+      s = s.substring(0, Math.min(s.length(), 2000));
+      this.lines = this.code.isEmpty() ? Ui.wrap(this.font, s, this.right() - this.left() - 16, 8) : new ArrayList<>();
+      for (int at = 0; !this.code.isEmpty() && at < s.length() && this.lines.size() < 24;) {
+         int end = s.indexOf('\n', at);
+         String part = s.substring(at, end < 0 ? s.length() : end);
+         String line = this.font.plainSubstrByWidth(part, this.right() - this.left() - 16);
+         this.lines.add(line);
+         at += line.length() < part.length() ? Math.max(1, line.length()) : part.length() + 1;
       }
-      this.lines = out;
    }
 
    @Override
    protected void init() {
-      this.margin = this.height < 300 ? 8 : EDGE;
-      int w = Math.clamp(this.width - 2 * this.margin, 260, 480);
-      this.inner = w - EDGE * 2;
-      List<Export.Target> targets = this.targets();
-      int least = targets.stream().mapToInt(t -> this.font.width(t.label) + 16).max().orElse(60);
-      int columns = Math.clamp((this.inner + GAP) / (least + GAP), 1, targets.size());
-      // As few rows as fit, and those filled evenly.
-      int rows = (targets.size() + columns - 1) / columns;
-      columns = Math.min(columns, Math.max((targets.size() + rows - 1) / rows, Math.min(3, columns)));
-      boolean many = this.routes.size() > 1;
-      int top = this.margin + 36;
-      int head = top + ROW + rows * 28 - 8 + 16;
-      int foot = 16 + BUTTON + this.margin;
-      int most = this.height - 2 * this.margin;
-      int routesH = many ? ROW + 6 : 0;
-      this.codeH = Math.clamp(most - head - routesH - ROW - foot, 2 * LINE + 16, 4 * LINE + 16);
-      this.listH = many && this.listed ? Math.clamp(most - head - routesH - ROW - this.codeH - foot, ROW, Math.min(8, this.routes.size()) * ROW) + 4 : 0;
-      this.dialog(w, head + routesH + this.listH + ROW + this.codeH + foot);
-      this.left = this.px + EDGE;
+      super.init();
       this.write();
-      this.formatY = this.py + top;
-      int cell = (this.inner - GAP * (columns - 1)) / columns;
-      for (int i = 0; i < targets.size(); i++) {
-         Export.Target t = targets.get(i);
-         Knob k = this.add(new Knob(this.left + i % columns * (cell + GAP), this.formatY + ROW + i / columns * 28, cell, t.label, () -> {
-            this.target = last = t;
-            this.rebuildWidgets();
-         }));
-         if (t == this.target) {
-            this.format = k.ink(accent());
-         }
-      }
-      if (this.target != Export.Target.OWN || !this.rooms()) {
-         int ow = this.font.width("Options") + 16;
-         this.add(new Knob(this.left + this.inner - ow, this.formatY - 3, ow, 14, Component.literal("Options"), () -> this.go(new Details(this))).ink(accent()));
-      }
-      this.routesY = this.py + head;
-      if (many) {
-         String label = this.listed ? "Hide routes" : "Show routes";
-         int bw = this.font.width(label) + 16;
-         this.add(new Knob(this.left + this.inner - bw, this.routesY - 3, bw, 14, Component.literal(label), () -> {
-            this.listed = !this.listed;
-            this.rebuildWidgets();
-         }));
-         if (this.listed) {
-            int all = this.font.width("Select all") + 16;
-            this.add(new Knob(this.left + this.inner - bw - 4 - all, this.routesY - 3, all, 14, Component.literal("Select all"), () -> {
-               this.chosen.addAll(this.routes);
-               this.rebuildWidgets();
-            }).on(this.chosen.size() < this.routes.size()));
-         }
-      }
-      this.scroll.size(this.listH - 4, this.listH == 0 ? 0 : this.routes.size() * ROW);
-      this.sizeY = this.routesY + routesH + this.listH;
-      int third = (this.inner - GAP * 2) / 3;
-      int y = this.py + this.ph - this.margin - BUTTON;
-      boolean some = !this.code.isEmpty();
-      this.add(new Knob(this.left, y, third, "Back", this::onClose));
-      this.add(new Knob(this.left + third + GAP, y, third, "Copy for Discord", () -> this.copy("```\n" + this.code + "\n```")).on(some)
-         .hint("Copies the code inside a code block, so Discord doesn't change it."));
-      this.copy = this.add(new Knob(this.left + 2 * (third + GAP), y, this.inner - 2 * (third + GAP), "Copy", () -> this.copy(this.code)).on(some));
    }
 
-   private void copy(String text) {
-      this.minecraft.keyboardHandler.setClipboard(text);
+   private void copy(boolean discord) {
+      if (this.code.isEmpty()) {
+         return;
+      }
+      this.minecraft.keyboardHandler.setClipboard(discord ? "```\n" + this.code + "\n```" : this.code);
+      this.discord = discord;
       this.copied = System.currentTimeMillis() + 1500;
    }
 
-   private String subtitle() {
-      List<Route> now = this.routes;
-      String points = Texts.count(now.stream().mapToInt(Route::size).sum(), "waypoint");
-      return now.size() == 1 && this.from == null ? now.getFirst().name + " · " + points
-         : (this.from == null ? "" : this.from + " · ") + Texts.count(now.size(), "route") + " · " + points;
+   private boolean subs() {
+      return this.target == Export.Target.OWN && this.picked().stream().anyMatch(r -> r.points().stream().anyMatch(Point::sub));
    }
 
    @Override
-   void over(GuiGraphicsExtractor g, int mx, int my) {
-      g.fill(this.format.getX() + 2, this.format.getBottom() - 2, this.format.getRight() - 2, this.format.getBottom() - 1, accent());
-   }
-
-   @Override
-   void paint(GuiGraphicsExtractor g, int mx, int my) {
-      this.copy.label(System.currentTimeMillis() < this.copied ? "Copied!" : "Copy");
-      int y = this.py + this.margin;
-      g.text(this.font, this.title, this.left, y, TEXT, false);
-      clip(g, this.font, Texts.styled(this.subtitle()), this.left, y + 10, this.inner, DIM);
-      g.fill(this.left, y + 28, this.left + this.inner, y + 29, BORDER);
-      g.text(this.font, "Format", this.left, this.formatY, DIM, false);
-      if (this.routes.size() > 1) {
-         int w = this.clip(g, "Routes", this.left, this.routesY, 60, DIM);
-         List<Route> now = this.picked();
-         this.clip(g, now.size() + " of " + this.routes.size() + " selected, " + Texts.count(now.stream().mapToInt(Route::size).sum(), "waypoint"),
-            this.left + w + 8, this.routesY, this.inner - w - (this.listed ? 170 : 100), MUTED);
+   protected void draw(GuiGraphicsExtractor g) {
+      int x = this.left();
+      int w = this.right() - x;
+      int y = this.top();
+      this.text(g, "Made for", x, y, DIM);
+      y += 12;
+      List<Export.Target> targets = this.targets();
+      int columns = Math.min(4, targets.size());
+      int cell = (w - 4 * (columns - 1)) / columns;
+      for (int i = 0; i < targets.size(); i++) {
+         Export.Target t = targets.get(i);
+         int cx = x + i % columns * (cell + 4);
+         int cy = y + i / columns * 25;
+         boolean on = t == this.target;
+         boolean over = this.over(cx, cy, cell, 21);
+         Draw.roundFill(g, cx, cy, cell, 21, Math.min(Theme.radius(), 7), on || over ? Theme.raised() : Theme.card());
+         if (on) {
+            Draw.roundOutline(g, cx, cy, cell, 21, Math.min(Theme.radius(), 7), Theme.accent());
+         }
+         this.centerText(g, t == Export.Target.NEBULA ? "Nebula, ColeWeight" : t.label, cx + 3, cy + 7, cell - 6, on ? TEXT : DIM);
+         this.hit(cx, cy, cell, 21, () -> {
+            this.target = last = t;
+            this.write();
+         });
       }
-      if (this.listH > 0) {
-         this.list(g, mx, my);
+      y += (targets.size() + columns - 1) / columns * 25 + 4;
+
+      int by = this.bottom() - 19;
+      int line = 20;
+      int options = this.options(g, x, 0, w, line, false);
+      if (by - 7 - options - 16 - y < 42) {
+         // A small screen: the rows move together so the code keeps its place.
+         line = 17;
+         options = this.options(g, x, 0, w, line, false);
+      }
+      int optionsY = by - 7 - options;
+      if (this.routes.size() > 1) {
+         int listH = Math.min(this.routes.size() * 18, Math.max(36, (optionsY - y - 70) / 18 * 18));
+         this.list(g, x, y, w, listH);
+         y += listH + 7;
       }
       int n = this.code.length();
+      int boxH = Math.max(19, optionsY - 14 - y);
+      Draw.roundFill(g, x, y, w, boxH, Math.min(Theme.radius(), 7), Theme.sunken());
+      int room = Math.max(1, (boxH - 10) / 11);
+      for (int i = 0; i < Math.min(room, this.lines.size()); i++) {
+         boolean cut = !this.code.isEmpty() && i == room - 1 && this.lines.size() > room;
+         this.text(g, cut ? this.font.plainSubstrByWidth(this.lines.get(i), w - 26) + "..." : this.lines.get(i), x + 8, y + 7 + i * 11, this.code.isEmpty() ? Ui.WARN : DIM);
+      }
       if (n > 0) {
-         String count = n + (n == 1 ? " character" : " characters") + "  ·  ";
-         g.text(this.font, count, this.left, this.sizeY, DIM, false);
-         int color = n <= COMMAND ? GREEN : n <= CHAT ? YELLOW : ORANGE;
-         this.clip(g, n <= COMMAND ? "Fits in chat and commands" : n <= CHAT ? "Fits in chat, too long for commands like /pc" : "Too long for chat",
-            this.left + this.font.width(count), this.sizeY, this.inner - this.font.width(count), color);
+         String fits = n <= COMMAND ? "Fits in chat" : n <= CHAT ? "Fits in chat, too long for /pc" : "Too long for chat";
+         this.fit(g, String.format(java.util.Locale.ROOT, "%,d characters. ", n) + fits, x, optionsY - 11, w, n <= COMMAND ? Ui.OK : n <= CHAT ? Ui.WARN : DIM);
       }
-      int top = this.sizeY + ROW;
-      g.fill(this.left, top, this.left + this.inner, top + this.codeH, 0xF0221D30);
-      g.outline(this.left, top, this.inner, this.codeH, BORDER);
-      int room = (this.codeH - 16) / LINE;
-      boolean more = this.lines.size() > room;
-      for (int i = 0; i < Math.min(this.lines.size(), more ? room - 1 : room); i++) {
-         g.text(this.font, this.lines.get(i), this.left + 8, top + 8 + i * LINE, this.code.isEmpty() ? DIM : TEXT, false);
+      this.options(g, x, optionsY, w, line, true);
+
+      boolean just = System.currentTimeMillis() < this.copied;
+      int half = (w - 6) / 2;
+      this.button(g, x, by, half, just && this.discord ? "Copied" : "Copy for Discord", PixelIcons.DISCORD, false, n > 0, () -> this.copy(true));
+      if (this.over(x, by, half, 19)) {
+         this.tip("In a code block, so Discord doesn't change it");
       }
-      if (more) {
-         int hidden = this.lines.size() - room + 1;
-         if (this.code.length() > 4000) {
-            hidden = (int)((long)this.lines.size() * this.code.length() / 4000) - room + 1;
+      this.button(g, x + w - half, by, half, just && !this.discord ? "Copied" : "Copy", PixelIcons.COPY, true, n > 0, () -> this.copy(false));
+   }
+
+   /** What goes into the code, in two columns; what this mod's codes can't hold isn't listed. Returns the height. */
+   private int options(GuiGraphicsExtractor g, int x, int y, int w, int line, boolean draw) {
+      Look l = this.prefs.all;
+      Export.Target t = this.target;
+      int n = 0;
+      n = this.option(g, x, y, w, line, draw, n, t.names, "Point names", l.exportIncludeNames, b -> l.exportIncludeNames = b);
+      n = this.option(g, x, y, w, line, draw, n, t.colors, "Colors", l.exportIncludeColors, b -> l.exportIncludeColors = b);
+      n = this.option(g, x, y, w, line, draw, n, t == Export.Target.OWN, "Island", l.exportIncludeZone, b -> l.exportIncludeZone = b);
+      n = this.option(g, x, y, w, line, draw, n, t.radii, "Reach", l.exportIncludeRadii, b -> l.exportIncludeRadii = b);
+      n = this.option(g, x, y, w, line, draw, n, t.flags && !this.subs(), "How points look", l.exportIncludeWaypointFlags, b -> l.exportIncludeWaypointFlags = b);
+      n = this.option(g, x, y, w, line, draw, n, t.meta, "Route settings", l.exportIncludeGroupMeta, b -> l.exportIncludeGroupMeta = b);
+      return (n + 1) / 2 * line;
+   }
+
+   private int option(GuiGraphicsExtractor g, int x, int y, int w, int line, boolean draw, int n, boolean can, String name, boolean on, Consumer<Boolean> set) {
+      if (!can) {
+         return n;
+      }
+      if (draw) {
+         int half = (w - 20) / 2;
+         this.toggle(g, x + n % 2 * (half + 20), y + n / 2 * line, half, name, on, v -> {
+            set.accept(v);
+            this.prefs.save();
+            this.write();
+         });
+      }
+      return n + 1;
+   }
+
+   private void list(GuiGraphicsExtractor g, int x, int y, int w, int h) {
+      int top = this.beginScroll(g, this.scroll, x, y, w, h);
+      for (int i = 0; i < this.routes.size(); i++) {
+         int ry = top + i * 18;
+         if (ry + 18 <= y || ry >= y + h) {
+            continue;
          }
-         g.text(this.font, "..." + hidden + (hidden == 1 ? " more line" : " more lines"), this.left + 8, top + 8 + (room - 1) * LINE, MUTED, false);
-      }
-   }
-
-   private int listTop() {
-      return this.routesY + ROW;
-   }
-
-   private int rowAt(double mx, double my) {
-      int i = (int)Math.floor((my - this.listTop() + this.scroll.at) / ROW);
-      return this.listH > 0 && in(mx, my, this.left, this.listTop(), this.inner, this.listH - 4) && i < this.routes.size() ? i : -1;
-   }
-
-   private void list(GuiGraphicsExtractor g, int mx, int my) {
-      int top = this.listTop();
-      int over = this.rowAt(mx, my);
-      g.enableScissor(this.left, top, this.left + this.inner, top + this.listH - 4);
-      for (int i = this.scroll.at / ROW; i < this.routes.size() && i * ROW - this.scroll.at < this.listH; i++) {
          Route r = this.routes.get(i);
-         int y = top + i * ROW - this.scroll.at;
-         g.fill(this.left, y, this.left + this.inner, y + ROW, i == over ? HOVER : i % 2 == 0 ? SUBTLE : 0);
-         tick(g, this.left + 4, y + 3, this.chosen.contains(r));
-         String n = Texts.count(r.size(), "waypoint");
-         int right = this.left + this.inner - 10;
-         clip(g, this.font, Texts.styled(r.name), this.left + 20, y + 4, this.inner - 44 - this.font.width(n), TEXT);
-         g.text(this.font, n, right - this.font.width(n), y + 4, MUTED, false);
+         boolean on = this.chosen.contains(r);
+         if (this.over(x, ry, w, 18)) {
+            Draw.roundFill(g, x, ry, w, 17, Math.min(Theme.radius(), 6), Theme.card());
+         }
+         Draw.roundFill(g, x + 5, ry + 4, 10, 10, Math.min(Theme.radius(), 3), on ? Theme.accent() : Theme.raised());
+         if (on) {
+            PixelIcons.CHECK.centered(g, x + 5, ry + 4, 10, 10, Theme.onAccent());
+         }
+         String n = Texts.count(r.size(), "point");
+         this.rightText(g, n, x + w - 7, ry + 6, DIM);
+         styled(g, this.font, r.name, x + 22, ry + 6, w - 110, on ? TEXT : DIM);
+         this.hit(x, ry, w, 18, () -> {
+            if (!this.chosen.remove(r)) {
+               this.chosen.add(r);
+            }
+            this.write();
+         });
       }
-      g.disableScissor();
-      if (over >= 0) {
-         g.requestCursor(CursorTypes.POINTING_HAND);
-      }
-      this.scroll.draw(g, this.left + this.inner, top, mx, my);
-   }
-
-   static void tick(GuiGraphicsExtractor g, int x, int y, boolean on) {
-      g.fill(x, y, x + 10, y + 10, 0xF0221D30);
-      g.outline(x, y, 10, 10, on ? accent() : BORDER_STRONG);
-      if (on) {
-         g.fill(x + 3, y + 3, x + 7, y + 7, accent());
-      }
-   }
-
-   @Override
-   boolean press(MouseButtonEvent e, boolean twice) {
-      if (this.scroll.press(e.x(), e.y())) {
-         return true;
-      }
-      int i = this.rowAt(e.x(), e.y());
-      if (i < 0) {
-         return false;
-      }
-      Route r = this.routes.get(i);
-      if (!this.chosen.remove(r)) {
-         this.chosen.add(r);
-      }
-      click();
-      int at = this.scroll.at;
-      this.rebuildWidgets();
-      this.scroll.to(at);
-      return true;
-   }
-
-   @Override
-   public boolean mouseDragged(MouseButtonEvent e, double dx, double dy) {
-      return this.scroll.drag(e.y()) || super.mouseDragged(e, dx, dy);
-   }
-
-   @Override
-   public boolean mouseReleased(MouseButtonEvent e) {
-      this.scroll.release();
-      return super.mouseReleased(e);
-   }
-
-   @Override
-   boolean wheel(double mx, double my, double by) {
-      this.scroll.wheel(by, ROW);
-      return true;
+      this.endScroll(g, this.scroll, this.routes.size() * 18);
    }
 
    @Override
    boolean key(KeyEvent e, boolean typing) {
       if (e.key() == InputConstants.KEY_C && e.hasControlDown() && !this.code.isEmpty()) {
-         this.copy(this.code);
+         this.copy(false);
          return true;
       }
       return false;
-   }
-
-   /** What goes into the code. */
-   private static final class Details extends Menu {
-      private static final int HIGH = 24;
-
-      private record Line(String name, String why, boolean can, BooleanSupplier on, Consumer<Boolean> set) {
-      }
-
-      private final ExportScreen of;
-      private List<Line> rows = List.of();
-
-      Details(ExportScreen of) {
-         super("Export options", of);
-         this.of = of;
-      }
-
-      @Override
-      protected void init() {
-         Export.Target t = this.of.target;
-         Look l = this.prefs.all;
-         boolean own = t == Export.Target.OWN;
-         boolean subs = own && this.of.picked().stream().anyMatch(r -> r.points().stream().anyMatch(Point::sub));
-         List<Line> out = new ArrayList<>();
-         out.add(new Line("Waypoint names", t.label + " codes cannot carry waypoint names.", t.names, () -> l.exportIncludeNames, b -> l.exportIncludeNames = b));
-         out.add(new Line("Waypoint colors", t.label + " codes cannot carry waypoint colors.", t.colors, () -> l.exportIncludeColors, b -> l.exportIncludeColors = b));
-         out.add(new Line("Island", t.label + " codes always keep the island.", own, () -> !own || l.exportIncludeZone, b -> l.exportIncludeZone = b));
-         out.add(new Line("Reach distance", t.label + " codes cannot carry reach distances.", t.radii, () -> l.exportIncludeRadii, b -> l.exportIncludeRadii = b));
-         out.add(new Line("Waypoint appearances", subs ? "Always included, because these routes have subwaypoints." : t.label
-            + " codes cannot carry hidden, through-wall, or subwaypoint settings.", t.flags && !subs, () -> subs || l.exportIncludeWaypointFlags, b -> l.exportIncludeWaypointFlags = b));
-         out.add(new Line("Route settings", t.label + " codes keep the route name, but not the route settings.", t.meta, () -> l.exportIncludeGroupMeta, b -> l.exportIncludeGroupMeta = b));
-         this.rows = out;
-         this.dialog(Math.min(400, this.width - EDGE * 2), EDGE + 9 + 14 + out.size() * HIGH + 12 + BUTTON + EDGE);
-         int y = this.py + EDGE + 23;
-         for (Line r : out) {
-            Knob k = this.add(new Knob(this.px + this.pw - EDGE - 4 - 16, y + 4, 16, 16, Component.literal(r.name), () -> {
-               r.set.accept(!r.on.getAsBoolean());
-               this.prefs.save();
-            }).tick(() -> r.on.getAsBoolean() && (r.can || subs || r.name.equals("Island"))).on(r.can));
-            if (!r.can) {
-               k.setTooltip(Tooltip.create(Component.literal(r.why)));
-            }
-            y += HIGH;
-         }
-         this.add(new Knob(this.px + EDGE, y + 12, this.pw - EDGE * 2, "Done", this::onClose));
-      }
-
-      @Override
-      void paint(GuiGraphicsExtractor g, int mx, int my) {
-         int x = this.px + EDGE;
-         int right = this.px + this.pw - EDGE;
-         g.text(this.font, this.title, x, this.py + EDGE, TEXT, false);
-         g.fill(x, this.py + EDGE + 13, right, this.py + EDGE + 14, accent());
-         int y = this.py + EDGE + 23;
-         for (int i = 0; i < this.rows.size(); i++) {
-            if (i % 2 == 0) {
-               g.fill(x, y, right, y + HIGH, SUBTLE);
-            }
-            g.text(this.font, this.rows.get(i).name, x + 6, y + 8, this.rows.get(i).can ? TEXT : MUTED, false);
-            y += HIGH;
-         }
-      }
    }
 }

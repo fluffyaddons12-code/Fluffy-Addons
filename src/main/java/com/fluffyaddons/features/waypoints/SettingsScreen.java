@@ -1,244 +1,193 @@
 package com.fluffyaddons.features.waypoints;
 
+import com.fluffyaddons.core.ui.Draw;
+import com.fluffyaddons.core.ui.Fonts;
+import com.fluffyaddons.core.ui.PixelIcons;
+import com.fluffyaddons.core.ui.QuadBatch;
+import com.fluffyaddons.core.ui.Scenery;
+import com.fluffyaddons.core.ui.Theme;
+import com.fluffyaddons.core.ui.Thumbs;
+import com.fluffyaddons.core.ui.TypeBox;
+import com.fluffyaddons.core.ui.Ui;
+import com.fluffyaddons.core.ui.WindowScreen;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonPrimitive;
 import com.mojang.blaze3d.platform.InputConstants;
-import com.mojang.blaze3d.platform.cursor.CursorTypes;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.TreeMap;
-import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.EditBox;
-import net.minecraft.client.gui.components.Tooltip;
-import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.network.chat.Component;
 
-/** All settings, or the look of one zone, route or waypoint. */
+/** All settings, or the look of one zone, route or point. */
 final class SettingsScreen extends Menu {
-   private static final int ROW = 24;
-   private static final int LINE = 22;
-   private static final int CAPTION = 18;
-   private static final int CONTROL = 140;
-   private static final int TOP = EDGE + 9 + GAP;
-   private static final int ROWS_TOP = TOP + 4 + BUTTON + GAP;
+   private static final int NAV = 106;
+   private static final int SCENE = 74;
    private static final String RECENT = "Recent";
+   private static final String CHANGED = "Changed";
+   private static final String ADDING = "Adding points";
+   /** What the pages and the sections of the look are called here. */
+   private static final Map<String, String> NAMES = Map.of("Waypoints", ADDING, "Routes & progression", "Routes", "Waypoint", "Boxes",
+      "Previous & next", "Before and after", "Beacon beams", "Beams", "Route lines", "Lines");
    private static final LinkedHashSet<String> recent = new LinkedHashSet<>();
-   private static String lastPage = "";
+   private static String lastPage = "Boxes";
 
-   private record Page(String name, Icon icon, List<Options.Option> options) {
+   /** @param look whether it's about how things look, which every zone, route and point can have its own of */
+   private record Page(String name, boolean look, List<Options.Option> options) {
    }
 
-   private record Row(Options.Option option, String page, int y, int height, boolean head, boolean child, boolean lastChild, AbstractWidget control, Dot dot) {
-   }
-
-   /** The small square that puts a setting back. */
-   private static final class Dot extends net.minecraft.client.gui.components.Button {
-      Dot(int x, Runnable run) {
-         super(x, 0, 12, BUTTON, Component.literal("Reset"), b -> run.run(), DEFAULT_NARRATION);
-      }
-
-      @Override
-      protected void extractContents(GuiGraphicsExtractor g, int mx, int my, float dt) {
-         int x = this.getX() + 4;
-         int y = this.getY() + 8;
-         g.fill(x, y, x + 4, y + 4, this.isHoveredOrFocused() ? TEXT : accent());
-         if (this.isHovered()) {
-            g.requestCursor(CursorTypes.POINTING_HAND);
-         }
-      }
+   /** @param page where a found setting is from, or "" */
+   private record Row(Options.Option option, String page, boolean child) {
    }
 
    /** null: the settings that count everywhere. */
    private final Scope scope;
    private Look look;
    private final List<Page> pages = new ArrayList<>();
-   private final List<Row> rows = new ArrayList<>();
+   private List<Row> rows = List.of();
    private String page = "";
    private String search = "";
    private EditBox searchBox;
-   private Knob switcher;
    private final Scroll scroll = new Scroll();
-   private int bottom;
-   private int sideRight;
    private boolean peek;
    private String jump = "";
    private long jumpUntil;
-   private boolean rebuild;
 
    SettingsScreen(Screen parent, Scope scope) {
-      super(scope == null ? "Waypoints Settings" : "Appearance", parent);
+      super(scope == null ? "Waypoint settings" : "Look", parent, 500, 322);
       this.scope = scope;
-      this.page = scope == null ? lastPage : scope.count() > 0 ? "Changed" : "";
+      this.page = scope == null ? lastPage : scope.count() > 0 ? CHANGED : "";
    }
 
    static SettingsScreen appearance(Screen parent) {
       SettingsScreen s = new SettingsScreen(parent, null);
-      s.page = lastPage = "Appearance";
+      s.page = lastPage = "Boxes";
       return s;
    }
 
    private Look now() {
-      return this.scope == null ? this.prefs.all : this.look;
+      return this.scope == null ? this.prefs.all : this.scope.look();
    }
 
    // ----- pages -----
 
    private void pages() {
       this.pages.clear();
-      if (this.scope == null) {
-         if (!recent.isEmpty()) {
-            List<Options.Option> list = new ArrayList<>();
-            recent.forEach(k -> list.addFirst(Options.get(k)));
-            this.pages.add(new Page(RECENT, Icon.CLOCK, list));
-         }
-         Options.PAGES.forEach(p -> this.pages.add(new Page(p.name, Icon.of(p.icon), p.options)));
-         return;
-      }
-      Map<String, Icon> icons = Map.of("Waypoint", Icon.MARKER, "Previous & next", Icon.PREV_NEXT, "Labels", Icon.TAG, "Tracers", Icon.TRACER,
-         "Beacon beams", Icon.BEACON, "Route lines", Icon.ROUTE);
+      List<Page> after = new ArrayList<>();
       List<Options.Option> changed = new ArrayList<>();
       List<Options.Option> other = new ArrayList<>();
       for (Options.Page p : Options.PAGES) {
-         List<Options.Option> into = other;
+         boolean looks = p.name.equals("Appearance");
+         List<Options.Option> into = null;
          for (Options.Option o : p.options) {
-            if (o.kind() == Options.Kind.CAPTION && p.name.equals("Appearance")) {
+            if (o.kind() == Options.Kind.CAPTION && looks) {
                into = new ArrayList<>();
-               this.pages.add(new Page(o.label(), icons.get(o.label()), into));
-            } else if (o.own() && this.scope.has(o.key())) {
-               into.add(o);
+               this.pages.add(new Page(NAMES.getOrDefault(o.label(), o.label()), true, into));
+            } else if (this.scope == null) {
+               if (looks) {
+                  into.add(o);
+               }
+            } else if (o.kind() != Options.Kind.CAPTION && o.own() && this.scope.has(o.key())) {
+               (looks ? into : other).add(o);
                if (this.scope.set(o.key())) {
                   changed.add(o);
                }
             }
          }
+         if (this.scope == null && !looks) {
+            after.add(new Page(NAMES.getOrDefault(p.name, p.name), false, p.options));
+         }
       }
       this.pages.removeIf(p -> p.options.isEmpty());
+      if (this.scope == null) {
+         this.pages.addAll(after);
+         if (!recent.isEmpty()) {
+            List<Options.Option> list = new ArrayList<>();
+            recent.forEach(k -> list.addFirst(Options.get(k)));
+            this.pages.add(new Page(RECENT, false, list));
+         }
+         return;
+      }
       if (!other.isEmpty()) {
-         this.pages.add(new Page("Visibility", Icon.EYE, other));
+         this.pages.add(new Page("When it shows", true, other));
       }
       if (!changed.isEmpty()) {
-         this.pages.addFirst(new Page("Changed", Icon.BRUSH, changed));
+         this.pages.addFirst(new Page(CHANGED, true, changed));
       }
    }
 
    private Page page() {
-      return this.pages.stream().filter(p -> p.name.equals(this.page)).findFirst().orElse(this.pages.getFirst().name.equals(RECENT) ? this.pages.get(1) : this.pages.getFirst());
+      return this.pages.stream().filter(p -> p.name.equals(this.page)).findFirst().orElse(this.pages.getFirst());
    }
 
    private void open(String page) {
-      if (page.equals(this.page) && this.search.isEmpty()) {
-         return;
-      }
       this.page = page;
       if (this.scope == null && !page.equals(RECENT)) {
          lastPage = page;
       }
       this.search = "";
-      this.scroll.to(0);
-      this.rebuildWidgets();
+      this.searchBox.setValue("");
+      this.scroll.top();
+      this.build();
    }
 
-   private boolean appearance() {
-      return this.scope == null && this.page.equals("Appearance") && this.search.isEmpty();
-   }
-
-   // ----- building -----
-
-   private int mainX() {
-      return this.sideRight + GAP;
-   }
-
-   private int mainRight() {
-      return this.width - EDGE;
+   private static boolean mixed(Page p) {
+      return p.name.equals(RECENT) || p.name.equals(CHANGED);
    }
 
    @Override
    protected void init() {
-      this.look = this.scope == null ? null : this.scope.look();
-      this.pages();
-      this.page = this.page().name;
-      this.sideRight = EDGE + (this.width - EDGE * 2 - 156 - GAP >= 340 ? 156 : 36);
-      List<Foot> feet = new ArrayList<>();
-      if (!this.peek && (this.scope != null || this.appearance())) {
-         if (this.scope != null) {
-            Foot reset = foot("Reset look", Icon.RESET, this::reset);
-            reset.knob().hint("Clear what is set at this level. It will follow " + this.scope.parent() + " again.").on(this.scope.count() > 0 || this.scope.level == Scope.Level.ZONE && this.owned(this.scope.zone)[1] + this.owned(this.scope.zone)[2] > 0);
-            feet.add(reset);
-         } else {
-            int[] n = this.owned(null);
-            Foot reset = foot("Reset look everywhere", Icon.RESET, this::resetAll);
-            boolean any = n[0] + n[1] + n[2] > 0;
-            reset.knob().on(any).hint(any ? "Clear the appearance set on every zone, route, and waypoint." : "There are no customized waypoints.");
-            feet.add(reset);
-         }
-         String name = this.scope == null ? "Everywhere" : this.scope.name;
-         Foot copy = foot("Copy look", Icon.SHARE, () -> {
-            this.say(this.scope == null ? Scope.copyAll() : this.scope.copy(), TEXT, 3000);
-            this.rebuild = true;
-         });
-         copy.knob().hint("Copy the settings " + name + " changes, to paste on any other level.");
-         feet.add(copy);
-         if (Scope.copied() != null) {
-            Foot paste = foot("Paste look (" + Scope.copied().size() + ")", Icon.DOWNLOAD, () -> {
-               this.say(this.scope == null ? Scope.pasteAll() : this.scope.paste(), TEXT, 3000);
-               this.rebuild = true;
-            });
-            paste.knob().hint("Set the " + Scope.copied().size() + " settings copied from " + Scope.copiedFrom() + " on " + name + ". Its other settings stay as they are.");
-            feet.add(paste);
-         }
-      }
-      if (this.minecraft.level != null && (this.scope != null || this.appearance())) {
-         feet.add(foot(this.peek ? "Show settings" : "Peek", this.peek ? Icon.EYE_OFF : Icon.EYE, () -> {
-            this.peek = !this.peek;
-            this.rebuildWidgets();
-         }));
-      }
-      this.bottom = this.height - this.footer(feet, foot("Done", null, this::onClose)) - EDGE;
-      this.rows.clear();
-      if (this.peek) {
-         return;
-      }
-      int right = this.mainRight();
-      this.switcher = null;
-      if (this.appearance() || this.scope != null && this.scope.level == Scope.Level.ZONE) {
-         String label = "Editing: " + (this.scope == null ? "Everywhere" : this.scope.name);
-         int w = Math.min(Math.max(this.font.width(label) + 34, Popup.width(this.font, this.zones())), (right - this.mainX()) / 2);
-         this.switcher = this.add(new Knob(right - GAP - w, TOP + 4, w, label, () -> this.popup.open(this.font, this.zones(), this.switcher.getX(),
-            TOP + 28, w, this.mainX(), TOP, this.mainRight(), this.height - FOOTER)).select());
-         right = this.switcher.getX();
-      }
-      int searchW = Math.clamp(right - this.mainX() - GAP * 2 - 56 - (this.switcher == null ? 90 : 0), 60, 240);
-      boolean typing = this.searchBox != null && this.searchBox.isFocused();
-      this.searchBox = this.field(this.mainX() + GAP, TOP + 4, searchW, this.search, "Search settings", 64);
-      this.searchBox.setTooltip(Tooltip.create(Component.literal("Ctrl+F")));
-      this.searchBox.moveCursorToEnd(false);
-      this.searchBox.setResponder(s -> {
+      super.init();
+      this.searchBox = this.searchBox("Search settings", this.search, s -> {
          this.search = s;
-         this.scroll.to(0);
-         this.rebuild = true;
+         this.scroll.top();
+         this.build();
       });
-      this.add(new Knob(this.mainX() + GAP + searchW + 4, TOP + 4, 52, "Clear", () -> {
-         this.search = "";
-         this.rebuildWidgets();
-      }).on(!this.search.isEmpty()));
-      if (typing) {
-         this.setFocused(this.searchBox);
-      }
-      this.rows();
-      this.placeRows();
+      this.build();
    }
 
-   private List<Popup.Item> zones() {
-      Popup.Items items = new Popup.Items();
+   @Override
+   protected String heading() {
+      return this.scope == null ? this.title.getString() : "Look of " + plain(this.scope.name);
+   }
+
+   private static String plain(String s) {
+      return Texts.styled(s).getString();
+   }
+
+   /** What shows, worked out again after every change: settings fold others away. */
+   private void build() {
+      this.look = this.now();
+      this.pages();
+      List<Row> out = new ArrayList<>();
+      if (!this.search.isBlank()) {
+         this.found().forEach(f -> out.add(new Row(f.option, f.page, false)));
+      } else {
+         Page p = this.page();
+         this.page = p.name;
+         boolean mixed = mixed(p);
+         for (Options.Option o : p.options) {
+            boolean folded = !mixed && o.parent() != null && p.options.contains(o.parent());
+            if (!folded || o.parent().unfolds(this.look)) {
+               out.add(new Row(o, "", folded && !o.under().equals("enabled")));
+            }
+         }
+      }
+      this.rows = out;
+   }
+
+   private String home(Options.Option o) {
+      return this.pages.stream().filter(p -> !mixed(p) && p.options.contains(o)).map(Page::name).findFirst().orElse("");
+   }
+
+   private List<Line> zones() {
+      Items items = new Items();
       items.add("Everywhere", "", this.scope == null ? Icon.CHECK : null, () -> {
          if (this.scope != null) {
             this.go(this.parent instanceof SettingsScreen s && s.scope == null ? s : appearance(this.parent));
@@ -271,92 +220,7 @@ final class SettingsScreen extends Menu {
       return items;
    }
 
-   private void rows() {
-      Look l = this.now();
-      int y = 0;
-      if (!this.search.isBlank()) {
-         for (Found f : this.found()) {
-            this.rows.add(this.row(f.option, f.page, y, false, false, false));
-            y += ROW;
-         }
-      } else {
-         Page p = this.page();
-         boolean mixed = p.name.equals(RECENT) || p.name.equals("Changed");
-         List<Options.Option> shown = p.options.stream().filter(o -> mixed || o.parent() == null || !p.options.contains(o.parent()) || o.parent().unfolds(l)).toList();
-         for (int i = 0; i < shown.size(); i++) {
-            Options.Option o = shown.get(i);
-            if (o.kind() == Options.Kind.CAPTION) {
-               y += i > 0 ? EDGE : 0;
-               this.rows.add(new Row(o, "", y, CAPTION, false, false, false, null, null));
-               y += CAPTION;
-               continue;
-            }
-            // (The dungeon switch heads the whole page, so what is under it isn't indented.)
-            boolean child = !mixed && !o.under().isEmpty() && !o.under().equals("enabled") && p.options.contains(o.parent());
-            boolean head = !mixed && o.heads();
-            if (i > 0 && shown.get(i - 1).kind() != Options.Kind.CAPTION && !child && (head || !shown.get(i - 1).under().isEmpty() && o.under().isEmpty()) && !mixed) {
-               y += EDGE;
-            }
-            boolean last = child && (i + 1 == shown.size() || !shown.get(i + 1).under().equals(o.under()));
-            this.rows.add(this.row(o, mixed ? this.home(o) : "", y, head, child, last));
-            y += ROW;
-         }
-      }
-      this.scroll.size(this.bottom - ROWS_TOP, y + 8);
-   }
-
-   private String home(Options.Option o) {
-      for (Page p : this.pages) {
-         if (!p.name.equals(RECENT) && !p.name.equals("Changed") && p.options.contains(o)) {
-            return p.name;
-         }
-      }
-      return "";
-   }
-
-   private int wide() {
-      int main = this.mainRight() - 10 - this.mainX() - GAP;
-      return Math.min(CONTROL, Math.max(60, main - 18 - Math.max(40, main / 2)));
-   }
-
-   private Row row(Options.Option o, String page, int y, boolean head, boolean child, boolean last) {
-      Look l = this.now();
-      int w = this.wide();
-      int right = this.mainRight() - 10;
-      AbstractWidget control = switch (o.kind()) {
-         case SWITCH -> new Knob(right - 20, 0, 20, o.label(), () -> this.set(o, new JsonPrimitive(!(Boolean)this.now().get(o.key()))))
-            .tick(() -> (Boolean)this.now().get(o.key()));
-         case CHOICE -> new Knob(right - w, 0, w, choice(o, l), () -> {
-            int i = 0;
-            while (i < o.values().length && !o.values()[i].equals(this.now().get(o.key()))) {
-               i++;
-            }
-            Object next = o.values()[(i + 1) % o.values().length];
-            this.set(o, next instanceof Number n ? new JsonPrimitive(n) : new JsonPrimitive(next.toString()));
-            this.rebuild = true;
-         });
-         case COLOR -> new Knob(right - w, 0, w, "", () -> this.go(new ColorScreen(this, o.label(), (Integer)this.now().get(o.key()),
-            c -> this.set(o, new JsonPrimitive(c))))).chip(() -> (Integer)this.now().get(o.key()));
-         default -> new NumberBox(o, right - w, w);
-      };
-      control.active = o.when().test(l);
-      if (!o.hint().isEmpty()) {
-         control.setTooltip(Tooltip.create(Component.literal(o.hint())));
-      }
-      this.addWidget(control);
-      boolean changed = this.scope != null ? this.scope.set(o.key()) : !l.isDefault(o.key());
-      Dot dot = new Dot(control.getX() - 14, () -> {
-         this.set(o, this.scope != null ? null : Look.DEFAULTS.json(o.key()));
-         this.rebuild = true;
-      });
-      dot.visible = changed;
-      Look back = this.scope != null ? this.scope.inherited() : Look.DEFAULTS;
-      String from = this.scope == null ? "" : this.scope.source(o.key());
-      dot.setTooltip(Tooltip.create(Component.literal(this.scope != null ? "Set here. Click to use " + value(o, back) + " from " + (from.isEmpty() ? "Global" : from) + "."
-         : "Modified (default: " + value(o, back) + ")\nClick to reset this setting.")));
-      this.addWidget(dot);
-      return new Row(o, page, y, ROW, head, child, last, control, dot);
-   }
+   // ----- values -----
 
    private static String choice(Options.Option o, Look l) {
       for (int i = 0; i < o.values().length; i++) {
@@ -372,8 +236,8 @@ final class SettingsScreen extends Menu {
       return switch (o.kind()) {
          case SWITCH -> (Boolean)v ? "on" : "off";
          case CHOICE -> choice(o, l);
-         case COLOR -> ColorScreen.code((Integer)v);
-         default -> counts(o) && ((Number)v).intValue() >= 33 ? "All" : Texts.number(((Number)v).doubleValue());
+         case COLOR -> Texts.code((Integer)v);
+         default -> number(o, ((Number)v).doubleValue());
       };
    }
 
@@ -381,56 +245,108 @@ final class SettingsScreen extends Menu {
       return o.key().endsWith("WaypointCount");
    }
 
-   /** Takes what is typed as soon as it is a number in range; leaving it shows the value in use again. */
-   private final class NumberBox extends EditBox {
-      private boolean showing = true;
+   private static boolean part(Options.Option o) {
+      return o.min() >= 0 && o.max() == 1;
+   }
 
-      NumberBox(Options.Option o, int x, int w) {
-         super(SettingsScreen.this.font, x, 0, w, BUTTON, Component.literal(o.label()));
-         this.setMaxLength(24);
-         this.option = o;
-         this.show();
-         this.setResponder(s -> {
-            if (this.showing) {
-               return;
+   /** Labels hold the range and unit in brackets; those show at the value instead. */
+   private static String name(Options.Option o) {
+      return o.label().replaceFirst("\\s*\\([^)]*\\)$", "");
+   }
+
+   private static String number(Options.Option o, double v) {
+      String label = o.label();
+      if (counts(o) && v >= 33) {
+         return "All";
+      }
+      if (v == 0 && (label.contains("0 = unlimited") || o.key().equals("routeMaxRenderDistance"))) {
+         return "No limit";
+      }
+      if (part(o)) {
+         return Math.round(v * 100) + "%";
+      }
+      String n = Texts.number(v);
+      return n + (label.contains("(blocks") ? n.equals("1") ? " block" : " blocks" : label.contains("(px") ? " px" : label.contains("(sec") ? "s" : label.contains("(ms") ? " ms"
+         : label.contains("%)") ? "%" : "");
+   }
+
+   /** The step of a slider, or 0 when the range is too wide for one. */
+   private static double step(Options.Option o) {
+      double wide = o.max() - o.min();
+      return wide > 5000 ? 0 : wide == 5000 ? 50 : o.kind() == Options.Kind.WHOLE ? 1 : wide <= 1 ? 0.05 : wide < 5 ? 0.05 : wide < 20 ? 0.5 : 0.5;
+   }
+
+   private void put(Options.Option o, double v) {
+      double fine = Math.round(Math.clamp(v, o.min(), o.max()) * 1000) / 1000.0;
+      if (fine != ((Number)this.look.get(o.key())).doubleValue()) {
+         this.set(o, o.kind() == Options.Kind.WHOLE ? new JsonPrimitive((int)fine) : new JsonPrimitive(fine));
+      }
+   }
+
+   /** A small box to type a number in. */
+   private void type(Options.Option o, int right, int y) {
+      TypeBox box = new TypeBox(12);
+      double v = ((Number)this.look.get(o.key())).doubleValue();
+      box.value = Texts.number(part(o) ? v * 100 : v);
+      Popup p = new Popup() {
+         private boolean fresh = true;
+
+         @Override
+         protected void draw(WindowScreen s, GuiGraphicsExtractor g, int mx, int my) {
+            Theme.popup(g, this.x, this.y, this.w, this.h);
+            box.draw(g, SettingsScreen.this.font, this.x + 5, this.y + 5, this.w - 10, 18, "Number", false);
+            boolean fine = this.read() != null;
+            SettingsScreen.this.centerText(g, fine ? "Enter to use it" : "Out of range", this.x, this.y + 28, this.w, fine ? DIM : Ui.BAD);
+         }
+
+         private Double read() {
+            String s = box.value.strip().replace(',', '.').replace("%", "");
+            if (counts(o) && s.equalsIgnoreCase("all")) {
+               return 33.0;
             }
-            Double v = this.read(s);
-            if (v != null && v != ((Number)now().get(o.key())).doubleValue()) {
-               set(o, o.kind() == Options.Kind.WHOLE ? new JsonPrimitive(v.intValue()) : new JsonPrimitive(v));
+            try {
+               double d = Double.parseDouble(s) / (part(o) ? 100 : 1);
+               return Double.isFinite(d) && d >= o.min() && d <= o.max() && (o.kind() != Options.Kind.WHOLE || d == Math.rint(d)) ? d : null;
+            } catch (NumberFormatException e) {
+               return null;
             }
-         });
-      }
-
-      private final Options.Option option;
-
-      private Double read(String s) {
-         if (counts(this.option) && s.strip().equalsIgnoreCase("all")) {
-            return 33.0;
          }
-         try {
-            double v = Double.parseDouble(s.strip().replace(',', '.'));
-            boolean fine = Double.isFinite(v) && v >= this.option.min() && v <= this.option.max() && (this.option.kind() != Options.Kind.WHOLE || v == Math.rint(v));
-            return fine ? v : null;
-         } catch (NumberFormatException e) {
-            return null;
-         }
-      }
 
-      private void show() {
-         this.showing = true;
-         this.setValue(value(this.option, now()));
-         this.moveCursorToStart(false);
-         this.showing = false;
-      }
-
-      @Override
-      public void setFocused(boolean focused) {
-         boolean was = this.isFocused();
-         super.setFocused(focused);
-         if (was && !focused) {
-            this.show();
+         @Override
+         protected boolean typing() {
+            return true;
          }
-      }
+
+         @Override
+         protected void type(CharacterEvent e) {
+            if (this.fresh) {
+               // Like a selected text: the first letter replaces it.
+               box.value = "";
+               this.fresh = false;
+            }
+            box.type(e);
+         }
+
+         @Override
+         protected void key(KeyEvent e) {
+            if (e.key() == InputConstants.KEY_ESCAPE || enter(e)) {
+               Double d = this.read();
+               box.focus(false);
+               SettingsScreen.this.closePopup();
+               if (d != null && enter(e)) {
+                  SettingsScreen.this.put(o, d);
+               }
+            } else if (box.erase(e)) {
+               this.fresh = false;
+            }
+         }
+
+         @Override
+         protected void release() {
+         }
+      };
+      this.putPopup(p, right - 96, y, 96, 42);
+      box.focus(true);
    }
 
    // ----- changing -----
@@ -438,7 +354,6 @@ final class SettingsScreen extends Menu {
    private void set(Options.Option o, JsonElement value) {
       if (this.scope != null) {
          this.scope.set(o.key(), value);
-         this.look = this.scope.look();
       } else {
          Look l = this.prefs.all;
          double radius = l.defaultReachRadius;
@@ -460,10 +375,8 @@ final class SettingsScreen extends Menu {
             recent.removeFirst();
          }
       }
-      // Boxes you type in stay; everything else can change what else shows.
-      if (o.kind() != Options.Kind.NUMBER && o.kind() != Options.Kind.WHOLE) {
-         this.rebuild = true;
-      }
+      this.look = this.now();
+      this.build();
    }
 
    /** How many zones, routes and waypoints have a look of their own, in one zone (and what it counts for) or everywhere. */
@@ -493,36 +406,21 @@ final class SettingsScreen extends Menu {
       this.prefs.save();
       this.library.changed();
       this.library.refresh();
-      this.rebuild = true;
+      this.build();
    }
 
    private void reset() {
-      String title = "Reset the look of " + this.scope.name + "?";
-      if (this.scope.level != Scope.Level.ZONE) {
-         this.go(new AskScreen(this, title, "Clears " + this.scope.count() + " settings set here. The look will follow " + this.scope.parent() + " again.", "Reset", () -> {
+      if (this.scope != null && this.scope.level != Scope.Level.ZONE) {
+         this.confirm("Reset this look?", "Clears the " + Texts.count(this.scope.count(), "setting") + " set here. It follows " + this.scope.parent() + " again.", "Reset", () -> {
             this.scope.clear();
-            this.rebuild = true;
-         }));
+            this.build();
+         });
          return;
       }
-      int[] n = this.owned(this.scope.zone);
-      this.go(new AskScreen(this, title, "This clears the custom appearance set on " + n[0] + " zones, " + n[1] + " routes, and " + n[2]
-         + " waypoints here. They will inherit global appearance. This cannot be undone.", "Reset", () -> this.clearOwned(this.scope.zone)));
-   }
-
-   private void resetAll() {
-      int[] n = this.owned(null);
-      this.go(new AskScreen(this, "Reset all appearances?", "This clears the custom appearance set on " + n[0] + " zones, " + n[1] + " routes, and " + n[2]
-         + " waypoints. They will inherit global appearance. This cannot be undone.", "Reset", () -> this.clearOwned(null)));
-   }
-
-   @Override
-   public void tick() {
-      super.tick();
-      if (this.rebuild) {
-         this.rebuild = false;
-         this.rebuildWidgets();
-      }
+      String zone = this.scope == null ? null : this.scope.zone;
+      int[] n = this.owned(zone);
+      this.confirm(zone == null ? "Reset every own look?" : "Reset the look here?", "Clears the own look of " + Texts.count(n[0], "island") + ", " + Texts.count(n[1], "route") + " and "
+         + Texts.count(n[2], "point") + ", so they look like everywhere else. This can't be undone.", "Reset", () -> this.clearOwned(zone));
    }
 
    // ----- searching -----
@@ -563,16 +461,15 @@ final class SettingsScreen extends Menu {
    }
 
    private void jumpTo(Options.Option o) {
-      this.search = "";
-      this.page = this.home(o);
-      lastPage = this.scope == null ? this.page : lastPage;
+      this.open(this.home(o));
       this.jump = o.key();
       this.jumpUntil = System.currentTimeMillis() + 1500;
-      this.rebuildWidgets();
+      int y = 0;
       for (Row r : this.rows) {
          if (r.option.key().equals(o.key())) {
-            this.scroll.to(r.y - Math.max(0, (this.bottom - ROWS_TOP - r.height) / 3));
+            this.scroll.show(y, high(r) + 60);
          }
+         y += high(r);
       }
    }
 
@@ -589,207 +486,316 @@ final class SettingsScreen extends Menu {
    }
 
    @Override
-   public void extractBackground(GuiGraphicsExtractor g, int mx, int my, float dt) {
+   protected void drawBehind(GuiGraphicsExtractor g) {
       if (!this.peek && !this.preview()) {
-         super.extractBackground(g, mx, my, dt);
-      }
-   }
-
-   private void placeRows() {
-      for (Row r : this.rows) {
-         if (r.control != null) {
-            int y = ROWS_TOP + r.y - this.scroll.at;
-            r.control.setY(y + 2);
-            r.dot.setY(y + 2);
-            r.control.visible = y + r.height > ROWS_TOP && y < this.bottom;
-            r.dot.visible = r.control.visible && (this.scope != null ? this.scope.set(r.option.key()) : !this.prefs.all.isDefault(r.option.key()));
-         }
+         super.drawBehind(g);
       }
    }
 
    @Override
-   void paint(GuiGraphicsExtractor g, int mx, int my) {
+   protected void drawFrame(GuiGraphicsExtractor g) {
+      if (!this.peek) {
+         super.drawFrame(g);
+      }
+   }
+
+   @Override
+   public void onClose() {
       if (this.peek) {
-         return;
+         this.peek = false;
+      } else {
+         super.onClose();
       }
-      boolean preview = this.preview();
-      g.fill(0, 0, this.width, this.height, faded(preview ? 0x20000000 : SURFACE));
-      if (preview) {
-         g.fill(0, 0, this.width, TOP, faded(0x800E1014));
-         g.fill(0, this.bottom, this.width, this.height, faded(0x800E1014));
-      }
-      int titleW = this.scope == null ? this.clip(g, this.title.getString(), EDGE, EDGE, this.width / 2 - EDGE, TEXT) : this.scopeTitle(g);
-      String hint = !this.status().isEmpty() ? this.status() : this.scope == null ? "" : String.join(" › ", this.scope.path()) + " › " + plain(this.scope.name);
-      int room = this.width - EDGE * 3 - titleW;
-      if (this.font.width(hint) > room) {
-         hint = this.font.plainSubstrByWidth(hint, Math.max(0, room));
-      }
-      g.text(this.font, hint, this.width - EDGE - this.font.width(hint), EDGE, this.status().isEmpty() ? DIM : TEXT, false);
-      this.side(g, mx, my, preview);
-      int x = this.mainX();
-      int right = this.mainRight();
-      g.fill(x, TOP, right, this.bottom, faded(preview ? 0x800E1014 : SUBTLE));
-      if (!this.search.isBlank()) {
-         String n = this.rows.isEmpty() ? "No matches" : this.rows.size() + (this.rows.size() == 1 ? " match" : " matches");
-         int end = (this.switcher == null ? right : this.switcher.getX()) - GAP;
-         g.text(this.font, n, end - this.font.width(n), TOP + 10, DIM, false);
-         if (this.rows.isEmpty()) {
-            g.text(this.font, "No matching settings.", x + GAP, ROWS_TOP + 8, TEXT, false);
-         }
-      }
-   }
-
-   private static String plain(String s) {
-      return Texts.styled(s).getString();
-   }
-
-   private int scopeTitle(GuiGraphicsExtractor g) {
-      g.text(this.font, "Appearance", EDGE, EDGE, TEXT, false);
-      int x = EDGE + this.font.width("Appearance") + GAP;
-      int color = this.scope.color < 0 ? accent() : 0xFF000000 | readable(this.scope.color);
-      Icon icon = this.scope.level == Scope.Level.ZONE ? Icon.GLOBE : this.scope.level == Scope.Level.POINT ? Icon.MARKER : Icon.ROUTE;
-      String name = (this.scope.level != Scope.Level.ZONE && RoomRoutes.isRoom(this.scope.zone) ? RoomRoutes.name(this.scope.zone) + " · " : "") + plain(this.scope.name);
-      int textX = x + 20;
-      name = this.font.plainSubstrByWidth(name, Math.max(20, this.width / 2 - textX - 6));
-      int right = textX + this.font.width(name) + 5;
-      g.fill(x, EDGE - 4, right, EDGE + 12, color & 0xFFFFFF | 0x2E000000);
-      g.outline(x, EDGE - 4, right - x, 16, color & 0xFFFFFF | 0xA0000000);
-      icon.draw(g, x + 2, EDGE - 4, color);
-      g.text(this.font, name, textX, EDGE, color, false);
-      return right - EDGE;
    }
 
    /** Dark colours are lifted so their name can be read. */
    static int readable(int rgb) {
       double light = (0.2126 * (rgb >> 16 & 255) + 0.7152 * (rgb >> 8 & 255) + 0.0722 * (rgb & 255)) / 255;
-      return light >= 0.45 ? rgb & 0xFFFFFF : com.fluffyaddons.core.ui.Theme.mix(0xFF000000 | rgb, 0xFFFFFFFF, (float)((0.45 - light) / (1 - light))) & 0xFFFFFF;
-   }
-
-   private int sideAt(double mx, double my) {
-      int i = (int)Math.floor((my - ROWS_TOP) / LINE);
-      return mx >= EDGE && mx < this.sideRight && my >= ROWS_TOP && my < this.bottom - 4 && i < this.pages.size() ? i : -1;
-   }
-
-   private void side(GuiGraphicsExtractor g, int mx, int my, boolean preview) {
-      boolean slim = this.sideRight - EDGE < 156;
-      g.fill(EDGE, TOP, this.sideRight, this.bottom, faded(preview ? 0x800E1014 : SURFACE));
-      g.fill(this.sideRight, TOP, this.sideRight + 1, this.bottom, BORDER);
-      if (!slim) {
-         g.text(this.font, this.scope == null ? "Categories" : "Sections", EDGE + GAP, TOP + 10, DIM, false);
-      }
-      Map<String, Integer> counts = new HashMap<>();
-      if (!this.search.isBlank()) {
-         this.rows.forEach(r -> counts.merge(r.page, 1, Integer::sum));
-      }
-      int over = this.sideAt(mx, my);
-      g.enableScissor(EDGE, ROWS_TOP, this.sideRight, this.bottom - 4);
-      for (int i = 0; i < this.pages.size(); i++) {
-         Page p = this.pages.get(i);
-         int y = ROWS_TOP + i * LINE;
-         boolean chosen = this.search.isBlank() && p.name.equals(this.page);
-         boolean hot = i == over;
-         if (chosen || hot) {
-            g.fill(EDGE, y, this.sideRight, y + LINE, chosen ? SELECTED : HOVER);
-         }
-         if (chosen) {
-            g.fill(EDGE, y, EDGE + 2, y + LINE, accent());
-         }
-         int ink = chosen ? accent() : hot ? TEXT : MUTED;
-         String name = p.name.equals("Changed") ? "Changed here (" + p.options.size() + ")" : p.name;
-         if (slim) {
-            p.icon.draw(g, EDGE + 2, y, this.sideRight - EDGE - 2, LINE, ink);
-         } else {
-            p.icon.draw(g, EDGE + 10, y + 3, ink);
-            Integer n = counts.get(p.name);
-            int room = this.sideRight - GAP - EDGE - 30;
-            if (n != null) {
-               String s = String.valueOf(n);
-               room -= this.font.width(s) + 4;
-               g.text(this.font, s, this.sideRight - GAP - this.font.width(s), y + 7, MUTED, false);
-            }
-            this.clip(g, name, EDGE + 30, y + 7, room, chosen ? TEXT : DIM);
-         }
-         if (hot) {
-            g.requestCursor(CursorTypes.POINTING_HAND);
-            if (slim) {
-               g.setTooltipForNextFrame(this.font, Component.literal(name), mx, my);
-            }
-         }
-      }
-      g.disableScissor();
-   }
-
-   /** Up to where a row's name may go. */
-   private static int nameEnd(Row r) {
-      return r.control.getX() - 18;
+      return light >= 0.45 ? rgb & 0xFFFFFF : Theme.mix(0xFF000000 | rgb, 0xFFFFFFFF, (float)((0.45 - light) / (1 - light))) & 0xFFFFFF;
    }
 
    @Override
-   void over(GuiGraphicsExtractor g, int mx, int my) {
+   protected void draw(GuiGraphicsExtractor g) {
       if (this.peek) {
+         int bw = this.buttonW("Show the settings", PixelIcons.EYE);
+         this.button(g, (this.width - bw) / 2, 8, bw, 19, "Show the settings", PixelIcons.EYE, true, () -> this.peek = false);
          return;
       }
-      this.placeRows();
-      boolean inside = my >= ROWS_TOP && my < this.bottom;
-      int hx = inside ? mx : -1;
-      int hy = inside ? my : -1;
-      Look l = this.now();
-      g.enableScissor(this.mainX(), ROWS_TOP, this.mainRight(), this.bottom);
-      for (Row r : this.rows) {
-         int y = ROWS_TOP + r.y - this.scroll.at;
-         if (y + r.height > ROWS_TOP && y < this.bottom) {
-            this.draw(g, r, y, l, hx, hy);
-         }
+      int nav = this.w < 420 ? 84 : NAV;
+      this.side(g, this.left() - 4, this.top(), nav);
+      Page page = this.page();
+      boolean looks = this.search.isBlank() && (page.look || this.scope != null);
+      int x = this.left() + nav + 10;
+      int w = this.right() - 6 - x;
+      int y = this.top();
+      int bottom = this.bottom();
+      if (looks) {
+         this.lookBar(g, x, bottom - 19, w);
+         bottom -= 26;
       }
-      g.disableScissor();
-      this.scroll.draw(g, this.mainRight() - 2, ROWS_TOP, mx, my);
+      if (this.search.isBlank() && page.look && !page.name.equals(CHANGED) && this.h > 280) {
+         this.scene(g, x, y, w, SCENE);
+         y += SCENE + 7;
+      }
+      if (this.rows.isEmpty()) {
+         this.centerText(g, "Nothing found", x, y + 30, w, DIM);
+      }
+      int top = this.beginScroll(g, this.scroll, x - 9, y, w + 9, bottom - y);
+      int ry = top;
+      for (Row r : this.rows) {
+         int h = high(r);
+         if (ry + h > y && ry < bottom) {
+            this.row(g, r, x, ry, w);
+         }
+         ry += h;
+      }
+      this.endScroll(g, this.scroll, ry - top);
+      this.drawSaid(g);
    }
 
-   private void draw(GuiGraphicsExtractor g, Row r, int y, Look l, int mx, int my) {
-      int left = this.mainX();
-      int x = left + GAP + (r.child ? 28 : 0);
-      if (r.control == null) {
-         g.text(this.font, Component.literal(r.option.label()).withStyle(ChatFormatting.BOLD), x, y + 5, MUTED, false);
+   private void side(GuiGraphicsExtractor g, int x, int y, int w) {
+      boolean labels = this.scope == null && this.h > 300;
+      if (labels) {
+         this.text(g, "Look", x + 8, y + 4, DIM);
+         y += 15;
+      }
+      boolean looks = true;
+      int line = Math.min(18, (this.bottom() - y - (labels ? 20 : 5)) / this.pages.size());
+      for (Page p : this.pages) {
+         if (looks && !p.look) {
+            looks = false;
+            y += 5;
+            if (labels) {
+               this.text(g, "Rules", x + 8, y + 4, DIM);
+               y += 15;
+            }
+         }
+         String name = p.name.equals(CHANGED) ? "Changed (" + p.options.size() + ")" : line < 18 && p.name.equals("Before and after") ? "Before, after" : p.name;
+         this.nav(g, x, y, w, line - 1, name, this.search.isBlank() && p.name.equals(this.page), () -> this.open(p.name));
+         y += line;
+      }
+   }
+
+   /** Whose look it is, and what can be done with the whole of it. */
+   private void lookBar(GuiGraphicsExtractor g, int x, int y, int w) {
+      int right = x + w;
+      boolean any = this.scope != null && this.scope.level != Scope.Level.ZONE ? this.scope.count() > 0 : java.util.Arrays.stream(this.ownedNow()).sum() > 0;
+      this.small(g, right -= 19, y, 19, Icon.RESET, this.scope == null ? "Reset every island's, route's and point's own look" : "Reset this look", any, false, this::reset);
+      if (Scope.copied() != null) {
+         this.small(g, right -= 22, y, 19, Icon.DOWNLOAD, "Paste the " + Scope.copied().size() + " settings copied from " + plain(Scope.copiedFrom()), true, false, () -> {
+            this.say(this.scope == null ? Scope.pasteAll() : this.scope.paste(), TEXT, SHORT);
+            this.build();
+         });
+      }
+      this.small(g, right -= 22, y, 19, Icon.SHARE, "Copy this look, to paste it on another island, route or point", true, false,
+         () -> this.say(this.scope == null ? Scope.copyAll() : this.scope.copy(), TEXT, SHORT));
+      if (this.minecraft.level != null) {
+         this.small(g, right -= 22, y, 19, Icon.EYE, "Hide the menu to see it", true, false, () -> this.peek = true);
+      }
+      if (this.scope == null || this.scope.level == Scope.Level.ZONE) {
+         String label = this.scope == null ? "Everywhere" : this.scope.name;
+         int bw = Math.min(right - 8 - x, Fonts.width(this.font, label) + 26);
+         Theme.button(g, x, y, bw, 19, this.over(x, y, bw, 19) ? 1.0F : 0.0F, false);
+         this.fit(g, label, x + 8, y + 6, bw - 24, TEXT);
+         PixelIcons.DOWN.draw(g, x + bw - 13, y + 8, DIM);
+         if (this.over(x, y, bw, 19)) {
+            this.tip("An island can have its own look");
+         }
+         this.hit(x, y, bw, 19, () -> this.openActions(this.zones(), x, y - 60));
+      } else {
+         this.fit(g, "Otherwise like " + this.scope.parent(), x, y + 6, right - 8 - x, DIM);
+      }
+   }
+
+   private int[] ownedAt;
+   private int ownedVersion = -1;
+
+   /** Counted again only when the routes changed; it is asked for every frame. */
+   private int[] ownedNow() {
+      if (this.ownedAt == null || this.ownedVersion != this.library.version) {
+         this.ownedVersion = this.library.version;
+         this.ownedAt = this.owned(this.scope == null ? null : this.scope.zone);
+      }
+      return this.ownedAt;
+   }
+
+   private static int high(Row r) {
+      return r.option.kind() == Options.Kind.CAPTION ? 22 : slides(r.option) ? 27 : 20;
+   }
+
+   private static boolean slides(Options.Option o) {
+      return (o.kind() == Options.Kind.NUMBER || o.kind() == Options.Kind.WHOLE) && step(o) > 0;
+   }
+
+   private void row(GuiGraphicsExtractor g, Row r, int x, int y, int w) {
+      Options.Option o = r.option;
+      if (o.kind() == Options.Kind.CAPTION) {
+         this.label(g, name(o), x, y + 11);
          return;
       }
-      boolean on = r.option.when().test(l);
-      r.control.active = on;
-      if (r.option.key().equals(this.jump) && System.currentTimeMillis() < this.jumpUntil) {
-         g.fill(left + 1, y, this.mainRight() - 8, y + r.height, SELECTED);
-         g.fill(left + 1, y, left + 3, y + r.height, accent());
-      }
-      if (this.scope != null && this.scope.set(r.option.key())) {
-         g.fill(left + 1, y + 3, left + 3, y + r.height - 3, accent());
-      }
-      int end = nameEnd(r);
-      if (!r.page.isEmpty()) {
-         if (in(mx, my, x, y, end - x, r.height)) {
-            g.requestCursor(CursorTypes.POINTING_HAND);
-         }
-         String chip = r.page + " >";
-         g.text(this.font, chip, x, y + 8, MUTED, false);
-         x += this.font.width(chip) + 6;
-      }
-      if (r.head) {
-         arrow(g, x + 4, y + 12, r.option.unfolds(l) ? 2 : 1, DIM);
-         x += 14;
+      int h = high(r);
+      if (o.key().equals(this.jump) && System.currentTimeMillis() < this.jumpUntil) {
+         Draw.roundFill(g, x - 5, y, w + 8, h, Math.min(Theme.radius(), 6), Theme.raised());
       }
       if (r.child) {
-         int guide = left + GAP + 14;
-         g.fill(guide, y, guide + 1, y + (r.lastChild ? 13 : r.height), BORDER);
-         g.fill(guide, y + 12, x - 6, y + 13, BORDER);
+         x += 10;
+         w -= 10;
       }
-      String tag = r.page.isEmpty() ? this.tag(r.option.key()) : "";
-      if (!tag.isEmpty()) {
-         tag = this.font.plainSubstrByWidth(tag, Math.max(0, (end - x) / 2));
-         end -= this.font.width(tag);
-         g.text(this.font, tag, end, y + 8, MUTED, false);
-         end -= 4;
+      boolean on = o.when().test(this.look);
+      boolean own = this.scope != null ? this.scope.set(o.key()) : !this.look.isDefault(o.key());
+      boolean over = this.over(x - 9, y, w + 9, h);
+      String name = name(o);
+      Object v = this.look.get(o.key());
+      if (!on) {
+         // Nothing to change right now: another setting switches it off.
+         this.fit(g, name, x, y + 7, w - 60, Theme.fade(DIM, 0.55F));
+         this.rightText(g, value(o, this.look), x + w, y + 7, Theme.fade(DIM, 0.55F));
+      } else {
+         switch (o.kind()) {
+            case SWITCH -> this.toggle(g, x, y, w, name, (Boolean)v, b -> this.set(o, new JsonPrimitive(b)));
+            case CHOICE -> this.choice(g, x, y, w, name, o.choices(), List.of(o.values()).indexOf(v), i -> {
+               Object to = o.values()[i];
+               this.set(o, to instanceof Number n ? new JsonPrimitive(n) : new JsonPrimitive(to.toString()));
+            });
+            case COLOR -> {
+               this.fit(g, name, x, y + 7, w - 40, TEXT);
+               this.color(g, x + w - 28, y + 3, 28, 14, false, () -> 0xFF000000 | (Integer)this.look.get(o.key()), c -> this.set(o, new JsonPrimitive(c & 0xFFFFFF)));
+            }
+            default -> {
+               String shown = value(o, this.look);
+               int vw = Fonts.width(this.font, shown);
+               if (slides(o)) {
+                  this.slider(g, x, y, w, name, shown, o.min(), o.max(), step(o), () -> ((Number)this.look.get(o.key())).doubleValue(), d -> this.put(o, d));
+                  int vx = x + w - vw;
+                  if (this.over(vx - 3, y, vw + 6, 12)) {
+                     this.tip("Click to type it");
+                  }
+                  this.hit(vx - 3, y, vw + 6, 12, () -> this.type(o, vx + vw, y + 14));
+               } else {
+                  int bw = Math.max(54, vw + 16);
+                  int bx = x + w - bw;
+                  this.fit(g, name, x, y + 7, w - bw - 8, TEXT);
+                  Draw.roundFill(g, bx, y + 2, bw, 16, Math.min(Theme.radius(), 6), this.over(bx, y + 2, bw, 16) ? Theme.raised() : Theme.sunken());
+                  this.centerText(g, shown, bx, y + 6, bw, LIGHT);
+                  this.hit(bx, y + 2, bw, 16, () -> this.type(o, bx + bw, y + 20));
+               }
+            }
+         }
       }
-      Component label = Component.literal(r.option.label());
-      clip(g, this.font, r.head ? label.copy().withStyle(ChatFormatting.BOLD) : label, x, y + 8, Math.max(12, end - x), r.head ? TEXT : !on ? MUTED : r.child ? DIM : TEXT);
-      r.control.extractRenderState(g, mx, my, 0);
-      r.dot.extractRenderState(g, mx, my, 0);
+      int nw = Math.min(Fonts.width(this.font, name), w - 60);
+      if (!r.page.isEmpty()) {
+         int px = x + nw + 7;
+         String page = "in " + r.page;
+         if (px + Fonts.width(this.font, page) < x + w - 95) {
+            this.text(g, page, px, y + (slides(o) && on ? 3 : 7), DIM);
+            if (this.over(px, y, 80, 16)) {
+               this.tip("Go there");
+            }
+            this.hit(px, y, Fonts.width(this.font, page), 16, () -> this.jumpTo(o));
+         }
+      }
+      if (own) {
+         Draw.roundFill(g, x - 8, y + (slides(o) && on ? 5 : 9), 4, 4, 2, Theme.accent());
+         Look back = this.scope != null ? this.scope.inherited() : Look.DEFAULTS;
+         if (this.over(x - 9, y, 8, h)) {
+            this.tip((this.scope != null ? "Set here. Click for " : "Changed. Click for ") + value(o, back) + " again");
+         }
+         this.hit(x - 9, y, 8, h, () -> this.set(o, this.scope != null ? null : Look.DEFAULTS.json(o.key())));
+      }
+      if (over && this.over(x, y, nw, slides(o) ? 13 : h)) {
+         String tag = this.tag(o.key());
+         String tip = o.hint() + (tag.isEmpty() ? "" : (o.hint().isEmpty() ? "" : " ") + (this.scope != null ? "From " + plain(tag) + "." : tag + "."));
+         if (!tip.isEmpty()) {
+            this.tip(tip);
+         }
+      }
+   }
+
+   /** Two points as they look with these settings. */
+   private void scene(GuiGraphicsExtractor g, int x, int y, int w, int h) {
+      Look l = this.look;
+      if (!Thumbs.draw(g, "scenery", x, y, w, h, () -> new Thumbs.Pixels(Scenery.day(192, 108), 192, 108))) {
+         Draw.roundFill(g, x, y, w, h, 0, Theme.card());
+      }
+      g.enableScissor(x, y, x + w, y + h);
+      int base = this.scope != null && this.scope.color >= 0 ? this.scope.color : l.defaultWaypointColor;
+      int first = l.colorSequenceWaypointsByRole ? l.sequenceCurrentWaypointColor : base;
+      int second = l.colorSequenceWaypointsByRole ? l.sequenceNextWaypointColor : base;
+      double dim = l.dimSequenceContextWaypoints ? l.sequenceContextOpacity : 1;
+      int ax = x + w * 3 / 10;
+      int ay = y + h - 15;
+      int bx = x + w * 7 / 10;
+      int by = y + h - 25;
+      QuadBatch b = QuadBatch.begin();
+      if (l.showRouteLines) {
+         slope(b, ax, ay, bx, by, 2, Theme.fade(0xFF000000 | l.routeLineColor, (float)l.routeLineOpacity));
+      }
+      if (l.showTracer) {
+         int c = l.matchTracerToWaypointColor ? first : l.tracerColor;
+         slope(b, x + w / 2, y + h / 2, ax, ay, Math.max(1, (int)Math.round(l.tracerThickness / 2)), Theme.fade(0xFF000000 | c, (float)l.tracerOpacity));
+      }
+      if (l.beaconBeamMode != Look.Beam.OFF) {
+         beam(b, ax, y, ay, first, 1);
+         if (l.beaconBeamMode == Look.Beam.ALL_VISIBLE) {
+            beam(b, bx, y, by, second, dim);
+         }
+      }
+      box(b, l, ax, ay, (int)Math.round(9 * l.waypointMarkerScale), first, 1);
+      box(b, l, bx, by, (int)Math.round(6 * l.waypointMarkerScale), second, dim);
+      b.submit(g);
+      this.tag(g, l, ax, ay - 8 - (int)Math.round(9 * l.waypointMarkerScale), "Bridge", "24m", first);
+      this.tag(g, l, bx, by - 8 - (int)Math.round(6 * l.waypointMarkerScale), "Lava springs", "51m", second);
+      g.disableScissor();
+      Draw.roundOutline(g, x - 1, y - 1, w + 2, h + 2, Math.min(Theme.radius(), 6), Theme.bg());
+   }
+
+   private static void beam(QuadBatch b, int x, int top, int bottom, int rgb, double part) {
+      b.fill(x - 3, top, x + 4, bottom, Theme.fade(0xFF000000 | rgb, (float)(0.3 * part)));
+      b.fill(x - 1, top, x + 2, bottom, Theme.fade(0xFF000000 | rgb, (float)(0.75 * part)));
+   }
+
+   private static void box(QuadBatch b, Look l, int cx, int cy, int r, int rgb, double part) {
+      if (l.boxStyle.fill()) {
+         b.fill(cx - r, cy - r, cx + r, cy + r, Theme.fade(0xFF000000 | rgb, (float)(l.beaconOpacity * part)));
+      }
+      if (l.boxStyle.lines()) {
+         int c = Theme.fade(0xFF000000 | (l.matchWaypointOutlineToWaypointColor ? rgb : l.waypointOutlineColor), (float)(l.waypointOutlineOpacity * part));
+         int t = Math.clamp((int)Math.round(l.waypointOutlineThickness / 2), 1, Math.max(1, r));
+         b.fill(cx - r, cy - r, cx + r, cy - r + t, c);
+         b.fill(cx - r, cy + r - t, cx + r, cy + r, c);
+         b.fill(cx - r, cy - r + t, cx - r + t, cy + r - t, c);
+         b.fill(cx + r - t, cy - r + t, cx + r, cy + r - t, c);
+      }
+   }
+
+   private static void slope(QuadBatch b, int x0, int y0, int x1, int y1, int t, int color) {
+      int n = Math.max(1, Math.min(Math.abs(x1 - x0), Math.abs(y1 - y0)));
+      for (int i = 0; i < n; i++) {
+         int ax = x0 + (x1 - x0) * i / n, cx = x0 + (x1 - x0) * (i + 1) / n;
+         int ay = y0 + (y1 - y0) * i / n, cy = y0 + (y1 - y0) * (i + 1) / n;
+         b.fill(Math.min(ax, cx), Math.min(ay, cy), Math.max(Math.max(ax, cx), Math.min(ax, cx) + t), Math.max(Math.max(ay, cy), Math.min(ay, cy) + t), color);
+      }
+   }
+
+   private void tag(GuiGraphicsExtractor g, Look l, int cx, int bottom, String name, String distance, int rgb) {
+      if (!l.anyLabel()) {
+         return;
+      }
+      String text = (l.showWaypointNames ? name : "") + (l.showWaypointNames && l.showWaypointDistances ? " " : "") + (l.showWaypointDistances ? distance : "");
+      if (text.isEmpty()) {
+         return;
+      }
+      float size = (float)Math.clamp(l.labelScale, 0.5, 2);
+      int tw = this.font.width(text);
+      int color = Theme.fade(0xFF000000 | (l.matchWaypointTextToWaypointColor ? rgb : l.labelTextColor), (float)Math.max(0.05, l.labelOpacity));
+      g.pose().pushMatrix();
+      g.pose().translate(cx, bottom);
+      g.pose().scale(size, size);
+      if (l.showLabelBackdrop) {
+         g.fill(-tw / 2 - 3, -11, tw / 2 + 3, 1, 0x80000000);
+      }
+      g.text(this.font, text, -tw / 2, -9, color, l.showLabelTextShadow);
+      g.pose().popMatrix();
    }
 
    /** Who else decides about a setting. */
@@ -804,84 +810,15 @@ final class SettingsScreen extends Menu {
    // ----- input -----
 
    @Override
-   boolean press(MouseButtonEvent e, boolean twice) {
-      if (this.peek) {
-         return false;
-      }
-      if (this.scroll.press(e.x(), e.y())) {
-         return true;
-      }
-      int i = this.sideAt(e.x(), e.y());
-      if (i >= 0) {
-         click();
-         this.open(this.pages.get(i).name);
-         return true;
-      }
-      if (e.y() >= ROWS_TOP && e.y() < this.bottom) {
-         for (Row r : this.rows) {
-            int y = ROWS_TOP + r.y - this.scroll.at;
-            if (!r.page.isEmpty() && in(e.x(), e.y(), this.mainX(), y, nameEnd(r) - this.mainX(), r.height)) {
-               this.jumpTo(r.option);
-               return true;
-            }
-         }
-      }
-      return false;
-   }
-
-   /** Rows that are scrolled out of sight can't be clicked. */
-   @Override
-   public java.util.Optional<GuiEventListener> getChildAt(double mx, double my) {
-      boolean inside = my >= ROWS_TOP && my < this.bottom;
-      for (GuiEventListener c : this.children()) {
-         if (c.isMouseOver(mx, my) && (inside || this.rows.stream().noneMatch(r -> r.control == c || r.dot == c))) {
-            return java.util.Optional.of(c);
-         }
-      }
-      return java.util.Optional.empty();
-   }
-
-   @Override
-   public boolean mouseDragged(MouseButtonEvent e, double dx, double dy) {
-      return this.scroll.drag(e.y()) || super.mouseDragged(e, dx, dy);
-   }
-
-   @Override
-   public boolean mouseReleased(MouseButtonEvent e) {
-      this.scroll.release();
-      return super.mouseReleased(e);
-   }
-
-   @Override
-   boolean wheel(double mx, double my, double by) {
-      if (!this.peek && mx >= this.mainX()) {
-         this.scroll.wheel(by, ROW);
-      }
-      return true;
-   }
-
-   @Override
    boolean key(KeyEvent e, boolean typing) {
       if (this.peek) {
          return false;
       }
       if (e.key() == InputConstants.KEY_F && e.hasControlDown()) {
          this.setFocused(this.searchBox);
+         this.searchBox.setFocused(true);
          return true;
       }
-      if (typing) {
-         return false;
-      }
-      int page = this.bottom - ROWS_TOP - ROW;
-      switch (e.key()) {
-         case InputConstants.KEY_PAGEUP -> this.scroll.to(this.scroll.at - page);
-         case InputConstants.KEY_PAGEDOWN -> this.scroll.to(this.scroll.at + page);
-         case InputConstants.KEY_HOME -> this.scroll.to(0);
-         case InputConstants.KEY_END -> this.scroll.to(Integer.MAX_VALUE);
-         default -> {
-            return false;
-         }
-      }
-      return true;
+      return false;
    }
 }

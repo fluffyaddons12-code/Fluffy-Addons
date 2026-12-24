@@ -1,54 +1,55 @@
 package com.fluffyaddons.features.mogslayers;
 
+import com.fluffyaddons.core.ui.Draw;
+import com.fluffyaddons.core.ui.FluffyScreen;
 import com.fluffyaddons.core.ui.Fonts;
+import com.fluffyaddons.core.ui.PixelIcons;
 import com.fluffyaddons.core.ui.Theme;
+import com.fluffyaddons.core.ui.WindowScreen;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.network.chat.Component;
 
 /** Every rank with the aura it takes, yours marked. Opened from Mogblock's settings. */
-final class RanksScreen extends Screen {
-   private static final int COL = 170, ROW = 14, PAD = 10, TOP = 30;
-   private final Screen parent;
+final class RanksScreen extends WindowScreen {
+   private static final int ROW = 21;
    private final String[] from = new String[Aura.FROM.length];
+   private final Scroll scroll = new Scroll();
+   private boolean opened;
 
    RanksScreen(Screen parent) {
-      super(Component.literal("Mogblock Ranks"));
-      this.parent = parent;
-      for (int i = 0; i < this.from.length; i++) this.from[i] = Aura.number(Aura.FROM[i]);
+      super("Mogblock Ranks", parent, 260, 300);
+      for (int i = 0; i < this.from.length; i++) this.from[i] = "at " + Aura.number(Aura.FROM[i]) + " aura";
    }
 
    @Override
-   public void onClose() {
-      this.minecraft.gui.setScreen(this.parent);
-   }
-
-   @Override
-   public boolean isPauseScreen() {
-      return false;
-   }
-
-   @Override
-   public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float dt) {
-      super.extractRenderState(g, mx, my, dt);
-      int n = this.from.length, half = (n + 1) / 2;
-      int w = COL * 2 + PAD * 3, h = TOP + half * ROW + PAD;
-      float s = Math.min(1F, Math.min((this.width - 8F) / w, (this.height - 8F) / h));
-      g.pose().pushMatrix();
-      g.pose().translate((this.width - w * s) / 2, (this.height - h * s) / 2);
-      g.pose().scale(s, s);
-      Theme.panel(g, 0, 0, w, h);
-      Fonts.text(g, this.font, "Mogblock Ranks", PAD, 11, 0xFFF2EEF9, false);
+   protected void draw(GuiGraphicsExtractor g) {
       boolean on = Aura.on();
-      int mine = on ? Aura.rank(Aura.own()) : -1;
-      String have = on ? Aura.progress(Aura.own()) : "Aura is off";
-      Fonts.text(g, this.font, have, w - PAD - Fonts.width(this.font, have), 11, 0xFFA9A1BA, false);
-      for (int i = 0; i < n; i++) {
-         int x = PAD + i / half * (COL + PAD), y = TOP + i % half * ROW;
-         if (i == mine) g.fill(x - 4, y - 3, x + COL + 4, y + ROW - 4, Theme.cardHover());
-         Fonts.text(g, this.font, Aura.TITLES[i], x, y, 0xFF000000 | Aura.COLORS[i], false);
-         Fonts.text(g, this.font, this.from[i], x + COL - Fonts.width(this.font, this.from[i]), y, 0xFFA9A1BA, false);
+      long own = on ? Aura.own() : 0;
+      int mine = on ? Aura.rank(own) : -1;
+      int x = this.left(), w = this.right() - x, y = this.top();
+      int foot = this.bottom() - 21, h = foot - 7 - y;
+      if (!this.opened) {
+         this.opened = true;
+         this.scroll.show(Math.max(0, mine) * ROW + ROW * 3, 1);
       }
-      g.pose().popMatrix();
+      int top = this.beginScroll(g, this.scroll, x, y, w, h);
+      for (int i = 0; i < this.from.length; i++) {
+         int ry = top + i * ROW;
+         if (ry + ROW < y || ry > y + h) continue;
+         if (i == mine) Draw.roundFill(g, x, ry, w, ROW - 2, Math.min(Theme.radius(), 6), Theme.raised());
+         int color = 0xFF000000 | Aura.COLORS[i];
+         PixelIcons.CAT.centered(g, x + 5, ry, 16, ROW - 2, color);
+         String right = i == mine ? "Your rank" : this.from[i];
+         int rw = Fonts.width(this.font, right);
+         this.fit(g, Aura.TITLES[i], x + 28, ry + 6, w - 42 - rw, color);
+         this.text(g, right, x + w - 8 - rw, ry + 6, i == mine ? FluffyScreen.TEXT : FluffyScreen.TEXT_DIM);
+      }
+      this.endScroll(g, this.scroll, this.from.length * ROW - 2);
+      if (on) {
+         Theme.bar(g, x, foot + 1, w, 4, Aura.toNext(own), Theme.accent());
+         this.fit(g, Aura.progress(own), x, foot + 11, w, FluffyScreen.TEXT_DIM);
+      } else {
+         this.fit(g, "Aura is off", x, foot + 11, w, FluffyScreen.TEXT_DIM);
+      }
    }
 }

@@ -276,7 +276,7 @@ public final class Theme {
    /** On/off switch; t runs from 0 (off) to 1 (on). The knob is grey while off, so only what's on stands out. */
    public static void toggle(GuiGraphicsExtractor g, int x, int y, float t) {
       int r = Math.min(radius(), 5);
-      Draw.roundFill(g, x, y, SWITCH_W, SWITCH_H, r, mix(groove(), accent(), t));
+      Draw.roundFill(g, x, y, SWITCH_W, SWITCH_H, r, mix(mix(groove(), 0xFFFFFFFF, 0.08F), accent(), t));
       Draw.roundFill(g, x + 2 + Math.round((SWITCH_W - 11) * FluffyScreen.ease(t)), y + 2, 7, 7, Math.min(r, 3), mix(FluffyScreen.TEXT_DIM, onAccent(), t));
    }
 

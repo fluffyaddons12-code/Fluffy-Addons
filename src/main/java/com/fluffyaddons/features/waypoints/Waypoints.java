@@ -343,8 +343,7 @@ public final class Waypoints extends Feature {
       Minecraft mc = Minecraft.getInstance();
       Screen back = this.left;
       this.left = null;
-      if (back == null || back instanceof ListScreen && !this.leftAt.equals(this.library.hereOrUnknown())
-         || back instanceof RouteScreen editor && !editor.exists()) {
+      if (back == null || back instanceof ListScreen && !this.leftAt.equals(this.library.hereOrUnknown())) {
          back = new ListScreen(null);
       }
       mc.gui.setScreen(back);
@@ -417,7 +416,7 @@ public final class Waypoints extends Feature {
    // ----- menus -----
 
    void openEditor(Route r, Point p) {
-      RouteScreen screen = new RouteScreen(new ListScreen(null), r);
+      ListScreen screen = ListScreen.of(r);
       if (p != null) {
          screen.select(r.indexOf(p));
       }

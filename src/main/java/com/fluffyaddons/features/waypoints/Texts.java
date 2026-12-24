@@ -86,4 +86,15 @@ final class Texts {
    static String number(double v) {
       return v == Math.rint(v) ? String.valueOf((long)v) : String.valueOf(Math.round(v * 100) / 100.0);
    }
+
+   /** A color as "#4FE05A". */
+   static String code(int rgb) {
+      return String.format("#%06X", rgb & 0xFFFFFF);
+   }
+
+   /** The color of "#4FE05A" or "4fe05a", or -1. */
+   static int read(String s) {
+      String t = s.strip().replaceFirst("^#", "");
+      return t.matches("[0-9a-fA-F]{6}") ? Integer.parseInt(t, 16) : -1;
+   }
 }

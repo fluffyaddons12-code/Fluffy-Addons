@@ -1,7 +1,13 @@
 package com.fluffyaddons.features.waypoints;
 
+import com.fluffyaddons.core.ui.Draw;
+import com.fluffyaddons.core.ui.Fonts;
+import com.fluffyaddons.core.ui.PixelIcons;
+import com.fluffyaddons.core.ui.Theme;
+import com.fluffyaddons.core.ui.TypeBox;
+import com.fluffyaddons.core.ui.Ui;
+import com.fluffyaddons.core.ui.WindowScreen;
 import com.mojang.blaze3d.platform.InputConstants;
-import com.mojang.blaze3d.platform.cursor.CursorTypes;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
@@ -12,31 +18,32 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Consumer;
 import java.util.stream.Collectors;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 
-/** The first menu: the routes of one island. */
-final class ListScreen extends Menu {
-   private static final int TOP = 38;
-   private static final int ROWS_TOP = TOP + 4 + BUTTON + GAP;
-   private static final int ROW = 24;
-   private static final int PITCH = 26;
-   private static final int CHIP_W = 54;
-   private static final int CHIP_H = 14;
-   private static final long NOTICE_MS = 2500;
-   private static final int TEMP = 0xFF58C878;
-   private static final int DUNGEON = 0xFFFF8A8A;
+/** The waypoint window: the routes of one island on the left, the chosen one on the right. */
+final class ListScreen extends RouteEditor {
+   private static final int LIST_W = 196;
+   private static final int HEAD_H = 21;
+   private static final int ROW = 27;
+   private static final int GREEN = 0xFF7FE6A6;
+   private static final int ROOM = 0xFFFF8A8A;
 
    /** The view you left, for as long as you stay on the same island. */
    private static String keptAt;
    private static String kept;
 
    /** A folder, a room's header, or a route (with a room: the only route of it, drawn as the room). */
-   private record Row(Folder folder, String room, Route route, int indent, int count) {
+   private record Row(Folder folder, String room, Route route, int count, int y, int h) {
+      boolean inside() {
+         return this.route != null && this.room == null && this.folder != null;
+      }
    }
 
    private record Removed(Route route, int at, Folder folder) {
@@ -46,46 +53,42 @@ final class ListScreen extends Menu {
    private String search = "";
    private EditBox searchBox;
    private final Scroll scroll = new Scroll();
-   private final ZoneList zones = new ZoneList(this);
    private List<Row> rows = List.of();
+   private int contentH;
    private int builtVersion = -1;
    private String builtHere = "";
-   private final LinkedHashSet<Route> selected = new LinkedHashSet<>();
+   private final LinkedHashSet<Route> chosen = new LinkedHashSet<>();
    private Route anchor;
    private Route last;
-   private int bottom;
-   private int selectorX;
-   private int noticeX;
-   private int noticeW;
-   private Knob hideAll;
-   private Knob clear;
-   private Knob moveZone;
-   private Knob delete;
-   private Knob up;
-   private Knob down;
-   private Knob more;
-   private Knob create;
-   private long hideUntil;
-   private long deleteUntil;
-   private long selectUntil;
-   private List<Removed> removed = List.of();
-   private long undoUntil;
-   private Knob undo;
+   /** On a narrow screen the list and the route take turns. */
+   private boolean split;
+   private boolean routePage;
+   private int listY;
+   private int rowsY;
+   private int listH;
 
-   // Dragging a route.
    private Route pressed;
-   private double pressX;
    private double pressY;
    private boolean dragging;
+   private int dragAt;
 
    ListScreen(Screen parent) {
-      super("Waypoints", parent);
+      super("Waypoints", parent, 580, 344);
       String here = this.library.hereOrUnknown();
       this.zone = kept != null && here.equals(keptAt) ? kept : RoomRoutes.isRoom(here) ? ZoneList.ROOMS : here;
    }
 
-   String zone() {
-      return this.zone;
+   /** The window with this route open. */
+   static ListScreen of(Route r) {
+      ListScreen s = new ListScreen(null);
+      Route saved = Editing.saved(r);
+      s.zone = saved.temporary ? ZoneList.TEMPORARY : RoomRoutes.isRoom(saved.zone()) ? ZoneList.ROOMS : saved.zone();
+      s.chosen.add(saved);
+      s.anchor = s.last = saved;
+      s.edit(saved);
+      s.routePage = true;
+      s.keysHere = true;
+      return s;
    }
 
    void show(String zone) {
@@ -93,11 +96,12 @@ final class ListScreen extends Menu {
          this.zone = zone;
          keptAt = this.library.hereOrUnknown();
          kept = zone;
-         this.selected.clear();
+         this.chosen.clear();
          this.anchor = this.last = null;
-         this.scroll.to(0);
+         this.scroll.top();
+         this.routePage = false;
       }
-      this.rebuildWidgets();
+      this.rows();
    }
 
    private boolean temporary() {
@@ -125,11 +129,11 @@ final class ListScreen extends Menu {
    }
 
    private List<Route> selection() {
-      return this.all().stream().filter(this.selected::contains).toList();
+      return this.all().stream().filter(this.chosen::contains).toList();
    }
 
    private Route single() {
-      return this.selected.size() == 1 ? this.selected.getFirst() : null;
+      return this.chosen.size() == 1 ? this.chosen.getFirst() : null;
    }
 
    // ----- rows -----
@@ -160,8 +164,9 @@ final class ListScreen extends Menu {
       this.builtHere = this.library.hereOrUnknown();
       String word = this.search.strip().toLowerCase(Locale.ROOT);
       List<Route> all = this.all();
-      this.selected.retainAll(new HashSet<>(all));
+      this.chosen.retainAll(new HashSet<>(all));
       List<Row> out = new ArrayList<>();
+      this.contentH = 0;
       if (this.dungeon()) {
          Map<String, List<Route>> rooms = new LinkedHashMap<>();
          for (Route r : all) {
@@ -173,10 +178,10 @@ final class ListScreen extends Menu {
          for (String z : order) {
             List<Route> in = rooms.get(z).stream().filter(r -> this.matches(r, word)).sorted(Comparator.comparing(r -> !r.enabled)).toList();
             if (in.size() == 1 && rooms.get(z).size() == 1) {
-               out.add(new Row(null, z, in.getFirst(), 0, 1));
+               this.put(out, null, z, in.getFirst(), 1);
             } else if (!in.isEmpty()) {
-               out.add(new Row(null, z, null, 0, rooms.get(z).size()));
-               in.forEach(r -> out.add(new Row(null, null, r, 12, 0)));
+               this.put(out, null, z, null, rooms.get(z).size());
+               in.forEach(r -> this.put(out, null, null, r, 0));
             }
          }
       } else {
@@ -186,26 +191,48 @@ final class ListScreen extends Menu {
                boolean named = !word.isEmpty() && has(f.name, word);
                List<Route> in = members.stream().filter(r -> named || this.matches(r, word)).toList();
                if (word.isEmpty() || named || !in.isEmpty()) {
-                  out.add(new Row(f, null, null, 0, members.size()));
+                  this.put(out, f, null, null, members.size());
                   if (!f.collapsed || !word.isEmpty()) {
-                     in.forEach(r -> out.add(new Row(f, null, r, 15, 0)));
+                     in.forEach(r -> this.put(out, f, null, r, 0));
                   }
                }
             }
          }
-         all.stream().filter(r -> this.library.folder(r) == null && this.matches(r, word)).forEach(r -> out.add(new Row(null, null, r, 0, 0)));
+         all.stream().filter(r -> this.library.folder(r) == null && this.matches(r, word)).forEach(r -> this.put(out, null, null, r, 0));
       }
       this.rows = out;
-      this.scroll.size(this.bottom - ROWS_TOP, out.isEmpty() ? 0 : out.size() * PITCH + GAP);
+      if (this.chosen.isEmpty() && !out.isEmpty()) {
+         // Something to look at right away: the first route that's shown.
+         List<Route> shown = this.visible();
+         Route first = shown.stream().filter(r -> r.enabled).findFirst().orElse(shown.isEmpty() ? null : shown.getFirst());
+         if (first != null) {
+            this.chosen.add(first);
+            this.anchor = this.last = first;
+         }
+      }
+      this.edit(this.single());
    }
 
-   /** "2/8 done", "complete" or nothing. */
+   private void put(List<Row> out, Folder f, String room, Route r, int count) {
+      int h = r == null ? HEAD_H : ROW;
+      if (r == null && !out.isEmpty()) {
+         this.contentH += 4;
+      }
+      out.add(new Row(f, room, r, count, this.contentH, h));
+      this.contentH += h;
+   }
+
+   private static String subtitle(Route r) {
+      return r.size() == 0 ? "Empty" : Texts.count(r.size(), "point") + (progress(r).isEmpty() ? "" : ", " + progress(r));
+   }
+
+   /** "2/8 done", "done" or nothing. */
    private static String progress(Route r) {
       if (r.all || r.size() == 0) {
          return "";
       }
       if (r.walk.finished()) {
-         return "complete";
+         return "done";
       }
       int total = r.mains(true);
       int done = 0;
@@ -213,22 +240,6 @@ final class ListScreen extends Menu {
          done += !r.get(i).sub() && r.get(i).on() ? 1 : 0;
       }
       return done == 0 || total == 0 ? "" : done + "/" + total + " done";
-   }
-
-   private static String subtitle(Route r) {
-      List<String> parts = new ArrayList<>();
-      if (r.size() == 0) {
-         parts.add("empty");
-      } else {
-         parts.add(Texts.count(r.size(), "waypoint"));
-         if (!progress(r).isEmpty()) {
-            parts.add(progress(r));
-         }
-      }
-      if (r.style != null) {
-         parts.add("own look");
-      }
-      return String.join(" · ", parts);
    }
 
    private int secrets(String room) {
@@ -239,151 +250,51 @@ final class ListScreen extends Menu {
 
    @Override
    protected void init() {
-      this.selectorX = this.width - EDGE - ZoneList.WIDTH;
-      this.add(new Knob(EDGE, 10, 76, "Settings", () -> this.go(new SettingsScreen(this, null))).icon(Icon.GEAR));
-      if (this.zones.isOpen()) {
-         EditBox box = this.field(this.selectorX, 10, ZoneList.WIDTH, this.zones.search(), "Search zones", 64);
-         box.setResponder(this.zones::search);
-         this.zones.place(this.selectorX, 34);
-         this.setFocused(box);
-      } else {
-         this.add(new Knob(this.selectorX, 10, ZoneList.WIDTH, ZoneList.label(this.zone), () -> this.openZones(null)).select());
-      }
-      if (this.dungeon()) {
-         this.add(new Knob(this.selectorX - GAP - BUTTON, 10, BUTTON, "", () -> this.go(new SettingsScreen(this, Scope.zone("dungeon")))).icon(Icon.BRUSH)
-            .hint("Dungeon route appearance"));
-      }
-      this.tools();
-      this.feet();
-      this.rows();
-      this.states();
-   }
-
-   private void openZones(java.util.function.Consumer<String> move) {
-      this.zones.open(this.selectorX, 34, move);
-      this.rebuildWidgets();
-   }
-
-   private void tools() {
-      int left = EDGE + GAP;
-      int right = this.width - EDGE - GAP;
-      boolean movable = this.zone.equals(Zones.ALONE);
-      int full = 80 + (movable ? 92 + GAP : 0);
-      boolean compact = right - left - 52 - 4 - GAP * 2 - full < 120;
-      int hideW = compact ? 24 : 80;
-      int moveW = compact ? 24 : 92;
-      this.hideAll = this.add(new Knob(right - hideW, TOP + 4, hideW, "", this::hideAll).icon(Icon.EYE_OFF));
-      right -= hideW + GAP;
-      this.moveZone = null;
-      if (movable) {
-         this.moveZone = this.add(new Knob(right - moveW, TOP + 4, moveW, compact ? "" : "Move Zone", () -> this.move(this.selection())).icon(Icon.MOVE));
-         right -= moveW + GAP;
-      }
-      int w = Math.clamp(right - left - 56, 80, 180);
-      boolean typing = this.searchBox != null && this.searchBox.isFocused() && !this.zones.isOpen();
-      this.searchBox = this.field(left, TOP + 4, w, this.search, "Search routes", 64);
-      this.searchBox.moveCursorToEnd(false);
-      this.searchBox.setResponder(s -> {
+      super.init();
+      this.split = this.w >= 480;
+      this.searchBox = this.searchBox("Search routes", this.search, s -> {
          this.search = s;
-         this.scroll.to(0);
+         this.scroll.top();
+         this.routePage = false;
          this.rows();
-         this.states();
       });
-      if (typing) {
-         this.setFocused(this.searchBox);
-      }
-      this.clear = this.add(new Knob(left + w + 4, TOP + 4, 52, "Clear", () -> {
-         this.search = "";
-         this.searchBox.setValue("");
-      }));
-      this.noticeX = left + w + 4 + 52 + GAP;
-      this.noticeW = right - this.noticeX;
-      this.undo = this.add(new Knob(this.noticeX, TOP + 4, 40, "Undo", this::undo));
-      this.undo.visible = false;
-   }
-
-   private void feet() {
-      List<Foot> feet = new ArrayList<>();
-      Foot io = foot("Import/Export", Icon.SHARE, () -> this.under(this.more, this.importMenu()));
-      this.more = io.knob();
-      feet.add(io);
-      Foot make = foot("New...", Icon.PLUS, () -> this.under(this.create, this.newMenu()));
-      this.create = make.knob();
-      feet.add(make);
-      this.up = new Knob(0, 0, 0, "", () -> this.step(-1)).icon(Icon.UP).hint("Move up");
-      this.down = new Knob(0, 0, 0, "", () -> this.step(1)).icon(Icon.DOWN).hint("Move down");
-      feet.add(new Foot(this.up, 28));
-      feet.add(new Foot(this.down, 28));
-      Foot trash = foot("Delete", Icon.TRASH, this::deleteClicked);
-      this.delete = trash.knob();
-      feet.add(trash);
-      this.bottom = this.height - this.footer(feet, new Foot(new Knob(0, 0, 0, "Done", this::onClose), 56)) - EDGE;
-   }
-
-   private void under(Knob k, Popup.Items items) {
-      int h = items.size() * 22 + 4;
-      this.popup.open(this.font, items, k.getX(), k.getY() - h - 2, k.getWidth(), EDGE, 4, this.width - EDGE, k.getY());
-   }
-
-   private Popup.Items importMenu() {
-      Popup.Items items = new Popup.Items();
-      items.add("Import from clipboard", "", Icon.DOWNLOAD, this::importClipboard);
-      items.add("Export...", this.selected.isEmpty() ? "" : String.valueOf(this.selected.size()), Icon.EXPORT, this::export);
-      return items;
-   }
-
-   private Popup.Items newMenu() {
-      Popup.Items items = new Popup.Items();
-      items.add("New Route", "", Icon.ROUTE, this::newRoute);
-      items.add("New Folder", "", Icon.FOLDER, !this.temporary() && !this.dungeon(), () -> this.go(new FolderScreen(this, this.zone, null, this.selection())));
-      items.add("Temporary Waypoint Here...", "", Icon.CLOCK, this.minecraft.player != null, () -> this.go(new TempScreen(this)));
-      return items;
+      this.rows();
    }
 
    @Override
    public void tick() {
       super.tick();
-      if (this.builtVersion != this.library.version || !this.builtHere.equals(this.library.hereOrUnknown())) {
+      if (!this.dragging && (this.builtVersion != this.library.version || !this.builtHere.equals(this.library.hereOrUnknown()))) {
          this.rows();
       }
-      this.states();
    }
 
-   private void states() {
-      long now = System.currentTimeMillis();
-      List<Route> shown = this.all();
-      boolean any = shown.stream().anyMatch(r -> r.enabled);
-      boolean narrow = this.hideAll.getWidth() < 40;
-      this.hideAll.label(narrow ? "" : any || shown.isEmpty() ? "Hide All" : "Show All");
-      this.hideAll.icon(any || shown.isEmpty() ? Icon.EYE_OFF : Icon.EYE).ink(now < this.hideUntil ? RED : TEXT);
-      this.hideAll.active = !shown.isEmpty();
-      if (narrow) {
-         this.hideAll.hint(any || shown.isEmpty() ? "Hide All" : "Show All");
+   private boolean alone() {
+      return !this.split && this.routePage;
+   }
+
+   @Override
+   protected boolean back() {
+      return super.back() || this.alone();
+   }
+
+   @Override
+   public void onClose() {
+      if (this.peek) {
+         this.peek = false;
+      } else if (this.alone()) {
+         this.routePage = false;
+      } else {
+         super.onClose();
       }
-      if (this.moveZone != null) {
-         this.moveZone.active = !this.selected.isEmpty();
-         this.moveZone.hint(this.selected.isEmpty() ? "Select one Private World route to move." : this.moveZone.getWidth() < 40 ? "Move Zone" : "");
-      }
-      this.clear.active = !this.search.isEmpty();
-      Route one = this.single();
-      boolean steps = one != null && !one.temporary && this.search.isBlank() && !this.dungeon();
-      this.up.active = steps;
-      this.down.active = steps;
-      this.delete.active = !shown.isEmpty();
-      boolean armed = now < this.deleteUntil && !this.selected.isEmpty();
-      this.delete.label(armed ? "Confirm?" : now < this.selectUntil ? "Select" : "Delete");
-      this.delete.ink(armed ? RED : TEXT);
-      this.delete.hint(armed ? "Double click to delete " + (one != null ? "\"" + one.name + "\"" : this.selected.size() + " selected routes") + "." : "");
-      this.undo.visible = now < this.undoUntil;
    }
 
    // ----- actions -----
 
-   private void changed() {
+   private void refresh() {
       this.library.changed();
       this.library.refresh();
       this.rows();
-      this.states();
    }
 
    private void hideAll() {
@@ -391,75 +302,59 @@ final class ListScreen extends Menu {
       List<Route> shown = all.stream().filter(r -> r.enabled).toList();
       if (shown.isEmpty()) {
          all.forEach(r -> r.enabled = true);
-      } else if (System.currentTimeMillis() < this.hideUntil) {
-         shown.forEach(r -> r.enabled = false);
-         this.hideUntil = 0;
-         this.say("", TEXT, 0);
       } else {
-         this.hideUntil = System.currentTimeMillis() + NOTICE_MS;
-         this.say("Click again to hide " + shown.size() + (shown.size() == 1 ? " shown route." : " shown routes."), RED, NOTICE_MS);
-         this.states();
-         return;
+         shown.forEach(r -> r.enabled = false);
+         this.say("Hid " + Texts.count(shown.size(), "route"), "Undo", () -> this.toggle(shown, true));
       }
-      this.changed();
+      this.refresh();
    }
 
    private void toggle(Collection<Route> routes, boolean on) {
       routes.forEach(r -> r.enabled = on);
-      this.changed();
+      this.refresh();
    }
 
-   private void step(int by) {
-      Route r = this.single();
-      if (r != null && this.library.step(r, by)) {
-         this.rows();
-         this.reveal(r);
+   @Override
+   void deleteRoute() {
+      List<Route> now = this.selection();
+      if (now.isEmpty()) {
+         return;
       }
-   }
-
-   private void deleteClicked() {
-      long now = System.currentTimeMillis();
-      if (this.selected.isEmpty()) {
-         this.selectUntil = now + 1500;
-      } else if (now < this.deleteUntil) {
+      int points = now.stream().mapToInt(Route::size).sum();
+      Route one = now.size() == 1 ? now.getFirst() : null;
+      if (points == 0) {
          this.remove();
          return;
-      } else {
-         this.deleteUntil = now + NOTICE_MS;
       }
-      this.states();
+      this.confirm(one != null ? "Delete " + (one.name.isBlank() ? "this route" : Texts.styled(one.name).getString()) + "?" : "Delete " + now.size() + " routes?",
+         (points == 1 ? "Its point goes too." : "The " + points + " points in " + (one != null ? "it" : "them") + " go too.") + (this.temporary() ? "" : " You can undo it right after."),
+         "Delete", this::remove);
    }
 
    private void remove() {
       List<Route> gone = this.selection();
-      this.deleteUntil = 0;
       if (gone.isEmpty()) {
          return;
       }
+      this.routePage = false;
       if (this.temporary()) {
          this.library.unfocus();
          gone.forEach(this.library.temporaries()::remove);
          this.library.temporaryWent();
-         this.changed();
+         this.refresh();
          return;
       }
-      this.removed = gone.stream().map(r -> new Removed(r, this.library.position(r), this.library.folder(r))).sorted(Comparator.comparingInt(Removed::at)).toList();
+      List<Removed> removed = gone.stream().map(r -> new Removed(r, this.library.position(r), this.library.folder(r))).sorted(Comparator.comparingInt(Removed::at)).toList();
       gone.forEach(this.library::remove);
-      this.selected.clear();
-      this.say(gone.size() == 1 ? "Deleted \"" + gone.getFirst().name + "\"" : "Deleted " + gone.size() + " routes", TEXT, 10000);
-      this.undoUntil = System.currentTimeMillis() + 10000;
-      this.changed();
-   }
-
-   private void undo() {
-      // From the front, so each one's old place counts the ones before it.
-      this.removed.forEach(r -> this.library.restore(r.route, r.at, r.folder));
-      this.selected.clear();
-      this.removed.forEach(r -> this.selected.add(r.route));
-      this.say(this.removed.size() == 1 ? "Restored \"" + this.removed.getFirst().route.name + "\"" : "Restored " + this.removed.size() + " routes", TEXT, NOTICE_MS);
-      this.undoUntil = 0;
-      this.removed = List.of();
-      this.changed();
+      this.chosen.clear();
+      this.say(gone.size() == 1 ? "Deleted " + Texts.styled(gone.getFirst().name).getString() : "Deleted " + gone.size() + " routes", "Undo", () -> {
+         // From the front, so each one's old place counts the ones before it.
+         removed.forEach(r -> this.library.restore(r.route, r.at, r.folder));
+         this.chosen.clear();
+         removed.forEach(r -> this.chosen.add(r.route));
+         this.refresh();
+      });
+      this.refresh();
    }
 
    private void newRoute() {
@@ -467,12 +362,12 @@ final class ListScreen extends Menu {
       if (this.dungeon() || this.temporary()) {
          z = this.library.hereOrUnknown();
          if (this.dungeon() && !RoomRoutes.isRoom(z)) {
-            this.say("Stand in a detected dungeon room to create a room route.", YELLOW, NOTICE_MS);
+            this.say("Stand in a dungeon room to make a route for it.", Ui.WARN, SHORT);
             return;
          }
       }
       if (z.equals(Zones.UNKNOWN)) {
-         this.say("Choose a route zone first.", YELLOW, NOTICE_MS);
+         this.say("Choose an island first.", Ui.WARN, SHORT);
          return;
       }
       Set<String> taken = this.library.in(z).stream().map(r -> r.name.strip()).collect(Collectors.toSet());
@@ -483,12 +378,15 @@ final class ListScreen extends Menu {
       Route r = this.library.create("Route " + n, z);
       this.library.edited(r);
       this.library.refresh();
+      if (!this.belongs(r)) {
+         this.show(z);
+      }
+      this.search = "";
+      this.searchBox.setValue("");
+      this.rows();
       this.pick(r);
-      this.edit(r);
-   }
-
-   private void edit(Route r) {
-      this.go(new RouteScreen(this, r));
+      this.reveal(r);
+      this.routePage = true;
    }
 
    private void importClipboard() {
@@ -499,10 +397,9 @@ final class ListScreen extends Menu {
          }
          String to = done.routes().getFirst().zone();
          this.show(RoomRoutes.isRoom(to) ? ZoneList.ROOMS : to);
-         this.selected.clear();
-         done.routes().stream().filter(this::belongs).forEach(this.selected::add);
+         this.chosen.clear();
+         done.routes().stream().filter(this::belongs).forEach(this.chosen::add);
          this.rows();
-         this.states();
          this.reveal(done.routes().getFirst());
       });
    }
@@ -512,7 +409,7 @@ final class ListScreen extends Menu {
       if (now.isEmpty()) {
          now = this.visible().isEmpty() ? this.all() : this.visible();
          if (now.isEmpty()) {
-            this.say("Nothing to export in " + ZoneList.label(this.zone) + ".", YELLOW, NOTICE_MS);
+            this.say("Nothing to share in " + ZoneList.label(this.zone) + ".", Ui.WARN, SHORT);
             return;
          }
          this.go(new ExportScreen(this, now, ZoneList.label(this.zone)));
@@ -525,13 +422,14 @@ final class ListScreen extends Menu {
 
    private void move(List<Route> routes) {
       if (routes.isEmpty()) {
-         this.say("Select one Private World route to move.", YELLOW, NOTICE_MS);
-      } else if (routes.stream().anyMatch(r -> RoomRoutes.isRoom(r.zone()))) {
-         this.say("Dungeon room routes use room-local coordinates and cannot move to an island.", YELLOW, NOTICE_MS);
+         return;
+      }
+      if (routes.stream().anyMatch(r -> RoomRoutes.isRoom(r.zone()))) {
+         this.say("Dungeon room routes can't move to an island.", Ui.WARN, SHORT);
       } else if (routes.stream().anyMatch(r -> r.temporary)) {
-         this.say("Temporary routes cannot be moved.", YELLOW, NOTICE_MS);
+         this.say("Temporary routes can't be moved.", Ui.WARN, SHORT);
       } else {
-         this.openZones(z -> {
+         this.openZones((int)this.clickX, (int)this.clickY, z -> {
             routes.forEach(r -> {
                this.library.put(r, null, null);
                r.moveTo(z);
@@ -539,12 +437,28 @@ final class ListScreen extends Menu {
             this.library.changed();
             this.library.refresh();
             this.show(z);
-            this.selected.addAll(routes);
+            this.chosen.clear();
+            this.chosen.addAll(routes);
             this.rows();
-            this.states();
-            this.say("Moved " + (routes.size() == 1 ? "\"" + routes.getFirst().name + "\"" : routes.size() + " routes") + " to " + Zones.name(z) + ".", TEXT, NOTICE_MS);
+            this.say("Moved " + (routes.size() == 1 ? routes.getFirst().name : routes.size() + " routes") + " to " + Zones.name(z), TEXT, SHORT);
          });
       }
+   }
+
+   private void newFolder(List<Route> put) {
+      if (this.temporary() || this.dungeon()) {
+         this.say("Folders are for the routes of an island.", Ui.WARN, SHORT);
+         return;
+      }
+      this.go(new FolderScreen(this, this.zone, null, put));
+   }
+
+   private void icon(List<Route> now) {
+      Route r = now.getFirst();
+      this.go(new IconScreen(this, r.icon == null ? "" : r.icon, r.zone(), s -> {
+         now.forEach(o -> o.icon = s);
+         this.library.changed();
+      }));
    }
 
    private void routeMenu(int x, int y) {
@@ -554,21 +468,21 @@ final class ListScreen extends Menu {
       }
       Route r = now.getFirst();
       boolean one = now.size() == 1;
-      Popup.Items items = new Popup.Items();
-      if (one) {
-         items.add("Edit", "double-click", Icon.PENCIL, () -> this.edit(r));
+      Items items = new Items();
+      if (!this.split) {
+         items.add("Open", "", Icon.PENCIL, one, () -> this.routePage = true);
       }
+      boolean on = now.stream().anyMatch(o -> o.enabled);
+      items.add(on ? "Hide" : "Show", "Space", on ? Icon.EYE_OFF : Icon.EYE, () -> this.toggle(now, !on));
+      items.add("Share", "", Icon.EXPORT, this::export);
       if (!r.temporary) {
-         items.add("Icon...", "", Icon.CHEST, () -> this.go(new IconScreen(this, r.icon == null ? "" : r.icon, r.zone(), s -> {
-            now.forEach(o -> o.icon = s);
-            this.library.changed();
-         })));
+         items.add("Icon", "", Icon.CHEST, () -> this.icon(now));
       }
       if (one) {
          Scope scope = Scope.route(r);
-         items.add("Appearance...", scope.count() > 0 ? scope.count() + " set" : "", Icon.BRUSH, () -> this.go(new SettingsScreen(this, scope)));
+         items.add("Its own look", scope.count() > 0 ? scope.count() + " set" : "", Icon.BRUSH, () -> this.go(new SettingsScreen(this, scope)));
          if (scope.count() > 0) {
-            items.add("Copy look", "", Icon.SHARE, () -> this.say(scope.copy(), TEXT, NOTICE_MS));
+            items.add("Copy look", "", Icon.SHARE, () -> this.say(scope.copy(), TEXT, SHORT));
          }
       }
       if (Scope.copied() != null) {
@@ -577,41 +491,41 @@ final class ListScreen extends Menu {
             for (Route o : now) {
                said = Scope.route(o).paste();
             }
-            this.say(one ? said : "Pasted " + Scope.copied().size() + " settings on " + now.size() + " routes", TEXT, NOTICE_MS);
+            this.say(one ? said : "Pasted " + Scope.copied().size() + " settings on " + now.size() + " routes", TEXT, SHORT);
          });
       }
-      boolean on = now.stream().anyMatch(o -> o.enabled);
-      items.add(on ? "Hide" : "Show", "Space", on ? Icon.EYE_OFF : Icon.EYE, () -> this.toggle(now, !on));
-      items.add("Export...", "", Icon.EXPORT, this::export);
       String id = one ? this.library.reference(r) : null;
       if (id != null) {
          items.add("Copy route ID", id, Icon.SHARE, () -> {
             this.minecraft.keyboardHandler.setClipboard(id);
-            this.say("Copied " + id, TEXT, NOTICE_MS);
+            this.say("Copied " + id, TEXT, SHORT);
          });
       }
       if (!r.temporary && !this.dungeon()) {
-         items.add("Move to zone...", "shift-right-click", Icon.MOVE, () -> this.move(now));
+         items.add("New folder with " + (one ? "it" : "them"), "", Icon.FOLDER, () -> this.newFolder(now));
+         items.add("Move to another island", "", Icon.MOVE, () -> this.move(now));
+         if (one && this.search.isBlank()) {
+            items.add("Move up", "", Icon.UP, () -> this.step(r, -1));
+            items.add("Move down", "", Icon.DOWN, () -> this.step(r, 1));
+         }
       }
-      items.danger(one ? "Delete" : "Delete " + now.size() + " routes", "Delete", this::remove);
-      this.popup.open(this.font, items, x, y, 0, EDGE, 4, this.width - EDGE, this.height - 4);
+      items.danger(one ? "Delete" : "Delete " + now.size() + " routes", "Delete", this::deleteRoute);
+      this.openActions(items, x, y);
    }
 
-   private void selectAll(List<Route> routes, boolean add) {
-      if (!add) {
-         this.selected.clear();
+   private void step(Route r, int by) {
+      if (this.library.step(r, by)) {
+         this.rows();
+         this.reveal(r);
       }
-      this.selected.addAll(routes);
-      this.last = this.anchor = routes.isEmpty() ? null : routes.getFirst();
-      this.states();
    }
 
    private void folderMenu(Folder f, int x, int y) {
-      Popup.Items items = new Popup.Items();
-      items.add("Select", "", Icon.CHECK, () -> this.selectAll(this.library.inside(f), false));
-      items.add("Edit", "", Icon.PENCIL, () -> this.go(new FolderScreen(this, f.zone, f, List.of())));
-      items.add(f.collapsed ? "Expand" : "Collapse", "click", f.collapsed ? Icon.FOLDER_OPEN : Icon.FOLDER, () -> this.fold(f));
-      this.popup.open(this.font, items, x, y, 0, EDGE, 4, this.width - EDGE, this.height - 4);
+      Items items = new Items();
+      items.add("Select its routes", "", Icon.CHECK, () -> this.selectAll(this.library.inside(f), false));
+      items.add("Name and color", "", Icon.PENCIL, () -> this.go(new FolderScreen(this, f.zone, f, List.of())));
+      items.add(f.collapsed ? "Open" : "Close", "click", f.collapsed ? Icon.FOLDER_OPEN : Icon.FOLDER, () -> this.fold(f));
+      this.openActions(items, x, y);
    }
 
    private void fold(Folder f) {
@@ -622,13 +536,26 @@ final class ListScreen extends Menu {
 
    // ----- choosing -----
 
+   private void chose() {
+      this.keysHere = false;
+      this.edit(this.single());
+   }
+
+   private void selectAll(List<Route> routes, boolean add) {
+      if (!add) {
+         this.chosen.clear();
+      }
+      this.chosen.addAll(routes);
+      this.last = this.anchor = routes.isEmpty() ? null : routes.getFirst();
+      this.chose();
+   }
+
    private void pick(Route r) {
-      this.selected.clear();
-      this.selected.add(r);
+      this.chosen.clear();
+      this.chosen.add(r);
       this.anchor = this.last = r;
       this.library.pin(r);
-      this.deleteUntil = 0;
-      this.states();
+      this.chose();
    }
 
    private void pick(Route r, boolean shift, boolean ctrl) {
@@ -637,28 +564,26 @@ final class ListScreen extends Menu {
          int a = shown.indexOf(this.anchor);
          int b = shown.indexOf(r);
          if (!ctrl) {
-            this.selected.clear();
+            this.chosen.clear();
          }
-         this.selected.addAll(shown.subList(Math.min(a, b), Math.max(a, b) + 1));
+         this.chosen.addAll(shown.subList(Math.min(a, b), Math.max(a, b) + 1));
          this.last = r;
-         this.deleteUntil = 0;
-         this.states();
+         this.chose();
       } else if (ctrl) {
-         if (!this.selected.remove(r)) {
-            this.selected.add(r);
+         if (!this.chosen.remove(r)) {
+            this.chosen.add(r);
          }
          this.anchor = this.last = r;
-         this.deleteUntil = 0;
-         this.states();
+         this.chose();
       } else {
          this.pick(r);
       }
    }
 
    private void reveal(Route r) {
-      for (int i = 0; i < this.rows.size(); i++) {
-         if (this.rows.get(i).route == r) {
-            this.scroll.show(i * PITCH, (i + 1) * PITCH);
+      for (Row row : this.rows) {
+         if (row.route == r) {
+            this.scroll.show(row.y, row.h);
          }
       }
    }
@@ -676,373 +601,494 @@ final class ListScreen extends Menu {
 
    // ----- drawing -----
 
-   private int left() {
-      return EDGE + 2;
-   }
-
-   private int right() {
-      return this.width - EDGE - 2 - (this.scroll.needed() ? 6 : 0);
-   }
-
-   private int rowAt(double mx, double my) {
-      double y = my - ROWS_TOP + this.scroll.at;
-      int i = (int)Math.floor(y / PITCH);
-      return mx >= this.left() && mx < this.right() && my >= ROWS_TOP && my < this.bottom && i < this.rows.size() && y - i * PITCH < ROW ? i : -1;
+   @Override
+   protected void drawBehind(GuiGraphicsExtractor g) {
+      if (!this.peek) {
+         super.drawBehind(g);
+      }
    }
 
    @Override
-   void paint(GuiGraphicsExtractor g, int mx, int my) {
-      g.fill(EDGE, TOP, this.width - EDGE, this.bottom, faded(SURFACE & 0xFFFFFF | 0xA0000000));
-      int tw = this.font.width(this.title);
-      int tx = Math.max(EDGE + 84, Math.min((this.width - tw - 17) / 2, this.selectorX - tw - 25 - (this.dungeon() ? 28 : 0)));
-      g.text(this.font, this.title, tx, 16, TEXT, false);
-      String notice = this.status();
-      if (!notice.isEmpty()) {
-         int x = this.noticeX + (this.undo.visible ? 46 : 0);
-         this.clip(g, notice, x, TOP + 10, this.noticeW - (x - this.noticeX), this.statusColor());
+   protected void drawFrame(GuiGraphicsExtractor g) {
+      if (!this.peek) {
+         super.drawFrame(g);
       }
-      if (this.rows.isEmpty()) {
-         this.empty(g);
+   }
+
+   @Override
+   protected void draw(GuiGraphicsExtractor g) {
+      if (this.peek) {
+         this.drawPeek(g);
          return;
       }
-      boolean blocked = this.zones.isOpen();
-      int over = blocked ? -1 : this.rowAt(mx, my);
-      g.enableScissor(EDGE, ROWS_TOP, this.width - EDGE, this.bottom);
-      for (int i = this.scroll.at / PITCH; i < this.rows.size() && i * PITCH - this.scroll.at < this.bottom - ROWS_TOP; i++) {
-         this.row(g, this.rows.get(i), ROWS_TOP + i * PITCH - this.scroll.at, i == over, blocked ? -1 : mx, my);
+      this.tools(g);
+      int y = this.top();
+      int h = this.y + this.h - 12 - y;
+      if (this.split) {
+         this.list(g, this.left(), y, LIST_W, h);
+         this.rightSide(g, this.left() + LIST_W + 10, y, this.right() - this.left() - LIST_W - 10, h);
+      } else if (this.routePage && this.chosen.size() == 1) {
+         this.rightSide(g, this.left(), y, this.right() - this.left(), h);
+      } else {
+         this.routePage = false;
+         this.list(g, this.left(), y, this.right() - this.left(), h);
+      }
+      this.drawSaid(g);
+   }
+
+   private void tools(GuiGraphicsExtractor g) {
+      int x = this.headRight;
+      int y = this.y + 9;
+      if (this.split) {
+         int bw = this.buttonW("New route", PixelIcons.PLUS);
+         this.button(g, x -= bw, y, bw, 19, "New route", PixelIcons.PLUS, true, this::newRoute);
+         bw = this.buttonW("Import", PixelIcons.DOWNLOAD);
+         this.button(g, x -= bw + 6, y, bw, 19, "Import", PixelIcons.DOWNLOAD, false, this::importClipboard);
+         if (this.over(x, y, bw, 19)) {
+            this.tip("Reads a route code from the clipboard");
+         }
+      } else {
+         this.icon(g, x -= 19, y, 19, PixelIcons.PLUS, "New route", true, this::newRoute);
+         this.icon(g, x -= 23, y, 19, PixelIcons.DOWNLOAD, "Import a route code from the clipboard", true, this::importClipboard);
+      }
+      String label = ZoneList.label(this.zone);
+      int zw = Math.min(Fonts.width(this.font, label) + 26, Math.max(50, x - 6 - this.left() - 24 - Fonts.titleWidth(this.font, this.heading(), Ui.H1) - 8));
+      int zx = x - 6 - zw;
+      Theme.button(g, zx, y, zw, 19, this.over(zx, y, zw, 19) ? 1.0F : 0.0F, false);
+      this.fit(g, label, zx + 8, y + 6, zw - 24, TEXT);
+      PixelIcons.DOWN.draw(g, zx + zw - 13, y + 8, DIM);
+      this.hit(zx, y, zw, 19, () -> this.openZones(zx, y + 21, null));
+   }
+
+   private void list(GuiGraphicsExtractor g, int x, int y, int w, int h) {
+      int foot = y + h - 19;
+      this.listY = y;
+      this.listH = foot - 7 - y;
+      List<Route> all = this.all();
+      boolean any = all.stream().anyMatch(r -> r.enabled);
+      String hide = any || all.isEmpty() ? "Hide all" : "Show all";
+      int bw = this.buttonW(hide, PixelIcons.EYE);
+      this.button(g, x, foot, bw, 19, hide, PixelIcons.EYE, false, this::hideAll);
+      int ix = x + w - 19;
+      this.icon(g, ix, foot, 19, PixelIcons.GEAR, "Waypoint settings", true, () -> this.go(new SettingsScreen(this, null)));
+      if (this.dungeon()) {
+         this.small(g, ix -= 23, foot, 19, Icon.BRUSH, "How dungeon routes look", true, false, () -> this.go(new SettingsScreen(this, Scope.zone("dungeon"))));
+      } else {
+         this.icon(g, ix -= 23, foot, 19, PixelIcons.FOLDER, "New folder", true, () -> this.newFolder(List.of()));
+      }
+      this.small(g, ix - 23, foot, 19, Icon.CLOCK, "Add a temporary point where I stand", this.minecraft.player != null, false, () -> this.go(new TempScreen(this)));
+      if (this.rows.isEmpty()) {
+         String title = !this.search.isBlank() ? "Nothing found" : this.dungeon() ? "No dungeon room routes" : this.temporary() ? "No temporary points" : "No routes here yet";
+         this.centerText(g, title, x, y + this.listH / 2 - 8, w, DIM);
+         return;
       }
       if (this.dragging) {
-         this.dragged(g, mx, my);
-      }
-      g.disableScissor();
-      this.scroll.draw(g, this.width - EDGE - 1, ROWS_TOP, mx, my);
-   }
-
-   private void empty(GuiGraphicsExtractor g) {
-      String title = !this.search.isBlank() ? "No routes match search." : this.dungeon() ? "No dungeon room routes." : this.temporary() ? "No temporary waypoints."
-         : "No routes in this zone.";
-      String hint = !this.search.isBlank() ? "" : this.dungeon() ? "Stand in a detected room, then click \"New Route\"."
-         : this.temporary() ? "Chat coords and Add Temp markers will appear here." : "Click \"New Route\" to start, or paste a share code into chat.";
-      int cx = this.width / 2;
-      int y = ROWS_TOP + Math.max(0, (this.bottom - ROWS_TOP - 70) / 2);
-      g.pose().pushMatrix();
-      g.pose().translate(cx - 16, y);
-      g.pose().scale(2, 2);
-      (!this.search.isBlank() ? Icon.SEARCH : this.temporary() ? Icon.CLOCK : this.dungeon() ? Icon.SKULL : Icon.ROUTE).draw(g, 0, 0, MUTED);
-      g.pose().popMatrix();
-      g.text(this.font, title, cx - this.font.width(title) / 2, y + 40, TEXT, false);
-      int w = Math.min(this.font.width(hint), this.width - EDGE * 4);
-      this.clip(g, hint, cx - w / 2, y + 54, w, DIM);
-   }
-
-   private void chip(GuiGraphicsExtractor g, int right, int y, String text, boolean on, int mx, int my) {
-      int x = right - CHIP_W;
-      boolean hot = in(mx, my, x, y - 5, CHIP_W, ROW);
-      g.fill(x, y, right, y + CHIP_H, hot ? 0xF02C2540 : 0xF0221D30);
-      g.outline(x, y, CHIP_W, CHIP_H, on ? accent() : hot ? BORDER_STRONG : BORDER);
-      g.text(this.font, text, x + (CHIP_W - this.font.width(text)) / 2, y + 3, on ? TEXT : DIM, false);
-   }
-
-   private void row(GuiGraphicsExtractor g, Row row, int y, boolean hot, int mx, int my) {
-      int left = this.left();
-      int right = this.right();
-      int my2 = my >= ROWS_TOP && my < this.bottom ? my : -100;
-      if (hot) {
-         g.requestCursor(CursorTypes.POINTING_HAND);
-      }
-      if (row.route == null && row.folder != null) {
-         this.folder(g, row, y, hot, left, right, mx, my2);
-         return;
-      }
-      boolean current = row.room != null && row.room.equals(this.builtHere);
-      if (current) {
-         g.fill(left, y, right, y + ROW, row.route != null && this.selected.contains(row.route) ? 0x553A8A50 : 0x332A7040);
-      }
-      if (row.route == null) {
-         if (hot) {
-            g.fill(left, y, right, y + ROW, HOVER);
+         if (this.dragAt < y + 12) {
+            this.scroll.show(this.scroll.offset() - 5, 1);
+         } else if (this.dragAt > y + this.listH - 12) {
+            this.scroll.show(this.scroll.offset() + this.listH + 5, 1);
          }
-         g.fill(left, y + ROW - 1, right, y + ROW, BORDER);
-         int secrets = this.secrets(row.room);
-         this.clip(g, RoomRoutes.name(row.room), left + 10, y + 4, right - left - 20, current ? TEMP : DUNGEON);
-         this.clip(g, Texts.count(row.count, "route") + (secrets > 0 ? "  " + Texts.count(secrets, "secret") : "") + (current ? "  current" : ""), left + 10, y + 14,
-            right - left - 20, DIM);
+      }
+      int top = this.beginScroll(g, this.scroll, x, y, w, this.listH);
+      this.rowsY = top;
+      for (Row r : this.rows) {
+         if (top + r.y + r.h > y && top + r.y < y + this.listH) {
+            this.row(g, r, x, top + r.y, w);
+         }
+      }
+      if (this.dragging) {
+         this.dragged(g, x, w);
+      }
+      this.endScroll(g, this.scroll, this.contentH);
+   }
+
+   private void row(GuiGraphicsExtractor g, Row row, int x, int y, int w) {
+      boolean over = this.over(x, y, w, row.h);
+      if (row.route == null) {
+         this.header(g, row, x, y, w, over);
          return;
       }
+      this.routeRow(g, row, x + (row.inside() ? 9 : 0), y, w - (row.inside() ? 9 : 0), over);
+      this.hitAny(x, y, w, row.h, b -> this.pressRoute(row.route, b, (int)this.clickX >= x + w - 32));
+   }
+
+   private void header(GuiGraphicsExtractor g, Row row, int x, int y, int w, boolean over) {
+      if (over) {
+         Draw.roundFill(g, x, y, w, row.h - 1, Math.min(Theme.radius(), 6), Theme.fade(Theme.raised(), 0.5F));
+      }
+      String count = String.valueOf(row.count);
+      int end = x + w - 9 - Fonts.width(this.font, count);
+      if (row.folder == null) {
+         boolean here = row.room.equals(this.builtHere);
+         this.fit(g, RoomRoutes.name(row.room) + (here ? " (you are here)" : ""), x + 7, y + 7, end - x - 12, here ? GREEN : ROOM);
+         this.text(g, count, end, y + 7, DIM);
+         this.hitAny(x, y, w, row.h, b -> {
+            this.selectAll(this.visible().stream().filter(r -> r.zone().equals(row.room)).toList(), this.minecraft.hasControlDown());
+            if (b == 1) {
+               this.routeMenu((int)this.clickX, (int)this.clickY);
+            }
+         });
+         return;
+      }
+      Folder f = row.folder;
+      boolean open = !f.collapsed || !this.search.isBlank();
+      (open ? PixelIcons.DOWN : PixelIcons.RIGHT).centered(g, x + 3, y, 10, row.h - 1, DIM);
+      PixelIcons.FOLDER.centered(g, x + 15, y, 12, row.h - 1, 0xFF000000 | SettingsScreen.readable(f.color));
+      styled(g, this.font, f.name, x + 32, y + 7, end - x - 38 - (over ? 20 : 0), over ? TEXT : DIM);
+      this.text(g, count, end, y + 7, DIM);
+      this.hitAny(x, y, w, row.h, b -> {
+         if (b == 1) {
+            this.folderMenu(f, (int)this.clickX, (int)this.clickY);
+         } else if (b == 0) {
+            this.fold(f);
+         }
+      });
+      if (over) {
+         this.icon(g, end - 20, y + 2, 16, PixelIcons.EDIT, "Name and color", false, () -> this.go(new FolderScreen(this, f.zone, f, List.of())));
+      }
+   }
+
+   private void routeRow(GuiGraphicsExtractor g, Row row, int x, int y, int w, boolean over) {
       Route r = row.route;
-      boolean chosen = this.selected.contains(r);
-      int band = left + (row.folder != null ? 18 : 0);
-      if (chosen || hot) {
-         g.fill(band, y, right, y + ROW, chosen && !current ? SELECTED : HOVER);
+      boolean on = this.chosen.contains(r);
+      if (on || over) {
+         Draw.roundFill(g, x, y, w, row.h - 1, Math.min(Theme.radius(), 7), on ? Theme.raised() : Theme.fade(Theme.raised(), 0.5F));
       }
-      if (chosen) {
-         g.fill(band, y, band + 2, y + ROW, current ? TEMP : r.temporary ? TEMP : this.dungeon() ? DUNGEON : accent());
+      if (on && this.split && this.chosen.size() == 1) {
+         Draw.roundOutline(g, x, y, w, row.h - 1, Math.min(Theme.radius(), 7), Theme.accent());
       }
-      int x = left + 10 + row.indent;
+      int tx = x + 20;
       if (r.temporary) {
-         Icon.CLOCK.draw(g, x, y + 4, TEMP);
+         Icon.CLOCK.draw(g, x + 2, y + 5, GREEN);
+      } else if (ItemIcons.item(r.icon) != null) {
+         item(g, ItemIcons.stack(r.icon), x + 5, y + 6, 13);
+         tx = x + 24;
       } else {
-         ItemIcons.draw(g, ItemIcons.of(r), x, y + 4);
+         int from = 0xFF000000 | (r.colors == Route.Colors.STATIC ? r.single : r.colors == Route.Colors.AUTO ? r.start : r.size() > 0 ? r.get(0).color : r.single);
+         int to = 0xFF000000 | (r.colors == Route.Colors.STATIC ? r.single : r.colors == Route.Colors.AUTO ? r.end : r.size() > 0 ? r.get(r.size() - 1).color : r.single);
+         Draw.roundGradient(g, x + 8, y + 6, 4, 14, 2, from, to);
       }
-      x += 22;
-      int end = right - GAP - CHIP_W;
-      this.chip(g, right - GAP, y + 5, r.enabled ? "Shown" : "Hidden", r.enabled, mx, my2);
-      int room = end - GAP - x;
+      int end = x + w - 8 - Theme.SWITCH_W;
+      Theme.toggle(g, end, y + 8, this.anim(r, r.enabled, 16.0F));
+      int room = end - 6 - tx;
+      int ink = r.enabled ? TEXT : DIM;
       if (row.room != null) {
+         boolean here = row.room.equals(this.builtHere);
          int secrets = this.secrets(row.room);
-         this.clip(g, RoomRoutes.name(row.room), x, y + 4, room, current ? TEMP : r.enabled ? TEXT : DIM);
-         this.clip(g, r.name + (secrets > 0 ? " · " + Texts.count(secrets, "secret") : "") + (current ? " · current" : ""), x, y + 14, room, DIM);
+         this.fit(g, RoomRoutes.name(row.room), tx, y + 5, room, here ? GREEN : ink);
+         this.fit(g, r.name + (secrets > 0 ? ", " + Texts.count(secrets, "secret") : "") + (here ? ", you are here" : ""), tx, y + 15, room, DIM);
          return;
       }
       String id = this.prefs.all.showRouteIdsInMenus ? this.library.reference(r) : null;
-      String name = r.temporary ? "Temporary" : r.name.isBlank() ? "(unnamed)" : r.name;
-      int w = clip(g, this.font, Texts.styled(name), x, y + 4, room, r.enabled ? TEXT : DIM);
-      String extra = (id == null ? "" : id) + (r.temporary || !r.zone().equals(this.zone) && !this.dungeon() ? (id == null ? "" : " ") + "(" + Zones.name(r.zone()) + ")" : "");
-      if (!extra.isEmpty()) {
-         this.clip(g, extra, x + w + 6, y + 4, room - w - 6, MUTED);
+      int nw = styled(g, this.font, r.temporary ? "Temporary" : r.name.isBlank() ? "No name" : r.name, tx, y + 5, room, ink);
+      String extra = (id == null ? "" : id) + (r.temporary ? (id == null ? "" : " ") + Zones.name(r.zone()) : "");
+      if (!extra.isEmpty() && room - nw > 20) {
+         this.fit(g, extra, tx + nw + 6, y + 5, room - nw - 6, DIM);
       }
-      this.clip(g, subtitle(r), x, y + 14, room, DIM);
+      this.fit(g, subtitle(r), tx, y + 15, room, DIM);
    }
 
-   private void folder(GuiGraphicsExtractor g, Row row, int y, boolean hot, int left, int right, int mx, int my) {
-      Folder f = row.folder;
-      int color = SettingsScreen.readable(f.color);
-      g.fill(left, y, right, y + ROW, 0x24000000 | f.color);
-      if (hot) {
-         g.fill(left, y, right, y + ROW, HOVER);
+   private void pressRoute(Route r, int button, boolean onSwitch) {
+      this.finishRename(true);
+      boolean shift = this.minecraft.hasShiftDown();
+      boolean ctrl = this.minecraft.hasControlDown();
+      if (button == 1) {
+         if (!this.chosen.contains(r)) {
+            this.pick(r);
+         }
+         if (shift) {
+            this.move(this.selection());
+         } else {
+            this.routeMenu((int)this.clickX, (int)this.clickY);
+         }
+      } else if (button == 0) {
+         if (onSwitch) {
+            this.toggle(List.of(r), !r.enabled);
+            return;
+         }
+         this.pick(r, shift, ctrl);
+         if (shift || ctrl) {
+            return;
+         }
+         if (!r.temporary && !this.dungeon() && this.search.isBlank()) {
+            this.pressed = r;
+            this.pressY = this.clickY;
+            this.dragVertical(my -> {
+               this.dragAt = (int)my;
+               this.dragging |= Math.abs(my - this.pressY) > 4;
+            });
+         }
+         if (!this.split && !this.dragging) {
+            this.routePage = true;
+         }
       }
-      g.fill(left, y + ROW - 1, right, y + ROW, BORDER);
-      (f.collapsed && this.search.isBlank() ? Icon.FOLDER : Icon.FOLDER_OPEN).draw(g, left + 8, y + 4, 0xFF000000 | color);
-      int edit = right - GAP;
-      int select = edit - CHIP_W - GAP;
-      this.chip(g, edit, y + 5, "Edit", false, mx, my);
-      this.chip(g, select, y + 5, "Select", false, mx, my);
-      int x = left + 32;
-      int room = select - CHIP_W - GAP - x;
-      clip(g, this.font, Texts.styled(f.name), x, y + 4, room, TEXT);
-      this.clip(g, Texts.count(row.count, "route") + (this.search.isBlank() ? "" : "  search"), x, y + 14, room, DIM);
    }
 
-   @Override
-   void over(GuiGraphicsExtractor g, int mx, int my) {
-      boolean open = this.zones.isOpen();
-      int tw = this.font.width(this.title);
-      int tx = Math.max(EDGE + 84, Math.min((this.width - tw - 17) / 2, this.selectorX - tw - 25 - (this.dungeon() ? 28 : 0)));
-      this.info(g, tx + tw + 6, 14, open ? -1 : mx, my, "Route list controls", "Double-click", "open a route in the editor", "Right-click", "open the route menu",
-         "Ctrl / Shift-click", "select multiple routes", "Shown/Hidden chip", "toggle a route in the world", "Ctrl+A", "select all matching routes", "Space",
-         "show or hide the focused route", "Delete key", "delete the selection (confirm)");
-      if (open) {
-         g.nextStratum();
-         this.zones.draw(g, this.font, mx, my);
+   private void rightSide(GuiGraphicsExtractor g, int x, int y, int w, int h) {
+      if (this.route != null && this.chosen.size() == 1) {
+         this.drawEditor(g, x, y, w, h);
+         return;
       }
+      this.card(g, x, y, w, h);
+      List<Route> now = this.selection();
+      int cx = x + (w - 190) / 2;
+      int cy = y + h / 2;
+      if (now.size() < 2) {
+         String title = !this.search.isBlank() && this.rows.isEmpty() ? "Nothing found" : this.dungeon() ? "Routes for dungeon rooms" : this.temporary() ? "Temporary points" : "Make your first route here";
+         String hint = this.dungeon() ? "Stand in a room, then press New route." : this.temporary() ? "Places from chat and your own quick marks show here until they run out."
+            : "Press New route and add points where you stand, or import a route code you copied. A code pasted in chat works too.";
+         int tw = Fonts.titleWidth(this.font, title, Ui.H1);
+         Fonts.title(g, this.font, title, x + (w - tw) / 2, cy - 30, Ui.H1, TEXT);
+         int ly = cy - 12;
+         for (String line : Ui.wrap(this.font, hint, Math.min(230, w - 30), 4)) {
+            this.centerText(g, line, x, ly, w, DIM);
+            ly += 11;
+         }
+         return;
+      }
+      String title = now.size() + " routes";
+      Fonts.title(g, this.font, title, x + (w - Fonts.titleWidth(this.font, title, Ui.H1)) / 2, cy - 72, Ui.H1, TEXT);
+      this.centerText(g, Texts.count(now.stream().mapToInt(Route::size).sum(), "point") + " together", x, cy - 55, w, DIM);
+      boolean on = now.stream().anyMatch(r -> r.enabled);
+      int by = cy - 36;
+      this.button(g, cx, by, 190, 19, "Share", PixelIcons.EXPORT, true, this::export);
+      this.button(g, cx, by += 23, 190, 19, on ? "Hide them" : "Show them", PixelIcons.EYE, false, () -> this.toggle(now, !on));
+      if (!this.temporary()) {
+         this.button(g, cx, by += 23, 190, 19, "Change their icon", PixelIcons.IMAGE, false, () -> this.icon(now));
+      }
+      if (!this.temporary() && !this.dungeon()) {
+         this.button(g, cx, by += 23, 190, 19, "Put them in a new folder", PixelIcons.FOLDER, false, () -> this.newFolder(now));
+         this.button(g, cx, by += 23, 190, 19, "Move to another island", PixelIcons.GLOBE, false, () -> this.move(now));
+      }
+      this.button(g, cx, by + 23, 190, 19, "Delete", PixelIcons.TRASH, false, this::deleteRoute);
+   }
+
+   // ----- the list of islands -----
+
+   /** With move, picks where routes go to; else what the list shows. */
+   private void openZones(int x, int y, Consumer<String> move) {
+      ZoneList zones = new ZoneList(this.library, this.zone, move != null);
+      TypeBox box = new TypeBox(40);
+      int lineH = 17;
+      Popup p = new Popup() {
+         private List<ZoneList.Row> rows = zones.rows();
+         private int first;
+
+         private int shown() {
+            return (this.h - 30) / lineH;
+         }
+
+         private void again() {
+            this.rows = zones.rows();
+            this.h = 30 + Math.clamp(this.rows.size(), 1, Math.clamp((ListScreen.this.height - 4 - this.y - 30) / lineH, 1, 14)) * lineH;
+            this.first = Math.clamp(this.first, 0, Math.max(0, this.rows.size() - this.shown()));
+         }
+
+         @Override
+         protected void draw(WindowScreen s, GuiGraphicsExtractor g, int mx, int my) {
+            Theme.popup(g, this.x, this.y, this.w, this.h);
+            box.draw(g, ListScreen.this.font, this.x + 5, this.y + 5, this.w - 10, 17, move != null ? "Move it to..." : "Search islands", true);
+            if (this.rows.isEmpty()) {
+               ListScreen.this.centerText(g, "Nothing found", this.x, this.y + 32, this.w, DIM);
+            }
+            int ty = this.y + 26;
+            for (int k = 0; k < this.shown() && this.first + k < this.rows.size(); k++) {
+               this.line(g, this.rows.get(this.first + k), ty + k * lineH, Ui.in(mx, my, this.x, ty + k * lineH, this.w, lineH));
+            }
+            Ui.scrollbar(g, this.x + this.w - 5, ty, this.shown() * lineH, this.rows.size() * lineH, this.first * lineH);
+         }
+
+         private void line(GuiGraphicsExtractor g, ZoneList.Row r, int y, boolean over) {
+            boolean on = r.zone() != null && move == null && r.zone().equals(ListScreen.this.zone);
+            if (over || on) {
+               Draw.roundFill(g, this.x + 4, y, this.w - 12, lineH - 1, Math.min(Theme.radius(), 5), on ? Theme.raised() : Theme.fade(Theme.raised(), 0.5F));
+            }
+            int ink = on || over ? TEXT : r.family() != null || r.count() > 0 ? 0xFFD8D2E6 : DIM;
+            if (r.zone() == null && r.family() == null) {
+               ListScreen.this.centerText(g, zones.more ? "Show fewer" : "Show every island", this.x, y + 5, this.w, over ? TEXT : LIGHT);
+               return;
+            }
+            int tx = this.x + 11 + (r.inside() ? 10 : 0);
+            if (r.family() != null) {
+               (zones.unfolded.contains(r.family()) ? PixelIcons.DOWN : PixelIcons.RIGHT).centered(g, tx - 3, y, 9, lineH - 1, DIM);
+               tx += 11;
+            }
+            String count = r.count() > 0 ? String.valueOf(r.count()) : "";
+            int end = this.x + this.w - 14 - Fonts.width(ListScreen.this.font, count);
+            ListScreen.this.text(g, count, end, y + 5, DIM);
+            boolean here = r.zone() != null && r.zone().equals(zones.here());
+            if (here) {
+               Draw.roundFill(g, end - 9, y + 6, 4, 4, 2, GREEN);
+            }
+            ListScreen.this.fit(g, r.family() != null ? r.family() : ZoneList.label(r.zone()), tx, y + 5, end - 12 - tx, ink);
+         }
+
+         @Override
+         protected void click(double mx, double my) {
+            int k = Math.floorDiv((int)my - this.y - 26, lineH);
+            if (k >= 0 && k < this.shown() && this.first + k < this.rows.size()) {
+               this.pick(this.rows.get(this.first + k));
+            }
+         }
+
+         private void pick(ZoneList.Row r) {
+            if (r.family() != null) {
+               if (!zones.unfolded.remove(r.family())) {
+                  zones.unfolded.add(r.family());
+               }
+               this.again();
+            } else if (r.zone() == null) {
+               zones.more = !zones.more;
+               this.again();
+            } else {
+               box.focus(false);
+               ListScreen.this.closePopup();
+               if (move != null) {
+                  move.accept(r.zone());
+               } else {
+                  ListScreen.this.show(r.zone());
+               }
+            }
+         }
+
+         @Override
+         protected void scroll(double by) {
+            this.first = Math.clamp(this.first - (int)Math.signum(by) * 3, 0, Math.max(0, this.rows.size() - this.shown()));
+         }
+
+         @Override
+         protected boolean typing() {
+            return true;
+         }
+
+         @Override
+         protected void type(CharacterEvent e) {
+            if (box.type(e)) {
+               this.changed();
+            }
+         }
+
+         private void changed() {
+            zones.search = box.value;
+            this.first = 0;
+            this.again();
+         }
+
+         @Override
+         protected void key(KeyEvent e) {
+            if (e.key() == InputConstants.KEY_ESCAPE) {
+               box.focus(false);
+               ListScreen.this.closePopup();
+            } else if (enter(e)) {
+               this.rows.stream().filter(r -> r.zone() != null).findFirst().ifPresent(this::pick);
+            } else if (box.erase(e)) {
+               this.changed();
+            }
+         }
+      };
+      this.putPopup(p, x, y, 190, 30 + Math.clamp(zones.rows().size(), 1, Math.clamp((this.height - 60) / lineH, 5, 14)) * lineH);
+      box.focus(true);
    }
 
    // ----- dragging -----
 
    /** Where the dragged route would land: a row to go in front of, or a folder's header to go into. */
-   private int drop(double my) {
-      double at = my - ROWS_TOP + this.scroll.at;
-      int i = Math.clamp((int)Math.floor(at / PITCH), 0, this.rows.size());
-      if (i < this.rows.size() && this.rows.get(i).route != null && at - i * PITCH > PITCH / 2.0) {
-         i++;
+   private int drop(int my) {
+      int at = my - this.rowsY;
+      for (int i = 0; i < this.rows.size(); i++) {
+         Row r = this.rows.get(i);
+         if (at < r.y + r.h) {
+            return r.route != null && at > r.y + r.h / 2 ? i + 1 : i;
+         }
       }
-      return i;
+      return this.rows.size();
    }
 
-   private void dragged(GuiGraphicsExtractor g, int mx, int my) {
-      if (my < ROWS_TOP + 12) {
-         this.scroll.to(this.scroll.at - 3);
-      } else if (my > this.bottom - 12) {
-         this.scroll.to(this.scroll.at + 3);
-      }
-      int i = this.drop(my);
-      int y = ROWS_TOP + i * PITCH - this.scroll.at;
+   private void dragged(GuiGraphicsExtractor g, int x, int w) {
+      int i = this.drop(this.dragAt);
       if (i < this.rows.size() && this.rows.get(i).route == null) {
-         dashes(g, this.left(), y, this.right(), y + ROW, true);
+         Row r = this.rows.get(i);
+         Draw.roundOutline(g, x, this.rowsY + r.y, w, r.h - 1, Math.min(Theme.radius(), 6), Theme.accent());
       } else {
          boolean inside = i > 0 && this.rows.get(i - 1).folder != null && (i == this.rows.size() || this.rows.get(i).folder != null);
-         g.fill(this.left() + (inside ? 18 : 0), y - 2, this.right(), y, accent());
+         int y = this.rowsY + (i < this.rows.size() ? this.rows.get(i).y : this.contentH);
+         g.fill(x + (inside ? 9 : 0), y - 1, x + w, y + 1, Theme.accent());
       }
-      int top = my - ROW / 2;
-      g.fill(this.left(), top, this.right(), top + ROW, 0xFF161222);
-      this.row(g, new Row(null, null, this.pressed, 0, 0), top, false, -1, -1);
-      dashes(g, this.left(), top, this.right(), top + ROW, false);
-      g.requestCursor(CursorTypes.POINTING_HAND);
-   }
-
-   private void dropped(double my) {
-      int i = this.drop(my);
-      Route r = this.pressed;
-      if (i < this.rows.size()) {
-         Row to = this.rows.get(i);
-         if (to.route == null) {
-            this.library.put(r, to.folder, null);
-            to.folder.collapsed = false;
-         } else {
-            this.library.put(r, to.folder, to.route);
-         }
-      } else {
-         this.library.put(r, null, null);
-      }
-      this.rows();
-      this.reveal(r);
-   }
-
-   // ----- input -----
-
-   @Override
-   boolean press(MouseButtonEvent e, boolean twice) {
-      if (this.zones.isOpen()) {
-         if (!this.zones.click(e.x(), e.y()) && !in(e.x(), e.y(), this.selectorX, 10, ZoneList.WIDTH, BUTTON)) {
-            this.zones.close();
-         }
-         if (!this.zones.isOpen()) {
-            this.rebuildWidgets();
-            return true;
-         }
-         return !in(e.x(), e.y(), this.selectorX, 10, ZoneList.WIDTH, BUTTON);
-      }
-      if (this.scroll.press(e.x(), e.y())) {
-         return true;
-      }
-      int i = this.rowAt(e.x(), e.y());
-      if (i < 0) {
-         return false;
-      }
-      this.setFocused(null);
-      Row row = this.rows.get(i);
-      boolean right = e.button() == InputConstants.MOUSE_BUTTON_RIGHT;
-      int end = this.right() - GAP;
-      if (row.route == null) {
-         if (row.room != null) {
-            this.selectAll(this.visible().stream().filter(r -> r.zone().equals(row.room)).toList(), e.hasControlDown());
-            if (right) {
-               this.routeMenu((int)e.x(), (int)e.y());
-            }
-         } else if (right) {
-            this.folderMenu(row.folder, (int)e.x(), (int)e.y());
-         } else if (e.x() >= end - CHIP_W && e.x() < end) {
-            click();
-            this.go(new FolderScreen(this, row.folder.zone, row.folder, List.of()));
-         } else if (e.x() >= end - CHIP_W * 2 - GAP && e.x() < end - CHIP_W - GAP) {
-            click();
-            this.selectAll(this.library.inside(row.folder), e.hasControlDown());
-         } else {
-            click();
-            this.fold(row.folder);
-         }
-         return true;
-      }
-      Route r = row.route;
-      if (right) {
-         if (!this.selected.contains(r)) {
-            this.pick(r);
-         }
-         if (e.hasShiftDown()) {
-            this.move(this.selection());
-         } else {
-            this.routeMenu((int)e.x(), (int)e.y());
-         }
-      } else if (e.button() == InputConstants.MOUSE_BUTTON_LEFT) {
-         if (e.x() >= end - CHIP_W - 4) {
-            click();
-            this.toggle(List.of(r), !r.enabled);
-         } else if (twice && this.selected.contains(r) && !e.hasControlDown() && !e.hasShiftDown()) {
-            this.edit(r);
-         } else {
-            this.pick(r, e.hasShiftDown(), e.hasControlDown());
-            if (!r.temporary && !this.dungeon() && this.search.isBlank() && !e.hasShiftDown() && !e.hasControlDown()) {
-               this.pressed = r;
-               this.pressX = e.x();
-               this.pressY = e.y();
-            }
-         }
-      }
-      return true;
-   }
-
-   @Override
-   public boolean mouseDragged(MouseButtonEvent e, double dx, double dy) {
-      if (this.zones.isOpen()) {
-         return this.zones.drag(e.y());
-      }
-      if (this.pressed != null) {
-         this.dragging |= Math.hypot(e.x() - this.pressX, e.y() - this.pressY) > 4;
-         return true;
-      }
-      return this.scroll.drag(e.y()) || super.mouseDragged(e, dx, dy);
+      int top = this.dragAt - ROW / 2;
+      Draw.roundFill(g, x, top, w, ROW - 1, Math.min(Theme.radius(), 7), Theme.raised());
+      this.routeRow(g, new Row(null, null, this.pressed, 0, 0, ROW), x, top, w, false);
    }
 
    @Override
    public boolean mouseReleased(MouseButtonEvent e) {
-      this.scroll.release();
-      this.zones.release();
+      boolean done = super.mouseReleased(e);
+      this.dropPoint();
       if (this.dragging) {
-         this.dropped(e.y());
+         this.dragging = false;
+         int i = this.drop(this.dragAt);
+         Route r = this.pressed;
+         if (i < this.rows.size()) {
+            Row to = this.rows.get(i);
+            this.library.put(r, to.folder, to.route);
+            if (to.route == null && to.folder != null) {
+               to.folder.collapsed = false;
+            }
+         } else {
+            this.library.put(r, null, null);
+         }
+         this.rows();
+         this.reveal(r);
       }
-      this.dragging = false;
       this.pressed = null;
-      return super.mouseReleased(e);
+      return done;
    }
 
-   @Override
-   boolean wheel(double mx, double my, double by) {
-      if (this.zones.isOpen()) {
-         this.zones.wheel(by);
-      } else {
-         this.scroll.wheel(by, PITCH);
-      }
-      return true;
-   }
+   // ----- keys -----
 
    @Override
    boolean key(KeyEvent e, boolean typing) {
-      int key = e.key();
-      boolean enter = key == InputConstants.KEY_RETURN || key == InputConstants.KEY_NUMPADENTER;
-      if (this.zones.isOpen()) {
-         if (key == InputConstants.KEY_ESCAPE) {
-            this.zones.close();
-            this.rebuildWidgets();
-            return true;
-         }
-         if (enter) {
-            this.zones.first();
-            return true;
-         }
+      if (this.peek) {
          return false;
       }
+      int key = e.key();
       if (key == InputConstants.KEY_F && e.hasControlDown()) {
          this.setFocused(this.searchBox);
+         this.searchBox.setFocused(true);
          return true;
       }
-      if (typing || this.getFocused() != null && (enter || key == InputConstants.KEY_SPACE)) {
+      if ((this.split || this.routePage) && this.editorKey(e, typing)) {
+         return true;
+      }
+      if (typing || this.keysHere) {
          return false;
       }
-      int page = Math.max(1, (this.bottom - ROWS_TOP) / PITCH - 1);
+      boolean shift = e.hasShiftDown();
+      int page = Math.max(1, this.listH / ROW - 1);
       switch (key) {
-         case InputConstants.KEY_UP -> this.walk(-1, e.hasShiftDown());
-         case InputConstants.KEY_DOWN -> this.walk(1, e.hasShiftDown());
-         case InputConstants.KEY_PAGEUP -> this.walk(-page, e.hasShiftDown());
-         case InputConstants.KEY_PAGEDOWN -> this.walk(page, e.hasShiftDown());
-         case InputConstants.KEY_HOME -> this.walk(-100000, e.hasShiftDown());
-         case InputConstants.KEY_END -> this.walk(100000, e.hasShiftDown());
+         case InputConstants.KEY_UP -> this.walk(-1, shift);
+         case InputConstants.KEY_DOWN -> this.walk(1, shift);
+         case InputConstants.KEY_PAGEUP -> this.walk(-page, shift);
+         case InputConstants.KEY_PAGEDOWN -> this.walk(page, shift);
+         case InputConstants.KEY_HOME -> this.walk(-100000, shift);
+         case InputConstants.KEY_END -> this.walk(100000, shift);
          case InputConstants.KEY_A -> {
             if (!e.hasControlDown()) {
                return false;
             }
             this.selectAll(this.visible(), false);
          }
-         case InputConstants.KEY_DELETE -> this.deleteClicked();
+         case InputConstants.KEY_DELETE -> this.deleteRoute();
          case InputConstants.KEY_SPACE -> {
             List<Route> now = this.selection();
             this.toggle(now, now.stream().noneMatch(r -> r.enabled));
          }
-         case org.lwjgl.sdl.SDLScancode.SDL_SCANCODE_APPLICATION -> this.routeMenu(this.left() + 40, ROWS_TOP + GAP);
+         case org.lwjgl.sdl.SDLScancode.SDL_SCANCODE_APPLICATION -> this.routeMenu(this.left() + 40, this.listY + 10);
          default -> {
-            if (!enter || this.single() == null) {
+            if (!enter(e) || this.single() == null) {
                return false;
             }
-            this.edit(this.single());
+            this.routePage = true;
+            this.keysHere = true;
          }
       }
       return true;

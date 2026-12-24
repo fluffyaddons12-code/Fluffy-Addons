@@ -1,6 +1,9 @@
 package com.fluffyaddons.features.dungeons.terminals;
 
+import com.fluffyaddons.core.ui.Draw;
 import com.fluffyaddons.core.ui.FluffyScreen;
+import com.fluffyaddons.core.ui.Theme;
+import com.fluffyaddons.core.ui.WindowScreen;
 import com.fluffyaddons.core.util.Chat;
 import com.fluffyaddons.features.dungeons.TerminalSolvers;
 import com.fluffyaddons.features.dungeons.terminals.Term.Click;
@@ -195,18 +198,34 @@ public abstract class TermSim {
       }
    }
 
-   public static final class Selector extends FluffyScreen {
+   /** The six terminals to practice, and one at random. */
+   public static final class Selector extends WindowScreen {
+      private static final ItemStack[] LOOKS = {pane(Items.STAINED_GLASS_PANE.red()), pane(Items.WOOL.pick(DyeColor.BLUE)), pane(Items.APPLE), pane(Items.STAINED_GLASS_PANE.lime()),
+         pane(Items.STAINED_GLASS_PANE.pick(DyeColor.ORANGE)), pane(Items.NOTE_BLOCK)};
+
       public Selector(Screen parent) {
-         super("Terminal Simulator", parent);
+         super("Terminal Simulator", parent, 340, 204);
+      }
+
+      private void start(TermSim s) {
+         this.minecraft.gui.setScreen(new SimScreen(s));
       }
 
       @Override
-      protected void buildRows() {
-         for (TermSim s : ALL) {
-            this.rows.add(new Link(s.terminal.name, () -> "Start", () -> new SimScreen(s)));
+      protected void draw(GuiGraphicsExtractor g) {
+         int x = this.left(), w = this.right() - x, y = this.top();
+         int cell = (w - 8) / 2;
+         for (int i = 0; i < ALL.size(); i++) {
+            TermSim s = ALL.get(i);
+            int cx = x + i % 2 * (cell + 8), cy = y + i / 2 * 35;
+            Draw.roundFill(g, cx, cy, cell, 30, Math.min(Theme.radius(), 7), this.over(cx, cy, cell, 30) ? Theme.raised() : Theme.card());
+            item(g, LOOKS[i], cx + 8, cy + 7, 16);
+            this.fit(g, s.terminal.name, cx + 32, cy + 11, cell - 38, FluffyScreen.TEXT);
+            this.hit(cx, cy, cell, 30, () -> this.start(s));
          }
-         this.rows.add(new Link("Random", () -> "Start", () -> new SimScreen(random())));
-         this.rows.add(new Toggle("Auto next (random after each one)", () -> TerminalSolvers.c().simAutoNext, v -> TerminalSolvers.c().simAutoNext = v));
+         y += 108;
+         this.toggle(g, x, y, w, "Go on with a random one after each", TerminalSolvers.c().simAutoNext, v -> TerminalSolvers.c().simAutoNext = v);
+         this.button(g, x, this.bottom() - 21, w, 21, "Random terminal", null, true, () -> this.start(random()));
       }
 
       @Override

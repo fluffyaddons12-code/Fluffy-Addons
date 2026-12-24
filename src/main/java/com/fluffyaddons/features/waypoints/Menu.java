@@ -1,385 +1,262 @@
 package com.fluffyaddons.features.waypoints;
 
 import com.fluffyaddons.core.ui.Draw;
-import com.fluffyaddons.core.ui.QuadBatch;
+import com.fluffyaddons.core.ui.FluffyScreen;
+import com.fluffyaddons.core.ui.Fonts;
+import com.fluffyaddons.core.ui.PixelIcons;
 import com.fluffyaddons.core.ui.Theme;
+import com.fluffyaddons.core.ui.Ui;
+import com.fluffyaddons.core.ui.WindowScreen;
+import com.mojang.blaze3d.platform.InputConstants;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.locale.Language;
-import net.minecraft.network.chat.Component;
-import net.minecraft.sounds.SoundEvents;
 
-/** What all the waypoint menus share: colours, the row of buttons at the bottom, the right-click list and dialogs. */
-abstract class Menu extends Screen {
-   static final int BUTTON = 20;
-   static final int GAP = 8;
-   static final int EDGE = 16;
-   static final int FOOTER = 28;
+/** What all the waypoint menus share: the right-click list, the line at the bottom that goes away, and the keys. */
+abstract class Menu extends WindowScreen {
+   static final int TEXT = FluffyScreen.TEXT;
+   static final int DIM = FluffyScreen.TEXT_DIM;
+   static final int LIGHT = FluffyScreen.ACCENT;
+   static final long SHORT = 2500;
 
-   static final int SURFACE = 0xE6161222;
-   static final int SUBTLE = 0x66100D19;
-   static final int BORDER = 0xFF332C45;
-   static final int BORDER_STRONG = 0xFF6F6390;
-   static final int HOVER = 0x18E4DCFF;
-   static final int SELECTED = 0x30E4DCFF;
-   static final int TEXT = 0xFFF2EEF9;
-   static final int DIM = 0xFFA9A1BA;
-   static final int MUTED = 0xFF857D99;
-   static final int YELLOW = 0xFFFFF080;
-   static final int GREEN = 0xFF7ACB89;
-   static final int ORANGE = 0xFFFFB060;
-   static final int RED = 0xFFE47B7B;
-
-   final Screen parent;
-   final Popup popup = new Popup();
    final Waypoints feature = Waypoints.INSTANCE;
    final Library library = this.feature.library;
    final Prefs prefs = this.feature.prefs;
 
-   /** A dialog draws its panel here; other menus leave the width at 0. */
-   int px;
-   int py;
-   int pw;
-   int ph;
+   private String said = "";
+   private int saidColor;
+   private long saidUntil;
+   private String offer = "";
+   private Runnable offered;
 
-   private String status = "";
-   private int statusColor;
-   private long statusUntil;
-
-   Menu(String title, Screen parent) {
-      super(Component.literal(title));
-      this.parent = parent;
-   }
-
-   // ----- drawing -----
-
-   static int accent() {
-      return Theme.mix(Theme.accent(), 0xFFFFFFFF, 0.2F);
-   }
-
-   /** A panel's colour with the "Menu opacity" setting. */
-   static int faded(int argb) {
-      return (int)((argb >>> 24) * Waypoints.INSTANCE.prefs.all.menuOpacity) << 24 | argb & 0xFFFFFF;
-   }
-
-   static void click() {
-      Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1));
-   }
-
-   static void frame(GuiGraphicsExtractor g, int x, int y, int w, int h, boolean active, boolean hot, boolean selected) {
-      int r = Math.min(Math.min(Theme.radius(), 6), h / 3);
-      Draw.roundFill(g, x, y, w, h, r, !active ? 0xB0130F1C : hot ? 0xF02C2540 : 0xF0221D30);
-      Draw.roundOutline(g, x, y, w, h, r, hot || selected ? accent() : 0xFF3B3350);
-   }
-
-   /** The background of lists that open over the menu. */
-   static void box(GuiGraphicsExtractor g, int x, int y, int w, int h) {
-      g.fill(x, y, x + w, y + h, 0xFF161222);
-      g.outline(x, y, w, h, BORDER);
-   }
-
-   static void panel(GuiGraphicsExtractor g, int x, int y, int w, int h) {
-      int r = Math.min(Theme.radius(), 6);
-      Draw.roundFill(g, x, y, w, h, r, faded(SURFACE));
-      Draw.roundOutline(g, x, y, w, h, r, BORDER);
-   }
-
-   static int clip(GuiGraphicsExtractor g, Font font, Component text, int x, int y, int w, int color) {
-      if (w <= 0) {
-         return 0;
-      }
-      var shown = Language.getInstance().getVisualOrder(font.substrByWidth(text, w));
-      g.text(font, shown, x, y, color, false);
-      return font.width(shown);
-   }
-
-   int clip(GuiGraphicsExtractor g, String text, int x, int y, int w, int color) {
-      if (w <= 0) {
-         return 0;
-      }
-      String shown = this.font.width(text) <= w ? text : this.font.plainSubstrByWidth(text, Math.max(0, w - this.font.width("…"))) + "…";
-      g.text(this.font, shown, x, y, color, false);
-      return this.font.width(shown);
-   }
-
-   /** A small triangle: 0 up, 1 right, 2 down. */
-   static void arrow(GuiGraphicsExtractor g, int cx, int cy, int way, boolean active, boolean hot) {
-      arrow(g, cx, cy, way, !active ? MUTED : hot ? accent() : TEXT);
-   }
-
-   static void arrow(GuiGraphicsExtractor g, int cx, int cy, int way, int color) {
-      QuadBatch b = QuadBatch.begin();
-      for (int i = 0; i < 5; i++) {
-         if (way == 1) {
-            b.fill(cx - 2 + i, cy - 4 + i, cx - 1 + i, cy + 5 - i, color);
-         } else {
-            int y = way == 0 ? cy + 2 - i : cy - 2 + i;
-            b.fill(cx - 4 + i, y, cx + 5 - i, y + 1, color);
-         }
-      }
-      b.submit(g);
-   }
-
-   /** The frame around something being dragged, or around where it will land. */
-   static void dashes(GuiGraphicsExtractor g, int x0, int y0, int x1, int y1, boolean dashed) {
-      int color = accent();
-      if (!dashed) {
-         g.outline(x0, y0, x1 - x0, y1 - y0, color);
-         return;
-      }
-      QuadBatch b = QuadBatch.begin();
-      for (int x = x0; x < x1; x += 7) {
-         b.fill(x, y0, Math.min(x + 4, x1), y0 + 1, color);
-         b.fill(x, y1 - 1, Math.min(x + 4, x1), y1, color);
-      }
-      for (int y = y0; y < y1; y += 7) {
-         b.fill(x0, y, x0 + 1, Math.min(y + 4, y1), color);
-         b.fill(x1 - 1, y, x1, Math.min(y + 4, y1), color);
-      }
-      b.submit(g);
-   }
-
-   static boolean in(double mx, double my, int x, int y, int w, int h) {
-      return mx >= x && mx < x + w && my >= y && my < y + h;
-   }
-
-   /** The small "i": explains the mouse and keys while the cursor is on it. */
-   void info(GuiGraphicsExtractor g, int x, int y, int mx, int my, String title, String... rows) {
-      boolean hot = in(mx, my, x, y, 11, 11);
-      g.fill(x, y, x + 11, y + 11, hot ? 0xFF26343A : 0xFF1A1F24);
-      g.outline(x, y, 11, 11, hot ? BORDER_STRONG : BORDER);
-      g.text(this.font, "i", x + 5, y + 2, hot ? TEXT : DIM, false);
-      if (!hot) {
-         return;
-      }
-      int left = 0;
-      int right = 0;
-      for (int i = 0; i < rows.length; i += 2) {
-         left = Math.max(left, this.font.width(rows[i]));
-         right = Math.max(right, this.font.width(rows[i + 1]));
-      }
-      int w = Math.max(this.font.width(title), left + 12 + right) + 16;
-      int h = rows.length / 2 * 12 + 30;
-      float scale = Math.min(1, Math.min((this.width - 8F) / w, (this.height - 8F) / h));
-      g.nextStratum();
-      g.pose().pushMatrix();
-      g.pose().translate(Math.clamp(mx + 8F, 4, Math.max(4, this.width - w * scale - 4)), Math.clamp(my + 8F, 4, Math.max(4, this.height - h * scale - 4)));
-      g.pose().scale(scale, scale);
-      box(g, 0, 0, w, h);
-      g.text(this.font, title, 8, 7, accent(), false);
-      g.fill(8, 18, w - 8, 19, 0x55FFFFFF);
-      for (int i = 0; i < rows.length; i += 2) {
-         g.text(this.font, rows[i], 8, 24 + i / 2 * 12, TEXT, false);
-         g.text(this.font, rows[i + 1], 8 + left + 12, 24 + i / 2 * 12, DIM, false);
-      }
-      g.pose().popMatrix();
-   }
-
-   // ----- building -----
-
-   Knob add(Knob k) {
-      return this.addRenderableWidget(k);
-   }
-
-   EditBox field(int x, int y, int w, String value, String hint, int most) {
-      EditBox box = new EditBox(this.font, x, y, w, BUTTON, Component.literal(hint));
-      box.setMaxLength(most);
-      box.setValue(value);
-      box.moveCursorToStart(false);
-      if (!hint.isEmpty()) {
-         box.setHint(Component.literal(hint).withColor(0x555555));
-      }
-      return this.addRenderableWidget(box);
-   }
-
-   /** One button at the bottom. A width of 0 fits the text. */
-   record Foot(Knob knob, int fixed) {
-   }
-
-   private int wide(Foot f, boolean icon, boolean tight) {
-      int text = this.font.width(f.knob.getMessage());
-      return f.fixed > 0 ? f.fixed : tight ? Math.max(36, text + 16) : Math.max(60, text + 16 + (icon && f.knob.icon != null ? 20 : 0));
-   }
-
-   private int sum(List<Foot> feet, boolean icon, boolean tight) {
-      return feet.stream().mapToInt(f -> this.wide(f, icon, tight) + GAP).sum() - GAP;
-   }
-
-   /** Lays the buttons out at the bottom and returns how much room they take: one row, or two on a narrow screen. */
-   int footer(List<Foot> feet, Foot last) {
-      int lastW = this.wide(last, true, false);
-      int room = this.width - EDGE * 2 - lastW - EDGE;
-      boolean icon = this.sum(feet, true, false) <= room;
-      boolean tight = !icon && this.sum(feet, false, false) > room;
-      boolean two = tight && this.sum(feet, false, true) > room;
-      int y = this.height - FOOTER;
-      last.knob.setRectangle(lastW, BUTTON, this.width - EDGE - lastW, y);
-      int x = EDGE;
-      int row = two ? y - FOOTER : y;
-      for (Foot f : feet) {
-         int w = this.wide(f, icon, tight);
-         if (row < y && x + w > this.width - EDGE) {
-            x = EDGE;
-            row = y;
-         }
-         if (!icon && f.fixed == 0) {
-            f.knob.icon = null;
-         }
-         f.knob.setRectangle(w, BUTTON, x, row);
-         this.add(f.knob);
-         x += w + GAP;
-      }
-      this.add(last.knob);
-      return two ? FOOTER * 2 : FOOTER;
-   }
-
-   static Foot foot(String label, Icon icon, Runnable run) {
-      return new Foot(new Knob(0, 0, 0, label, run).icon(icon), 0);
-   }
-
-   void dialog(int w, int h) {
-      this.pw = Math.min(w, this.width - 8);
-      this.ph = h;
-      this.px = (this.width - this.pw) / 2;
-      this.py = Math.max(0, (this.height - this.ph) / 2);
-   }
-
-   /** A line that goes away by itself. */
-   void say(String text, int color, long ms) {
-      this.status = text;
-      this.statusColor = color;
-      this.statusUntil = System.currentTimeMillis() + ms;
-   }
-
-   String status() {
-      return System.currentTimeMillis() < this.statusUntil ? this.status : "";
-   }
-
-   int statusColor() {
-      return this.statusColor;
+   Menu(String title, Screen parent, int w, int h) {
+      super(title, parent, w, h);
    }
 
    void go(Screen to) {
       this.minecraft.gui.setScreen(to);
    }
 
-   // ----- what a menu fills in -----
+   // ----- drawing -----
 
-   /** Drawn below the buttons. */
-   abstract void paint(GuiGraphicsExtractor g, int mx, int my);
-
-   /** Drawn over the buttons. */
-   void over(GuiGraphicsExtractor g, int mx, int my) {
+   /** The window follows the "Menu opacity" setting too. */
+   @Override
+   protected void drawFrame(GuiGraphicsExtractor g) {
+      double opacity = this.prefs.all.menuOpacity;
+      if (opacity >= 1) {
+         super.drawFrame(g);
+         return;
+      }
+      Draw.roundFill(g, this.x, this.y, this.w, this.h, Theme.radius() + 2, Theme.fade(Theme.bg(), (float)opacity));
+      this.drawHead(g);
    }
 
-   /** Before the buttons get the click. */
-   boolean press(MouseButtonEvent e, boolean twice) {
-      return false;
+   /** A name with its color codes; returns how wide it is. */
+   static int styled(GuiGraphicsExtractor g, Font font, String name, int x, int y, int w, int color) {
+      if (w <= 0) {
+         return 0;
+      }
+      if (name.indexOf('&') < 0 && name.indexOf('§') < 0 && name.indexOf('<') < 0) {
+         String shown = FluffyScreen.fit(font, name, w);
+         Fonts.text(g, font, shown, x, y, color, false);
+         return Fonts.width(font, shown);
+      }
+      var line = Language.getInstance().getVisualOrder(font.substrByWidth(Texts.styled(name), w));
+      g.text(font, line, x, y, color, false);
+      return font.width(line);
    }
+
+   /** A square button with one of the waypoint icons. */
+   void small(GuiGraphicsExtractor g, int x, int y, int size, Icon icon, String tip, boolean active, boolean on, Runnable run) {
+      boolean over = active && this.over(x, y, size, size);
+      Draw.roundFill(g, x, y, size, size, Math.min(Theme.radius(), size / 3), on ? Theme.accent() : over ? Theme.raised() : Theme.cardHover());
+      icon.draw(g, x, y, size, size, on ? Theme.onAccent() : !active ? Theme.fade(DIM, 0.45F) : over ? TEXT : DIM);
+      if (this.over(x, y, size, size)) {
+         this.tip(tip);
+      }
+      if (active) {
+         this.hit(x, y, size, size, run);
+      }
+   }
+
+   void button(GuiGraphicsExtractor g, int x, int y, int w, String text, PixelIcons icon, boolean primary, boolean active, Runnable run) {
+      if (active) {
+         this.button(g, x, y, w, 19, text, icon, primary, run);
+         return;
+      }
+      Draw.roundFill(g, x, y, w, 19, Math.min(Theme.radius(), 9), Theme.card());
+      this.centerText(g, text, x, y + 6, w, Theme.fade(DIM, 0.6F));
+   }
+
+   // ----- a line that goes away by itself -----
+
+   void say(String text, int color, long ms) {
+      this.said = text;
+      this.saidColor = color;
+      this.saidUntil = System.currentTimeMillis() + ms;
+      this.offered = null;
+   }
+
+   /** The same with a button beside it. */
+   void say(String text, String button, Runnable run) {
+      this.say(text, TEXT, 10000);
+      this.offer = button;
+      this.offered = run;
+   }
+
+   /** Call last in {@link #draw}, so it lies over the rest. */
+   void drawSaid(GuiGraphicsExtractor g) {
+      if (this.said.isEmpty() || System.currentTimeMillis() > this.saidUntil) {
+         return;
+      }
+      int bw = this.offered == null ? 0 : Fonts.width(this.font, this.offer) + 16;
+      String text = FluffyScreen.fit(this.font, this.said, this.w - 40 - bw);
+      int bar = Fonts.width(this.font, text) + 20 + (bw > 0 ? bw + 4 : 0);
+      int bx = this.x + (this.w - bar) / 2;
+      int by = this.y + this.h - 30;
+      g.nextStratum();
+      this.block(bx, by, bar, 21);
+      Theme.popup(g, bx, by, bar, 21);
+      Fonts.text(g, this.font, text, bx + 10, by + 7, this.saidColor, false);
+      if (bw > 0) {
+         this.button(g, bx + bar - bw - 3, by + 3, bw, 15, this.offer, null, true, () -> {
+            Runnable run = this.offered;
+            this.saidUntil = 0;
+            run.run();
+         });
+      }
+   }
+
+   // ----- the right-click list -----
+
+   record Line(String label, String hint, Icon icon, boolean active, boolean bad, Runnable run) {
+   }
+
+   static final class Items extends ArrayList<Line> {
+      Items add(String label, String hint, Icon icon, Runnable run) {
+         return this.add(label, hint, icon, true, run);
+      }
+
+      Items add(String label, String hint, Icon icon, boolean active, Runnable run) {
+         this.add(new Line(label, hint, icon, active, false, run));
+         return this;
+      }
+
+      Items danger(String label, String hint, Runnable run) {
+         this.add(new Line(label, hint, Icon.TRASH, true, true, run));
+         return this;
+      }
+   }
+
+   private static final int LINE = 18;
+
+   void openActions(List<Line> items, int x, int y) {
+      boolean icons = items.stream().anyMatch(i -> i.icon != null);
+      int wide = 0;
+      for (Line i : items) {
+         wide = Math.max(wide, Fonts.width(this.font, i.label) + (i.hint.isEmpty() ? 0 : Fonts.width(this.font, i.hint) + 14));
+      }
+      int rows = Math.min(items.size(), Math.max(3, (this.height - 16) / LINE));
+      Popup p = new Popup() {
+         private int first;
+         private int at = -1;
+         private int lastY = -1;
+
+         @Override
+         protected void draw(WindowScreen s, GuiGraphicsExtractor g, int mx, int my) {
+            if (my != this.lastY) {
+               this.lastY = my;
+               int k = Math.floorDiv(my - this.y - 3, LINE);
+               this.at = Ui.in(mx, my, this.x, this.y, this.w, this.h) && k >= 0 && k < rows ? this.first + k : -1;
+            }
+            Theme.popup(g, this.x, this.y, this.w, this.h);
+            for (int k = 0; k < rows; k++) {
+               int i = this.first + k;
+               Line item = items.get(i);
+               int iy = this.y + 3 + k * LINE;
+               boolean over = i == this.at && item.active;
+               if (over) {
+                  Draw.roundFill(g, this.x + 3, iy, this.w - 6, LINE, Math.min(Theme.radius(), 5), Theme.raised());
+               }
+               int color = !item.active ? Theme.fade(DIM, 0.5F) : item.bad ? Ui.BAD : TEXT;
+               if (item.icon != null) {
+                  item.icon.draw(g, this.x + 6, iy + 1, over && !item.bad ? LIGHT : item.bad || !item.active ? color : DIM);
+               }
+               Menu.this.text(g, item.label, this.x + (icons ? 27 : 9), iy + 5, color);
+               Menu.this.rightText(g, item.hint, this.x + this.w - 9, iy + 5, DIM);
+            }
+         }
+
+         @Override
+         protected void click(double mx, double my) {
+            int k = Math.floorDiv((int)my - this.y - 3, LINE);
+            if (k >= 0 && k < rows) {
+               this.pick(this.first + k);
+            }
+         }
+
+         private void pick(int i) {
+            if (i >= 0 && i < items.size() && items.get(i).active) {
+               Menu.this.closePopup();
+               items.get(i).run.run();
+            }
+         }
+
+         @Override
+         protected void scroll(double by) {
+            this.first = Math.clamp(this.first - (int)Math.signum(by) * 2, 0, items.size() - rows);
+         }
+
+         /** So the keys come here. */
+         @Override
+         protected boolean typing() {
+            return true;
+         }
+
+         @Override
+         protected void key(KeyEvent e) {
+            switch (e.key()) {
+               case InputConstants.KEY_UP -> this.step(-1);
+               case InputConstants.KEY_DOWN, InputConstants.KEY_TAB -> this.step(1);
+               case InputConstants.KEY_RETURN, InputConstants.KEY_NUMPADENTER, InputConstants.KEY_SPACE -> this.pick(this.at);
+               case InputConstants.KEY_ESCAPE -> Menu.this.closePopup();
+               default -> {
+               }
+            }
+         }
+
+         private void step(int by) {
+            int i = this.at < 0 && by < 0 ? 0 : this.at;
+            for (int n = 0; n < items.size(); n++) {
+               i = Math.floorMod(i + by, items.size());
+               if (items.get(i).active) {
+                  this.at = i;
+                  this.first = Math.clamp(this.first, Math.max(0, i - rows + 1), i);
+                  return;
+               }
+            }
+         }
+      };
+      this.putPopup(p, x, y, Math.max(120, wide + (icons ? 37 : 19)), rows * LINE + 6);
+   }
+
+   // ----- keys -----
 
    /** Before the buttons and text boxes get the key. */
    boolean key(KeyEvent e, boolean typing) {
       return false;
    }
 
-   // ----- the screen -----
-
-   @Override
-   public void extractBackground(GuiGraphicsExtractor g, int mx, int my, float dt) {
-      if (this.minecraft.level == null) {
-         super.extractBackground(g, mx, my, dt);
-         return;
-      }
-      double opacity = this.prefs.all.menuOpacity;
-      g.fill(0, 0, this.width, this.height, opacity >= 1 ? 0xE0161222 : (int)(0x50 * opacity) << 24);
+   static boolean enter(KeyEvent e) {
+      return e.key() == InputConstants.KEY_RETURN || e.key() == InputConstants.KEY_NUMPADENTER;
    }
 
    @Override
-   public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float dt) {
-      boolean open = this.popup.isOpen();
-      int x = open ? -1 : mx;
-      int y = open ? -1 : my;
-      if (this.pw > 0) {
-         g.fill(0, 0, this.width, this.height, 0x80000000);
-         panel(g, this.px, this.py, this.pw, this.ph);
-      }
-      this.paint(g, x, y);
-      super.extractRenderState(g, x, y, dt);
-      this.over(g, x, y);
-      if (open) {
-         g.nextStratum();
-         this.popup.draw(g, this.font, mx, my);
-      }
-   }
-
-   @Override
-   public final boolean mouseClicked(MouseButtonEvent e, boolean twice) {
-      if (this.popup.isOpen()) {
-         this.popup.click(e.x(), e.y());
-         return true;
-      }
-      if (this.press(e, twice)) {
-         return true;
-      }
-      if (super.mouseClicked(e, twice)) {
-         return true;
-      }
-      this.setFocused(null);
-      return false;
-   }
-
-   @Override
-   public boolean mouseDragged(MouseButtonEvent e, double dx, double dy) {
-      return this.popup.isOpen() ? this.popup.drag(e.y()) : super.mouseDragged(e, dx, dy);
-   }
-
-   @Override
-   public boolean mouseReleased(MouseButtonEvent e) {
-      this.popup.release();
-      return super.mouseReleased(e);
-   }
-
-   @Override
-   public boolean mouseScrolled(double mx, double my, double sx, double sy) {
-      if (this.popup.isOpen()) {
-         this.popup.wheel(sy);
-         return true;
-      }
-      return this.wheel(mx, my, sy) || super.mouseScrolled(mx, my, sx, sy);
-   }
-
-   boolean wheel(double mx, double my, double by) {
-      return false;
-   }
-
-   @Override
-   public final boolean keyPressed(KeyEvent e) {
-      if (this.popup.isOpen()) {
-         this.popup.key(e.key());
-         return true;
-      }
-      return this.key(e, Keys.typing(this)) || super.keyPressed(e) || this.feature.putAway(this, e);
-   }
-
-   @Override
-   public void onClose() {
-      this.go(this.parent);
-   }
-
-   @Override
-   public boolean isPauseScreen() {
-      return false;
-   }
-
-   static List<Foot> feet(Foot... feet) {
-      return new ArrayList<>(List.of(feet));
+   public boolean keyPressed(KeyEvent e) {
+      return this.popupOpen() ? super.keyPressed(e) : this.key(e, Keys.typing(this)) || super.keyPressed(e) || this.feature.putAway(this, e);
    }
 }

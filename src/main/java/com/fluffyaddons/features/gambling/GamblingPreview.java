@@ -1,5 +1,9 @@
 package com.fluffyaddons.features.gambling;
 
+import com.fluffyaddons.core.ui.Draw;
+import com.fluffyaddons.core.ui.FluffyScreen;
+import com.fluffyaddons.core.ui.Fonts;
+import com.fluffyaddons.core.ui.Theme;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
@@ -66,6 +70,9 @@ public class GamblingPreview extends Screen {
          return;
       }
       this.anim.draw(g, this.font, this.width, this.height, elapsed);
-      g.centeredText(this.font, "§8Test preview · Esc to " + (this.skipTo >= 0 && elapsed < this.skipTo ? "skip" : "close"), this.width / 2, this.height - 12, 0xFFFFFFFF);
+      String hint = "Test, Esc to " + (this.skipTo >= 0 && elapsed < this.skipTo ? "skip" : "close");
+      int w = Fonts.width(this.font, hint) + 16;
+      Draw.roundFill(g, (this.width - w) / 2, this.height - 22, w, 16, Math.min(Theme.radius(), 6), Theme.fade(Theme.sunken(), 0.8F));
+      Fonts.text(g, this.font, hint, (this.width - w) / 2 + 8, this.height - 18, FluffyScreen.TEXT_DIM, false);
    }
 }

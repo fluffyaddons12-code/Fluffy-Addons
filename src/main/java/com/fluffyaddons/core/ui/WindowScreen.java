@@ -598,6 +598,13 @@ public abstract class WindowScreen extends FluffyBaseScreen {
       this.putPopup(p, (this.width - p.w) / 2, (this.height - p.h) / 2);
    }
 
+   /** Opens a list or box near a place, kept on the screen. */
+   protected void putPopup(Popup p, int x, int y, int w, int h) {
+      p.w = w;
+      p.h = h;
+      this.putPopup(p, x, y);
+   }
+
    private void putPopup(Popup p, int x, int y) {
       p.x = Math.max(4, Math.min(x, this.width - 4 - p.w));
       p.y = Math.max(4, Math.min(y, this.height - 4 - p.h));
@@ -655,8 +662,13 @@ public abstract class WindowScreen extends FluffyBaseScreen {
       this.drawHead(g);
    }
 
-   private void drawHead(GuiGraphicsExtractor g) {
-      boolean back = this.parent != null;
+   /** Whether the title bar has a back button instead of the cat. */
+   protected boolean back() {
+      return this.parent != null;
+   }
+
+   protected void drawHead(GuiGraphicsExtractor g) {
+      boolean back = this.back();
       Ui.head(g, this.font, this.x, this.y, this.heading(), this.sub(), back, this.mx, this.my);
       if (back) {
          this.hit(this.x + Ui.PAD, this.y + 9, Ui.ICON, Ui.ICON, this::onClose);
