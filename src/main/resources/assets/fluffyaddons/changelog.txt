@@ -4,13 +4,13 @@
 
 ## 1.21.88
 * Missing Museum: everything you haven't donated yet, cheapest SkyBlock XP first (/missingmuseum)
-* Fluffy Pack is redrawn: smooth items and blocks, clear glass and calm SkyBlock menus
+* Fluffy Pack is redrawn: no outlines, smooth items and blocks, clear glass and calm SkyBlock menus
 * Missing MP has a button in the top right of the Accessory Bag
 * Hide Armor Bar: one switch to remove the armor icons above the hotbar
 - New module in Helpers, off by default. Each missing item or armor set shows its price, its XP and the coins per XP, and clicking it searches the Auction House
 - Shows what you already own and can donate for free, counts the lower tiers a higher one covers, and can be filtered by Museum category. Needs the Museum API turned on
-- Fluffy Pack: items and blocks are new (the swords stay as they were), with smooth shading in full 16x16 detail. Black and gray filler panes almost disappear in SkyBlock menus, other colors stay easy to tell apart, and menus are flat and neutral
-- Fluffy Pack: broad new shovels, scythe-shaped hoes, and thicker bows, fishing rods and arrows
+- Fluffy Pack: items and blocks are new, with no outlines and smooth shading in full 16x16 detail. Black and gray filler panes almost disappear in SkyBlock menus, other colors stay easy to tell apart, and menus are flat and neutral
+- Fluffy Pack: new shovels and hoes with short blades, a new fishing rod with a reel and bobber, and thicker bows and arrows
 - Fluffy Pack: health shows as cat heads, block colors match SkyBlock's islands, and ores stand out without a frame
 - Missing MP: a button in the top right of every Accessory Bag page opens the list (when Missing MP is on)
 - Hide Armor Bar (Visual, off by default): removes the armor icons above the hotbar on every server, without needing Player Display

@@ -4,7 +4,7 @@
     python3 resourcepack/make.py <26.3 client.jar>
 
 Items, blocks and the HUD are drawn here: art.py holds the shapes and shade()
-lights them, with no outlines except on the swords. Menus and worn armour recolour the client's own
+lights them, with no outlines. Menus and worn armour recolour the client's own
 textures, so the jar is needed to build (it also gives the list of files each
 set must cover).
 """
@@ -133,9 +133,9 @@ SWORDS = {  # light, mid, dark
 
 
 def sword(material):
-    """The one outlined set in the pack: a stout blade with a paw pommel."""
+    """A stout blade with a paw pommel."""
     colours = dict(zip("LMD", map(rgb, SWORDS[material].split())))
-    colours |= {"o": rgb("17101f"), "k": rgb("2a2038"), "K": rgb("584477"), "a": ACCENT, "A": rgb("5b3bc4"),
+    colours |= {"k": rgb("2a2038"), "K": rgb("584477"), "a": ACCENT, "A": rgb("5b3bc4"),
                 "l": LIGHT, "p": rgb("ff9ecb"), "P": rgb("d96aa3")}
     im = Image.new("RGBA", (16, 16))
     for p, c in cells(art.SWORD).items():
@@ -177,27 +177,31 @@ def spade():
     for y in range(16):
         for x in range(16):
             along, across = x - y, x + y - 15
-            if 1 <= along <= 13 and abs(across) <= min(4, 14 - along):
+            if 4 <= along <= 12 and abs(across) <= min(3, 14 - along):
                 grid[x, y] = "B" if across <= 0 else "D"
-            elif abs(across) <= 1 and -12 <= along <= 2:
-                grid[x, y] = "g" if along >= -1 or along <= -10 else "h"
+            elif abs(across) <= 1 and -12 <= along <= 6:
+                grid[x, y] = "g" if along >= 2 or along <= -10 else "h"
     return grid
 
 
 def rod(cast):
+    """An even rod with a wooden grip and a small reel; the bobber is gone while the line is out."""
     grid = {}
     for y in range(16):
         for x in range(16):
             along, across = x - y, x + y
-            low, high = (13, 17) if along <= -4 else (14, 17) if along <= 4 else (14, 16)
-            if -13 <= along <= 11 and low <= across <= high:
-                grid[x, y] = "g" if -4 <= along <= -1 else "h"
-    for y in range(3, 4 if cast else 11):
-        grid[14, y] = "s"
-    if not cast:  # hook
-        for p in ((14, 11), (14, 12), (13, 13), (12, 13), (11, 12), (13, 12), (11, 11)):
-            grid[p] = "f"
-    return shade(grid, {"h": "hilt", "g": "violet", "s": "string", "f": "iron"})
+            if 14 <= across <= 16 and -12 <= along <= 11:
+                grid[x, y] = "w" if along <= -6 else "g" if along in (-5, -4, 5) else "h"
+    for p in ((8, 9), (9, 9), (7, 10), (8, 10), (9, 10), (8, 11)):  # reel
+        grid[p] = "r"
+    if not cast:
+        for y in range(3, 10):
+            grid[14, y] = "s"
+        for x in (13, 14, 15):
+            grid[x, 10] = grid[x, 11] = "b"
+            grid[x, 12] = "f"
+    return shade(grid, {"h": "hilt", "g": "violet", "w": "wooden", "r": "iron", "s": "string",
+                        "b": "apple", "f": "snow"})
 
 
 def arrow(head):
