@@ -28,7 +28,7 @@ final class SkyDraw implements AutoCloseable {
    private static final int CONFIG_SIZE;
    static {
       Std140SizeCalculator size = new Std140SizeCalculator().putMat4f();
-      for (int i = 0; i < 13; i++) size.putVec4();
+      for (int i = 0; i < 15; i++) size.putVec4();
       CONFIG_SIZE = size.get();
    }
 
@@ -157,13 +157,20 @@ final class SkyDraw implements AutoCloseable {
          out.putVec4(sunX, sunY, day, starAngle);
          out.putVec4(glowR, glowG, glowB, glow);
          out.putVec4(skyR, skyG, skyB, sky.moonPhase != null && CustomSky.flag("moonPhases", true) ? sky.moonPhase.index() : 0);
-         int moon = overworld ? CustomSky.moon() : CustomSky.VANILLA_MOON;
+         int moon = overworld && CustomSky.flag("sun", true) ? CustomSky.moon() : CustomSky.VANILLA_MOON;
          out.putVec4(
             (float)-Math.sin(sky.moonAngle), (float)Math.cos(sky.moonAngle), (float)Math.toRadians(CustomSky.num("moonSize", 5)),
             moon == CustomSky.VANILLA_MOON ? 0 : moon + 1
          );
          int tint = Opts.color(CustomSky.ID, "moonColour", CustomSky.MOON_COLOUR);
          out.putVec4((tint >> 16 & 255) / 255F, (tint >> 8 & 255) / 255F, (tint & 255) / 255F, (float)(CustomSky.num("moonGlow", 50) / 100));
+         int sun = overworld && CustomSky.flag("sun", true) ? CustomSky.sun() : CustomSky.VANILLA_SUN;
+         out.putVec4(
+            (float)-Math.sin(sky.sunAngle), (float)Math.cos(sky.sunAngle), (float)Math.toRadians(CustomSky.num("sunSize", 5)),
+            sun == CustomSky.VANILLA_SUN ? 0 : sun + 1
+         );
+         int warm = Opts.color(CustomSky.ID, "sunColour", CustomSky.SUN_COLOUR);
+         out.putVec4((warm >> 16 & 255) / 255F, (warm >> 8 & 255) / 255F, (warm & 255) / 255F, (float)(CustomSky.num("sunGlow", 50) / 100));
       }
       this.ready = true;
    }
