@@ -4,6 +4,9 @@
 	"compatibilityLevel": "JAVA_25",
 	"client": [
 		"core.ButtonLookMixin",
+		"catarmor.HumanoidModelMixin",
+		"catarmor.LayerDefinitionsMixin",
+		"catarmor.ModelManagerMixin",
 		"core.SliderLookMixin",
 		"pictures.MenuBackgroundMixin",
 		"core.EditBoxLookMixin",

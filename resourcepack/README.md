@@ -19,7 +19,7 @@ other colors stay easy to tell apart.
 
 - `sprites/`: the 16x16 pictures cut from the Pawfall sheets. Edit these to change an item.
 - `pixel-grids.json`: the exact pickaxes and tool handles, and the metal palettes.
-- `art.py`: shapes the sheets don't have (axe, shovel, hoe, HUD icons, worn armor).
+- `art.py`: shapes the sheets don't have (axe, shovel, hoe, HUD icons, worn armor). The helmet ears and the slimmer armor shape come from the mod (`CatArmor.java`); `cat_armor.txt` in the pack turns them on, and their texture is `ear`.
 - `make.py`: puts it all together. Textures the sheets don't show are the game's own,
   put through `grade()`. Fonts, masks, color tables and some interface icons stay as they are.
 - `cut.py`: made `sprites/` from the sheets (needs scipy). Only for new sheets.

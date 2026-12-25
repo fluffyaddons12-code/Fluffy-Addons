@@ -984,11 +984,13 @@ def worn():
     upper = [(8, 0, w["head_top"]), (0, 8, w["head_side"]), (8, 8, w["head_front"]),
              (16, 8, flip(w["head_side"])), (24, 8, w["head_back"]),
              (16, 20, w["body_side"]), (20, 20, w["body_front"]), (28, 20, w["body_side"]), (32, 20, w["body_back"]),
-             (44, 16, w["arm_top"])]
+             (44, 16, w["arm_top"]), (8, 16, w["boot_bottom"])]
     upper += [(x, 20, w["arm_side"]) for x in (40, 44, 48, 52)]
-    upper += [(x, 26, w["boot_front" if x == 4 else "boot_side"]) for x in (0, 4, 8, 12)]
+    upper += [(x, 27, w["boot_side"]) for x in (0, 4, 8, 12)]
+    # The mod's 3D ears (CatArmor.java) take their sides from corners no other armor part uses.
+    upper += [(24, 0, w["ear"])]
     lower = [(16, 27, w["belt_side"]), (20, 27, w["belt_front"]), (28, 27, w["belt_side"]), (32, 27, w["belt_back"])]
-    lower += [(x, 20, w["leg_front" if x == 4 else "leg_side"]) for x in (0, 4, 8, 12)]
+    lower += [(x, 20, w["leg_back" if x == 12 else "leg_side"]) for x in (0, 4, 8, 12)]
 
     ramps = {"chainmail": ramp_of("98a0b2"), "copper": PALETTE["copper"], "diamond": PALETTE["diamond"],
              "gold": PALETTE["golden"], "iron": ramp_of("b4bccf"), "netherite": ramp_of("5c4e74"),
@@ -1080,6 +1082,8 @@ def main():
     flag = OUT / "assets/fluffyaddons/dark_menus.txt"
     flag.parent.mkdir(parents=True, exist_ok=True)
     flag.write_text("on\n")
+    # Tells the mod to use its slimmer armor shape with 3D cat ears.
+    flag.with_name("cat_armor.txt").write_text("on\n")
     meta = {"pack": {"description": "§b=^.^= §7Fluffy-Addons\n§716x PvP",
                      "min_format": [97, 0], "max_format": 97}}
     (OUT / "pack.mcmeta").write_text(json.dumps(meta, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
