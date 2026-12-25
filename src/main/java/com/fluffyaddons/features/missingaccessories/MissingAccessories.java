@@ -27,6 +27,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.StringJoiner;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
@@ -152,16 +153,17 @@ public final class MissingAccessories extends Feature {
       Matcher m = BAG.matcher(PlainText.trimmed(s.getTitle()));
       if (!m.find()) return;
       String page = m.group(1) == null ? "1" : m.group(1);
+      int pages = m.group(2) == null ? 1 : Integer.parseInt(m.group(2));
       // A window resize sets the same screen up again.
       if (s != this.watched) this.watched = s;
       ScreenEvents.remove(s).register(x -> {
          if (this.watched != s) return;
          this.watched = null;
-         this.capture(page, s);
+         this.capture(page, pages, s);
       });
    }
 
-   private void capture(String page, AbstractContainerScreen<?> s) {
+   private void capture(String page, int pages, AbstractContainerScreen<?> s) {
       String owner = this.owner();
       if (owner.isEmpty()) return;
       JsonArray ids = new JsonArray();
@@ -176,7 +178,11 @@ public final class MissingAccessories extends Feature {
       if (!any) return; // closed before its items arrived
       JsonObject all = this.saved();
       if (!(all.get(owner) instanceof JsonObject)) all.add(owner, new JsonObject());
-      all.getAsJsonObject(owner).add(page, ids);
+      JsonObject mine = all.getAsJsonObject(owner);
+      mine.add(page, ids);
+      // A smaller bag than before: the pages past the end are gone.
+      mine.keySet().removeIf(k -> Integer.parseInt(k) > pages);
+      all.addProperty(owner + "#pages", pages);
       this.version++;
       try {
          Files.createDirectories(file().getParent());
@@ -239,6 +245,18 @@ public final class MissingAccessories extends Feature {
       return this.saved().has(owner) || this.apiOwner.equals(owner) && !this.api.isEmpty();
    }
 
+   /** The Accessory Bag pages not opened yet ("2, 4"), or "" when all are read or the bag was never opened. */
+   String unread() {
+      String owner = this.owner();
+      JsonObject all = this.saved();
+      if (!(all.get(owner) instanceof JsonObject mine) || !all.has(owner + "#pages")) return "";
+      StringJoiner out = new StringJoiner(", ");
+      for (int i = 1, n = all.get(owner + "#pages").getAsInt(); i <= n; i++) {
+         if (!mine.has(Integer.toString(i))) out.add(Integer.toString(i));
+      }
+      return out.toString();
+   }
+
    private static boolean recombed(ItemStack st) {
       return ItemData.tag(st).getIntOr("rarity_upgrades", 0) > 0;
    }
@@ -267,7 +285,7 @@ public final class MissingAccessories extends Feature {
                this.api = got.ids;
                this.apiProfile = got.name;
                this.apiOwner = uuid + "-" + got.name;
-               this.apiState = got.ids.isEmpty() ? "Your inventory API is off: open each Accessory Bag page" : "";
+               this.apiState = got.ids.isEmpty() ? "Your inventory API is off: open your bag and click through every page" : "";
             }
             this.version++;
          }));
