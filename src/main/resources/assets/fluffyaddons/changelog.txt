@@ -3,6 +3,8 @@
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top, BELOW these comment lines.
 
 ## 1.21.91
+* M7 Wither Dragons: box and tracer on every spawning dragon, with a big title
+- M7 Wither Dragons: every spawning dragon gets a box showing where it has to die to break its statue, a tracer to the statue and a big title with the countdown. The box stays until the dragon dies. Boxes, tracer and title can each be turned off.
 * Missing MP and Missing Museum no longer tell you to get lower tiers of something you already have
 - Missing MP: Fish Affinity Talisman, Ring, Artifact, Relic and Heirloom now count as one accessory, so owning a higher one hides the lower ones. Wolf Artifact counts with the Wolf Talisman and Ring too.
 - Missing Museum: when you have a higher tier to donate, the lower tiers it counts are no longer listed as items to get.

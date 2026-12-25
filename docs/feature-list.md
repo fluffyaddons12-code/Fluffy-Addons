@@ -51,7 +51,7 @@ Every module in the mod, read from the code on Dec 21 2026 (main after v1.21.30,
 | Terminal Waypoints | Highlights the inactive terminals in your Goldor section |
 | Terracotta Timer | F6/M6: countdown over each spot until its terracotta respawns |
 | Tick Timers | Server tick timers: death tick, Storm pad, Storm PY, Goldor start and Goldor death tick |
-| Wither Dragons | M7 P5: spawn timers for each dragon, alerts which dragon to go for by your priority (R O G B P) |
+| Wither Dragons | M7 P5: boxes the kill area of every spawning and living dragon, with a tracer, big title, spawn timers and your priority (R O G B P) |
 
 ### Slayers (15)
 

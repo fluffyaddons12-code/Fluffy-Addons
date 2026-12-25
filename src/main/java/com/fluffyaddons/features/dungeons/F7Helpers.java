@@ -25,9 +25,13 @@ import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import net.minecraft.client.Minecraft;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -48,6 +52,9 @@ public final class F7Helpers {
       public HudPos blessings = new HudPos(0.01F, 0.30F);
       /** Dragon priority, first = highest. Letters: R O G B P. */
       public String priority = "ROBPG";
+      public boolean dragonBoxes = true;
+      public boolean dragonTracer = true;
+      public boolean dragonTitle = true;
       public boolean melodyParty = true;
       public String melodyMessage = "Melody!";
 
@@ -62,19 +69,27 @@ public final class F7Helpers {
    }
 
    // ---------------------------------------------------------------- dragons
+   /** Each dragon's spawn spot, and the box it has to die in for its statue to break (boxes as in NoammAddons, CC0). */
    enum Drag {
-      RED('R', "Red", "§c", 27, 59), ORANGE('O', "Orange", "§6", 85, 56), GREEN('G', "Green", "§a", 27, 94), BLUE('B', "Blue", "§b", 84, 94), PURPLE('P', "Purple", "§5", 56, 125);
+      RED('R', "Red", "§c", 0xFFFF5555, 27, 59, new AABB(14.5, 13, 45.5, 39.5, 28, 70.5)),
+      ORANGE('O', "Orange", "§6", 0xFFFFAA00, 85, 56, new AABB(72, 8, 47, 102, 28, 77)),
+      GREEN('G', "Green", "§a", 0xFF55FF55, 27, 94, new AABB(7, 8, 80, 37, 28, 110)),
+      BLUE('B', "Blue", "§b", 0xFF55FFFF, 84, 94, new AABB(71.5, 16, 82.5, 96.5, 26, 107.5)),
+      PURPLE('P', "Purple", "§5", 0xFFAA00AA, 56, 125, new AABB(45.5, 13, 113.5, 68.5, 23, 136.5));
 
       final char letter;
       final String name, color;
-      final int x, z;
+      final int argb, x, z;
+      final AABB killBox;
 
-      Drag(char letter, String name, String color, int x, int z) {
+      Drag(char letter, String name, String color, int argb, int x, int z, AABB killBox) {
          this.letter = letter;
          this.name = name;
          this.color = color;
+         this.argb = argb;
          this.x = x;
          this.z = z;
+         this.killBox = killBox;
       }
    }
 
@@ -83,14 +98,22 @@ public final class F7Helpers {
       public static final Dragons INSTANCE = new Dragons();
       /** dragon -> time (ms) it spawns. */
       final Map<Drag, Long> spawning = new LinkedHashMap<>();
+      /** dragon -> entity id, from its spawn until it dies. Guarded by {@link #spawning}. */
+      final Map<Drag, Integer> alive = new LinkedHashMap<>();
 
       private Dragons() {
-         super("witherdragons", "Wither Dragons", "M7 P5: spawn timers for each dragon, alerts which dragon to go for by your priority (R O G B P)", Category.DUNGEONS, false);
+         super("witherdragons", "Wither Dragons", "M7 P5: boxes the kill area of every spawning and living dragon, with a tracer, big title and spawn timers", Category.DUNGEONS, false);
       }
 
       @Override
       public net.minecraft.client.gui.screens.Screen createSettingsScreen(net.minecraft.client.gui.screens.Screen parent) {
-         return new OptsScreen(parent, this, s -> s.text("Priority (R O G B P)", "ROBPG", 5, () -> Cfg.get().priority, v -> Cfg.get().priority = v.toUpperCase(java.util.Locale.ROOT)).onSave(() -> Cfg.get().save()).onReset(() -> {Cfg.get().priority = new Cfg().priority;}));
+         return new OptsScreen(parent, this, s -> s
+            .toggle("Kill area boxes", () -> Cfg.get().dragonBoxes, v -> Cfg.get().dragonBoxes = v)
+            .toggle("Tracer to spawning dragons", () -> Cfg.get().dragonTracer, v -> Cfg.get().dragonTracer = v)
+            .toggle("Big spawn title", () -> Cfg.get().dragonTitle, v -> Cfg.get().dragonTitle = v)
+            .text("Priority (R O G B P)", "ROBPG", 5, () -> Cfg.get().priority, v -> Cfg.get().priority = v.toUpperCase(java.util.Locale.ROOT))
+            .onSave(() -> Cfg.get().save())
+            .onReset(() -> {Cfg d = new Cfg(); Cfg.get().priority = d.priority; Cfg.get().dragonBoxes = d.dragonBoxes; Cfg.get().dragonTracer = d.dragonTracer; Cfg.get().dragonTitle = d.dragonTitle;}));
       }
 
       @Override
@@ -102,14 +125,13 @@ public final class F7Helpers {
       public void init() {
          PacketHooks.register(p -> {
             if (!(p instanceof ClientboundLevelParticlesPacket pk) || !this.isEnabled()) return false;
-            if (pk.particle().getType() != ParticleTypes.FLAME || !Dungeon.master() || F7.phase() != 5) return false;
+            if (pk.particle().getType() != ParticleTypes.FLAME || !active()) return false;
             if (pk.y() < 13 || pk.y() > 23) return false;
             for (Drag d : Drag.values()) {
                if (Math.abs(pk.x() - d.x) < 6 && Math.abs(pk.z() - d.z) < 6) {
                   long now = System.currentTimeMillis();
                   synchronized (this.spawning) {
-                     Long at = this.spawning.get(d);
-                     if (at == null || at < now) {
+                     if (!this.spawning.containsKey(d) && !this.alive.containsKey(d)) {
                         this.spawning.put(d, now + 5000L);
                         Minecraft.getInstance().execute(this::announce);
                      }
@@ -118,6 +140,8 @@ public final class F7Helpers {
             }
             return false;
          });
+         Guard.endTick(this::tick);
+         Guard.collectSubmits(this::draw);
          TextHud.register("Wither Dragons", "witherdragons", () -> Cfg.get().dragons, new HudPos(0.45F, 0.20F), this::isEnabled, () -> Cfg.get().save(), () -> true, () -> 90, preview -> {
             List<String> out = new ArrayList<>();
             if (preview) {
@@ -127,8 +151,8 @@ public final class F7Helpers {
             }
             long now = System.currentTimeMillis();
             synchronized (this.spawning) {
-               this.spawning.values().removeIf(t -> t < now - 500L);
                for (Map.Entry<Drag, Long> e : this.spawning.entrySet()) {
+                  if (e.getValue() < now - 500L) continue;
                   long left = Math.max(0, e.getValue() - now);
                   out.add(e.getKey().color + " " + e.getKey().name + "§f: " + String.format(java.util.Locale.ROOT, "%.1fs", left / 1000.0));
                }
@@ -137,24 +161,103 @@ public final class F7Helpers {
          });
       }
 
-      private void announce() {
-         // wait a tick-ish so simultaneous dragons are both known, then pick by priority
-         Drag best = null;
-         int bestRank = 99;
-         String pri = Cfg.get().priority.toUpperCase(java.util.Locale.ROOT);
+      private static boolean active() {
+         return Dungeon.master() && F7.phase() == 5;
+      }
+
+      private static int rank(Drag d) {
+         int r = Cfg.get().priority.toUpperCase(java.util.Locale.ROOT).indexOf(d.letter);
+         return r < 0 ? 50 : r;
+      }
+
+      /** The spawning dragons, the one to go for first. */
+      private List<Drag> byPriority() {
+         List<Drag> out;
          synchronized (this.spawning) {
-            for (Drag d : this.spawning.keySet()) {
-               int r = pri.indexOf(d.letter);
-               if (r < 0) r = 50;
-               if (r < bestRank) {
-                  bestRank = r;
-                  best = d;
+            out = new ArrayList<>(this.spawning.keySet());
+         }
+         out.sort(java.util.Comparator.comparingInt(Dragons::rank));
+         return out;
+      }
+
+      private void announce() {
+         List<Drag> next = this.byPriority();
+         if (next.isEmpty()) return;
+         Drag best = next.get(0);
+         if (!Cfg.get().dragonTitle) HudMessage.show(best.color + "§l" + best.name.toUpperCase(java.util.Locale.ROOT) + " DRAGON §fspawning!", 2500L);
+         ping("witherdragons");
+      }
+
+      /** Moves dragons from spawning to alive to gone, and keeps the big title up while any is spawning. */
+      private void tick(Minecraft mc) {
+         synchronized (this.spawning) {
+            if (!this.isEnabled() || mc.level == null || !active()) {
+               this.spawning.clear();
+               this.alive.clear();
+               return;
+            }
+            long now = System.currentTimeMillis();
+            this.alive.values().removeIf(id -> !(mc.level.getEntity(id) instanceof EnderDragon e) || e.isRemoved() || e.getHealth() <= 0.0F);
+            if (this.spawning.isEmpty()) return;
+            // only look for the new dragon around its spawn time
+            if (this.spawning.values().stream().anyMatch(t -> now > t - 1000L)) {
+               for (Entity e : mc.level.entitiesForRendering()) {
+                  if (!(e instanceof EnderDragon dragon) || dragon.getHealth() <= 0.0F || this.alive.containsValue(e.getId())) continue;
+                  for (Map.Entry<Drag, Long> s : this.spawning.entrySet()) {
+                     Drag d = s.getKey();
+                     if (now > s.getValue() - 1000L && Math.abs(e.getX() - d.x) < 12 && Math.abs(e.getZ() - d.z) < 12) {
+                        this.alive.put(d, e.getId());
+                        this.spawning.remove(d);
+                        break;
+                     }
+                  }
                }
             }
+            // never showed up
+            this.spawning.values().removeIf(t -> t < now - 3000L);
          }
-         if (best != null) {
-            HudMessage.show(best.color + "§l" + best.name.toUpperCase(java.util.Locale.ROOT) + " DRAGON §fspawning!", 2500L);
-            ping("witherdragons");
+         if (Cfg.get().dragonTitle) this.title(mc);
+      }
+
+      private void title(Minecraft mc) {
+         long now = System.currentTimeMillis();
+         StringBuilder names = new StringBuilder(), times = new StringBuilder();
+         for (Drag d : this.byPriority()) {
+            long at;
+            synchronized (this.spawning) {
+               at = this.spawning.getOrDefault(d, 0L);
+            }
+            if (at < now) continue;
+            if (!names.isEmpty()) {
+               names.append(" §7+ ");
+               times.append("   ");
+            }
+            names.append(d.color).append("§l").append(d.name.toUpperCase(java.util.Locale.ROOT));
+            times.append(d.color).append(d.name).append(" §f").append(String.format(java.util.Locale.ROOT, "%.1fs", (at - now) / 1000.0));
+         }
+         if (names.isEmpty()) return;
+         // renewed every tick, so it goes away on its own once the dragon is out
+         mc.gui.hud.setTimes(0, 5, 0);
+         mc.gui.hud.setSubtitle(Component.literal(times.toString()));
+         mc.gui.hud.setTitle(Component.literal(names.toString()));
+      }
+
+      private void draw(LevelRenderContext ctx) {
+         if (!this.isEnabled() || !active()) return;
+         Minecraft mc = Minecraft.getInstance();
+         Cfg c = Cfg.get();
+         if (mc.player == null || !c.dragonBoxes && !c.dragonTracer) return;
+         synchronized (this.spawning) {
+            if (c.dragonBoxes) {
+               for (Drag d : this.spawning.keySet()) WorldBoxes.outline(ctx, d.killBox, d.argb, 3.0F, true);
+               for (Drag d : this.alive.keySet()) WorldBoxes.outline(ctx, d.killBox, d.argb, 3.0F, true);
+            }
+            if (c.dragonTracer && !this.spawning.isEmpty()) {
+               float pt = mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+               // start just ahead of the eye, or the line is edge-on and can't be seen
+               Vec3 from = mc.player.getEyePosition(pt).add(mc.player.getViewVector(pt));
+               for (Drag d : this.spawning.keySet()) WorldBoxes.line(ctx, from, new Vec3(d.x, 19, d.z), d.argb, 2.5F, true);
+            }
          }
       }
    }
