@@ -127,6 +127,12 @@ final class MissingScreen extends WindowScreen {
       this.minecraft.player.connection.sendCommand(m.owned().isEmpty() ? "ahs " + m.name() : "bz Recombobulator 3000");
    }
 
+   /** One command for one click; turning the pages is left to you. */
+   private void openBag() {
+      this.minecraft.gui.setScreen(null);
+      this.minecraft.player.connection.sendCommand("accessories");
+   }
+
    @Override
    protected void draw(GuiGraphicsExtractor g) {
       this.build();
@@ -182,12 +188,16 @@ final class MissingScreen extends WindowScreen {
          this.pair(g, ax + 10, top + 82, aw - 20, "Best 5", "+" + this.bestMp + " MP", FluffyScreen.ACCENT);
          this.pair(g, ax + 10, top + 97, aw - 20, "Cost", coins(this.bestCost), Ui.GOLD);
          String foot = MissingAccessories.INSTANCE.apiState;
-         if (foot.isEmpty()) foot = MissingAccessories.INSTANCE.knowsBag() ? "Click a row to search the Auction House or Bazaar." : "Open your Accessory Bag once, so it knows what you have.";
-         int fy = top + 126;
-         for (String l : Ui.wrap(this.font, foot, aw - 4, 5)) {
+         String unread = MissingAccessories.INSTANCE.unread();
+         if (!unread.isEmpty()) foot = "Not opened yet: bag page " + unread + ".";
+         else if (foot.isEmpty()) foot = MissingAccessories.INSTANCE.knowsBag() ? "Click a row to search the Auction House or Bazaar."
+            : "Open your bag and click through every page, so it knows what you have.";
+         int fy = top + 126, by = this.bottom() - 19;
+         for (String l : Ui.wrap(this.font, foot, aw - 4, Math.max(1, Math.min(5, (by - fy) / 11)))) {
             this.text(g, l, ax + 2, fy, FluffyScreen.TEXT_DIM);
             fy += 11;
          }
+         this.button(g, ax, by, aw, 19, "Open my bag", null, false, this::openBag);
       }
       if (names != null) {
          int fits = Math.min(names.size(), Math.max(3, this.height / 10 - 4));
