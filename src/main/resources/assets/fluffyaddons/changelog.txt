@@ -6,7 +6,7 @@
 * Fluffy Pack: helmets have 3D cat ears, armor fits closer to the body and looks cleaner, and swords are no longer cut off at the edge
 * Missing MP has an "Open my bag" button and shows which bag pages you haven't opened
 - Fluffy Pack: helmets have real 3D cat ears, on players, mobs and armor stands. This shows only while Fluffy Pack is on, and needs the mod
-- Fluffy Pack: worn armor is slimmer and sits closer to the body, with plain plates, short sleeves and a clear paw on the chest
+- Fluffy Pack: worn armor is slimmer and sits closer to the body, with plain plates and a clear paw on the chest. It covers less, so more of your skin shows: face, arms, waist and knees
 - Fluffy Pack: swords have a full outline all the way around, the hoe has a clean straight blade, and the netherite icons have no holes
 - Missing MP: "Open my bag" opens your Accessory Bag. Click through the pages yourself and the list remembers each one and shows any you haven't opened. The mod never clicks for you.
 
