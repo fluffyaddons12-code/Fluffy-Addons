@@ -1,26 +1,25 @@
 # Fluffy Pack
 
-A clean 16x PvP resource pack for Minecraft 26.3, in Fluffy-Addons purple.
+A 16x PvP resource pack with cats for Minecraft 26.3: saturated blue diamond gear,
+black grips, paw-print ores, cat-ear armor and navy menus.
 
 **Using it:** it comes with Fluffy-Addons. In game, open Options > Resource Packs
 and turn on Fluffy Pack. It is off until you do.
 
 Without the mod, download `Fluffy-Pack-26.3.zip` and put it in the resource pack
-folder.
+folder. Menu titles are then hard to read: the game writes them dark, and only the
+mod turns them light.
 
-Smooth 16x16 art without outlines: short swords that sit small in
-your hand, low fire, bright ores in calm stone, clear glass and water, smooth lava, and flat, quiet menus
-where SkyBlock's black and gray filler panes almost disappear. Panes in other
-colours stay easy to tell apart. Block colours follow the game's own, so SkyBlock
-islands still match. The cat touches are small: cat-head health, a cat's-eye ender
-pearl and a cat idol totem.
+SkyBlock's black and gray filler panes almost disappear in the menus. Panes in
+other colors stay easy to tell apart.
 
-It does not change the sky (that needs an add-on such as Nuit), and spears keep
-their normal look while held.
-
-**Rebuild** (needs Pillow and the 26.3 client jar):
+**Rebuild** (needs Pillow, numpy and the 26.3 client jar):
 
     python3 resourcepack/make.py path/to/26.3.jar
 
-The pixel art is in `art.py` and `make.py`. Menus, buttons and worn armour are
-recolours of the game's own textures.
+- `sprites/`: the 16x16 pictures cut from the Pawfall sheets. Edit these to change an item.
+- `pixel-grids.json`: the exact swords and pickaxes, and the metal palettes.
+- `art.py`: shapes the sheets don't have (axe, shovel, hoe, HUD icons, worn armor).
+- `make.py`: puts it all together. Textures the sheets don't show are the game's own,
+  put through `grade()`. Fonts, masks, color tables and some interface icons stay as they are.
+- `cut.py`: made `sprites/` from the sheets (needs scipy). Only for new sheets.

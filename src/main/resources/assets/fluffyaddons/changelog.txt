@@ -2,6 +2,12 @@
 # Each release starts with a line "##" + space + version. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top, BELOW these comment lines.
 
+## 1.21.93
+* Fluffy Pack has a completely new look: blue diamond gear, cat-ear armor, paw-print ores and navy menus
+- Fluffy Pack: new swords, tools, bows, armor, food, ingots, gems, ores, wood, wool, bundles, cushions and more, drawn from the Pawfall art
+- Fluffy Pack: navy menus with a blue frame and cat ears, blue hearts and XP, fish for hunger, and a cat-ear hotbar selector. Menu titles turn light so you can read them
+- Fluffy Pack: creatures, particles, paintings and effect icons now match the pack's colors too
+
 ## 1.21.92
 * Chest Profit frames profitable dungeon chests in green, Obsidian and Bedrock too
 - Chest Profit: a chest that makes a profit now gets a green frame in Croesus, and its "Open Reward Chest" button gets one inside the chest. This works for Obsidian and Bedrock chests with Dungeon Gambling on as well.

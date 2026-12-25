@@ -90,7 +90,11 @@ public final class CustomInventory extends Feature {
       if (inLabels && (color & 0xFFFFFF) == 0x404040 && active(Minecraft.getInstance().gui.screen())) {
          return 0xFF000000 | Colors.argb(c().labelColor);
       }
-      return color;
+      return com.fluffyaddons.core.ui.DarkMenus.color(color);
+   }
+
+   public static net.minecraft.util.FormattedCharSequence labelText(net.minecraft.util.FormattedCharSequence text) {
+      return inLabels ? com.fluffyaddons.core.ui.DarkMenus.title(text) : text;
    }
 
    /** The panel, slot squares and character frame, drawn where the vanilla texture would have been. */
