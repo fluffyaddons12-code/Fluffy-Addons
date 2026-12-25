@@ -4,7 +4,7 @@
     python3 resourcepack/make.py <26.3 client.jar>      (needs Pillow and numpy)
 
 sprites/ holds the 16x16 pictures that cut.py took from the Pawfall sheets and
-pixel-grids.json the exact swords and pickaxes. Families (dyes, woods, ores in
+pixel-grids.json the exact pickaxes and handles. Families (dyes, woods, ores in
 deepslate) are the same pictures in other palettes. art.py holds the few shapes
 the sheets lack. Everything else is the client's own texture put through grade().
 """
@@ -196,6 +196,19 @@ def bow(pull):
     return im
 
 
+def hoe(ramp):
+    """A short straight blade at a right angle to the shaft, widest at its cutting edge."""
+    im = drawn("\n".join(GRID["masks"]["hoe_shaft_only"]), ramp)
+    blade = Image.new("RGBA", (16, 16))
+    for y in range(16):
+        for x in range(16):
+            out, up = x + y, x - y  # how far out the blade, how far up the shaft
+            if 7 <= out <= 17 and 4 <= up <= 7 and (out, up) not in ((7, 7), (17, 7)) or 7 <= out <= 9 and 2 <= up <= 7:
+                blade.putpixel((x, y), ramp[0 if out <= 8 else min(4, max(0, (7 - up) // 2 + (out > 11) + (out > 14)))])
+    im.alpha_composite(outline(blade, ramp[5]))
+    return im
+
+
 def liquid(c):
     return c[0] > 90 and c[0] > c[1] * 2 and c[0] > c[2] * 1.7
 
@@ -299,9 +312,16 @@ def buckets():
 def items():
     masks = GRID["masks"]
     for mat, ramp in PALETTE.items():
-        for kind, shape in (("sword", "\n".join(masks["sword"])), ("pickaxe", "\n".join(masks["pickaxe"])),
-                            ("axe", art.AXE), ("shovel", art.SHOVEL), ("hoe", art.HOE)):
+        for kind, shape in (("pickaxe", "\n".join(masks["pickaxe"])),
+                            ("axe", art.AXE), ("shovel", art.SHOVEL)):
             save(f"item/{mat}_{kind}", drawn(shape, ramp))
+        # the sheet's own sword: its outline is complete, the one in the grid file has an open tip
+        own = (HERE / f"sprites/{mat}_sword.png").exists()
+        blade = lambda x, y: x - y >= 0 and x + 2 * (9 - y) > 6
+        iron = sprite("iron_sword")
+        save(f"item/{mat}_sword", sprite(f"{mat}_sword") if own else each(iron, lambda x, y, c: tone(
+            ramp, lum(c) / 235) if lum(c) > 34 and blade(x, y) else c))
+        save(f"item/{mat}_hoe", hoe(ramp))
         save(f"item/{mat}_spear", dye(sprite("iron_spear"), ramp, lambda c: lum(c) < 75) if mat == "copper"
              else sprite(f"{mat}_spear"))
         big = vanilla(f"item/{mat}_spear_in_hand")
@@ -327,10 +347,11 @@ def items():
     straight = """trident flint_and_steel shears ender_pearl ender_eye snowball egg fire_charge firework_rocket
         bucket water_bucket lava_bucket totem_of_undying arrow apple golden_apple carrot golden_carrot bread
         cooked_beef cooked_porkchop cooked_chicken cookie melon_slice cooked_salmon coal iron_ingot copper_ingot
-        gold_ingot diamond emerald redstone lapis_lazuli amethyst_shard quartz netherite_ingot nether_star
+        gold_ingot diamond emerald redstone lapis_lazuli amethyst_shard quartz nether_star
         fishing_rod mace wind_charge breeze_rod elytra nautilus_shell brush copper_lantern poplar_boat poplar_sign"""
     for name in straight.split():
         save("item/" + name, sprite(name))
+    save("item/netherite_ingot", dye(sprite("iron_ingot"), "5c4e74"))
     save("item/charcoal", dye(sprite("coal"), "5a4638"))
     save("item/spectral_arrow", dye(sprite("arrow"), "fcc516", lambda c: chroma(c) < 60 and lum(c) < 90))
     save("item/blue_egg", dye(sprite("egg"), "7cc0e4"))
@@ -971,19 +992,15 @@ def worn():
 
     ramps = {"chainmail": ramp_of("98a0b2"), "copper": PALETTE["copper"], "diamond": PALETTE["diamond"],
              "gold": PALETTE["golden"], "iron": ramp_of("b4bccf"), "netherite": ramp_of("5c4e74"),
-             "leather": [(g, g, g, 255) for g in (255, 232, 206, 172, 132, 84)]}
+             "leather": [(g, g, g, 255) for g in (255, 230, 200, 162, 104, 48)]}
 
     def side(shape, ramp, mesh):
         im = Image.new("RGBA", (12, 12))
-        rows = shape.strip("\n").split("\n")
-        tall = len(rows)
         for (x, y), c in cells(shape).items():
-            v = {"M": .74, "L": .96, "D": .24}[c]
-            if c == "M":  # stepped from top left to bottom right
-                v = (.86, .76, .66, .56, .46)[min(4, int(5 * (x / len(rows[0]) * .35 + y / tall * .65)))]
-            if mesh and (x + y) % 2:
-                v -= .2
-            im.putpixel((x, y), tone(ramp, v))
+            n = int(c)
+            if mesh and n < 4 and (x + y) % 2:
+                n += 1
+            im.putpixel((x, y), ramp[n])
         return im
 
     for folder, sides in (("humanoid", upper), ("humanoid_leggings", lower)):

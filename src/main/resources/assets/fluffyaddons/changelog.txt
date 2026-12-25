@@ -2,6 +2,11 @@
 # Each release starts with a line "##" + space + version. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top, BELOW these comment lines.
 
+## 1.21.94
+* Fluffy Pack: redrawn armor and hoes, and swords are no longer cut off at the edge
+- Fluffy Pack: worn armor is redrawn on every side, with cat ears, a visor, a clear paw on the chest, a belt and layered shading
+- Fluffy Pack: swords have a full outline all the way around, the hoe has a clean straight blade, and the netherite icons have no holes
+
 ## 1.21.93
 * Fluffy Pack has a completely new look: blue diamond gear, cat-ear armor, paw-print ores and navy menus
 - Fluffy Pack: new swords, tools, bows, armor, food, ingots, gems, ores, wood, wool, bundles, cushions and more, drawn from the Pawfall art

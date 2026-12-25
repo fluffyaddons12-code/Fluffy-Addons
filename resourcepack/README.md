@@ -18,7 +18,7 @@ other colors stay easy to tell apart.
     python3 resourcepack/make.py path/to/26.3.jar
 
 - `sprites/`: the 16x16 pictures cut from the Pawfall sheets. Edit these to change an item.
-- `pixel-grids.json`: the exact swords and pickaxes, and the metal palettes.
+- `pixel-grids.json`: the exact pickaxes and tool handles, and the metal palettes.
 - `art.py`: shapes the sheets don't have (axe, shovel, hoe, HUD icons, worn armor).
 - `make.py`: puts it all together. Textures the sheets don't show are the game's own,
   put through `grade()`. Fonts, masks, color tables and some interface icons stay as they are.

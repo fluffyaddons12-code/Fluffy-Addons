@@ -55,6 +55,19 @@ def flat(im):
         g=f if ax==0 else f.transpose(1,0,2)
         for i,j in ((0,1),(15,14)): g[i]+=g[j:j+1].mean(1)-g[i:i+1].mean(1)
     im[...,:3]=f.clip(0,255); return im
+def closed(im):
+    """Fills see-through cells inside the outline, where a dark sprite was taken for background."""
+    h,w=im.shape[:2]; l,_=N.label(np.pad(im[...,3]==0,1,constant_values=True)); hole=(l!=l[0,0])&(l>0); hole=hole[1:-1,1:-1]
+    dist,(yy,xx)=N.distance_transform_edt(hole|(im[...,:3].sum(2)<90),return_indices=True)
+    im[hole]=im[yy[hole],xx[hole]]; return im
+def paw(q):
+    """The print on a chestplate, redrawn evenly: the sheet's is wider than 16 pixels can hold."""
+    px=q.load(); area=[(x,y) for y in range(5,12) for x in range(5,11)]
+    seen=[px[x,y] for x,y in area if sum(px[x,y][:3])>75]; seen.sort(key=lambda c:sum(c[:3])); dark=seen[len(seen)//12]
+    for x,y in area:
+        if px[x,y][3] and y>5: px[x,y]=tuple((a+b)//2 for a,b in zip(px[4,y],px[11,y]))
+    for x,y in ((6,6),(9,6),(5,7),(10,7),(7,8),(8,8),(6,9),(7,9),(8,9),(9,9),(6,10),(9,10)): px[x,y]=dark
+    return q
 KEEP={'grass_block_side','chest_front','glass','furnace_front_on','bookshelf','tnt_side','crafting_table_front','poplar_door','iron_block','gold_block','diamond_block','emerald_block','redstone_block','lapis_block'}
 for k in S:
     a=np.asarray(Image.open(glob.glob(f'{src}/{k}-*.png')[0]).convert('RGB')); rows,blk=names(k)
@@ -86,4 +99,5 @@ for k in S:
             else:
                 g=max(x1-x0,y1-y0); n=min(16,round(g/12)) if nm!='copper_boots' else 15; u=g/n
                 im=cut(a,(x0,y0,x1,y1),(max(1,min(16,round((x1-x0)/u))),max(1,min(16,round((y1-y0)/u)))),bgc)
-            q=Image.new('RGBA',(16,16)); z=Image.fromarray(im); q.paste(z,((16-z.width)//2,(17-z.height)//2)); q.save(f'{out}/{nm}.png')
+            if nm.startswith('netherite_') or nm=='smoke': im=closed(im)
+            q=Image.new('RGBA',(16,16)); z=Image.fromarray(im); q.paste(z,((16-z.width)//2,(17-z.height)//2)); (paw(q) if nm.endswith('_chestplate') else q).save(f'{out}/{nm}.png')
