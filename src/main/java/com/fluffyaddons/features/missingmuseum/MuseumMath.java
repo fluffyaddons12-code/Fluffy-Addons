@@ -114,7 +114,7 @@ final class MuseumMath {
    /**
     * @param donated from {@link Data#donated}
     * @param owned   plain ids of the items the player has
-    * @return every missing entry, bought ones by coins per XP first
+    * @return every missing entry not covered by one you have, bought ones by coins per XP first
     */
    static List<Missing> find(Data d, Set<String> donated, Set<String> owned, ToDoubleFunction<String> price) {
       List<Missing> out = new ArrayList<>();
@@ -141,6 +141,10 @@ final class MuseumMath {
          }
          out.add(new Missing(id, d.icon.getOrDefault(id, pieces.get(0)), category, pieces, xp, also, coins, have));
       });
+      // Donating a higher tier you already have counts the lower ones, so they aren't listed to get as well.
+      Set<String> covered = new HashSet<>();
+      for (Missing m : out) if (m.have()) covered.addAll(m.also());
+      out.removeIf(m -> covered.contains(m.id()));
       out.sort((a, b) -> {
          if (a.have != b.have) return a.have ? -1 : 1;
          if (a.price > 0 != b.price > 0) return a.price > 0 ? -1 : 1;

@@ -112,11 +112,14 @@ final class MuseumScreen extends WindowScreen {
       // The list comes with what you have first, then the best value. A tier counted by one already picked is skipped.
       Set<String> counted = new HashSet<>();
       int picked = 0;
+      // Each missing entry's XP once, though a lower tier can have a row and be counted by a higher one too.
+      Set<String> all = new HashSet<>();
       for (MuseumMath.Missing m : this.shown) {
-         // Each missing entry's own XP once: the lower tiers have rows of their own.
-         int own = m.xp();
-         for (String a : m.also()) own -= data.xp(a);
-         this.allXp += own;
+         all.add(m.id());
+         all.addAll(m.also());
+      }
+      for (String id : all) this.allXp += data.xp(id);
+      for (MuseumMath.Missing m : this.shown) {
          if (picked < 5 && !m.have() && m.price() > 0 && m.xp() > 0 && !counted.contains(m.id()) && m.also().stream().noneMatch(counted::contains)) {
             counted.add(m.id());
             counted.addAll(m.also());

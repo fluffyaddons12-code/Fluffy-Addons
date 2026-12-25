@@ -2,6 +2,11 @@
 # Each release starts with a line "##" + space + version. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top, BELOW these comment lines.
 
+## 1.21.91
+* Missing MP and Missing Museum no longer tell you to get lower tiers of something you already have
+- Missing MP: Fish Affinity Talisman, Ring, Artifact, Relic and Heirloom now count as one accessory, so owning a higher one hides the lower ones. Wolf Artifact counts with the Wolf Talisman and Ring too.
+- Missing Museum: when you have a higher tier to donate, the lower tiers it counts are no longer listed as items to get.
+
 ## 1.21.90
 * Fixed Wither Dragons and Relics Helper turning off in M7 when the sidebar doesn't show the floor
 - M7: the mod remembers which floor you're on for the whole run, so Wither Dragons and Relics Helper no longer turn off when the sidebar stops showing the floor.

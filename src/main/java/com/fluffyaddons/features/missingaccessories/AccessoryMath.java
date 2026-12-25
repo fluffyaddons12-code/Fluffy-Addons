@@ -4,12 +4,15 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.ToDoubleFunction;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /** The ways to gain Magical Power: the next accessory of each upgrade family and recombobulating owned ones. No game classes. */
 final class AccessoryMath {
@@ -66,6 +69,33 @@ final class AccessoryMath {
       return e != null && e.isJsonPrimitive() && !e.getAsBoolean();
    }
 
+   private static final Pattern TIERED = Pattern.compile("^(.+) (?:Talisman|Ring|Artifact|Relic|Heirloom)$");
+
+   /**
+    * "X Talisman", "X Ring", "X Artifact" and so on are one family, lowest rarity first. The item repo's list misses some
+    * of them (Fish Affinity).
+    */
+   private static void byName(Map<String, JsonObject> items, Map<String, String> parent, Map<String, Set<String>> higher) {
+      Map<String, List<String>> named = new HashMap<>();
+      items.forEach((id, o) -> {
+         if (!str(o, "category", "").equals("ACCESSORY")) return;
+         Matcher m = TIERED.matcher(str(o, "name", ""));
+         if (m.find()) named.computeIfAbsent(m.group(1), k -> new ArrayList<>()).add(id);
+      });
+      for (List<String> ids : named.values()) {
+         ids.sort(Comparator.comparingInt((String id) -> power(id, str(items.get(id), "tier", "COMMON"))));
+         for (int i = 1; i < ids.size(); i++) {
+            for (int j = 0; j < i; j++) higher.computeIfAbsent(ids.get(j), k -> new HashSet<>()).add(ids.get(i));
+            join(parent, ids.get(0), ids.get(i));
+         }
+      }
+   }
+
+   private static void join(Map<String, String> parent, String x, String y) {
+      String a = root(parent, x), b = root(parent, y);
+      if (!a.equals(b)) parent.put(a, b);
+   }
+
    private static String root(Map<String, String> parent, String id) {
       String p;
       while ((p = parent.get(id)) != null) id = p;
@@ -88,12 +118,12 @@ final class AccessoryMath {
             for (JsonElement x : e.getValue().getAsJsonArray()) {
                String id = x.getAsString();
                set.add(id);
-               String a = root(parent, e.getKey()), b = root(parent, id);
-               if (!a.equals(b)) parent.put(a, b);
+               join(parent, e.getKey(), id);
             }
             higher.put(e.getKey(), set);
          }
       }
+      byName(items, parent, higher);
       Set<String> ignored = new HashSet<>();
       if (misc.get("ignored_talisman") instanceof JsonArray a) a.forEach(x -> ignored.add(x.getAsString()));
 
