@@ -2,6 +2,10 @@
 # Each release starts with a line "##" + space + version. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top, BELOW these comment lines.
 
+## 1.21.92
+* Chest Profit frames profitable dungeon chests in green, Obsidian and Bedrock too
+- Chest Profit: a chest that makes a profit now gets a green frame in Croesus, and its "Open Reward Chest" button gets one inside the chest. This works for Obsidian and Bedrock chests with Dungeon Gambling on as well.
+
 ## 1.21.91
 * M7 Wither Dragons: box and tracer on every spawning dragon, with a big title
 - M7 Wither Dragons: every spawning dragon gets a box showing where it has to die to break its statue, a tracer to the statue and a big title with the countdown. The box stays until the dragon dies. Boxes, tracer and title can each be turned off.

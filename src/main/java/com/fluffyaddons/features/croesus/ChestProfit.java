@@ -36,7 +36,7 @@ public final class ChestProfit extends Feature {
    private static int byNameSize = -1;
 
    private ChestProfit() {
-      super("chestprofit", "Chest Profit", "Value, cost and profit of every dungeon reward chest, in Croesus and at the end of a run", Category.DUNGEONS, false);
+      super("chestprofit", "Chest Profit", "Value, cost and profit of every dungeon reward chest, in Croesus and at the end of a run. Profitable chests are framed in green", Category.DUNGEONS, false);
    }
 
    @Override
@@ -71,6 +71,8 @@ public final class ChestProfit extends Feature {
       if (!this.isEnabled() || !slot.hasItem() || slot.container == Minecraft.getInstance().player.getInventory()) return;
       ItemStack st = slot.getItem();
       String name = strip(st.getHoverName().getString());
+      // Inside a reward chest, the open button lights up when the chest is worth buying.
+      if (s.getMenu().containerId == this.profitableMenu && name.equals("Open Reward Chest")) highlight(g, slot.x, slot.y);
       if (!CHEST.matcher(name).matches()) return;
       List<String> lore = ItemData.lore(st);
       long now = System.currentTimeMillis();
@@ -84,6 +86,7 @@ public final class ChestProfit extends Feature {
          CACHE.put(lore, new Cached(v, now));
       }
       if (v == null) return;
+      if (v.profit() > 0) highlight(g, slot.x, slot.y);
       Font font = Minecraft.getInstance().font;
       String t = short_(v.profit());
       int color = v.profit() >= 0 ? 0xFF6BFF8A : 0xFFFF6B6B;
@@ -94,6 +97,15 @@ public final class ChestProfit extends Feature {
       g.fill(-w / 2 - 2, -1, w / 2 + 2, 9, 0xD0100D19);
       g.text(font, t, -w / 2, 0, color, false);
       g.pose().popMatrix();
+   }
+
+   /** A green frame around the slot of a chest that makes a profit. */
+   private static void highlight(GuiGraphicsExtractor g, int x, int y) {
+      g.fill(x, y, x + 16, y + 16, 0x4040FF6A);
+      g.fill(x - 1, y - 1, x + 17, y, 0xFF40FF6A);
+      g.fill(x - 1, y + 16, x + 17, y + 17, 0xFF40FF6A);
+      g.fill(x - 1, y, x, y + 16, 0xFF40FF6A);
+      g.fill(x + 16, y, x + 17, y + 16, 0xFF40FF6A);
    }
 
    static Value fromLore(List<String> lore) {
@@ -127,6 +139,9 @@ public final class ChestProfit extends Feature {
       return new Value(value, c, unknown);
    }
 
+   /** The open reward chest screen that makes a profit, worked out while drawing its price list. */
+   private int profitableMenu = -1;
+
    // ----- an opened reward chest: list what's inside with prices -----
    private void chestPanel(AbstractContainerScreen<?> s, GuiGraphicsExtractor g, int mx, int my) {
       if (!this.isEnabled() || !CHEST.matcher(strip(s.getTitle().getString())).matches()) return;
@@ -156,6 +171,7 @@ public final class ChestProfit extends Feature {
       }
       if (lines.isEmpty()) return;
       double profit = value - cost;
+      this.profitableMenu = profit > 0 ? s.getMenu().containerId : -1;
       lines.add("");
       lines.add("§7Value §6" + short_(value));
       lines.add("§7Cost §c" + short_(cost));
