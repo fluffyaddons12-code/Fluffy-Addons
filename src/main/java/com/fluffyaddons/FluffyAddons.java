@@ -83,7 +83,7 @@ public final class FluffyAddons implements ClientModInitializer {
             }
          });
       }
-      com.fluffyaddons.features.mapshrink.MapShrink.register();
+      com.fluffyaddons.features.dungeoncrash.DungeonMapCrash.register();
       // Register every feature here. Each one lives in its own package under features/.
       FeatureManager.register(GalaxyHandFeature.INSTANCE);
       FeatureManager.register(TunnelMapsFeature.INSTANCE);
