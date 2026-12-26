@@ -68,7 +68,7 @@ public final class Mogslayers extends Feature {
    /** "Voidgloom Seraph IV" on the sidebar. */
    private static final Pattern BOSS = Pattern.compile("(?:Horror|Broodfather|Packmaster|Seraph|Demonlord|Bloodfiend) (IV|V|I{1,3})$");
    /** Combat XP that fills the meter; a next stage takes half. */
-   private static final int FILL_XP = 1000;
+   private static final int FILL_XP = 10_000;
    private static final int MOG_SECONDS = 15;
    private static final long MOG_MS = MOG_SECONDS * 1000L;
    /** The meter starts draining, at 1% a second, after this long without XP. */
@@ -693,7 +693,7 @@ public final class Mogslayers extends Feature {
       // A thin line under the bar: the way to the next rank.
       if (auraOn) g.fill(x, 22, x + Math.round(bw * Aura.toNext(aura)), 23, 0xFF000000 | Aura.color(aura));
       boolean draining = !preview && !mog && this.fill > 0F && now - this.lastXp > DRAIN_AFTER_MS;
-      String low = draining ? "Mog fading..." : mog && auraOn ? "x" + (this.stage + 1) + " aura" : auraOn ? Aura.progress(aura) : Math.round(v * FILL_XP) + " / " + Aura.number(FILL_XP) + " XP";
+      String low = draining ? "Mog fading..." : mog && auraOn ? "x" + (this.stage + 1) + " aura" : auraOn ? Aura.progress(aura) : Math.round(v * (mog ? FILL_XP / 2 : FILL_XP)) + " / " + Aura.number(mog ? FILL_XP / 2 : FILL_XP) + " XP";
       g.pose().pushMatrix();
       g.pose().translate(x, 24);
       g.pose().scale(0.75F, 0.75F);
@@ -728,7 +728,7 @@ public final class Mogslayers extends Feature {
             if (t > this.demoNext) {
                int was = this.stage;
                this.kill(0, 0);
-               this.gained(HIGH_XP);
+               this.gained(FILL_XP / 10.0);
                this.demoNext = t + (this.stage != was ? 2200L : 250L);
                if (this.stage == STAGES) this.demoMog = t;
             }
