@@ -21,6 +21,11 @@ public abstract class Feature {
       this.enabledByDefault = enabledByDefault;
    }
 
+   /** Keep the card out of category lists until the player searches by name. */
+   public boolean searchOnly() {
+      return false;
+   }
+
    /** Glyph shown on the module's card in the menu. */
    public String icon() {
       return "◆";

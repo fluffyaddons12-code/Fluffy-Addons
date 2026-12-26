@@ -124,7 +124,7 @@ public class FluffyMenuScreen extends FluffyBaseScreen {
       this.scroll = this.scrollTo = t.lastScroll;
       this.clampScroll();
       for (Feature f : FeatureManager.all()) {
-         if (f.id.equals(t.lastModule) && f.createSettingsScreen(this) instanceof FluffyScreen s && s.embeddable()) {
+         if (f.id.equals(t.lastModule) && !f.searchOnly() && f.createSettingsScreen(this) instanceof FluffyScreen s && s.embeddable()) {
             this.show(f, s);
             this.slide = 1.0F;
             this.place();
@@ -156,6 +156,10 @@ public class FluffyMenuScreen extends FluffyBaseScreen {
       this.search.setValue(this.query);
       this.search.setResponder(v -> {
          this.query = v;
+         if (this.panelOpen && this.panelOf.searchOnly() && (v.isBlank()
+               || !this.panelOf.name.toLowerCase(Locale.ROOT).contains(v.trim().toLowerCase(Locale.ROOT)))) {
+            this.closeSettings(this.panel);
+         }
          this.scroll = this.scrollTo = 0.0;
          // The title changes to "Search" and back.
          this.headTitleW = Fonts.titleWidth(this.font, this.heading(), 1.5F);
@@ -285,6 +289,7 @@ public class FluffyMenuScreen extends FluffyBaseScreen {
       List<Feature> out = new ArrayList<>();
       if (!this.searching()) {
          out.addAll(FeatureManager.in(selected));
+         out.removeIf(Feature::searchOnly);
       } else {
          // Name matches first, then descriptions, then modules found only through a setting.
          String q = this.query.toLowerCase(Locale.ROOT).trim();
@@ -293,6 +298,8 @@ public class FluffyMenuScreen extends FluffyBaseScreen {
          for (Feature f : FeatureManager.in(Category.ALL)) {
             if (f.name.toLowerCase(Locale.ROOT).contains(q)) {
                out.add(f);
+            } else if (f.searchOnly()) {
+               continue;
             } else if (this.nameMatches(f, q)) {
                byText.add(f);
             } else if (this.settingMatch(f, q) != null) {
@@ -439,7 +446,7 @@ public class FluffyMenuScreen extends FluffyBaseScreen {
    private static int onCount(List<Feature> fs) {
       int n = 0;
       for (Feature f : fs) {
-         if (f.isEnabled()) {
+         if (!f.searchOnly() && f.isEnabled()) {
             n++;
          }
       }
@@ -825,7 +832,10 @@ public class FluffyMenuScreen extends FluffyBaseScreen {
       if (this.panelTakes(mx, my)) {
          this.search.setFocused(false);
          this.setFocused(null);
+         Feature edited = this.panelOf;
+         boolean wasSearchOnly = edited.searchOnly();
          this.panel.mouseClicked(e, doubleClick);
+         if (wasSearchOnly != edited.searchOnly()) this.layout();
          return true;
       }
       if (this.panel != null && this.panel.wantsKeys()) {

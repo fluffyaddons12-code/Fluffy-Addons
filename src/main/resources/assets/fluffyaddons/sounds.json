@@ -1,4 +1,5 @@
 {
+  "fun.jumpscare": { "sounds": [{ "name": "fluffyaddons:fun/jumpscare", "preload": true, "stream": false }] },
   "custom": { "sounds": [{ "name": "fluffyaddons:fun/win", "stream": true }] },
   "break.creamy": {
     "sounds": [
