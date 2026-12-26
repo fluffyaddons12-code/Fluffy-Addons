@@ -380,6 +380,9 @@ public final class FluffyAddons implements ClientModInitializer {
       FeatureManager.register(com.fluffyaddons.features.crosshair.Crosshair.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.fun.PlayerAnimals.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.fun.FallingCats.INSTANCE);
+      if (!FabricLoader.getInstance().isModLoaded("fluffyscare")) {
+         FeatureManager.register(com.fluffyaddons.features.fun.JumpScare.INSTANCE);
+      }
       FeatureManager.register(com.fluffyaddons.features.fun.CropFever.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.fun.ChocolateParty.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.fun.HubMapPicture.INSTANCE);
