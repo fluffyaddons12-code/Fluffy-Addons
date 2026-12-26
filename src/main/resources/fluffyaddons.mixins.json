@@ -126,7 +126,8 @@
 		"customweather.WeatherFogMixin",
 		"connected.BlockAtlasMixin",
 		"witherborn.WitherParticlesMixin",
-		"witherborn.WitherBarMixin"
+		"witherborn.WitherBarMixin",
+		"mapshrink.FullscreenOptionMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

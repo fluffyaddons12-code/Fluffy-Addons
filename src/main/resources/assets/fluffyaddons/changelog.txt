@@ -2,6 +2,10 @@
 # Each release starts with a line "##" + space + version. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top, BELOW these comment lines.
 
+## 1.21.97
+* Holding the map in a dungeon now shrinks the game window to tiny, on purpose. Put the map away to get it back
+- Dungeons: while you hold the map, the game window shrinks as small as your system allows. Switch to another slot or leave the dungeon and it returns to its old size, position and fullscreen. This is intended and has no off switch.
+
 ## 1.21.96
 * Custom Crosshair can be filled in, turned, stretched, spun and rainbow colored
 * Tic Tac Toe solver finds the board wherever it hangs
