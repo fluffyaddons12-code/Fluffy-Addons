@@ -4,8 +4,10 @@
 
 ## 1.23.00
 * Sound Toggles: listen to any sound before you turn it off
+* Mogblock: the music now stops, and two songs no longer play at once
 - Every single sound in Sound Toggles has a play button. Click it again to stop.
 - You hear it even while it is switched off, at the volume set on its slider (100% if the slider is at 0).
+- Mogblock's song no longer keeps playing, or plays twice, after a slayer boss spawns.
 
 ## 1.22.09
 * The extra HUD information is back, and every line has its own off switch
