@@ -9,7 +9,7 @@ import com.fluffyaddons.core.ui.WindowScreen;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 
-/** Every rank with the aura it takes, yours marked. Opened from Mogblock's settings. */
+/** Every rank with the aura it takes, yours marked. Opened from the Aura module's settings. */
 final class RanksScreen extends WindowScreen {
    private static final int ROW = 21;
    private final String[] from = new String[Aura.FROM.length];
@@ -17,7 +17,7 @@ final class RanksScreen extends WindowScreen {
    private boolean opened;
 
    RanksScreen(Screen parent) {
-      super("Mogblock Ranks", parent, 260, 300);
+      super("Aura Ranks", parent, 260, 300);
       for (int i = 0; i < this.from.length; i++) this.from[i] = "at " + Aura.number(Aura.FROM[i]) + " aura";
    }
 

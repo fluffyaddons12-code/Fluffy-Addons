@@ -2,6 +2,11 @@
 # Each release starts with a line "##" + space + version. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top, BELOW these comment lines.
 
+## 1.22.04
+* Aura is now its own module in Fun, and works without Mogblock
+- Aura: its own module with its own settings (Ranks, which kills count, showing your aura and others'). It works with Mogblock on or off, and keeps your saved aura. It starts on if you had Mogblock with "Use aura" on.
+- Aura: with Mogblock off, a small movable readout shows your title and progress for a few seconds after your aura changes.
+
 ## 1.22.03
 * Removed: holding the dungeon map no longer closes the game
 - Dungeons: holding the map no longer closes the game. Switching to another slot in a dungeon is safe again.

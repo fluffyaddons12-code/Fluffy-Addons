@@ -23,10 +23,9 @@ import net.minecraft.world.entity.Entity;
 /**
  * Your aura and everyone else's. Aura is saved per account, and shared through the Fluffy server so other Fluffy-Addons
  * users see it above your name. Both directions are one small request every two minutes, only while on SkyBlock. With the
- * Aura setting off nothing is earned, lost or shown, and the only request left takes your aura off the server, once.
+ * Aura module off nothing is earned, lost or shown, and the only request left takes your aura off the server, once.
  */
 public final class Aura {
-   private static final String ID = "mogslayers";
    private static final long SYNC_MS = 120_000L;
    private static final long MAX = 1_000_000_000L;
    /** Ranks and the aura each one starts at. Only shown, never saved, so they can change freely. */
@@ -79,9 +78,14 @@ public final class Aura {
       });
    }
 
-   /** The Aura switch in Mogblock's settings. */
+   /** Whether the Aura module is on. */
    static boolean on() {
-      return Opts.b(ID, "aura", true);
+      return AuraModule.INSTANCE.isEnabled();
+   }
+
+   /** Whether a mob killed outside a slayer quest earns aura too. */
+   static boolean anyMob() {
+      return on() && Opts.i(AuraModule.ID, "count", 0) == 1;
    }
 
    private static void save() {
@@ -161,7 +165,6 @@ public final class Aura {
       Minecraft mc = Minecraft.getInstance();
       if (mc.player == null || mc.level == null || !on()) return null;
       if (entityId == mc.player.getId()) {
-         if (!Mogslayers.INSTANCE.isEnabled()) return null;
          long aura = own();
          if (aura != ownTagFor) {
             ownTagFor = aura;
@@ -170,17 +173,12 @@ public final class Aura {
          return ownTag;
       }
       Map<UUID, Component> all = others;
-      if (all.isEmpty() || !Opts.b(ID, "othersAura", true) || !License.allowed()) return null;
+      if (all.isEmpty() || !Opts.b(AuraModule.ID, "othersAura", true) || !License.allowed()) return null;
       Entity e = mc.level.getEntity(entityId);
       return e == null ? null : all.get(e.getUUID());
    }
 
    private static void fetch(UUID me) {
-      boolean mine = Mogslayers.INSTANCE.isEnabled();
-      if (!mine && !Opts.b(ID, "othersAura", true)) {
-         others = Map.of();
-         return;
-      }
       HttpRequest req = Api.get("/v1/aura").timeout(Duration.ofSeconds(10)).build();
       Http.CLIENT.sendAsync(req, HttpResponse.BodyHandlers.ofString()).whenComplete((res, err) -> {
          // A failed list is simply tried again next time; the last one stays.
@@ -202,7 +200,7 @@ public final class Aura {
          if (!on()) return;
          others = map;
          long server = known;
-         if (mine) Minecraft.getInstance().execute(() -> share(me, server));
+         Minecraft.getInstance().execute(() -> share(me, server));
       });
    }
 
@@ -216,7 +214,7 @@ public final class Aura {
          sentFor = me;
          sent = server;
       }
-      long value = Opts.b(ID, "shareAura", true) && (own() > 0 || sent > 0) ? own() : -1;
+      long value = Opts.b(AuraModule.ID, "shareAura", true) && (own() > 0 || sent > 0) ? own() : -1;
       if (value == sent) return;
       if (Mogslayers.Cfg.get().auraHidden.remove(me())) dirty = true;
       post(me, value, () -> sent = value);
@@ -228,7 +226,8 @@ public final class Aura {
          nextSync = System.currentTimeMillis() + 3000L;
          return;
       }
-      if (!me.toString().equals(me()) || !License.canSync() || Mogslayers.Cfg.get().auraHidden.contains(me())) return;
+      // Nothing to take off for an account that never shared any.
+      if (!me.toString().equals(me()) || !License.canSync() || !Mogslayers.Cfg.get().auraSynced.contains(me()) || Mogslayers.Cfg.get().auraHidden.contains(me())) return;
       post(me, -1, () -> {
          sentFor = me;
          sent = -1;

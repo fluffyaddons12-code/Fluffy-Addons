@@ -51,10 +51,11 @@ import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.player.Player;
 
 /**
- * Mogblock (called Mogslayers at first, so its id and settings file keep that name): slayer kills earn aura and fill a mog
+ * Mogblock (called Mogslayers at first, so its id and settings file keep that name): slayer kills fill a mog
  * meter. A full meter is mog mode: 10 seconds of hitmarkers and soda cans, restarted by every boss or miniboss kill.
  * Filling the meter again in mog mode goes up a stage (four of them), each louder and worth more aura. A boss that spawns
- * in mog mode starts a nightcore song. Dying ends mog mode and costs aura; {@link Aura} keeps and shares it.
+ * in mog mode starts a nightcore song. Dying ends mog mode.
+ * The kill watching here also feeds {@link AuraModule}, so it runs while either of the two modules is on.
  * The idea comes from MOGLOCK, a Deadlock mod by zaralX; all code, pictures and sounds here are our own.
  */
 public final class Mogslayers extends Feature {
@@ -128,7 +129,7 @@ public final class Mogslayers extends Feature {
    private long demoNext;
 
    private Mogslayers() {
-      super(ID, "Mogblock", "Slayer kills earn aura and fill a mog meter. Fill it up for mog mode: hitmarkers, soda cans, airhorns and a very loud screen", Category.FUN, false);
+      super(ID, "Mogblock", "Slayer kills fill a mog meter. Fill it up for mog mode: hitmarkers, soda cans, airhorns and a very loud screen", Category.FUN, false);
    }
 
    @Override
@@ -145,6 +146,13 @@ public final class Mogslayers extends Feature {
    protected void onToggle(boolean enabled) {
       this.reset();
    }
+
+   /** Kills are watched for the meter or for aura. */
+   private boolean tracking() {
+      return !this.demo && (this.isEnabled() || Aura.on());
+   }
+
+   private boolean tracked;
 
    private boolean mog() {
       return this.mogUntil != 0L;
@@ -235,7 +243,6 @@ public final class Mogslayers extends Feature {
    @Override
    public void init() {
       Cfg.get();
-      Aura.init();
       HudPos def = new HudPos();
       def.copy(new Cfg().pos);
       HudLayout.register(new PosElement("Mog Meter", () -> Cfg.get().pos, def, () -> W, () -> H, g -> this.meter(g, true), () -> Cfg.get().save(), this::isEnabled));
@@ -252,27 +259,32 @@ public final class Mogslayers extends Feature {
          if (this.demo) {
             if (!(mc.gui.screen() instanceof GamblingPreview)) this.reset();
             else this.update();
-         } else if (this.isEnabled() && mc.player != null && mc.level != null) {
+         } else if (this.tracking() && mc.player != null && mc.level != null) {
+            // What was seen before a pause is stale: a jump in quest progress since then isn't kills.
+            if (!this.tracked) this.forget();
+            this.tracked = true;
             this.track(mc);
             this.update();
+         } else {
+            this.tracked = false;
          }
       });
       AttackEntityCallback.EVENT.register((player, world, hand, entity, hit) -> {
-         if (world.isClientSide() && this.isEnabled() && player == Minecraft.getInstance().player) this.hit(entity);
+         if (world.isClientSide() && this.tracking() && player == Minecraft.getInstance().player) this.hit(entity);
          return InteractionResult.PASS;
       });
       // Arrows and abilities: the server rarely says who did their damage.
-      new MyHits(() -> this.isEnabled() && !this.demo, this::hit);
+      new MyHits(this::tracking, this::hit);
       PacketHooks.register(p -> {
          // And when the server says who did the damage.
-         if (p instanceof ClientboundDamageEventPacket d && this.isEnabled()) {
+         if (p instanceof ClientboundDamageEventPacket d && this.tracking()) {
             Minecraft mc = Minecraft.getInstance();
             if (mc.player != null && mc.level != null && d.sourceCauseId() == mc.player.getId() && d.entityId() != mc.player.getId()) this.hit(mc.level.getEntity(d.entityId()));
          }
          return false;
       });
       ChatBus.listen((message, overlay) -> {
-         if (overlay || !this.isEnabled()) return;
+         if (overlay || !this.isEnabled() && !Aura.on()) return;
          String s = PlainText.trimmed(message);
          if (s.equals("SLAYER QUEST STARTED!")) {
             this.bossOwed = true;
@@ -304,7 +316,7 @@ public final class Mogslayers extends Feature {
       this.tick++;
       long now = System.currentTimeMillis();
       if (this.tick % 4 == 0) this.sidebar(now);
-      boolean any = Opts.i(ID, "count", 0) == 1;
+      boolean any = this.isEnabled() && Opts.i(ID, "count", 0) == 1 || Aura.anyMob();
       if (!this.quest && !any) {
          if (!this.hits.isEmpty()) this.hits.clear();
          return;
@@ -350,7 +362,9 @@ public final class Mogslayers extends Feature {
       if (this.mog()) this.endMog(now);
       if (!Aura.on()) return;
       long lost = Aura.lose();
-      if (lost > 0) this.fx.popup("-" + Aura.number(lost) + " AURA", 0xFF5555);
+      if (lost <= 0) return;
+      if (this.isEnabled()) this.fx.popup("-" + Aura.number(lost) + " AURA", 0xFF5555);
+      else AuraModule.INSTANCE.flash("-" + Aura.number(lost), 0xFF5555);
    }
 
    private void ahead(long now) {
@@ -445,6 +459,10 @@ public final class Mogslayers extends Feature {
       long now = System.currentTimeMillis();
       Minecraft mc = Minecraft.getInstance();
       int w = mc.getWindow().getGuiScaledWidth(), h = mc.getWindow().getGuiScaledHeight();
+      // Each module has its own say on whether a mob outside a quest counts. The test only shows off Mogblock.
+      boolean meter = this.demo || this.isEnabled() && (kind > 0 || this.quest || Opts.i(ID, "count", 0) == 1);
+      boolean earns = Aura.on() && (this.demo || kind > 0 || this.quest || Aura.anyMob());
+      if (!meter && !earns) return;
       this.streak = now - this.lastKill < 4000L ? this.streak + 1 : 1;
       this.lastKill = now;
       this.kills++;
@@ -453,7 +471,7 @@ public final class Mogslayers extends Feature {
       // The next stage takes half as many kills as mog mode itself did.
       float need = Math.max(1, Opts.i(ID, "kills", 15));
       if (was) need = Math.max(3F, need / 2F);
-      if (this.stage < STAGES) this.fill = Math.min(1F, this.fill + (kind == 0 ? 1F : kind == 1 ? 3F : 5F) / need);
+      if (meter && this.stage < STAGES) this.fill = Math.min(1F, this.fill + (kind == 0 ? 1F : kind == 1 ? 3F : 5F) / need);
       // Every kill in a streak adds a tenth, up to double; a boss is worth the same whenever it dies. Then mog mode's own.
       long aura = kind == 2 ? worth : worth * (10 + Math.min(10, this.streak - 1)) / 10;
       aura *= this.stage + 1;
@@ -461,10 +479,16 @@ public final class Mogslayers extends Feature {
          this.mogAura += aura;
          this.mogKills++;
       }
-      boolean auraOn = Aura.on();
       String title = Aura.title(Aura.own());
-      if (auraOn && !this.demo) Aura.add(aura);
-      this.fx.kill(auraOn ? "+" + aura + " AURA" : null, was ? 1F : this.fill, crazy(), w, h);
+      if (!meter) {
+         // Aura without Mogblock: no effects, only the aura readout.
+         if (!this.demo) Aura.add(aura);
+         boolean ranked = !title.equals(Aura.title(Aura.own()));
+         AuraModule.INSTANCE.flash(ranked ? "NEW TITLE!" : "+" + Aura.number(aura), ranked ? Aura.color(Aura.own()) : 0x7CFF5A);
+         return;
+      }
+      if (earns && !this.demo) Aura.add(aura);
+      this.fx.kill(earns ? "+" + aura + " AURA" : null, was ? 1F : this.fill, crazy(), w, h);
       this.play("hitmarker", 0.95F + (float) Math.random() * 0.15F, 0.8F);
       if (kind > 0) {
          this.fx.popup(kind == 1 ? "MINIBOSS MOGGED" : "BOSS MOGGED", kind == 1 ? 0xFFC94D : 0xFF5555);
@@ -474,7 +498,7 @@ public final class Mogslayers extends Feature {
       } else if (this.streak >= 2) {
          this.fx.popup(this.streak < STREAKS.length ? STREAKS[this.streak] : "MOG x" + this.streak, this.streak >= 5 ? 0xFFC94D : 0xFFFFFF);
       }
-      if (auraOn && !title.equals(Aura.title(Aura.own()))) this.fx.popup("NEW TITLE: " + Aura.title(Aura.own()), Aura.color(Aura.own()));
+      if (earns && !title.equals(Aura.title(Aura.own()))) this.fx.popup("NEW TITLE: " + Aura.title(Aura.own()), Aura.color(Aura.own()));
       if (!was && before < 0.5F && this.fill >= 0.5F) this.play("can", 1F, 0.9F);
       // Only one stage a kill. The test's numbers aren't kept, but its stages are real.
       if (this.stage < STAGES && this.fill >= 0.999F) this.stageUp(now);
@@ -683,11 +707,6 @@ public final class Mogslayers extends Feature {
          .slider("opacity", "Background opacity", 0, 100, 5, 60, v -> Math.round(v) + "%")
          .slider("lasts", "Mog mode lasts", 5, 60, 1, 10, v -> Math.round(v) + "s")
          .toggle("result", "Result when mog mode ends", true)
-         .header("Aura")
-         .toggle("aura", "Use aura", true)
-         .button("Ranks", () -> Aura.on() ? Aura.title(Aura.own()) : "View", () -> Minecraft.getInstance().gui.setScreen(new RanksScreen(self[0])))
-         .toggle("shareAura", "Show my aura to other players", true)
-         .toggle("othersAura", "Show other players' aura", true)
          .header("Screen")
          .dropdown("quality", "Effects", new String[]{"Crazy", "Light (weak PCs)"}, 0)
          .slider("intensity", "Color strength", 20, 100, 5, 100, v -> Math.round(v) + "%")
