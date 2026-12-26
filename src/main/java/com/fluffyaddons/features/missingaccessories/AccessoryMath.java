@@ -14,13 +14,13 @@ import java.util.function.ToDoubleFunction;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/** The ways to gain Magical Power: the next accessory of each upgrade family and recombobulating owned ones. No game classes. */
+/** The ways to gain Magical Power: each step up every upgrade family and recombobulating what you end up with. No game classes. */
 final class AccessoryMath {
    static final String RECOMB = "RECOMBOBULATOR_3000";
    private static final String[] RARITIES = {"COMMON", "UNCOMMON", "RARE", "EPIC", "LEGENDARY", "MYTHIC"};
 
    /**
-    * @param from  the owned accessory this one upgrades, or null
+    * @param from  the accessory this one upgrades (yours, or an earlier row), or null
     * @param gain  Magical Power added
     * @param price coins, 0 when it can't be bought
     * @param owned for a recomb row, the names of the accessories to recombobulate; otherwise empty
@@ -106,8 +106,8 @@ final class AccessoryMath {
     * @param items  Hypixel's item list by id
     * @param misc   the item repo's constants/misc.json
     * @param owned  ids of the accessories the player has, true for recombobulated ones
-    * @return one entry per family that can still gain Magical Power and one per rarity to recombobulate: bought ones by coins
-    *         per MP, then the rest by MP
+    * @return one entry per upgrade step still to take and one per rarity to recombobulate, adding up to all the power still
+    *         to get: bought ones by coins per MP, then the rest by MP
     */
    static List<Missing> find(Map<String, JsonObject> items, JsonObject misc, Map<String, Boolean> owned, ToDoubleFunction<String> price) {
       Map<String, Set<String>> higher = new HashMap<>();
@@ -150,41 +150,51 @@ final class AccessoryMath {
          families.computeIfAbsent(family, k -> new ArrayList<>()).add(id);
       }
 
+      // Every step to the top of each family, then a recombobulator on what you end up with, so the rows add up to
+      // all the power still to get.
       List<Missing> out = new ArrayList<>();
-      families.forEach((family, ids) -> {
-         int mine = have.getOrDefault(family, 0);
-         Missing bought = null, other = null;
-         for (String id : ids) {
-            if (owned.containsKey(id) || higher.getOrDefault(id, Set.of()).stream().anyMatch(owned::containsKey)) continue;
-            JsonObject o = items.get(id);
-            String tier = str(o, "tier", "COMMON");
-            int gain = power(id, tier) - mine;
-            if (gain <= 0) continue;
-            double coins = no(o, "can_trade") || o.has("soulbound") ? 0 : price.applyAsDouble(id);
-            Missing m = new Missing(id, str(o, "name", id), tier, haveId.get(family), gain, coins, List.of());
-            if (coins > 0) {
-               if (bought == null || m.perMp() < bought.perMp() || m.perMp() == bought.perMp() && gain > bought.gain) bought = m;
-            } else if (other == null || gain < other.gain || gain == other.gain && id.compareTo(other.id) < 0) {
-               other = m; // the first step of the family
-            }
-         }
-         if (bought != null) out.add(bought);
-         else if (other != null) out.add(other);
-      });
-      // Only the accessory that counts in its family is worth a recombobulator.
       Map<String, List<String>> names = new HashMap<>();
       Map<String, Integer> gains = new HashMap<>();
-      haveId.values().forEach(id -> {
-         JsonObject o = items.get(id);
+      families.forEach((family, ids) -> {
+         int mine = have.getOrDefault(family, 0);
+         String from = haveId.get(family);
+         while (true) {
+            Missing bought = null, other = null;
+            for (String id : ids) {
+               if (owned.containsKey(id) || higher.getOrDefault(id, Set.of()).stream().anyMatch(owned::containsKey)) continue;
+               JsonObject o = items.get(id);
+               String tier = str(o, "tier", "COMMON");
+               int gain = power(id, tier) - mine;
+               if (gain <= 0) continue;
+               double coins = no(o, "can_trade") || o.has("soulbound") ? 0 : price.applyAsDouble(id);
+               Missing m = new Missing(id, str(o, "name", id), tier, from, gain, coins, List.of());
+               if (coins > 0) {
+                  if (bought == null || m.perMp() < bought.perMp() || m.perMp() == bought.perMp() && gain > bought.gain) bought = m;
+               } else if (other == null || gain < other.gain || gain == other.gain && id.compareTo(other.id) < 0) {
+                  other = m; // the first step of the family
+               }
+            }
+            Missing step = bought != null ? bought : other;
+            if (step == null) break;
+            out.add(step);
+            mine += step.gain;
+            from = step.id;
+         }
+         // Only the accessory that counts in its family is worth a recombobulator.
+         if (from == null) return;
+         JsonObject o = items.get(from);
          String tier = str(o, "tier", "COMMON"), up = recombed(tier);
          // A Rift Prism is used up, so there is nothing to put the recombobulator on.
-         if (up == null || owned.get(id) || no(o, "can_recombobulate") || id.equals("RIFT_PRISM")) return;
-         names.computeIfAbsent(tier, k -> new ArrayList<>()).add(str(o, "name", id));
-         gains.merge(tier, power(id, up) - power(id, tier), Integer::sum);
+         if (up == null || owned.getOrDefault(from, false) || no(o, "can_recombobulate") || from.equals("RIFT_PRISM")) return;
+         int gain = power(from, up) - mine;
+         if (gain <= 0) return;
+         names.computeIfAbsent(tier, k -> new ArrayList<>()).add(str(o, "name", from) + (owned.containsKey(from) ? "" : " §7(once you have it)"));
+         gains.merge(tier, gain, Integer::sum);
       });
       double recomb = price.applyAsDouble(RECOMB);
       names.forEach((tier, list) -> {
-         list.sort(null);
+         // Yours first: they can be done now.
+         list.sort(Comparator.comparing((String n) -> n.contains("§7")).thenComparing(n -> n));
          out.add(new Missing(RECOMB, "Recomb " + words(tier) + " Accessories (" + list.size() + ")", tier, null, gains.get(tier), recomb * list.size(), list));
       });
       out.sort((a, b) -> {

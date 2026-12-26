@@ -13,8 +13,10 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -39,6 +41,8 @@ final class MissingScreen extends WindowScreen {
    private long builtAt = -1000L;
    private int builtFor = -1;
    private final Scroll scroll = new Scroll();
+   /** Accessories that have a row of their own. */
+   private final Set<String> ids = new HashSet<>();
 
    /** The bag page this was opened from, still open on the server; null from anywhere else. */
    private final AbstractContainerScreen<?> bag;
@@ -101,11 +105,18 @@ final class MissingScreen extends WindowScreen {
       this.list = AccessoryMath.find(SkyNetworth.itemList(), misc, MissingAccessories.INSTANCE.owned(), SkyNetworth::price);
       this.allMp = this.buyMp = this.bestMp = this.buyable = 0;
       this.buyCost = this.bestCost = 0.0;
+      // A step that a later one upgrades isn't paid for twice.
+      Set<String> upgraded = new HashSet<>();
+      this.ids.clear();
+      for (AccessoryMath.Missing m : this.list) {
+         if (m.owned().isEmpty()) this.ids.add(m.id());
+         if (m.price() > 0 && m.from() != null) upgraded.add(m.from());
+      }
       for (AccessoryMath.Missing m : this.list) {
          this.allMp += m.gain();
          if (m.price() > 0) {
             this.buyMp += m.gain();
-            this.buyCost += m.price();
+            if (!upgraded.contains(m.id())) this.buyCost += m.price();
             // The list comes with the best value first.
             if (this.buyable++ < 5) {
                this.bestMp += m.gain();
@@ -192,7 +203,7 @@ final class MissingScreen extends WindowScreen {
          String line = sold ? coins(m.perMp()) + " coins per power" : "";
          if (m.from() != null) {
             ItemRepo.Entry from = ItemRepo.get(m.from());
-            line = "Upgrades your " + (from != null ? from.name.replaceAll("§.", "") : m.from()) + (line.isEmpty() ? "" : ", " + line);
+            line = (this.ids.contains(m.from()) ? "After the " : "Upgrades your ") + (from != null ? from.name.replaceAll("§.", "") : m.from()) + (line.isEmpty() ? "" : ", " + line);
          }
          if (!m.owned().isEmpty()) line += ", hover to see which";
          this.fit(g, line.isEmpty() ? "Earned, not bought" : line, lx + 29, y + 16, room, FluffyScreen.TEXT_DIM);
