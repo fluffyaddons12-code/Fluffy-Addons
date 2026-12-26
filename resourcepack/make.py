@@ -986,7 +986,7 @@ def worn():
              (16, 20, w["body_side"]), (20, 20, w["body_front"]), (28, 20, w["body_side"]), (32, 20, w["body_back"]),
              (44, 16, w["arm_top"]), (8, 16, w["boot_bottom"])]
     upper += [(x, 20, w["arm_side"]) for x in (40, 44, 48, 52)]
-    upper += [(x, 28, w["boot_side"]) for x in (0, 4, 8, 12)]
+    upper += [(x, 27, w["boot_side"]) for x in (0, 4, 8, 12)]
     # The mod's 3D ears (CatArmor.java) take their sides from corners no other armor part uses.
     upper += [(24, 0, w["ear"])]
     lower = [(16, 27, w["belt_side"]), (20, 27, w["belt_front"]), (28, 27, w["belt_side"]), (32, 27, w["belt_back"])]
