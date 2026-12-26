@@ -91,6 +91,20 @@ def drawn(text, ramp, size=16):
     return im
 
 
+def edged(sword):
+    """The sheet leaves the blade's upper edge open; this closes the outline around every blade pixel."""
+    out = sword.copy()
+    for y in range(16):
+        for x in range(16):
+            c = sword.getpixel((x, y))
+            if not c[3] or max(c[:3]) < 115:
+                continue
+            for p in ((x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)):
+                if 0 <= p[0] < 16 and 0 <= p[1] < 16 and not sword.getpixel(p)[3]:
+                    out.putpixel(p, (0, 0, 0, 255))
+    return out
+
+
 def sprite(name):
     return Image.open(HERE / "sprites" / (name + ".png")).convert("RGBA")
 
@@ -315,12 +329,12 @@ def items():
         for kind, shape in (("pickaxe", "\n".join(masks["pickaxe"])),
                             ("axe", art.AXE), ("shovel", art.SHOVEL)):
             save(f"item/{mat}_{kind}", drawn(shape, ramp))
-        # the sheet's own sword: its outline is complete, the one in the grid file has an open tip
+        # the sheet's own sword: the one in the grid file has an open tip
         own = (HERE / f"sprites/{mat}_sword.png").exists()
         blade = lambda x, y: x - y >= 0 and x + 2 * (9 - y) > 6
         iron = sprite("iron_sword")
-        save(f"item/{mat}_sword", sprite(f"{mat}_sword") if own else each(iron, lambda x, y, c: tone(
-            ramp, lum(c) / 235) if lum(c) > 34 and blade(x, y) else c))
+        save(f"item/{mat}_sword", edged(sprite(f"{mat}_sword") if own else each(iron, lambda x, y, c: tone(
+            ramp, lum(c) / 235) if lum(c) > 34 and blade(x, y) else c)))
         save(f"item/{mat}_hoe", hoe(ramp))
         save(f"item/{mat}_spear", dye(sprite("iron_spear"), ramp, lambda c: lum(c) < 75) if mat == "copper"
              else sprite(f"{mat}_spear"))
