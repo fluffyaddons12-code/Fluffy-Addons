@@ -156,7 +156,7 @@ public final class SlayerBosses {
       AABB area = new AABB(tag.getX() - 1.0, tag.getY() - depth, tag.getZ() - 1.0, tag.getX() + 1.0, tag.getY() + 0.5, tag.getZ() + 1.0);
       LivingEntity best = null;
       double bestD = Double.MAX_VALUE;
-      for (Entity e : mc.level.getEntities(tag, area, x -> x instanceof LivingEntity && !(x instanceof ArmorStand) && !(x instanceof Player) && x.isAlive())) {
+      for (Entity e : mc.level.getEntities(tag, area, x -> x instanceof LivingEntity l && !(x instanceof ArmorStand) && (!(x instanceof Player p) || isBloodfiend(p)) && l.isAlive())) {
          double d = e.distanceToSqr(tag);
          if (d < bestD) {
             bestD = d;
@@ -164,6 +164,11 @@ public final class SlayerBosses {
          }
       }
       return best;
+   }
+
+   /** The Riftstalker is a player-shaped NPC named "Bloodfiend "; no real name has a space. */
+   private static boolean isBloodfiend(Player p) {
+      return p.getGameProfile().name().startsWith("Bloodfiend ");
    }
 
    /** Saved options for all slayer modules. */
@@ -199,6 +204,8 @@ public final class SlayerBosses {
       final String[] names;
       LivingEntity boss;
       Entity bossName;
+      /** Your boss's owner tag, kept while its name tag is in sight. */
+      Entity bossOwner;
       final List<Entity> nearbyTags = new ArrayList<>();
 
       Boss(String id, String name, String desc, String... bossNames) {
@@ -224,6 +231,7 @@ public final class SlayerBosses {
       protected void onToggle(boolean enabled) {
          this.boss = null;
          this.bossName = null;
+         this.bossOwner = null;
       }
 
       @Override
@@ -261,6 +269,7 @@ public final class SlayerBosses {
          this.nearbyTags.clear();
          LivingEntity found = null;
          Entity foundName = null;
+         Entity foundOwner = null;
          for (Entity e : owners(mc)) {
             if (!me.equalsIgnoreCase(ownerOf(e)) || !within(mc, e, 40)) continue;
             for (Entity n : bossTags(mc, e)) {
@@ -268,6 +277,7 @@ public final class SlayerBosses {
                for (String b : this.names) {
                   if (nt.contains(b)) {
                      foundName = n;
+                     foundOwner = e;
                      found = below(mc, n, 3.5);
                   }
                }
@@ -279,6 +289,7 @@ public final class SlayerBosses {
          }
          this.boss = found;
          this.bossName = foundName;
+         this.bossOwner = foundOwner;
       }
 
       String bossTag() {
@@ -732,28 +743,33 @@ public final class SlayerBosses {
       void tick(Minecraft mc) {
          Cfg c = Cfg.get();
          this.heads.clear();
-         if (this.boss == null) {
+         // The warnings only need the name tags, so they don't wait for the boss's body to be found.
+         if (this.bossName == null || this.bossName.isRemoved()) {
             this.steakSent = false;
+            this.twinAt = 0L;
             return;
          }
          if (this.steakable()) {
             if (!this.steakSent && c.vampSteakAlert) {
                this.steakSent = true;
-               HudMessage.show("§c§lSTEAK! §fUse your Steak Stake", 2000L);
+               HudMessage.alert("§c§lSTEAK! §fUse your Steak Stake", 2000L);
                ping("vampireslayer");
             }
          } else this.steakSent = false;
          boolean twin = false;
-         for (Entity t : this.nearbyTags) if (tag(t).contains("TWINCLAWS")) twin = true;
+         // Read fresh every tick: the shared scan is up to 4 ticks old, too slow for a 1 second warning.
+         if (this.bossOwner != null && !this.bossOwner.isRemoved()) {
+            for (Entity t : bossTags(mc, this.bossOwner)) if (tag(t).contains("TWINCLAWS")) twin = true;
+         }
          if (twin && c.vampTwinclaws && this.twinAt == 0L) {
             this.twinAt = System.currentTimeMillis() + c.vampTwinDelay;
          } else if (!twin) this.twinAt = 0L;
          if (this.twinAt > 0L && System.currentTimeMillis() >= this.twinAt) {
             this.twinAt = -1L;
-            HudMessage.show("§6§lTWINCLAWS", 1500L);
+            HudMessage.alert("§6§lTWINCLAWS", 1500L);
             ping("vampireslayer");
          }
-         if (c.vampIchor || c.vampSpring) {
+         if (this.boss != null && (c.vampIchor || c.vampSpring)) {
             for (Entity e : mc.level.getEntities(this.boss, this.boss.getBoundingBox().inflate(20), x -> x instanceof ArmorStand s && headIs(s, Items.PLAYER_HEAD) && !s.hasCustomName())) this.heads.add(e);
          }
       }

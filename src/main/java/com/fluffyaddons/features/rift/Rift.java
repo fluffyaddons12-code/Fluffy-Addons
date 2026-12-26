@@ -251,11 +251,11 @@ public final class Rift {
          if (now - this.lastAlert < 1500L) return;
          if (t.contains("TWINCLAWS")) {
             this.lastAlert = now;
-            HudMessage.show("§c§lTWINCLAWS §f- get away!", 1500L);
+            HudMessage.alert("§c§lTWINCLAWS §f- get away!", 1500L);
             ping("vampirehelper");
          } else if (t.contains("MANIA")) {
             this.lastAlert = now;
-            HudMessage.show("§d§lMANIA §f- look at the blocks!", 1500L);
+            HudMessage.alert("§d§lMANIA §f- look at the blocks!", 1500L);
             ping("vampirehelper");
          }
       }
@@ -269,12 +269,12 @@ public final class Rift {
             return false;
          });
          Guard.endTick(mc -> {
-            if (!this.isEnabled() || mc.player == null || mc.level == null || mc.player.tickCount % 5 != 0 || !inRift()) return;
+            if (!this.isEnabled() || mc.player == null || mc.level == null || !inRift() || System.currentTimeMillis() - this.lastStake <= 3000L) return;
             for (Entity e : mc.level.getEntities(mc.player, mc.player.getBoundingBox().inflate(20), x -> x.hasCustomName())) {
                String n = e.getCustomName().getString();
                if (n.contains("Bloodfiend") && n.contains("҉") && System.currentTimeMillis() - this.lastStake > 3000L && !this.someoneElses(mc, e)) {
                   this.lastStake = System.currentTimeMillis();
-                  HudMessage.show("§c§lSTAKE IT! §fUse your Steak Stake", 2000L);
+                  HudMessage.alert("§c§lSTAKE IT! §fUse your Steak Stake", 2000L);
                   ping("vampirehelper");
                }
             }

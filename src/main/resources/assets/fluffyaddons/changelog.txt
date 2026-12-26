@@ -6,6 +6,8 @@
 * Custom Crosshair has 21 new shapes, including a paw, a cat and a heart
 * Fluffy Pack: helmets have 3D cat ears, armor fits closer to the body and looks cleaner, and swords are no longer cut off at the edge
 * Missing MP has an "Open my bag" button and shows which bag pages you haven't opened
+- Vampire Slayer: the STEAK, Twinclaws and Mania popups show up right away instead of fading in, and are checked every tick
+- Vampire Slayer: the module now finds your Bloodfiend, so its popups, highlight and line work
 - Fluffy Pack: helmets have real 3D cat ears, on players, mobs and armor stands. This shows only while Fluffy Pack is on, and needs the mod
 - Fluffy Pack: worn armor is slimmer and sits closer to the body, with plain plates and a clear paw on the chest. The helmet leaves your face open, and the chestplate, leggings and boots connect with no gaps
 - Fluffy Pack: swords are redrawn with the blade, guard and handle in one line and a full outline, the hoe has a clean straight blade, and the netherite icons have no holes

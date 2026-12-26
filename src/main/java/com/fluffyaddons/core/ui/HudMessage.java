@@ -21,6 +21,7 @@ public final class HudMessage {
    private static volatile String text;
    private static volatile long shownAt;
    private static volatile long duration;
+   private static volatile boolean instant;
 
    private HudMessage() {
    }
@@ -30,6 +31,16 @@ public final class HudMessage {
    }
 
    public static void show(String message, long durationMs) {
+      put(message, durationMs, false);
+   }
+
+   /** For boss warnings: fully visible from the first frame instead of fading in. */
+   public static void alert(String message, long durationMs) {
+      put(message, durationMs, true);
+   }
+
+   private static void put(String message, long durationMs, boolean now) {
+      instant = now;
       text = message;
       duration = durationMs;
       shownAt = System.currentTimeMillis();
@@ -71,7 +82,7 @@ public final class HudMessage {
             text = null;
             return;
          }
-         float a = Math.min(1.0F, Math.min(age, duration - age) / (float)FADE_MS);
+         float a = Math.min(1.0F, Math.min(instant ? FADE_MS : age, duration - age) / (float)FADE_MS);
          Minecraft mc = Minecraft.getInstance();
          int w = mc.getWindow().getGuiScaledWidth();
          int h = mc.getWindow().getGuiScaledHeight();
