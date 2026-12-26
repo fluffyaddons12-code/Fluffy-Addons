@@ -2,6 +2,10 @@
 # Each release starts with a line "##" + space + version. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top, BELOW these comment lines.
 
+## 1.22.03
+* Removed: holding the dungeon map no longer closes the game
+- Dungeons: holding the map no longer closes the game. Switching to another slot in a dungeon is safe again.
+
 ## 1.22.02
 * Mogblock: mog mode looks completely new and a lot more chaotic, and now bends the whole screen
 - Mogblock: mog mode now warps the game's own picture on the beat: jelly, broken signal, whirlpool and kaleidoscope, deep-fried colors in the later stages, and a shockwave on every kill. The middle of the screen stays clear so you can still aim.

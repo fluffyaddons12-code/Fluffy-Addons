@@ -83,7 +83,7 @@ public final class FluffyAddons implements ClientModInitializer {
             }
          });
       }
-      com.fluffyaddons.features.dungeoncrash.DungeonMapCrash.register();
+      // Akame, 2026-12-26: turned off (source kept, nothing runs): com.fluffyaddons.features.dungeoncrash.DungeonMapCrash.register();
       // Register every feature here. Each one lives in its own package under features/.
       FeatureManager.register(GalaxyHandFeature.INSTANCE);
       FeatureManager.register(TunnelMapsFeature.INSTANCE);
