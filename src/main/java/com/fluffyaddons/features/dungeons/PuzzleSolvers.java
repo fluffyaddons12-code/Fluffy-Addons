@@ -126,6 +126,9 @@ public final class PuzzleSolvers extends Feature {
          }
          try {
             String s = PlainText.of(msg);
+            if (s.startsWith("You used the Architect's First Draft to reset Water Board")) {
+               this.clearWater();
+            }
             this.weirdosChat(s);
             this.quizChat(s);
          } catch (Throwable ignored) {
@@ -217,6 +220,9 @@ public final class PuzzleSolvers extends Feature {
          this.rotation = this.room.rotation;
          this.enterRoom(mc);
       }
+      if (this.waterPattern >= 0) {
+         this.tickWater(mc.level);
+      }
       if (!this.active()) {
          return;
       }
@@ -300,7 +306,9 @@ public final class PuzzleSolvers extends Feature {
             }
          }
          case "Water Board" -> {
-            if (this.waterPattern < 0) {
+            if (cleared) {
+               this.clearWater();
+            } else if (this.waterPattern < 0) {
                this.solveWater(lvl);
             }
          }
@@ -331,10 +339,7 @@ public final class PuzzleSolvers extends Feature {
       this.boulderSolved = false;
       this.mazePads = null;
       this.mazeUsed = false;
-      this.waterPattern = -1;
-      this.waterSolution.clear();
-      this.waterClicks.clear();
-      this.waterStart = -1;
+      this.clearWater();
       this.tttBest.clear();
       this.icePath.clear();
       this.iceFish = null;
@@ -365,18 +370,9 @@ public final class PuzzleSolvers extends Feature {
             }
          }
       }
-      Minecraft mc = Minecraft.getInstance();
-      // Sneaking with something in your hand doesn't flick the lever.
-      boolean flicks = !mc.player.isSecondaryUseActive() || mc.player.getMainHandItem().isEmpty() && mc.player.getOffhandItem().isEmpty();
-      if (this.in("Water Board") && this.waterPattern >= 0 && flicks) {
-         for (Lever l : Lever.values()) {
-            if (this.leverPos(l).equals(pos)) {
-               if (l == Lever.WATER && this.waterStart < 0) {
-                  this.waterStart = F7.serverTicks();
-               }
-               this.waterClicks.merge(l, 1, Integer::sum);
-            }
-         }
+      // Your own flick of the water lever starts the clock: the block only changes a ping later.
+      if (this.in("Water Board") && this.waterPattern >= 0 && this.waterStart < 0 && pos.equals(this.leverPos(Lever.WATER))) {
+         this.waterClickAt = F7.serverTicks();
       }
       if (this.in("Tic Tac Toe") && c.ttt && c.tttBlockWrong && b == Blocks.STONE_BUTTON && !this.tttBest.isEmpty() && !this.tttBest.contains(pos)) {
          return InteractionResult.FAIL;
@@ -859,8 +855,13 @@ public final class PuzzleSolvers extends Feature {
 
    private int waterPattern = -1;
    private final Map<Lever, List<Double>> waterSolution = new EnumMap<>(Lever.class);
-   private final Map<Lever, Integer> waterClicks = new EnumMap<>(Lever.class);
+   /** Flicks seen on each lever, counted from the board's untouched state (every lever off). */
+   private final Map<Lever, Integer> waterFlicks = new EnumMap<>(Lever.class);
+   private final Map<Lever, Boolean> waterOn = new EnumMap<>(Lever.class);
+   private final Map<Lever, BlockPos> waterLevers = new EnumMap<>(Lever.class);
    private long waterStart = -1;
+   private long waterClickAt = -1;
+   private long waterChanged;
 
    private BlockPos leverPos(Lever l) {
       return real(l.rel, this.center, 360 - this.rotation);
@@ -912,17 +913,96 @@ public final class PuzzleSolvers extends Feature {
             }
          }
       }
+      this.waterLevers.clear();
+      this.waterOn.clear();
+      this.waterFlicks.clear();
+      for (Lever l : Lever.values()) {
+         // A lever a teammate flicked before the board was read counts as flicked once.
+         BlockPos at = this.leverPos(l);
+         BlockState state = lvl.getBlockState(at);
+         boolean on = state.getBlock() instanceof LeverBlock && state.getValue(LeverBlock.POWERED);
+         this.waterLevers.put(l, at);
+         this.waterOn.put(l, on);
+         this.waterFlicks.put(l, on ? 1 : 0);
+      }
+      this.waterStart = -1;
+      this.waterClickAt = -1;
+      this.waterChanged = F7.serverTicks();
       this.waterPattern = pattern;
+   }
+
+   private void clearWater() {
+      this.waterPattern = -1;
+      this.waterSolution.clear();
+      this.waterFlicks.clear();
+      this.waterOn.clear();
+      this.waterLevers.clear();
+      this.waterStart = -1;
+      this.waterClickAt = -1;
+   }
+
+   /**
+    * Flicks are read from the levers themselves, so a teammate's count too and a click the server turned down doesn't.
+    */
+   private void tickWater(ClientLevel lvl) {
+      long now = F7.serverTicks();
+      for (Map.Entry<Lever, BlockPos> e : this.waterLevers.entrySet()) {
+         BlockState state = lvl.getBlockState(e.getValue());
+         if (!(state.getBlock() instanceof LeverBlock)) {
+            continue;
+         }
+         Lever l = e.getKey();
+         boolean on = state.getValue(LeverBlock.POWERED);
+         if (on == this.waterOn.get(l)) {
+            continue;
+         }
+         if (l == Lever.WATER && this.waterStart < 0 && this.waterFlicks.get(l) == 0) {
+            this.startWater(this.waterClickAt >= 0 && now - this.waterClickAt < 40 ? this.waterClickAt : now);
+         }
+         this.waterOn.put(l, on);
+         this.waterFlicks.merge(l, 1, Integer::sum);
+         this.waterChanged = now;
+      }
+      // Every lever off again long after the last flick, with the gates still standing: the board was reset.
+      if (now - this.waterChanged > 300 && !this.waterOn.containsValue(true) && this.waterFlicks.values().stream().anyMatch(n -> n > 0)) {
+         this.clearWater();
+      }
+   }
+
+   /** Before the water runs only where a lever stands matters: flicking one twice by mistake undoes itself. */
+   private void startWater(long tick) {
+      this.waterStart = tick;
+      for (Lever l : Lever.values()) {
+         if (l != Lever.WATER) {
+            this.waterFlicks.put(l, this.waterOn.get(l) && this.flickedFirst(l) ? 1 : 0);
+         }
+      }
+   }
+
+   /** Whether the solution flicks this lever before the water is let out. */
+   private boolean flickedFirst(Lever l) {
+      List<Double> t = this.waterSolution.get(l);
+      return t != null && !t.isEmpty() && t.get(0) == 0.0;
    }
 
    /** Remaining clicks in order: lever and time in seconds after the water lever. */
    private List<Object[]> waterOrder() {
       List<Object[]> out = new ArrayList<>();
-      for (Map.Entry<Lever, List<Double>> e : this.waterSolution.entrySet()) {
-         int done = this.waterClicks.getOrDefault(e.getKey(), 0);
-         List<Double> t = e.getValue();
+      boolean running = this.waterStart >= 0 || this.waterFlicks.getOrDefault(Lever.WATER, 0) > 0;
+      for (Lever l : Lever.values()) {
+         List<Double> t = this.waterSolution.getOrDefault(l, List.of());
+         int done = this.waterFlicks.getOrDefault(l, 0);
+         if (!running && l != Lever.WATER) {
+            boolean on = this.waterOn.getOrDefault(l, false);
+            boolean first = this.flickedFirst(l);
+            done = first && on ? 1 : 0;
+            if (!first && on) {
+               // Flicked too early: put it back before the water runs.
+               out.add(new Object[]{l, 0.0});
+            }
+         }
          for (int i = done; i < t.size(); i++) {
-            out.add(new Object[]{e.getKey(), t.get(i)});
+            out.add(new Object[]{l, t.get(i)});
          }
       }
       out.sort(Comparator.comparingDouble(o -> (Double)o[1] + (o[0] == Lever.WATER ? 0.01 : 0)));
