@@ -146,6 +146,7 @@ public final class FluffyAddons implements ClientModInitializer {
       FeatureManager.register(com.fluffyaddons.features.tweaks.NoLoadingScreen.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.tweaks.NoConfirmScreen.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.tweaks.InstantSneak.INSTANCE);
+      FeatureManager.register(com.fluffyaddons.features.tweaks.NoBreakParticles.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.tweaks.LegacyTextures.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.custominventory.CustomInventory.INSTANCE);
       FeatureManager.register(com.fluffyaddons.features.inventoryhud.InventoryHud.INSTANCE);

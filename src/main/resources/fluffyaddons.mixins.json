@@ -93,6 +93,7 @@
 		"norecipebook.RecipeBookHideMixin",
 		"tweaks.SkipScreensMixin",
 		"tweaks.InstantSneakMixin",
+		"tweaks.NoBreakParticlesMixin",
 		"scoreboard.SidebarMixin",
 		"galaxyhand.GalaxyBodyMixin",
 		"cape.CapeSkinMixin",
