@@ -14,7 +14,9 @@ import net.minecraft.world.phys.Vec3;
 /** Custom Crosshair: your own shape, size and colour instead of Minecraft's plus sign, or one you draw yourself. */
 public final class Crosshair extends Feature {
    public static final Crosshair INSTANCE = new Crosshair();
-   static final String[] SHAPES = {"Cross", "Dot", "Circle", "T", "X", "Square", "Arrow", "Draw your own"};
+   static final String[] SHAPES = {"Cross", "Dot", "Circle", "T", "X", "Square", "Arrow", "Draw your own",
+      "Diamond", "Triangle", "Hexagon", "Octagon", "Corners", "Brackets", "Arcs", "Split ring", "Double ring", "Scope",
+      "Star", "Y", "Chevrons", "Side lines", "Four dots", "Heart", "Paw", "Cat", "Sparkle", "Skull", "Smiley"};
    static final int CROSS = 0;
    static final int DOT = 1;
    static final int CIRCLE = 2;
@@ -23,6 +25,29 @@ public final class Crosshair extends Feature {
    static final int SQUARE = 5;
    static final int ARROW = 6;
    static final int DRAWN = 7;
+   // New shapes go on the end: the number is what the settings file keeps.
+   static final int DIAMOND = 8;
+   static final int TRIANGLE = 9;
+   static final int HEXAGON = 10;
+   static final int OCTAGON = 11;
+   static final int CORNERS = 12;
+   static final int BRACKETS = 13;
+   static final int ARCS = 14;
+   static final int SPLIT_RING = 15;
+   static final int DOUBLE_RING = 16;
+   static final int SCOPE = 17;
+   static final int STAR = 18;
+   static final int Y = 19;
+   static final int CHEVRONS = 20;
+   static final int SIDE_LINES = 21;
+   static final int FOUR_DOTS = 22;
+   /** From here on the shapes are little pictures (CrosshairShape.ART), which only have a size. */
+   static final int HEART = 23;
+
+   /** Whether the Gap setting does something for this shape. */
+   static boolean hasGap(int shape) {
+      return shape == CROSS || shape == T || shape == X || shape >= STAR && shape <= FOUR_DOTS;
+   }
    /** The drawing is this many squares wide and tall; odd, so it has a middle square. */
    static final int GRID = 15;
 

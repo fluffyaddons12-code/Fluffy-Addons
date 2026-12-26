@@ -51,11 +51,12 @@ final class CrosshairShape {
          k[2] = Math.max(1, px(c.cell, scale));
          System.arraycopy(c.drawing, 0, k, 7, Crosshair.GRID);
       } else {
+         boolean art = c.shape >= Crosshair.HEART;
          k[2] = thick;
          k[3] = Math.max(1, px(c.length, scale));
          k[4] = px(c.gap, scale);
-         k[5] = c.dot || c.shape == Crosshair.DOT ? Math.max(1, px(c.dotSize, scale)) : 0;
-         k[6] = c.shape == Crosshair.DOT || c.shape == Crosshair.ARROW ? 0 : spread;
+         k[5] = c.dot && !art || c.shape == Crosshair.DOT ? Math.max(1, px(c.dotSize, scale)) : 0;
+         k[6] = c.shape == Crosshair.DOT || c.shape == Crosshair.ARROW || art ? 0 : spread;
       }
       if (Arrays.equals(k, this.key)) return;
       this.key = k;
@@ -72,6 +73,8 @@ final class CrosshairShape {
       boolean[][] on;
       if (shape == Crosshair.DRAWN) {
          on = drawn(k, outline);
+      } else if (shape >= Crosshair.HEART) {
+         on = art(ART[shape - Crosshair.HEART], Math.max(1, Math.round(k[3] / 4.0F)), outline);
       } else {
          on = shape(shape, k[2], k[3], k[4], k[5], k[6], outline);
       }
@@ -92,11 +95,39 @@ final class CrosshairShape {
       return on;
    }
 
+   /** The picture shapes, in the order of their numbers from Crosshair.HEART on. */
+   private static final String[][] ART = {
+      {".##...##.", "####.####", "#########", "#########", ".#######.", "..#####..", "...###...", "....#....", "........."},
+      {"..##.##..", "..##.##..", "##.....##", "##.....##", "...###...", "..#####..", ".#######.", ".#######.", "..##.##.."},
+      {"#.......#", "##.....##", "###...###", "#########", "#..###..#", "#..###..#", "####.####", ".#######.", "..#####.."},
+      {"....#....", "....#....", "...###...", "..#####..", "#########", "..#####..", "...###...", "....#....", "....#...."},
+      {"..#####..", ".#######.", "#########", "#..###..#", "#..###..#", "####.####", ".#######.", "..#.#.#..", "..#.#.#.."},
+      {"..#####..", ".#.....#.", "#..#.#..#", "#..#.#..#", "#.......#", "#.#...#.#", "#..###..#", ".#.....#.", "..#####.."},
+   };
+
+   private static boolean[][] art(String[] rows, int cell, int pad) {
+      int size = rows.length * cell;
+      boolean[][] on = new boolean[size + 2 * pad][size + 2 * pad];
+      for (int y = 0; y < size; y++) {
+         for (int x = 0; x < size; x++) {
+            on[y + pad][x + pad] = rows[y / cell].charAt(x / cell) == '#';
+         }
+      }
+      return on;
+   }
+
    private static boolean[][] shape(int shape, int thick, int length, int gap, int dot, int spread, int pad) {
       // Line and dot must both be odd or both be even, or one of them can't sit in the exact middle.
       int base = shape == Crosshair.DOT ? dot : thick;
       if (dot > 0 && (dot - base & 1) != 0) dot++;
-      int reach = (shape == Crosshair.DOT ? 0 : shape == Crosshair.CIRCLE || shape == Crosshair.SQUARE ? length : shape == Crosshair.ARROW ? length + thick : gap + length) + spread;
+      // How far the shape goes from the middle: rings and outlines ignore the gap.
+      int reach = switch (shape) {
+         case Crosshair.DOT -> 0;
+         case Crosshair.CROSS, Crosshair.T, Crosshair.X, Crosshair.STAR, Crosshair.Y, Crosshair.SIDE_LINES, Crosshair.FOUR_DOTS -> gap + length;
+         case Crosshair.ARROW -> length + thick;
+         case Crosshair.CHEVRONS -> gap + length + thick;
+         default -> length;
+      } + spread;
       reach = Math.max(reach, (dot + 1) / 2);
       int n = base + 2 * (reach + pad);
       boolean[][] on = new boolean[n][n];
@@ -104,6 +135,7 @@ final class CrosshairShape {
       int hole = 2 * (gap + spread) + thick;
       int end = 2 * (gap + spread + length) + thick;
       int ring = 2 * (length + spread) + thick;
+      int open = 2 * (gap + spread);
       for (int y = 0; y < n; y++) {
          int dy = 2 * y + 1 - n;
          for (int x = 0; x < n; x++) {
@@ -111,21 +143,51 @@ final class CrosshairShape {
             int ax = Math.abs(dx);
             int ay = Math.abs(dy);
             int far = Math.max(ax, ay);
+            // A circle's distance from the middle, and whether a pixel is on the circle's or the square's edge.
+            double d = Math.sqrt((double)dx * dx + (double)dy * dy);
+            boolean round = d < ring && d >= ring - 2 * thick;
+            boolean boxed = far < ring && far >= ring - 2 * thick;
             boolean hit = switch (shape) {
                case Crosshair.CROSS, Crosshair.T -> Math.min(ax, ay) < thick && far > hole - (gap + spread == 0 ? hole + 1 : 0) && far < end && (shape == Crosshair.CROSS || dy > -thick);
                case Crosshair.X -> Math.abs(ax - ay) < Math.max(2, thick * 1.42) && far > (gap + spread == 0 ? -1 : hole) && far < end;
-               case Crosshair.CIRCLE -> {
-                  double d = Math.sqrt((double)dx * dx + (double)dy * dy);
-                  yield d < ring && d >= ring - 2 * thick;
-               }
-               case Crosshair.SQUARE -> far < ring && far >= ring - 2 * thick;
+               case Crosshair.CIRCLE -> round;
+               case Crosshair.SQUARE -> boxed;
                case Crosshair.ARROW -> dy >= ax - thick && dy < ax + thick * 2 && ax < 2 * length;
+               case Crosshair.DIAMOND -> band(ax + ay, ring, 2.8 * thick);
+               case Crosshair.TRIANGLE -> band(Math.max(dy, 0.866 * ax - 0.5 * dy), ring / 2.0, 2 * thick);
+               case Crosshair.HEXAGON -> band(Math.max(ax, 0.5 * ax + 0.866 * ay), ring, 2 * thick);
+               case Crosshair.OCTAGON -> band(Math.max(far, 0.7071 * (ax + ay)), ring, 2 * thick);
+               case Crosshair.CORNERS -> boxed && 2 * Math.min(ax, ay) > ring;
+               case Crosshair.BRACKETS -> boxed && 2 * ax > ring;
+               case Crosshair.ARCS -> round && ax >= ay;
+               case Crosshair.SPLIT_RING -> round && 4 * Math.min(ax, ay) > ring;
+               case Crosshair.DOUBLE_RING -> round || band(d, Math.max(2 * thick, ring / 2.0), 2 * thick);
+               case Crosshair.SCOPE -> round || Math.min(ax, ay) < thick && d < ring && 3 * far >= ring;
+               case Crosshair.STAR -> far < end && (gap + spread == 0 || far > hole) && (Math.min(ax, ay) < thick || Math.abs(ax - ay) < Math.max(2, thick * 1.42));
+               case Crosshair.Y -> {
+                  int from = gap + spread == 0 ? -thick : hole;
+                  yield arm(dx, dy, 0.0, -1.0, thick, from, end) || arm(dx, dy, -0.866, 0.5, thick, from, end) || arm(dx, dy, 0.866, 0.5, thick, from, end);
+               }
+               case Crosshair.CHEVRONS -> ax - ay >= open && ax - ay < open + 2.8 * thick && ay < 2 * length;
+               case Crosshair.SIDE_LINES -> ay < thick && ax < end && (gap + spread == 0 || ax > hole);
+               case Crosshair.FOUR_DOTS -> Math.min(ax, ay) < thick && far < end && far >= end - 2 * thick;
                default -> false;
             };
             on[y][x] = hit || far < dot;
          }
       }
       return on;
+   }
+
+   /** On the edge of a shape: distance within width inside its size. */
+   private static boolean band(double distance, double size, double width) {
+      return distance < size && distance >= size - width;
+   }
+
+   /** On a line going out from the middle in direction (ux, uy). */
+   private static boolean arm(int dx, int dy, double ux, double uy, int thick, int from, int to) {
+      double along = dx * ux + dy * uy;
+      return along > from && along < to && Math.abs(dx * uy - dy * ux) < thick;
    }
 
    /** Every pixel within r of a lit one, as a square; done one direction at a time so it stays quick. */

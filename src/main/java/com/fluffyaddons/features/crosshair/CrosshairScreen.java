@@ -8,6 +8,7 @@ import com.fluffyaddons.core.ui.PixelIcons;
 import com.fluffyaddons.core.ui.Scenery;
 import com.fluffyaddons.core.ui.Theme;
 import com.fluffyaddons.core.ui.Thumbs;
+import com.fluffyaddons.core.ui.Ui;
 import com.fluffyaddons.core.util.Keys;
 import java.util.function.BooleanSupplier;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -16,7 +17,9 @@ import net.minecraft.client.input.MouseButtonEvent;
 
 /** Settings with a live preview and the shapes beside them; with "Draw" picked, the drawing board sits beside the preview. */
 final class CrosshairScreen extends FluffyScreen {
-   private static final String[] NAMES = {"Cross", "Dot", "Circle", "T", "X", "Square", "Arrow", "Draw"};
+   private static final String[] NAMES = {"Cross", "Dot", "Circle", "T", "X", "Square", "Arrow", "Draw",
+      "Diamond", "Triangle", "Hexagon", "Octagon", "Corners", "Brackets", "Arcs", "Split", "Double", "Scope",
+      "Star", "Y", "Chevrons", "Lines", "Dots", "Heart", "Paw", "Cat", "Sparkle", "Skull", "Smiley"};
    /** Room under the drawing board for the hint. */
    private static final int HINT = 14;
    private static final int SPACE = 6;
@@ -25,6 +28,8 @@ final class CrosshairScreen extends FluffyScreen {
    private final CrosshairShape[] icons = new CrosshairShape[Crosshair.SHAPES.length];
    private final Crosshair.Cfg[] iconLooks = new Crosshair.Cfg[Crosshair.SHAPES.length];
    private Tiles shapes;
+   /** The first line of shape tiles in view; the rest are reached with the mouse wheel. -1 = show the picked one. */
+   private int line = -1;
    /** 0 = not drawing, 1 = adding squares, 2 = removing them. */
    private int brush;
 
@@ -48,17 +53,19 @@ final class CrosshairScreen extends FluffyScreen {
       Crosshair.Cfg c = cfg();
       BooleanSupplier drawn = () -> c.shape == Crosshair.DRAWN;
       this.rows.add(new Toggle("Enabled", Crosshair.INSTANCE::isEnabled, Crosshair.INSTANCE::setEnabled));
-      this.shapes = new Tiles("", Crosshair.SHAPES.length, 0.62F, () -> NAMES, () -> c.shape, v -> {
+      this.shapes = new Tiles("", 8, 0.62F, () -> NAMES, () -> c.shape, v -> {
          c.shape = v;
          this.rebuildSoon();
       }, this::icon);
       if (drawn.getAsBoolean()) {
          this.rows.add(new Slider("Drawing scale", 0.5, 3, 0.5, () -> c.cell, v -> c.cell = v, v -> num(v) + "x"));
          this.rows.add(new Action("Clear drawing", () -> java.util.Arrays.fill(c.drawing, 0)));
+      } else if (c.shape >= Crosshair.HEART) {
+         this.rows.add(new Slider("Size", 1, 20, 0.5, () -> c.length, v -> c.length = v, CrosshairScreen::num));
       } else if (c.shape != Crosshair.DOT) {
          this.rows.add(new Slider("Size", 1, 20, 0.5, () -> c.length, v -> c.length = v, CrosshairScreen::num));
          this.rows.add(new Slider("Thickness", 0.5, 6, 0.5, () -> c.thickness, v -> c.thickness = v, CrosshairScreen::num));
-         if (c.shape == Crosshair.CROSS || c.shape == Crosshair.T || c.shape == Crosshair.X) {
+         if (Crosshair.hasGap(c.shape)) {
             this.rows.add(new Slider("Gap", 0, 15, 0.5, () -> c.gap, v -> c.gap = v, CrosshairScreen::num));
          }
          this.rows.add(new Toggle("Center dot", () -> c.dot, v -> {
@@ -66,7 +73,7 @@ final class CrosshairScreen extends FluffyScreen {
             this.rebuildSoon();
          }));
       }
-      if (!drawn.getAsBoolean() && (c.dot || c.shape == Crosshair.DOT)) {
+      if (!drawn.getAsBoolean() && (c.dot && c.shape < Crosshair.HEART || c.shape == Crosshair.DOT)) {
          this.rows.add(new Slider("Dot size", 0.5, 8, 0.5, () -> c.dotSize, v -> c.dotSize = v, CrosshairScreen::num));
       }
       this.rows.add(new Header("Color"));
@@ -79,7 +86,7 @@ final class CrosshairScreen extends FluffyScreen {
       this.rows.add(new Header("In game"));
       this.lock(new Toggle("Change color on mobs in reach", () -> c.mobColor, v -> c.mobColor = v), () -> c.invert);
       this.lock(new ColorPicker("Color on mobs", () -> c.mobColorPick, v -> c.mobColorPick = v), () -> c.invert || !c.mobColor);
-      this.lock(new Toggle("Spread while moving", () -> c.moveSpread, v -> c.moveSpread = v), () -> drawn.getAsBoolean() || c.shape == Crosshair.DOT || c.shape == Crosshair.ARROW);
+      this.lock(new Toggle("Spread while moving", () -> c.moveSpread, v -> c.moveSpread = v), () -> drawn.getAsBoolean() || c.shape == Crosshair.DOT || c.shape == Crosshair.ARROW || c.shape >= Crosshair.HEART);
       this.rows.add(new Toggle("Show in third person", () -> c.thirdPerson, v -> c.thirdPerson = v));
    }
 
@@ -110,9 +117,42 @@ final class CrosshairScreen extends FluffyScreen {
       return cfg().shape == Crosshair.DRAWN;
    }
 
+   @Override
+   protected int stageHeight() {
+      return 312;
+   }
+
+   /** Lines of tiles in view: two, or one in a low window so there is room to draw. */
+   private int shown() {
+      return this.stageH >= 220 ? 2 : 1;
+   }
+
+   /** Tiles in one line: the same sum Tiles does for its own width (the stage plus 8 at each side). */
+   private int perLine() {
+      return Math.max(8, (this.stageW + 16 - 12) / 72);
+   }
+
+   private int lines() {
+      return (Crosshair.SHAPES.length + this.perLine() - 1) / this.perLine();
+   }
+
+   /** How far apart the lines of tiles are, again as Tiles lays them out. */
+   private int lineH() {
+      int tile = (this.stageW - (this.perLine() - 1) * 4) / this.perLine();
+      return Math.round((tile - 4) * 0.62F) + 2 + 14 + 4;
+   }
+
+   private int tilesH() {
+      return this.shown() * this.lineH() + 4;
+   }
+
+   private int tilesTop() {
+      return this.stageY + this.stageH - this.tilesH() + 4;
+   }
+
    /** Height of the picture above the shape tiles. */
    private int viewH() {
-      return this.stageH - this.shapes.h - 2;
+      return this.stageH - this.tilesH() - 2;
    }
 
    private int cell() {
@@ -130,8 +170,8 @@ final class CrosshairScreen extends FluffyScreen {
    @Override
    protected void drawStage(GuiGraphicsExtractor g, int x, int y, int w, int h, int mx, int my) {
       Crosshair.Cfg c = cfg();
-      int tiles = this.stageRow(g, this.shapes, x - 8, y + h - this.shapes.h + 4, w + 16, mx, my);
-      int vh = h - tiles - 2;
+      this.drawTiles(g, x - 8, w + 16, mx, my);
+      int vh = this.viewH();
       int vw = this.drawing() ? this.boardX() - SPACE - x : w;
       if (!Thumbs.draw(g, "scenery", x, y, vw, vh, () -> new Thumbs.Pixels(Scenery.day(192, 108), 192, 108))) {
          g.fill(x, y, x + vw, y + vh, Theme.sunken());
@@ -149,9 +189,32 @@ final class CrosshairScreen extends FluffyScreen {
       if (this.drawing()) this.drawBoard(g, c, mx, my);
    }
 
+   private void drawTiles(GuiGraphicsExtractor g, int x, int w, int mx, int my) {
+      int most = this.lines() - this.shown();
+      if (this.line < 0) this.line = cfg().shape / this.perLine() - this.shown() + 1;
+      this.line = Math.max(0, Math.min(most, this.line));
+      int top = this.tilesTop();
+      int height = this.shown() * this.lineH();
+      g.enableScissor(x, top, x + w, top + height);
+      this.stageRow(g, this.shapes, x, top - this.line * this.lineH(), w, mx, my);
+      g.disableScissor();
+      Ui.scrollbar(g, x + w - 6, top, height, this.lines() * this.lineH(), this.line * this.lineH());
+   }
+
+   private boolean onTiles(double my) {
+      return my >= this.tilesTop() && my < this.tilesTop() + this.shown() * this.lineH();
+   }
+
+   @Override
+   protected boolean scrollStage(double mx, double my, double by) {
+      if (!this.onTiles(my) || by == 0) return false;
+      this.line = Math.max(0, Math.min(this.lines() - this.shown(), this.line - (int)Math.signum(by)));
+      return true;
+   }
+
    @Override
    protected boolean clickStage(double mx, double my, int button) {
-      if (this.shapes.contains(mx, my)) {
+      if (this.onTiles(my) && this.shapes.contains(mx, my)) {
          this.shapes.click(mx, my);
          return true;
       }
