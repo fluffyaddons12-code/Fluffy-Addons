@@ -91,18 +91,28 @@ def drawn(text, ramp, size=16):
     return im
 
 
-def edged(sword):
-    """The sheet leaves the blade's upper edge open; this closes the outline around every blade pixel."""
-    out = sword.copy()
+def sword(ramp):
+    """A sword that mirrors exactly along its own diagonal, so blade, guard and handle share one line."""
+    im = Image.new("RGBA", (16, 16))
+    shape = {}
     for y in range(16):
         for x in range(16):
-            c = sword.getpixel((x, y))
-            if not c[3] or max(c[:3]) < 115:
-                continue
-            for p in ((x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)):
-                if 0 <= p[0] < 16 and 0 <= p[1] < 16 and not sword.getpixel(p)[3]:
-                    out.putpixel(p, (0, 0, 0, 255))
-    return out
+            across, along = x + y - 15, x - y  # across: 0 is the middle line; along: grows toward the tip
+            if along >= -2 and abs(across) <= 2 and x < 15 and y > 0:
+                shape[x, y] = tone(ramp, .93 - .13 * (across + 2) + .012 * (along - 6))
+            elif along in (-4, -3) and abs(across) <= 5:
+                shape[x, y] = rgb("6a7288" if across < 0 else "4a5266")
+            elif along < -12 and abs(across) <= 1 and x > 0 and y < 15:
+                shape[x, y] = rgb("6a7288" if across < 0 else "4a5266")
+            elif along < -4 and across == 0 and x > 0 and y < 15:
+                shape[x, y] = rgb("3a4152")
+    for (x, y) in shape:
+        for p in ((x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)):
+            if p not in shape:
+                im.putpixel(p, (0, 0, 0, 255))
+    for p, c in shape.items():
+        im.putpixel(p, c)
+    return im
 
 
 def sprite(name):
@@ -329,12 +339,7 @@ def items():
         for kind, shape in (("pickaxe", "\n".join(masks["pickaxe"])),
                             ("axe", art.AXE), ("shovel", art.SHOVEL)):
             save(f"item/{mat}_{kind}", drawn(shape, ramp))
-        # the sheet's own sword: the one in the grid file has an open tip
-        own = (HERE / f"sprites/{mat}_sword.png").exists()
-        blade = lambda x, y: x - y >= 0 and x + 2 * (9 - y) > 6
-        iron = sprite("iron_sword")
-        save(f"item/{mat}_sword", edged(sprite(f"{mat}_sword") if own else each(iron, lambda x, y, c: tone(
-            ramp, lum(c) / 235) if lum(c) > 34 and blade(x, y) else c)))
+        save(f"item/{mat}_sword", sword(ramp))
         save(f"item/{mat}_hoe", hoe(ramp))
         save(f"item/{mat}_spear", dye(sprite("iron_spear"), ramp, lambda c: lum(c) < 75) if mat == "copper"
              else sprite(f"{mat}_spear"))
