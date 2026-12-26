@@ -1042,33 +1042,59 @@ public final class PuzzleSolvers extends Feature {
       if (!c().ttt) {
          return;
       }
-      AABB area = new AABB(this.center.getX() - 9, 65, this.center.getZ() - 9, this.center.getX() + 9, 73, this.center.getZ() + 9);
+      AABB area = new AABB(this.center.getX() - 9, 70, this.center.getZ() - 9, this.center.getX() + 9, 73, this.center.getZ() + 9);
       List<ItemFrame> frames = new ArrayList<>();
       for (ItemFrame f : mc.level.getEntitiesOfClass(ItemFrame.class, area)) {
          if (f.getItem().getItem() instanceof MapItem && f.getItem().has(DataComponents.MAP_ID)) {
             frames.add(f);
          }
       }
-      if (frames.size() == 8 || frames.size() % 2 == 0) {
-         return; // board full, or the other side's turn
+      if (frames.size() % 2 == 0) {
+         return; // nothing placed yet, or the other side's turn
+      }
+      // The board is found from the frames themselves: they hang where the buttons were, three cells wide along the wall.
+      // Which end counts as the first column does not matter to the game.
+      Direction along = frames.get(0).getDirection().getClockWise();
+      BlockPos base = frames.get(0).blockPosition().atY(70);
+      Set<BlockPos> taken = new HashSet<>();
+      for (ItemFrame f : frames) {
+         taken.add(f.blockPosition());
+      }
+      int first = 0;
+      int last = 0;
+      for (int k = -2; k <= 2; k++) {
+         for (int y = 70; y <= 72; y++) {
+            BlockPos p = base.relative(along, k).atY(y);
+            if (taken.contains(p) || mc.level.getBlockState(p).is(Blocks.STONE_BUTTON)) {
+               first = Math.min(first, k);
+               last = Math.max(last, k);
+            }
+         }
+      }
+      if (last - first != 2) {
+         return;
       }
       char[] board = "         ".toCharArray();
-      int rot = 360 - this.rotation;
       for (ItemFrame f : frames) {
          MapId id = f.getItem().get(DataComponents.MAP_ID);
          MapItemSavedData md = id == null ? null : mc.level.getMapData(id);
-         BlockPos rel = DungeonScan.rotate(f.blockPosition().offset(-this.center.getX(), 0, -this.center.getZ()), -rot);
-         int row = 72 - rel.getY();
-         int col = 2 - rel.getZ();
+         BlockPos at = f.blockPosition();
+         int row = 72 - at.getY();
+         int col = -1;
+         for (int k = first; k <= last; k++) {
+            if (at.equals(base.relative(along, k).atY(at.getY()))) {
+               col = k - first;
+            }
+         }
          int color = md == null ? 0 : md.colors[8256] & 0xFF;
          // A tile that can't be read yet would make the advice wrong: wait for it.
-         if (row < 0 || row > 2 || col < 0 || col > 2 || color != 114 && color != 33) {
+         if (row < 0 || row > 2 || col < 0 || color != 114 && color != 33) {
             return;
          }
          board[row * 3 + col] = color == 114 ? 'X' : 'O';
       }
       for (int idx : TicTacToe.bestMoves(board, 'O', 'X')) {
-         this.tttBest.add(real(new BlockPos(-7, 72 - idx / 3, 2 - idx % 3), this.center, rot));
+         this.tttBest.add(base.relative(along, first + idx % 3).atY(72 - idx / 3));
       }
    }
 
