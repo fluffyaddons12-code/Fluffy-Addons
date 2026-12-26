@@ -606,11 +606,15 @@ public final class Mogslayers extends Feature {
    /** Your slayer boss is up: straight into mog mode, or its timer back to full. */
    private void bossSpawned() {
       if (!this.demo && !this.isEnabled()) return;
+      boolean remix = !this.nightcore && Opts.b(ID, "nightcore", true);
+      // Set before mog mode starts, so it doesn't start its own song under the remix.
+      if (remix) {
+         this.stopMusic();
+         this.nightcore = true;
+      }
       this.refill(System.currentTimeMillis());
-      if (this.nightcore || !Opts.b(ID, "nightcore", true)) return;
+      if (!remix) return;
       Path own = MogSong.ownFile();
-      this.stopMusic();
-      this.nightcore = true;
       this.beatStart = System.currentTimeMillis();
       this.start(new MogSong("nightcore", own, 0.7F, volume(), (own == null ? 1F : (float) Opts.n(ID, "speed", 1.25)) * SoundOptions.pitch(ID)));
       this.fx.popup("BOSS SPAWNED", 0xFF55FF);
@@ -645,7 +649,10 @@ public final class Mogslayers extends Feature {
 
    private void stopMusic() {
       this.nightcore = false;
-      if (this.music != null) Minecraft.getInstance().getSoundManager().stop(this.music);
+      if (this.music != null) {
+         this.music.drop();
+         Minecraft.getInstance().getSoundManager().stop(this.music);
+      }
       this.music = null;
    }
 
