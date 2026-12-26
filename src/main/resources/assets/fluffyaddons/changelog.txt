@@ -2,6 +2,12 @@
 # Each release starts with a line "##" + space + version. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top, BELOW these comment lines.
 
+## 1.21.95
+* Water Board solver is more reliable: teammates' flicks count, mistakes are shown to undo, and it solves again after a reset
+- Water Board: the solver reads the levers themselves, so a teammate's flicks count and a click the server ignores or a repeated click no longer throws the steps off
+- Water Board: a lever flicked too early is shown so you can flick it back before starting the water
+- Water Board: the board is solved again after it is reset or after your Architect's First Draft
+
 ## 1.21.94
 * New: No Block Break Particles (Visual)
 * Custom Crosshair has 21 new shapes, including a paw, a cat and a heart
