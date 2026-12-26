@@ -204,7 +204,8 @@ public final class SlayerRngMeter extends Feature {
          out.add("§7Open the RNG Meter menu");
          return out;
       }
-      out.add(String.format(Locale.ROOT, "§d%.1f%%", Math.min(100.0, 100.0 * m.stored / m.goal)));
+      double done = Math.min(100.0, 100.0 * m.stored / m.goal);
+      out.add(Opts.b("slayerrngmeter", "xp", true) ? String.format(Locale.ROOT, "§7XP: §d%,d§7/§d%,d §e(%.1f%%)", m.stored, m.goal, done) : String.format(Locale.ROOT, "§d%.1f%%", done));
       if (m.stored >= m.goal) out.add("§aNext boss drops it");
       else if (m.gain > 0) out.add(String.format(Locale.ROOT, "§7Bosses left: §e%,d", (m.goal - m.stored + m.gain - 1) / m.gain));
       return out;
@@ -213,6 +214,7 @@ public final class SlayerRngMeter extends Feature {
    @Override
    public Screen createSettingsScreen(Screen parent) {
       return new OptsScreen(parent, this, s -> s
+         .toggle("xp", "XP numbers", true)
          .toggle("box", "Box behind the text", true)
          .slider("opacity", "Box opacity", 0, 100, 5, 60, v -> (int) v + "%"));
    }

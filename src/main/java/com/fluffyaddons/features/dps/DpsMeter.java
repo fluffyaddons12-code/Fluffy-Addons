@@ -430,11 +430,11 @@ public final class DpsMeter extends Feature {
       public int hitWindow = 700;
       public boolean countAbilities = true;
       public int abilityRadius = 10;
-      /** Set once the extras below were switched off for the cleaner HUD; whoever wants them back can turn them on again. */
+      /** 1.22.08 switched the extras below off for everyone and set this; they are switched back on once. */
       public boolean slim;
-      public boolean showHit = false;
-      public boolean showPeak = false;
-      public boolean showTotal = false;
+      public boolean showHit = true;
+      public boolean showPeak = true;
+      public boolean showTotal = true;
       public boolean showTime = false;
       public boolean background = true;
       public Bubble.Style bubble = defaultStyle();
@@ -452,9 +452,9 @@ public final class DpsMeter extends Feature {
             instance = JsonConfig.load("dps", Config.class, Config::new);
             if (instance.pos == null) instance.pos = new Config().pos;
             if (instance.bubble == null) instance.bubble = defaultStyle();
-            if (!instance.slim) {
-               instance.slim = true;
-               instance.showHit = instance.showPeak = instance.showTotal = false;
+            if (instance.slim) {
+               instance.slim = false;
+               instance.showHit = instance.showPeak = instance.showTotal = true;
             }
          }
          return instance;

@@ -39,7 +39,6 @@ public final class Warnings {
 
       static Bubble.Style style() {
          Bubble.Style s = new Bubble.Style();
-         s.slideFrom = 2;
          s.seconds = 5.0F;
          return s;
       }

@@ -221,7 +221,7 @@ public final class CrownTracker extends Feature {
       boolean rate = s.crownMs >= 20_000L;
       p.row("Coins", Diana.num(have));
       p.row("Earned", Diana.num(s.crownCoins), rate ? Diana.num(perHour) + "/h" : null);
-      if (Opts.b(ID, "dug", false)) p.row("Dug from burrows", Diana.num(s.crownDug));
+      if (Opts.b(ID, "dug", true)) p.row("Dug from burrows", Diana.num(s.crownDug));
       if (Opts.b(ID, "profit", true)) {
          double profit = profit(s);
          // Until both crown prices are in there is nothing to work it out from.
@@ -229,8 +229,8 @@ public final class CrownTracker extends Feature {
          else p.row("Profit", Diana.num(profit), rate ? Diana.num(profit / hours) + "/h" : null, PanelHud.GOOD);
       }
       p.row("Maxed in", have >= MAX ? "Maxed!" : rate && perHour > 0.0 ? Diana.time((long)((MAX - have) / perHour * 3_600_000.0)) : "-");
-      if (Opts.b(ID, "maxed", false)) p.row("Crowns maxed", Integer.toString(s.crownsMaxed));
-      if (Opts.b(ID, "bonuses", false)) for (String[] m : mods) p.row(m[0], m[1], null, PanelHud.WARN);
+      if (Opts.b(ID, "maxed", true)) p.row("Crowns maxed", Integer.toString(s.crownsMaxed));
+      if (Opts.b(ID, "bonuses", true)) for (String[] m : mods) p.row(m[0], m[1], null, PanelHud.WARN);
       if (!worn && !preview) p.note("Not wearing a crown", PanelHud.DIM);
       return p;
    }
@@ -238,10 +238,10 @@ public final class CrownTracker extends Feature {
    @Override
    public Screen createSettingsScreen(Screen parent) {
       return new OptsScreen(parent, this, s -> {
-         s.toggle("bonuses", "Active bonuses and reforge", false)
-            .toggle("dug", "Coins dug from burrows", false)
+         s.toggle("bonuses", "Active bonuses and reforge", true)
+            .toggle("dug", "Coins dug from burrows", true)
             .toggle("profit", "Profit", true)
-            .toggle("maxed", "Crowns maxed", false)
+            .toggle("maxed", "Crowns maxed", true)
             .toggle("always", "Keep showing after taking it off", false)
             .header("HUD");
          PanelHud.options(s, "crown", 16);

@@ -167,12 +167,13 @@ public final class FishingTrackers {
                left += n[0];
                continue;
             }
-            StringBuilder extra = new StringBuilder();
-            if (n[1] > 0 && Opts.b(ID, "dh", true)) extra.append("§b(").append(n[1]).append(" DH)");
+            boolean share = Opts.b(ID, "percent", true);
+            StringBuilder extra = new StringBuilder(share ? percent(n[0], all[0]) : "");
+            if (n[1] > 0 && Opts.b(ID, "dh", true)) extra.append(extra.isEmpty() ? "§b(" : " §b(").append(n[1]).append(" DH)");
             if (n[2] > 0 && Opts.b(ID, "cocoon", true)) extra.append(extra.isEmpty() ? "§f(" : " §f(").append(n[2]).append(" cocoon)");
             p.row(Fishing.creature(list.get(i).getKey()).shown(), Fishing.num(n[0]), extra.isEmpty() ? null : extra.toString());
          }
-         if (left > 0) p.row("Others", Fishing.num(left));
+         if (left > 0) p.row("Others", Fishing.num(left), Opts.b(ID, "percent", true) ? percent(left, all[0]) : null);
          p.row("Total", Fishing.num(all[0]), percent(all[1], all[0] - all[1]) + " DH", PanelHud.GOOD);
          return p;
       }
@@ -184,6 +185,7 @@ public final class FishingTrackers {
             s.dropdown("sort", "Order", SORT, 0)
                .toggle("rare", "Only rare ones", false)
                .slider("lines", "Lines", 3, 30, 1, 8, v -> String.valueOf(Math.round(v)))
+               .toggle("percent", "Show the share of each", true)
                .toggle("dh", "Show Double Hooks", true)
                .toggle("cocoon", "Show cocoons", true);
             PanelHud.clickRow(s, "Reset or change the view");
@@ -325,7 +327,7 @@ public final class FishingTrackers {
 
       private static PanelHud.Panel panel(boolean preview) {
          PanelHud.Panel p = new PanelHud.Panel("Rare Catches");
-         if (preview) return p.row("§6Thunder", "87 ago", "avg 104").row("§dLord Jawbus", "412 ago", "avg 640").row("§dRadioactive Vial", "9 ago", "2 found");
+         if (preview) return p.row("§6Thunder", "87 ago", "avg 104  12m 05s").row("§dLord Jawbus", "412 ago", "avg 640  1h 20m").row("§dRadioactive Vial", "9 ago", "2 found");
          boolean any = false;
          String[] at = place();
          if (at != null) any = rows(p, at);
@@ -341,7 +343,7 @@ public final class FishingTrackers {
             FishingData.Since s = data().since.get(name);
             if (s == null || s.catches == 0 && s.lastAt == 0 || drop < 0 && !possible(name)) continue;
             any = true;
-            String when = s.lastAt == 0 || !Opts.b(ID, "time", false) ? "" : "  " + Fishing.time((Fishing.now() - s.lastAt) / 1000);
+            String when = s.lastAt == 0 || !Opts.b(ID, "time", true) ? "" : "  " + Fishing.time((Fishing.now() - s.lastAt) / 1000);
             Fishing.Creature c = Fishing.creature(name);
             p.row(c == null ? "§6" + name : c.shown(), Fishing.num(s.catches) + " ago", (drop > 0 ? s.times + " found" : s.times == 0 ? "avg ?" : "avg " + Fishing.num(s.sum / s.times)) + when);
          }
@@ -379,7 +381,7 @@ public final class FishingTrackers {
       public Screen createSettingsScreen(Screen parent) {
          return new OptsScreen(parent, this, s -> {
             PanelHud.options(s, ID, 0xFFFFB454);
-            s.toggle("time", "Show how long ago", false)
+            s.toggle("time", "Show how long ago", true)
                .toggle("chat", "Chat line when you get one", true)
                .toggle("dry", "Alert every 1,000 catches without Lord Jawbus", true);
             DianaSounds.options(s, ID, "sound", "Sound", DianaSounds.PLING, 1.0);
@@ -432,7 +434,7 @@ public final class FishingTrackers {
             int[] v = preview ? new int[]{310, 92, 104, 109} : n;
             long s = preview ? 1800 : seconds;
             for (int i = 0; i < 4; i++) {
-               if (Opts.b(ID, KEYS[i], i % 2 == 0) && (i == 0 || !Fishing.trophyArmor())) p.row(LABELS[i], Fishing.num(Fishing.perHour(v[i], s)) + "/h");
+               if (Opts.b(ID, KEYS[i], true) && (i == 0 || !Fishing.trophyArmor())) p.row(LABELS[i], Fishing.num(Fishing.perHour(v[i], s)) + "/h", Opts.b(ID, "raw", true) ? Fishing.num(v[i]) : null);
             }
             return p.row("Time", Fishing.time(s), preview || Fishing.counting(idle(ID)) ? null : "paused");
          }).onReset(() -> {
@@ -450,7 +452,8 @@ public final class FishingTrackers {
       public Screen createSettingsScreen(Screen parent) {
          return new OptsScreen(parent, this, s -> {
             PanelHud.options(s, ID, 0);
-            for (int i = 0; i < 4; i++) s.toggle(KEYS[i], LABELS[i] + " per hour", i % 2 == 0);
+            for (int i = 0; i < 4; i++) s.toggle(KEYS[i], LABELS[i] + " per hour", true);
+            s.toggle("raw", "Counts beside the rates", true);
             idleRow(s);
             PanelHud.clickRow(s, "Reset");
          });
@@ -542,9 +545,10 @@ public final class FishingTrackers {
          }
          PanelHud.Panel p = new PanelHud.Panel("");
          p.badge = badge(ID, preview);
-         row(p, "§6Good", t.good + t.goodJunk, t.goodJunk);
-         row(p, "§5Great", t.great + t.greatJunk, t.greatJunk);
-         row(p, "§dOutstanding", t.outstanding + t.outstandingJunk, t.outstandingJunk);
+         int all = Opts.b(ID, "percent", true) ? Math.max(1, t.good + t.great + t.outstanding + t.goodJunk + t.greatJunk + t.outstandingJunk) : 0;
+         row(p, "§6Good", t.good + t.goodJunk, all, t.goodJunk);
+         row(p, "§5Great", t.great + t.greatJunk, all, t.greatJunk);
+         row(p, "§dOutstanding", t.outstanding + t.outstandingJunk, all, t.outstandingJunk);
          p.row("Dyes", String.valueOf(t.dyes));
          if (Opts.b(ID, "meter", true)) {
             // What one catch of each quality adds: 1 in 1,000,000, 100,000 and 10,000.
@@ -554,15 +558,18 @@ public final class FishingTrackers {
          return p;
       }
 
-      private static void row(PanelHud.Panel p, String label, int n, int junk) {
-         p.row(label, Fishing.num(n), junk > 0 ? junk + " junk" : null);
+      private static void row(PanelHud.Panel p, String label, int n, int all, int junk) {
+         String share = all > 0 ? String.format(Locale.ROOT, "%.1f%%", n * 100.0 / all) : "";
+         String extra = junk > 0 ? share + (share.isEmpty() ? "" : "  ") + junk + " junk" : share;
+         p.row(label, Fishing.num(n), extra.isEmpty() ? null : extra);
       }
 
       @Override
       public Screen createSettingsScreen(Screen parent) {
          return new OptsScreen(parent, this, s -> {
             PanelHud.options(s, ID, 0);
-            s.toggle("meter", "Treasure Dye meter", true);
+            s.toggle("percent", "Show the share of each", true)
+               .toggle("meter", "Treasure Dye meter", true);
             PanelHud.clickRow(s, "Reset or change the view");
          });
       }

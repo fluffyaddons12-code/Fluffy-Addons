@@ -101,7 +101,7 @@ public final class PartySlayer extends Feature {
    private final Set<Integer> debugged = new HashSet<>();
    private String[] extraSplit = new String[0];
    private String extraSplitFor;
-   private final Bubble bubble = new Bubble(() -> c().bubble, () -> c().bubblePos);
+   private final Bubble bubble = new Bubble(() -> c().bubble, () -> c().bubblePos).withDetail("Revenant Horror V");
 
    private PartySlayer() {
       super("partyslayer", "Party Slayer Alert", "Alert, ESP and tracer for your party's slayer bosses", Category.SLAYERS, false);
@@ -439,7 +439,7 @@ public final class PartySlayer extends Feature {
       Minecraft mc = Minecraft.getInstance();
       String boss = b.name == null ? "Slayer boss" : b.name;
       if (c.bubbleOn) {
-         this.bubble.show(b.owner + "'s boss spawned!", "");
+         this.bubble.detail(b.owner + "'s boss spawned!", boss);
       }
       if (c.title) {
          mc.gui.hud.setTimes(0, 40, 10);
@@ -793,6 +793,7 @@ public final class PartySlayer extends Feature {
             return null;
          }));
          this.rows.add(new Link("Move / resize bubble", () -> "Edit GUI", () -> new com.fluffyaddons.core.hud.HudEditorScreen(this)));
+         this.rows.add(new Toggle("Boss name in the bubble", () -> c.bubble.details, v -> c.bubble.details = v));
          Bubble.rows(this, this.rows, c.bubble);
          this.rows.add(new Header("Troubleshooting"));
          this.rows.add(new Toggle("Say in chat when a boss is found", () -> c.debug, v -> c.debug = v));

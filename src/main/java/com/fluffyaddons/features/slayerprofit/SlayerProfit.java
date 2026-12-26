@@ -594,10 +594,15 @@ public final class SlayerProfit extends Feature {
       }
       double profit = total - s.spent;
       out.add(new Object[]{"Bosses: ", String.format(Locale.ROOT, "%,d", s.bosses), c.itemColor});
+      if (c.moneyLines) {
+         out.add(new Object[]{"Drops: ", coins(total), c.itemColor});
+         out.add(new Object[]{"Spawn cost: ", "-" + coins(s.spent), c.itemColor});
+      }
       out.add(new Object[]{"Profit: ", coins(profit), c.totalColor});
       out.add(new Object[]{"Profit/hr: ", s.activeMs >= 60_000L ? coins(profit / (s.activeMs / 3_600_000.0)) + "/h" : "§7after 1m", c.totalColor});
       long sec = s.activeMs / 1000L;
       out.add(new Object[]{"Time: ", sec >= 3600 ? sec / 3600 + "h " + sec / 60 % 60 + "m" : sec / 60 + "m " + sec % 60 + "s", c.itemColor});
+      if (s.bosses > 0 && c.perBoss) out.add(new Object[]{"Per boss: ", coins(profit / s.bosses), c.totalColor});
       return out;
    }
 
@@ -658,6 +663,8 @@ public final class SlayerProfit extends Feature {
       public int buttonY = 0;
       public boolean onlyDuringQuest = false;
       public int maxItems = 8;
+      public boolean moneyLines = true;
+      public boolean perBoss = true;
       public int titleColor = 6;
       public int itemColor = 7;
       public int valueColor = 14;
@@ -708,6 +715,8 @@ public final class SlayerProfit extends Feature {
          this.rows.add(new Header("HUD"));
          this.rows.add(new Toggle("Only during a slayer quest", () -> c.onlyDuringQuest, v -> c.onlyDuringQuest = v));
          this.rows.add(new Slider("Items shown", 0.0, 20.0, 1.0, () -> c.maxItems, v -> c.maxItems = (int)Math.round(v), v -> String.valueOf(Math.round(v))));
+         this.rows.add(new Toggle("Drops and spawn cost", () -> c.moneyLines, v -> c.moneyLines = v));
+         this.rows.add(new Toggle("Profit per boss", () -> c.perBoss, v -> c.perBoss = v));
          this.rows.add(new ColorPicker("Title color", () -> c.titleColor, v -> c.titleColor = v));
          this.rows.add(new ColorPicker("Item color", () -> c.itemColor, v -> c.itemColor = v));
          this.rows.add(new ColorPicker("Value color", () -> c.valueColor, v -> c.valueColor = v));

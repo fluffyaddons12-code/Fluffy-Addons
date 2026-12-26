@@ -413,9 +413,9 @@ public final class EndermanFerocity extends Feature {
       public int radius = 12;
       public List<String> sounds = new ArrayList<>(DEFAULT_SOUNDS);
       public boolean showTempo = true;
-      /** Set once the extras below were switched off for the cleaner HUD; whoever wants them back can turn them on again. */
+      /** 1.22.08 switched the extras below off for everyone and set this; they are switched back on once. */
       public boolean slim;
-      public boolean showSession = false;
+      public boolean showSession = true;
       public boolean chatSummary = true;
       public boolean hideIdle = true;
       /** Seconds without a proc before the count resets; 0 = never. */
@@ -435,9 +435,9 @@ public final class EndermanFerocity extends Feature {
             instance = JsonConfig.load("endermanferocity", Config.class, Config::new);
             if (instance.pos == null) instance.pos = new Config().pos;
             if (instance.bubble == null) instance.bubble = defaultStyle();
-            if (!instance.slim) {
-               instance.slim = true;
-               instance.showSession = false;
+            if (instance.slim) {
+               instance.slim = false;
+               instance.showSession = true;
             }
             if (instance.sounds == null || instance.sounds.isEmpty()) instance.sounds = new ArrayList<>(DEFAULT_SOUNDS);
          }

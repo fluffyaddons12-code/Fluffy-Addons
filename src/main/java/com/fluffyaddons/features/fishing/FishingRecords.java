@@ -232,6 +232,7 @@ public final class FishingRecords {
             .toggle("types", "Show each shark type", true)
             .toggle("time", "Show time left", true)
             .toggle("best", "Show your best festival", true)
+            .toggle("whites", "Great Whites in your best festival", true)
             .toggle("rod", "Only while holding a rod", false)
             .toggle("summary", "Chat summary when the festival ends", true));
       }
@@ -269,7 +270,7 @@ public final class FishingRecords {
          if (Opts.b("sharkcounter", "types", true)) {
             for (int i = 3; i >= 0; i--) out.add(COLORS[i] + SHARKS[i] + "§7: §f" + n[i]);
          }
-         if (Opts.b("sharkcounter", "best", true)) out.add("§7Best: §6" + (preview ? 72 : c.bestSharks));
+         if (Opts.b("sharkcounter", "best", true)) out.add("§7Best: §6" + (preview ? 72 : c.bestSharks) + (Opts.b("sharkcounter", "whites", true) ? " §7(§6" + (preview ? 5 : c.bestGreatWhites) + " §7Great White)" : ""));
          if (Opts.b("sharkcounter", "time", true)) out.add(preview ? "§7Time left: §a31:20" : left > 0 ? "§7Time left: §a" + clock(left) : "§7Time left: §cended");
          return out;
       }

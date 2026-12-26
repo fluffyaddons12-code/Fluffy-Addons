@@ -2,6 +2,15 @@
 # Each release starts with a line "##" + space + version. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top, BELOW these comment lines.
 
+## 1.22.09
+* The extra HUD information is back, and every line has its own off switch
+* Pop-ups now flash onto the screen instead of sliding in
+- On again by default: crop and garden level numbers, crops per minute, blocks per second, the fortune breakdown, RNG Meter XP, Slayer Profit's drops, cost and per boss, Blaze Slayer's HP percent and next step, fishing and treasure shares, Diana's coins and burrow lines, and more.
+- Each of them can be turned off in its module's settings.
+- DPS Meter, Enderman Ferocity and Limbo: the numbers that 1.22.08 turned off are on again.
+- Pop-ups that lost a useful second line have it back (mask cooldown, boss time, room name, what comes next on Floor 7), with a switch. The score alert still only says 300.
+- Pop-ups appear at their spot with a short white flash and fade out. The "Slide in from" setting is gone.
+
 ## 1.22.08
 * Cleaner HUDs: shorter text, no icons in pop-ups, and the 300 score alert only says 300
 - Pop-ups are one short line without an icon. A second line only stays where it says something new.

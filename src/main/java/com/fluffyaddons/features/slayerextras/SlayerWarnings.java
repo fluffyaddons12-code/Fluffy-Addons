@@ -56,7 +56,6 @@ public final class SlayerWarnings extends Feature {
 
       static Bubble.Style style() {
          Bubble.Style s = new Bubble.Style();
-         s.slideFrom = 2;
          s.seconds = 4.0F;
          return s;
       }
@@ -71,7 +70,7 @@ public final class SlayerWarnings extends Feature {
       }
    }
 
-   private final Bubble bubble = new Bubble(() -> Cfg.get().bubble, () -> Cfg.get().pos);
+   private final Bubble bubble = new Bubble(() -> Cfg.get().bubble, () -> Cfg.get().pos).withDetail("This is a Revenant area");
    private long wrongAt, brokenAt;
    /** Wither Impact casts since the last sign of XP, and when the first one was. */
    private int casts;
@@ -142,7 +141,7 @@ public final class SlayerWarnings extends Feature {
       if (q == null || q.type() == here) return;
       this.wrongAt = now;
       String mine = SlayerQuest.NAMES[q.type()], theirs = SlayerQuest.NAMES[here];
-      this.warn("Wrong slayer quest", "", "§cWrong slayer quest: you have §e" + mine + "§c, this is a §e" + theirs + "§c area.");
+      this.warn("Wrong slayer quest", Cfg.get().bubble.details ? "This is a " + theirs + " area" : "", "§cWrong slayer quest: you have §e" + mine + "§c, this is a §e" + theirs + "§c area.");
    }
 
    private void cast() {
@@ -200,6 +199,7 @@ public final class SlayerWarnings extends Feature {
             .slider("casts", "Casts without XP before warning", 3, 15, 1, 6, v -> String.valueOf((int) v))
             .toggle("chat", "Also write it in chat", true)
             .button("Test", "Show", () -> this.bubble.show("Hyperion may be broken", "Kill a mob with a melee hit"))
+            .toggle("Say which area you are in", () -> Cfg.get().bubble.details, v -> Cfg.get().bubble.details = v)
             .bubble(Cfg.get().bubble))
          .onSave(() -> Cfg.get().save()).onReset(() -> Cfg.get().bubble = Cfg.style());
    }

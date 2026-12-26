@@ -25,7 +25,7 @@ public final class MaskTimers extends Feature {
    /** Compiled once instead of on every call (same regex as before). */
    private static final java.util.regex.Pattern RX_BONZO_SAVED = java.util.regex.Pattern.compile("^Your (\\S )?Bonzo's Mask saved your life!$");
    public static final MaskTimers INSTANCE = new MaskTimers();
-   private final Bubble bubble = new Bubble(() -> c().bubble, () -> c().bubblePos);
+   private final Bubble bubble = new Bubble(() -> c().bubble, () -> c().bubblePos).withDetail("§fBack in 180s");
    /** Ready-at times in ms: Bonzo, Spirit, Phoenix. */
    private final long[] readyAt = new long[3];
    private final long[] invulnUntil = new long[3];
@@ -62,7 +62,7 @@ public final class MaskTimers extends Feature {
       this.invulnUntil[i] = now + invulnSecs * 1000L;
       this.used[i] = true;
       if (c().procBubble) {
-         this.bubble.show(COLORS[i] + "§l" + NAMES[i] + " Procced!", "");
+         this.bubble.detail(COLORS[i] + "§l" + NAMES[i] + " Procced!", "§fBack in " + cooldownSecs + "s");
       }
    }
 
@@ -192,6 +192,7 @@ public final class MaskTimers extends Feature {
          this.rows.add(new Header("Alerts"));
          this.rows.add(new Toggle("Proc bubble", () -> c.procBubble, v -> c.procBubble = v));
          this.rows.add(new Toggle("Ready bubble", () -> c.readyBubble, v -> c.readyBubble = v));
+         this.rows.add(new Toggle("Cooldown under the alert", () -> c.bubble.details, v -> c.bubble.details = v));
          Bubble.rows(this, this.rows, c.bubble);
       }
 

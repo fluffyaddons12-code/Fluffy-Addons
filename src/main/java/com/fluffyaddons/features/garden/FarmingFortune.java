@@ -45,7 +45,7 @@ public final class FarmingFortune extends Feature {
             if (hadBonus && !bonus && Opts.b(ID, "expired", true)) Garden.alert(ID, "§cPest bonus is over", "", 0.7F);
             hadBonus = bonus;
          }
-         if (Garden.crop == null || !Opts.b(ID, "breakdown", false)) return;
+         if (Garden.crop == null || !Opts.b(ID, "breakdown", true)) return;
          parts[0] = Garden.loreFortune(Garden.tool());
          parts[1] = 0.0;
          for (ItemStack i : Garden.armor()) parts[1] += Garden.loreFortune(i);
@@ -60,7 +60,7 @@ public final class FarmingFortune extends Feature {
       PanelHud.Panel p = new PanelHud.Panel("");
       if (preview) {
          p.row("Wheat fortune", "1,642").row("Pest bonus", "+200", "12m 4s", PanelHud.GOOD);
-         if (Opts.b(ID, "breakdown", false)) p.row("Tool", "612").row("Armor", "240").row("Equipment", "110").row("Crop upgrade", "45").row("Pet, skills, other", "435");
+         if (Opts.b(ID, "breakdown", true)) p.row("Tool", "612").row("Armor", "240").row("Equipment", "110").row("Crop upgrade", "45").row("Pet, skills, other", "435");
          return p;
       }
       Crop c = Garden.crop;
@@ -77,7 +77,7 @@ public final class FarmingFortune extends Feature {
          if (Garden.pestBonus > 0) p.row("Pest bonus", "+" + Garden.pestBonus, Garden.time((Garden.pestBonusEnd - System.currentTimeMillis()) / 1000.0), PanelHud.GOOD);
          else p.row("Pest bonus", "Inactive", null, PanelHud.DIM);
       }
-      if (Opts.b(ID, "breakdown", false)) {
+      if (Opts.b(ID, "breakdown", true)) {
          double left = all;
          String[] names = {"Tool", "Armor", "Equipment", "Crop upgrade"};
          for (int i = 0; i < names.length; i++) {
@@ -94,7 +94,7 @@ public final class FarmingFortune extends Feature {
       return new OptsScreen(parent, this, s -> {
          s.toggle("bonus", "Pest bonus and its time", true)
             .toggle("expired", "Title when the pest bonus runs out", true)
-            .toggle("breakdown", "Show where the fortune comes from", false)
+            .toggle("breakdown", "Show where the fortune comes from", true)
             .header("HUD");
          PanelHud.options(s, ID, 0);
       });

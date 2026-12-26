@@ -30,7 +30,7 @@ public final class SkyblockKick extends Feature {
       "There was a problem joining SkyBlock, try again in a moment!",
       "You were spawned in Limbo."
    };
-   private final Bubble bubble = new Bubble(() -> c().bubble, () -> c().bubblePos);
+   private final Bubble bubble = new Bubble(() -> c().bubble, () -> c().bubblePos).withDetail("§fRun /play sb");
    private long rejoinAt;
    private long warpAt;
 
@@ -84,7 +84,7 @@ public final class SkyblockKick extends Feature {
             if (s.equals(k)) {
                this.rejoinAt = System.currentTimeMillis() + Math.round(c().kickSeconds * 1000);
                if (c().kickBubble) {
-                  this.bubble.show("§c§lKicked from SkyBlock", "");
+                  this.bubble.detail("§c§lKicked from SkyBlock", "§fRejoin in " + Math.round(c().kickSeconds) + "s");
                }
                return;
             }
@@ -100,7 +100,7 @@ public final class SkyblockKick extends Feature {
          if (this.rejoinAt > 0 && System.currentTimeMillis() >= this.rejoinAt) {
             this.rejoinAt = 0;
             if (this.isEnabled() && c().readyBubble) {
-               this.bubble.show("§a§lYou can rejoin!", "");
+               this.bubble.detail("§a§lYou can rejoin!", "§fRun /play sb");
                com.fluffyaddons.features.floor7.F7Util.sound("skyblockkick", SoundEvents.NOTE_BLOCK_PLING.value(), 1.5F, 0.7F);
             }
          }
@@ -159,6 +159,7 @@ public final class SkyblockKick extends Feature {
          this.rows.add(new Header("Look"));
          this.rows.add(new Toggle("Background box", () -> c.box, v -> c.box = v));
          this.rows.add(new Slider("Box opacity", 0, 100, 1, () -> c.opacity, v -> c.opacity = (int)Math.round(v), v -> Math.round(v) + "%"));
+         this.rows.add(new Toggle("Second line in the bubble", () -> c.bubble.details, v -> c.bubble.details = v));
          Bubble.rows(this, this.rows, c.bubble);
       }
 

@@ -77,7 +77,6 @@ public final class Reminders extends Feature {
 
       static Bubble.Style style() {
          Bubble.Style s = new Bubble.Style();
-         s.slideFrom = 2;
          s.seconds = 5.0F;
          return s;
       }

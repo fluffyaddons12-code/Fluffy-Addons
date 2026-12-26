@@ -266,7 +266,7 @@ public final class ForagingTracker extends Feature {
          out.add("§7" + ItemValue.shortNum((long)r[1]) + "x §f" + label((String)r[0]) + "§7: §6" + ((double)r[2] > 0.0 ? ItemValue.shortNum((double)r[2]) : "?"));
       }
       if (rows.size() > max) out.add("§8+" + (rows.size() - max) + " more");
-      out.add("§7Tree gifts: §a" + String.format(Locale.ROOT, "%,d", s.gifts));
+      out.add("§7Tree gifts: §a" + String.format(Locale.ROOT, "%,d", s.gifts) + (s.whole > 0L && Opts.b(ID, "whole", true) ? " §8(" + s.whole + " whole)" : ""));
       if (Opts.b(ID, "xp", true)) {
          if (s.foragingXp > 0L) out.add("§7Foraging XP: §3" + ItemValue.shortNum(s.foragingXp));
          if (s.hotfXp > 0L) out.add("§7HOTF XP: §a" + ItemValue.shortNum(s.hotfXp));
@@ -282,6 +282,7 @@ public final class ForagingTracker extends Feature {
       return new OptsScreen(parent, this, s -> s.dropdown("view", "Show", VIEWS, 0)
          .slider("max", "Items shown", 1, 15, 1, 6, v -> Long.toString(Math.round(v)))
          .toggle("xp", "Experience and Whispers", true)
+         .toggle("whole", "Whole trees beside the gifts", true)
          .toggle("offer", "Sell offer prices", false)
          .button("Reset session", "Reset", () -> this.session = new Stats())
          .button("Reset total", "Reset", () -> {

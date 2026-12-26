@@ -24,7 +24,7 @@ import net.minecraft.world.InteractionResult;
  */
 public final class RagAxeTimer extends Feature {
    public static final RagAxeTimer INSTANCE = new RagAxeTimer();
-   private final Bubble bubble = new Bubble(() -> c().bubble, () -> c().bubblePos);
+   private final Bubble bubble = new Bubble(() -> c().bubble, () -> c().bubblePos).withDetail("§fStrength buff for 10s");
    private long castAt;
    private boolean buffShown;
    private boolean endShown;
@@ -105,7 +105,7 @@ public final class RagAxeTimer extends Feature {
          if (!this.buffShown && t >= cast) {
             this.buffShown = true;
             if (c.startBubble) {
-               this.bubble.show("§6§lRAG ACTIVE", "");
+               this.bubble.detail("§6§lRAG ACTIVE", "§fStrength buff for " + Math.round(c.buffSecs) + "s");
             }
          }
          if (!this.endShown && t >= cast + Math.round(c.buffSecs * 1000)) {
@@ -184,6 +184,7 @@ public final class RagAxeTimer extends Feature {
          this.rows.add(new Toggle("Buff started", () -> c.startBubble, v -> c.startBubble = v));
          this.rows.add(new Toggle("Buff ended", () -> c.endBubble, v -> c.endBubble = v));
          this.rows.add(new Toggle("Cast cancelled", () -> c.cancelBubble, v -> c.cancelBubble = v));
+         this.rows.add(new Toggle("Buff time under the alert", () -> c.bubble.details, v -> c.bubble.details = v));
          Bubble.rows(this, this.rows, c.bubble);
       }
 

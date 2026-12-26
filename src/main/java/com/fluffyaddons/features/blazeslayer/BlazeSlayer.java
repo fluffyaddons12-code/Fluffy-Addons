@@ -883,9 +883,12 @@ public final class BlazeSlayer extends Feature {
       if (preview && !this.bossFound) {
          out.add("§6§lInferno Demonlord IV" + (c.showTimer ? "  §e02:41" : ""));
          if (c.showHp) {
-            out.add("§7HP §e18.2M§7/§a50M" + (c.showPhase ? " §7Phase §e2/3" : ""));
+            out.add("§7HP §e18.2M§7/§a50M" + (c.showPercent ? " §8(36%)" : "") + (c.showPhase ? " §7Phase §e2/3" : ""));
          }
          out.add("§7Shield §e§lAURIC §7♨5 §c✘" + (c.showNext ? " §8→ §bCrystal" : ""));
+         if (c.showNextStep) {
+            out.add("§7Next §b§lCRYSTAL §8- §7Swap to §fDeathripper Dagger");
+         }
          out.add("§7Right-click §fFiredust Dagger");
          if (c.showDaggers) {
             out.add("§7Daggers §fTwilight §8[§bCrystal§8] §fFiredust §8[§8Ashen§8]");
@@ -906,6 +909,7 @@ public final class BlazeSlayer extends Feature {
          if (c.showHp && !this.hp.isEmpty()) {
             String col = hpColor(this.hpFrac);
             out.add("§7HP " + col + this.hp + (this.maxHp.isEmpty() ? "" : "§7/§a" + this.maxHp)
+               + (c.showPercent && this.hpFrac >= 0 ? String.format(Locale.ROOT, " §8(%d%%)", Math.round(this.hpFrac * 100)) : "")
                + (c.showPhase && !this.phase().isEmpty() ? " §7Phase " + this.phase() : ""));
          }
       } else {
@@ -915,6 +919,10 @@ public final class BlazeSlayer extends Feature {
       if (b != null && b.att != null) {
          Att n = this.next(b);
          out.add(this.shieldLine("Shield", b.att, b.hits, n));
+         if (c.showNextStep && n != null) {
+            String na = this.action(n);
+            out.add("§7Next " + n.bold() + (na == null ? " §8- §aready" : " §8- " + na));
+         }
       }
       Target t = this.lastNearest;
       if (t != null && t.att != null) {
@@ -964,7 +972,7 @@ public final class BlazeSlayer extends Feature {
       for (String l : lines) {
          w = Math.max(w, Fonts.width(f, l));
       }
-      return new int[]{w + HudStyle.padX() * 2, Math.max(1, lines.size()) * 10 + HudStyle.padY() * 2 - 1};
+      return new int[]{w + HudStyle.padX() * 2, Math.max(1, lines.size()) * 10 + HudStyle.padY() * 2 - (c().divider && lines.size() > 1 ? -1 : 1)};
    }
 
    private void draw(GuiGraphicsExtractor g, List<String> lines) {
@@ -984,6 +992,7 @@ public final class BlazeSlayer extends Feature {
          }
          if (first && c.divider && lines.size() > 1) {
             g.fill(HudStyle.padX(), y + 9, sz[0] - HudStyle.padX(), y + 10, 0x40FFFFFF);
+            y += 2;
          }
          first = false;
          y += 10;
@@ -1134,6 +1143,8 @@ public final class BlazeSlayer extends Feature {
       public boolean showTimer = true;
       public boolean showHp = true;
       public boolean showNext = true;
+      public boolean showPercent = true;
+      public boolean showNextStep = true;
       public boolean showDaggers = true;
       public boolean showDemons = true;
       public boolean showPillar = true;
@@ -1217,8 +1228,10 @@ public final class BlazeSlayer extends Feature {
          this.rows.add(new Link("Move / resize", () -> "Edit GUI", () -> new HudEditorScreen(this)));
          this.rows.add(new Toggle("Boss timer", () -> c.showTimer, v -> c.showTimer = v));
          this.rows.add(new Toggle("Boss HP", () -> c.showHp, v -> c.showHp = v));
+         this.rows.add(new Toggle("Boss HP in percent", () -> c.showPercent, v -> c.showPercent = v));
          this.rows.add(new Toggle("Boss phase", () -> c.showPhase, v -> c.showPhase = v));
          this.rows.add(new Toggle("Next attunement", () -> c.showNext, v -> c.showNext = v));
+         this.rows.add(new Toggle("What to do for the next one", () -> c.showNextStep, v -> c.showNextStep = v));
          this.rows.add(new Toggle("Dagger attunements", () -> c.showDaggers, v -> c.showDaggers = v));
          this.rows.add(new Toggle("Demons (Quazii / Typhoeus)", () -> c.showDemons, v -> c.showDemons = v));
          this.rows.add(new Toggle("Fire Pillar timer", () -> c.showPillar, v -> c.showPillar = v));

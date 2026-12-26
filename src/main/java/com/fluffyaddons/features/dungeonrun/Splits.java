@@ -57,7 +57,7 @@ public final class Splits extends Feature {
    private static final Part TOTAL = Part.of("§aTotal");
    private static final String NECRON_END = "[BOSS] Necron: All this, for nothing...";
 
-   private final Bubble bubble = new Bubble(() -> Config.get().bubble, () -> Config.get().bubblePos);
+   private final Bubble bubble = new Bubble(() -> Config.get().bubble, () -> Config.get().bubblePos).withDetail("§fBoss: 1m 40.20s");
    private List<Part> run = List.of();
    /** When each part began: the clock and the server's tick count. 0 = not yet. */
    private long[] clock = {};
@@ -151,7 +151,8 @@ public final class Splits extends Feature {
          this.clock[i] = System.currentTimeMillis();
          this.ticks[i] = F7.serverTicks();
          if (i == end && this.clock[0] != 0L && Config.get().endBubble) {
-            this.bubble.show("§a§lRun: " + text(this.clock[end] - this.clock[0]), "");
+            long boss = this.clock[PORTAL] != 0L ? this.clock[PORTAL] : this.clock[0];
+            this.bubble.detail("§a§lRun: " + text(this.clock[end] - this.clock[0]), "§fBoss: " + text(this.clock[end] - boss));
          }
          return;
       }
@@ -270,6 +271,7 @@ public final class Splits extends Feature {
          this.rows.add(new Toggle("Background box", () -> c.box, v -> c.box = v));
          this.rows.add(new Slider("Box opacity", 0, 100, 1, () -> c.opacity, v -> c.opacity = (int)Math.round(v), v -> Math.round(v) + "%"));
          this.rows.add(new Toggle("Run done bubble", () -> c.endBubble, v -> c.endBubble = v));
+         this.rows.add(new Toggle("Boss time under the run time", () -> c.bubble.details, v -> c.bubble.details = v));
          Bubble.rows(this, this.rows, c.bubble);
       }
 

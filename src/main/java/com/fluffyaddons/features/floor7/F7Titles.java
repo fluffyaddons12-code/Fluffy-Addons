@@ -33,7 +33,7 @@ public final class F7Titles extends Feature {
    private static final Pattern ENRAGED = Pattern.compile("^⚠ (\\w+) is enraged! ⚠$");
    private static final Pattern TERMINAL = Pattern.compile("(.+) (?:activated|completed) a (terminal|device|lever)! \\((\\d)/(\\d)\\)");
    private final Bubble bubble = new Bubble(() -> c().bubble, () -> c().bubblePos);
-   private final Bubble terms = new Bubble(() -> c().termBubble, () -> c().termPos);
+   private final Bubble terms = new Bubble(() -> c().termBubble, () -> c().termPos).withDetail("§7Mage");
    private long lightningEnd;
 
    private F7Titles() {
@@ -86,11 +86,11 @@ public final class F7Titles extends Feature {
          }
          switch (F7Util.text(msg)) {
             case "[BOSS] Maxor: YOU TRICKED ME!", "[BOSS] Maxor: THAT BEAM! IT HURTS! IT HURTS!!" -> this.boss("§d§lMaxor Stunned!", "");
-            case "[BOSS] Storm: Pathetic Maxor, just like expected." -> this.boss("§d§lMaxor Dead!", "");
+            case "[BOSS] Storm: Pathetic Maxor, just like expected." -> this.boss("§d§lMaxor Dead!", "§fStorm is next");
             case "[BOSS] Storm: Oof", "[BOSS] Storm: Ouch, that hurt!" -> this.boss("§b§lStorm Crushed!", "");
-            case "[BOSS] Storm: I should have known that I stood no chance." -> this.boss("§b§lStorm Dead!", "");
-            case "[BOSS] Necron: You went further than any human before, congratulations." -> this.boss("§6§lGoldor Dead!", "");
-            case "[BOSS] Necron: All this, for nothing..." -> this.boss("§c§lNecron Dead!", "");
+            case "[BOSS] Storm: I should have known that I stood no chance." -> this.boss("§b§lStorm Dead!", "§fGoldor is next");
+            case "[BOSS] Necron: You went further than any human before, congratulations." -> this.boss("§6§lGoldor Dead!", "§fNecron is next");
+            case "[BOSS] Necron: All this, for nothing..." -> this.boss("§c§lNecron Dead!", Dungeon.master() ? "§fWither King is next" : "§fRun complete");
             default -> {
             }
          }
@@ -127,7 +127,7 @@ public final class F7Titles extends Feature {
          if (m.find()) {
             String cur = m.group(1);
             String max = m.group(2);
-            this.show(this.bubble, "§3§lCrystal " + (cur.equals(max) ? "§b" : "§c") + cur + "§7/§b" + max, "", false);
+            this.show(this.bubble, "§3§lCrystal " + (cur.equals(max) ? "§b" : "§c") + cur + "§7/§b" + max, cur.equals(max) ? "§fLaser is ready" : "§fPlace the other one", false);
             return true;
          }
       }
@@ -159,7 +159,7 @@ public final class F7Titles extends Feature {
       int cur = Integer.parseInt(m.group(3));
       int max = Integer.parseInt(m.group(4));
       if (c.phaseDone && cur == max) {
-         this.show(this.terms, "§a§lPhase Done!", "", false);
+         this.show(this.terms, "§a§lPhase Done!", "§f" + name + " finished the section", false);
          return true;
       }
       String clazz = "";
@@ -175,7 +175,7 @@ public final class F7Titles extends Feature {
          default -> "§cLever";
       };
       String prog = (cur * 3 >= max * 2 ? "§a" : cur * 3 >= max ? "§e" : "§c") + cur + "§8/§a" + max;
-      this.show(this.terms, col + name + " " + typeName + " " + prog, "", false);
+      this.show(this.terms, col + name + " " + typeName + " " + prog, clazz.isEmpty() ? "" : "§7" + clazz, false);
       return true;
    }
 
@@ -196,7 +196,7 @@ public final class F7Titles extends Feature {
 
    private void show(Bubble b, String top, String sub, boolean ding) {
       Minecraft.getInstance().execute(() -> {
-         b.show(top, sub);
+         b.detail(top, sub);
          if (ding && c().sound) {
             F7Util.sound("f7titles", SoundEvents.NOTE_BLOCK_PLING.value(), 1.0F, 0.5F);
          }
@@ -260,11 +260,13 @@ public final class F7Titles extends Feature {
          this.rows.add(new Toggle("Lightning timer", () -> c.lightning, v -> c.lightning = v));
          this.rows.add(new Toggle("Timer background", () -> c.lightningBox, v -> c.lightningBox = v));
          this.rows.add(new Slider("Timer box opacity", 0, 100, 1, () -> c.opacity, v -> c.opacity = (int)Math.round(v), v -> Math.round(v) + "%"));
+         this.rows.add(new Toggle("What comes next under the title", () -> c.bubble.details, v -> c.bubble.details = v));
          Bubble.rows(this, this.rows, c.bubble);
          this.rows.add(new Header("Terminals"));
          this.rows.add(new Toggle("Terminal / device / lever titles", () -> c.terminals, v -> c.terminals = v));
          this.rows.add(new Toggle("\"Phase Done\" on the last one", () -> c.phaseDone, v -> c.phaseDone = v));
          this.rows.add(new Toggle("Gate titles", () -> c.gates, v -> c.gates = v));
+         this.rows.add(new Toggle("Class and name under the title", () -> c.termBubble.details, v -> c.termBubble.details = v));
          Bubble.rows(this, this.rows, c.termBubble);
       }
 

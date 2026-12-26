@@ -231,7 +231,7 @@ public final class Vengeance extends Feature {
    private List<String> lines(boolean preview) {
       boolean stats = Opts.b(ID, "stats", true);
       if (preview) {
-         return stats ? List.of("§cVengeance: §f4.3s", "§7Last: §c14.2M", "§7Total: §c39.8M", "§7Best: §618.6M") : List.of("§cVengeance: §f4.3s");
+         return stats ? List.of("§cVengeance: §f4.3s", "§7Last: §c14.2M", "§7Total: §c39.8M" + (Opts.b(ID, "count", true) ? " §8(3)" : ""), "§7Best: §618.6M") : List.of("§cVengeance: §f4.3s");
       }
       if (this.boss == null && System.currentTimeMillis() - this.bossGone > 5000L) return List.of();
       List<String> out = new ArrayList<>(4);
@@ -243,7 +243,7 @@ public final class Vengeance extends Feature {
       if (stats) {
          if (this.procs > 0) {
             out.add("§7Last: §c" + amount(this.last));
-            out.add("§7Total: §c" + amount(this.total));
+            out.add("§7Total: §c" + amount(this.total) + (Opts.b(ID, "count", true) ? " §8(" + this.procs + ")" : ""));
          }
          if (Cfg.get().best > 0L) out.add("§7Best: §6" + amount(Cfg.get().best));
       }
@@ -267,6 +267,7 @@ public final class Vengeance extends Feature {
          .toggle("sound", "Sound when it procs", false)
          .header("Damage")
          .toggle("stats", "Show damage on the HUD", true)
+         .toggle("count", "Number of procs beside the total", true)
          .toggle("chat", "Send each proc in chat", true)
          .toggle("summary", "Total in chat after the boss", true)
          .toggle("short", "Short numbers in chat", false)

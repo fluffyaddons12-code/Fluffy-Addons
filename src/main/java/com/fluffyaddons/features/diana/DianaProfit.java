@@ -132,7 +132,12 @@ public final class DianaProfit extends Feature {
          else hidden += v;
       }
       if (rows.size() > max) p.row("+" + (rows.size() - max) + " more", Diana.num(hidden), null, PanelHud.LABEL);
-      p.row("Coins", Diana.num(s.digCoins + s.scavengerCoins));
+      if (Opts.b(ID, "coins", true)) {
+         p.row("Dug-up coins", Diana.num(s.digCoins));
+         p.row("Scavenger coins", Diana.num(s.scavengerCoins));
+      } else {
+         p.row("Coins", Diana.num(s.digCoins + s.scavengerCoins));
+      }
       total += s.digCoins + s.scavengerCoins;
       if (Opts.b(ID, "crown", true) && s.crownCoins > 0L) {
          double crown = CrownTracker.profit(s);
@@ -141,8 +146,8 @@ public final class DianaProfit extends Feature {
             total += crown;
          }
       }
-      p.row("Burrows", String.format(java.util.Locale.ROOT, "%,d", s.burrows));
-      if (Opts.b(ID, "burrowsHour", false)) {
+      p.row("Burrows", String.format(java.util.Locale.ROOT, "%,d", s.burrows), s.burrows > 0L && Opts.b(ID, "each", true) ? Diana.num(total / s.burrows) + " each" : null);
+      if (Opts.b(ID, "burrowsHour", true)) {
          String rate = DianaStats.perHour(s.burrows, s.profitMs);
          p.row("Burrows/hr", rate == null ? "-" : rate.substring(0, rate.length() - 2));
       }
@@ -156,7 +161,9 @@ public final class DianaProfit extends Feature {
       return new OptsScreen(parent, this, s -> {
          s.slider("max", "Items shown", 3, 20, 1, 8, v -> Long.toString(Math.round(v)))
             .toggle("crown", "Count crown progress as profit", true)
-            .toggle("burrowsHour", "Show burrows per hour", false)
+            .toggle("burrowsHour", "Show burrows per hour", true)
+            .toggle("each", "Show what one burrow is worth", true)
+            .toggle("coins", "Dug-up and scavenger coins apart", true)
             .toggle("split", "Show loot shared drops (LS)", true)
             .toggle("freshSession", "Start a new session with the game", false)
             .button("Past Diana events", "Open", () -> DianaEventsScreen.open(s))

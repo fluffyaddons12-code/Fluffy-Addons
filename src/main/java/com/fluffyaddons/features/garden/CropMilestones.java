@@ -45,6 +45,7 @@ public final class CropMilestones extends Feature {
          }
          p.bar = l[1] / (double)l[2];
          p.barText = Math.round(p.bar * 100.0) + "%";
+         if (Opts.b(ID, "levelXp", true)) p.row("Experience", Garden.count(l[1]) + " / " + Garden.count(l[2]));
          return p;
       });
    }
@@ -78,13 +79,14 @@ public final class CropMilestones extends Feature {
       PanelHud.Panel p = new PanelHud.Panel(c.label + " " + (tier >= Crop.MAX_TIER ? Crop.MAX_TIER + " (+" + (tier - Crop.MAX_TIER) + ")" : String.valueOf(tier)));
       p.bar = in / (double)need;
       p.barText = String.format(java.util.Locale.ROOT, "%.1f%%", p.bar * 100.0);
+      if (Opts.b(ID, "next", true)) p.row("To tier " + (tier + 1), Garden.count(in) + " / " + Garden.count(need));
       if (speed > 0.0) p.row("Time left", Garden.time((need - in) / speed));
       if (Opts.b(ID, "maxed", false) && tier < Crop.MAX_TIER) {
          p.row("To tier " + Crop.MAX_TIER, Garden.count(c.total(Crop.MAX_TIER) - have), speed > 0.0 ? Garden.time((c.total(Crop.MAX_TIER) - have) / speed) : null);
       }
       if (Opts.b(ID, "total", false)) p.row("Harvested", Garden.count(have));
-      if (Opts.b(ID, "speed", false) && speed > 0.0) p.row("Crops per minute", Garden.count(speed * 60.0));
-      if (Opts.b(ID, "blocks", false)) p.row("Blocks per second", String.format(java.util.Locale.ROOT, "%.1f", preview ? 19.8 : Garden.blocksPerSecond()));
+      if (Opts.b(ID, "speed", true) && speed > 0.0) p.row("Crops per minute", Garden.count(speed * 60.0));
+      if (Opts.b(ID, "blocks", true)) p.row("Blocks per second", String.format(java.util.Locale.ROOT, "%.1f", preview ? 19.8 : Garden.blocksPerSecond()));
       if (Opts.b(ID, "best", true)) best(p);
       return p;
    }
@@ -117,8 +119,9 @@ public final class CropMilestones extends Feature {
    public Screen createSettingsScreen(Screen parent) {
       return new OptsScreen(parent, this, s -> {
          s.header("Milestone")
-            .toggle("blocks", "Blocks per second", false)
-            .toggle("speed", "Crops per minute", false)
+            .toggle("blocks", "Blocks per second", true)
+            .toggle("next", "Crops to the next tier", true)
+            .toggle("speed", "Crops per minute", true)
             .toggle("maxed", "Crops left to the last tier", false)
             .toggle("total", "Crops harvested in all", false)
             .header("Best crops")
@@ -127,7 +130,7 @@ public final class CropMilestones extends Feature {
             .slider("shown", "Crops shown", 1, 10, 1, 3, v -> String.valueOf(Math.round(v)))
             .header("HUD");
          PanelHud.options(s, ID, ACCENT);
-         s.header("Garden level HUD");
+         s.header("Garden level HUD").toggle("levelXp", "Experience numbers", true);
          PanelHud.options(s, "gardenlevel", 0xFF5BE584);
       });
    }

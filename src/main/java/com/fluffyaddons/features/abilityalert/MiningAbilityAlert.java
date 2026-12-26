@@ -7,6 +7,7 @@ import com.fluffyaddons.core.Feature;
 import com.fluffyaddons.core.JsonConfig;
 import com.fluffyaddons.core.hud.HudEditorScreen;
 import com.fluffyaddons.core.hud.HudLayout;
+import com.fluffyaddons.core.hud.Bubble;
 import com.fluffyaddons.core.hud.HudPos;
 import com.fluffyaddons.core.hud.HudStyle;
 import com.fluffyaddons.core.hud.PosElement;
@@ -131,30 +132,19 @@ public final class MiningAbilityAlert extends Feature {
          Config c = c();
          float age = (System.nanoTime() - this.bubbleAt) / 1.0E9F;
          float hold = Math.max(0.5F, c.bubbleSeconds);
-         float slide = 0.35F;
-         if (age > hold + slide * 2) {
+         if (age > hold + Bubble.FADE) {
             this.bubbleAt = -1L;
             return;
          }
-         // 0 -> 1 sliding in, 1 while held, 1 -> 0 swiping out.
-         float k = age < slide ? ease(age / slide) : age > hold + slide ? 1.0F - easeIn((age - hold - slide) / slide) : 1.0F;
          int sw = mc.getWindow().getGuiScaledWidth();
          int sh = mc.getWindow().getGuiScaledHeight();
          int[] sz = this.bubbleSize();
          float sc = c.bubblePos.scale;
-         float bx = c.bubblePos.x(sw);
-         float by = c.bubblePos.y(sh);
-         float off = 1.0F - k;
-         switch (c.slideFrom) {
-            case 1 -> bx -= off * (bx + sz[0] * sc + 4);          // left
-            case 2 -> by -= off * (by + sz[1] * sc + 4);          // top
-            case 3 -> by += off * (sh - by + 4);                  // bottom
-            default -> bx += off * (sw - bx + 4);                 // right
-         }
          g.pose().pushMatrix();
-         g.pose().translate(bx, by);
+         g.pose().translate(c.bubblePos.x(sw), c.bubblePos.y(sh));
          g.pose().scale(sc, sc);
-         this.drawBubble(g, this.bubbleName, Math.max(0.05F, k));
+         this.drawBubble(g, this.bubbleName, Bubble.alpha(age, hold));
+         Bubble.flash(g, sz[0], sz[1], 4, age);
          g.pose().popMatrix();
       });
       Guard.endTick(mc -> {
@@ -423,17 +413,6 @@ public final class MiningAbilityAlert extends Feature {
       text(g, f, p[1], x, y, Colors.argb(ready ? c.readyColor : c.cooldownColor), c.textShadow);
    }
 
-   private static float ease(float t) {
-      t = Math.max(0.0F, Math.min(1.0F, t));
-      float u = 1.0F - t;
-      return 1.0F - u * u * u;
-   }
-
-   private static float easeIn(float t) {
-      t = Math.max(0.0F, Math.min(1.0F, t));
-      return t * t * t;
-   }
-
    private String bubbleLine(String name) {
       Config c = c();
       String top = name.isEmpty() ? "Pickaxe Ability" : name;
@@ -494,9 +473,7 @@ public final class MiningAbilityAlert extends Feature {
       public static final int BUBBLE = 0;
       public static final int TITLE = 1;
       public static final String[] STYLES = {"Bubble", "Title"};
-      public static final String[] SLIDES = {"Right", "Left", "Top", "Bottom"};
       public int alertStyle = BUBBLE;
-      public int slideFrom = 0;
       public float bubbleSeconds = 3.0F;
       public boolean bubbleUpper = false;
       public HudPos bubblePos = new HudPos(0.42F, 0.18F);
@@ -530,7 +507,6 @@ public final class MiningAbilityAlert extends Feature {
          this.rows.add(new Toggle("Sound", () -> c.sound, v -> c.sound = v));
          this.rows.add(new Header("Bubble"));
          this.rows.add(new Link("Move / resize bubble", () -> "Edit GUI", () -> new HudEditorScreen(this)));
-         this.rows.add(new Dropdown("Slide in from", Config.SLIDES, () -> c.slideFrom, v -> c.slideFrom = v));
          this.rows.add(new Slider("Show for", 1.0, 10.0, 0.5, () -> c.bubbleSeconds, v -> c.bubbleSeconds = (float)v, v -> String.format(Locale.ROOT, "%.1fs", v)));
          this.rows.add(new Toggle("Uppercase name", () -> c.bubbleUpper, v -> c.bubbleUpper = v));
          this.rows.add(new Link("Preview bubble", () -> "Close menu & show", () -> {

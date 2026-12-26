@@ -82,7 +82,7 @@ public final class DianaMobs extends Feature {
       for (Diana.Mob m : Diana.Mob.values()) {
          int n = s.mobs.getOrDefault(m.key(), 0);
          if ((!m.rare && !common) || (n == 0 && !m.rare && !empty)) continue;
-         String extra = m.rare && since ? s.since.getOrDefault(m.key(), 0) + " since" : since ? null : String.format(Locale.ROOT, "%.1f%%", total == 0 ? 0.0 : 100.0 * n / total);
+         String extra = m.rare && since ? s.since.getOrDefault(m.key(), 0) + " since" : since && !Opts.b(ID, "percent", true) ? null : String.format(Locale.ROOT, "%.1f%%", total == 0 ? 0.0 : 100.0 * n / total);
          int ls = shared ? s.sharedMobs.getOrDefault(m.key(), 0) : 0;
          p.row(m.coloured(), ls > 0 ? n + " §b+" + ls + " LS" : Integer.toString(n), extra);
       }
@@ -96,6 +96,7 @@ public final class DianaMobs extends Feature {
          s.toggle("common", "Show common mobs", true)
             .toggle("empty", "Show mobs you haven't dug out yet", false)
             .toggle("since", "Rare mobs: mobs since, not percent", true)
+            .toggle("percent", "Common mobs: show the percent", true)
             .toggle("shared", "Add loot shared rare mobs (LS)", true)
             .toggle("blackHole", "Black Hole title on shard mobs", false)
             .toggle("hideMobs", "Hide the dug-out messages in chat", false)

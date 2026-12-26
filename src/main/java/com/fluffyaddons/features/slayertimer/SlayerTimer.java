@@ -280,6 +280,13 @@ public final class SlayerTimer extends Feature {
    }
 
    private String[] lines(boolean preview) {
+      String[] times = this.times(preview);
+      if (!c().bossName) return times;
+      String name = preview && this.boss.isEmpty() ? "Revenant Horror IV" : this.boss.isEmpty() ? "Slayer" : this.boss;
+      return new String[]{name, times[0], times[1]};
+   }
+
+   private String[] times(boolean preview) {
       long now = System.currentTimeMillis();
       if (preview && this.questStart == 0L && this.lastQuest == 0L) {
          return new String[]{"Quest: 1m 12.4s", "Boss: 18.6s"};
@@ -295,10 +302,11 @@ public final class SlayerTimer extends Feature {
    private int[] size(boolean preview) {
       Font f = Minecraft.getInstance().font;
       int w = 0;
-      for (String l : this.lines(preview)) {
+      String[] all = this.lines(preview);
+      for (String l : all) {
          w = Math.max(w, Fonts.width(f, l));
       }
-      return new int[]{w + HudStyle.padX() * 2, 2 * 11 + HudStyle.PAD_Y * 2 - 2};
+      return new int[]{w + HudStyle.padX() * 2, all.length * 11 + HudStyle.PAD_Y * 2 - 2};
    }
 
    private void draw(GuiGraphicsExtractor g, boolean preview) {
@@ -311,12 +319,12 @@ public final class SlayerTimer extends Feature {
       }
       int x = HudStyle.padX();
       int y = HudStyle.PAD_Y;
-      int[] colors = {Colors.argb(c.textColor), Colors.argb(c.textColor)};
+      int color = Colors.argb(c.textColor);
       for (int i = 0; i < l.length; i++) {
          if (HudStyle.themed()) {
-            HudStyle.text(g, f, l[i], x, y + i * 11, colors[i]);
+            HudStyle.text(g, f, l[i], x, y + i * 11, color);
          } else {
-            Fonts.text(g, f, l[i], x, y + i * 11, colors[i], c.textShadow);
+            Fonts.text(g, f, l[i], x, y + i * 11, color, c.textShadow);
          }
       }
    }
@@ -328,6 +336,7 @@ public final class SlayerTimer extends Feature {
       public boolean failMessage = true;
       public boolean hud = true;
       public boolean hideIdle = false;
+      public boolean bossName = true;
       public int textColor = 15;
       public boolean background = true;
       public int opacity = 60;
@@ -374,6 +383,7 @@ public final class SlayerTimer extends Feature {
          this.rows.add(new Toggle("Show HUD", () -> c.hud, v -> c.hud = v));
          this.rows.add(new Link("Move / resize", () -> "Edit GUI", () -> new HudEditorScreen(this)));
          this.rows.add(new Toggle("Hide when no quest", () -> c.hideIdle, v -> c.hideIdle = v));
+         this.rows.add(new Toggle("Boss name", () -> c.bossName, v -> c.bossName = v));
          this.rows.add(new ColorPicker("Text color", () -> c.textColor, v -> c.textColor = v));
          this.rows.add(new Toggle("Background", () -> c.background, v -> c.background = v));
          this.rows.add(new Slider("Background opacity", 0.0, 100.0, 5.0, () -> c.opacity, v -> c.opacity = (int)Math.round(v), v -> Math.round(v) + "%"));
