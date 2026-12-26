@@ -150,29 +150,63 @@ public final class Mogslayers extends Feature {
       return this.mogUntil != 0L;
    }
 
-   private static boolean crazy() {
-      return Opts.i(ID, "quality", 0) == 0;
+   private boolean crazy() {
+      return Opts.i(ID, "quality", 0) == 0 && !(this.fx.tired() && Opts.b(ID, "calm", true));
    }
 
    /** World FOV multiplier: a small zoom punch on each beat of mog mode. */
    public static float fovPunch() {
       Mogslayers m = INSTANCE;
       if (m.mogUntil == 0L) return 1F;
-      return 1F - (0.025F + 0.01F * m.stage) * m.pulse() * (float) Opts.n(ID, "shake", 60) / 100F;
+      // And a deeper one on every kill.
+      float kill = 0.05F * (float) Math.exp(-m.sinceKill() * 9);
+      return 1F - ((0.03F + 0.012F * m.stage) * m.pulse() + kill) * (float) Opts.n(ID, "shake", 60) / 100F;
    }
 
    /** Camera tilt in degrees; 0 outside mog mode. */
    public static float roll() {
       Mogslayers m = INSTANCE;
       if (m.mogUntil == 0L) return 0F;
-      return (float) (Math.sin((System.currentTimeMillis() - m.beatStart) / 60000.0 * m.bpm() * Math.PI) * (0.9 + 0.5 * m.stage) * (0.4 + 0.6 * m.pulse()) * Opts.n(ID, "shake", 60) / 100.0);
+      double sway = Math.sin((System.currentTimeMillis() - m.beatStart) / 60000.0 * m.bpm() * Math.PI) * (0.9 + 0.6 * m.stage) * (0.4 + 0.6 * m.pulse());
+      // Kills knock it to one side, then the other.
+      double kick = ((m.kills & 1) == 0 ? 1 : -1) * (1 + 0.5 * m.stage) * Math.exp(-m.sinceKill() * 7);
+      return (float) ((sway + kick) * Opts.n(ID, "shake", 60) / 100.0);
+   }
+
+   /** How strongly the screen warp bends the picture now, 0-1; 0 outside mog mode, with light effects and when FPS dropped. */
+   float warp() {
+      if (this.mogUntil == 0L || !this.crazy()) return 0F;
+      long now = System.currentTimeMillis();
+      // Swells in on the first stage and lets go in the last half second.
+      float in = this.stage > 1 ? 1F : Math.min(1F, (now - this.mogStart) / 400F);
+      return Math.clamp((this.mogUntil - now) / 500F, 0F, 1F) * in * (float) Opts.n(ID, "warp", 100) / 100F;
+   }
+
+   int stage() {
+      return this.stage;
+   }
+
+   long beat() {
+      return (long) Math.floor((System.currentTimeMillis() - this.beatStart) / 60000.0 * this.bpm());
+   }
+
+   /** Seconds since your last kill. */
+   float sinceKill() {
+      return (System.currentTimeMillis() - this.lastKill) / 1000F;
+   }
+
+   /** A new stage begins with comic-book frames: black and white, the other way round, then fading back. One flash per stage. */
+   float impact() {
+      long age = System.currentTimeMillis() - this.mogStart;
+      if (age >= 320L || !Opts.b(ID, "flashes", true)) return 0F;
+      return age < 90L ? 1F : age < 180L ? -1F : -(320 - age) / 140F;
    }
 
    private float bpm() {
       return (this.nightcore ? SONG_BPM : PHONK_BPM * STAGE_SPEED[this.stage]) * SoundOptions.pitch(ID);
    }
 
-   private float pulse() {
+   float pulse() {
       double b = (System.currentTimeMillis() - this.beatStart) / 60000.0 * this.bpm();
       return (float) Math.exp(-(b - Math.floor(b)) * 4);
    }
@@ -526,7 +560,7 @@ public final class Mogslayers extends Feature {
    }
 
    private void effects(GuiGraphicsExtractor g, Font f, int w, int h) {
-      this.fx.draw(g, f, w, h, this.fill, this.stage, System.currentTimeMillis() - this.mogStart, (this.mogUntil - System.currentTimeMillis()) / (float) mogMs(), this.beatStart, this.bpm(), crazy(),
+      this.fx.draw(g, f, w, h, this.fill, this.stage, this.mogKills, System.currentTimeMillis() - this.mogStart, (this.mogUntil - System.currentTimeMillis()) / (float) mogMs(), this.beatStart, this.bpm(), crazy(),
          Opts.b(ID, "flashes", true), (float) Opts.n(ID, "intensity", 100) / 100F);
    }
 
@@ -658,7 +692,9 @@ public final class Mogslayers extends Feature {
          .dropdown("quality", "Effects", new String[]{"Crazy", "Light (weak PCs)"}, 0)
          .slider("intensity", "Color strength", 20, 100, 5, 100, v -> Math.round(v) + "%")
          .slider("shake", "Screen shake", 0, 100, 5, 60, v -> Math.round(v) + "%")
+         .slider("warp", "Screen warp", 0, 100, 5, 100, v -> v < 1 ? "Off" : Math.round(v) + "%")
          .toggle("flashes", "Flashing lights", true)
+         .toggle("calm", "Switch to Light if FPS drops", true)
          .header("Sound")
          .volume("volume", "Volume", 50)
          .soundPitch()

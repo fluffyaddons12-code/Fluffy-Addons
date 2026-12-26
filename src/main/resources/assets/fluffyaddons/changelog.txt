@@ -2,6 +2,13 @@
 # Each release starts with a line "##" + space + version. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top, BELOW these comment lines.
 
+## 1.22.02
+* Mogblock: mog mode looks completely new and a lot more chaotic, and now bends the whole screen
+- Mogblock: mog mode now warps the game's own picture on the beat: jelly, broken signal, whirlpool and kaleidoscope, deep-fried colors in the later stages, and a shockwave on every kill. The middle of the screen stays clear so you can still aim.
+- Mogblock: new overlay with crooked tapes, comic speed lines, flames, explosions, cracked glass, fake popup windows, laser eyes, your face racing around the screen, dancing title letters and a grade for your kills. Each stage adds more.
+- Mogblock: a new stage starts with black and white comic frames, and the screen builds up before the meter is full.
+- Mogblock: new settings "Screen warp" and "Switch to Light if FPS drops". The second is on by default and turns the heavy effects off if mog mode slows your game down. "Flashing lights" off also removes the comic frames, the lightning and the fast flicker.
+
 ## 1.22.01
 * Sven Slayer is updated for the reworked wolf: pups and Alpha Chiefs are highlighted, and the Tier 5 Chief the boss possesses is marked
 - Sven Slayer: pups and Alpha Chiefs (Warrior, Ranger, Howling, Explosive) near your boss get their own highlight.

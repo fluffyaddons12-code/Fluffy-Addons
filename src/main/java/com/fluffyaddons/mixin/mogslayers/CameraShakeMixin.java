@@ -10,7 +10,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** Mogslayers: tilts the picture a little in mog mode. Only the drawing moves, never where you aim. */
+/** Mogslayers: tilts the picture in mog mode. Only the drawing moves, never where you aim. */
 @Mixin(GameRenderer.class)
 public class CameraShakeMixin {
    @Inject(method = "bobHurt", at = @At("HEAD"))

@@ -1,5 +1,6 @@
 package com.fluffyaddons.mixin.motionblur;
 
+import com.fluffyaddons.features.mogslayers.MogWarp;
 import com.fluffyaddons.features.motionblur.MotionBlur;
 import com.fluffyaddons.features.shaders.Shaders;
 import net.minecraft.client.renderer.GameRenderer;
@@ -11,7 +12,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** Motion Blur and Fluffy Shaders: the two moments it can work at, with and without the hand in the picture. */
+/** Motion Blur, Fluffy Shaders and Mogblock's screen warp: the two moments it can work at, with and without the hand in the picture. */
 @Mixin(GameRenderer.class)
 public abstract class WorldDrawnMixin {
    @Shadow
@@ -27,5 +28,6 @@ public abstract class WorldDrawnMixin {
    private void fluffy$afterHand(CallbackInfo ci) {
       MotionBlur.INSTANCE.afterHand(this.gameRenderState.levelRenderState.cameraRenderState);
       Shaders.INSTANCE.afterHand(this.gameRenderState.levelRenderState.cameraRenderState);
+      if (!this.gameRenderState.levelRenderState.cameraRenderState.isPanoramicMode) MogWarp.afterHand();
    }
 }
