@@ -20,9 +20,7 @@ import com.google.gson.JsonParser;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.fluffyaddons.core.ui.Theme;
 import com.fluffyaddons.core.util.ContainerHooks;
-import com.fluffyaddons.core.util.Keys;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.input.MouseButtonEvent;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashMap;
@@ -36,6 +34,9 @@ import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.inventory.ContainerInput;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
@@ -51,13 +52,16 @@ public final class MissingAccessories extends Feature {
    private static final Pattern PROFILE = Pattern.compile("Profile: ([A-Za-z]+)");
    private static final long API_MS = 600_000L;
 
-   private static final int BUTTON_H = 11;
+   /** The top right slot of a bag page, which only holds filler. */
+   private static final int SLOT = 8;
 
    private KeyMapping key;
-   /** The menu the button was last worked out for, and its text there (null on menus without one). */
+   /** The menu last looked at, and whether it is an Accessory Bag page. */
    private AbstractContainerScreen<?> titled;
-   private String label;
-   private int labelW;
+   private boolean bag;
+   private ItemStack icon;
+   /** The bag page to go back to, when the list was opened from its button. */
+   private AbstractContainerScreen<?> from;
    private boolean opening;
    private AbstractContainerScreen<?> watched;
    /** Ids from the profile on the server, and whose they are. */
@@ -94,49 +98,55 @@ public final class MissingAccessories extends Feature {
          }
          if (this.opening && mc.player != null) {
             this.opening = false;
-            if (mc.gui.screen() instanceof AbstractContainerScreen<?>) mc.player.closeContainer();
-            mc.gui.setScreen(new MissingScreen());
+            AbstractContainerScreen<?> back = this.from;
+            this.from = null;
+            // From the bag's button the menu stays open underneath, so Esc is back on the same page.
+            if (back != null && (mc.gui.screen() != back || mc.player.containerMenu != back.getMenu())) back = null;
+            if (back == null && mc.gui.screen() instanceof AbstractContainerScreen<?>) mc.player.closeContainer();
+            mc.gui.setScreen(new MissingScreen(back));
          }
       });
       ScreenEvents.AFTER_INIT.register((mc, screen, w, h) -> {
          if (screen instanceof AbstractContainerScreen<?> s && this.isEnabled() && Skyblock.inSkyblock()) this.watch(s);
       });
-      ContainerHooks.OVERLAYS.add(this::drawButton);
-      ContainerHooks.CLICKS.add(this::click);
+      ContainerHooks.SLOT_POST.add(this::drawButton);
+      ContainerHooks.OVERLAYS.add(this::tooltip);
+      ContainerHooks.SLOT_INPUTS.add(this::click);
    }
 
-   /** The button in the title row of an Accessory Bag page: x, y, width, or null on other menus. */
-   private int[] button(AbstractContainerScreen<?> s) {
+   /** The slot the button covers on an Accessory Bag page, or null on other menus. */
+   private Slot button(AbstractContainerScreen<?> s) {
       if (!this.isEnabled() || !Skyblock.inSkyblock()) return null;
       if (s != this.titled) {
          this.titled = s;
-         this.label = null;
-         if (BAG.matcher(PlainText.trimmed(s.getTitle())).find()) {
-            var font = Minecraft.getInstance().font;
-            // A wide font leaves less room beside the title.
-            this.label = 8 + font.width(s.getTitle()) + 2 + font.width("Missing MP") + 4 <= 171 ? "Missing MP" : "MP";
-            this.labelW = font.width(this.label) + 4;
-         }
+         this.bag = BAG.matcher(PlainText.trimmed(s.getTitle())).find();
       }
-      return this.label == null ? null : new int[]{ContainerHooks.left(s) + 171 - this.labelW, ContainerHooks.top(s) + 4, this.labelW};
+      if (!this.bag || s.getMenu().slots.size() <= SLOT) return null;
+      Slot slot = s.getMenu().slots.get(SLOT);
+      // Never over a real item.
+      return ItemData.id(slot.getItem()).isEmpty() ? slot : null;
    }
 
-   private void drawButton(AbstractContainerScreen<?> s, GuiGraphicsExtractor g, int mx, int my) {
-      int[] b = this.button(s);
-      if (b == null) return;
-      Theme.button(g, b[0], b[1], b[2], BUTTON_H, over(b, mx, my) ? 1.0F : 0.0F, false);
-      g.text(Minecraft.getInstance().font, this.label, b[0] + 2, b[1] + 2, 0xFFFFFFFF, true);
+   private void drawButton(AbstractContainerScreen<?> s, GuiGraphicsExtractor g, Slot slot) {
+      if (slot != this.button(s)) return;
+      if (this.icon == null) this.icon = new ItemStack(Items.NETHER_STAR);
+      Theme.button(g, slot.x - 1, slot.y - 1, 18, 18, ContainerHooks.hovered(s) == slot ? 1.0F : 0.0F, false);
+      g.item(this.icon, slot.x, slot.y);
    }
 
-   private boolean click(AbstractContainerScreen<?> s, MouseButtonEvent e) {
-      int[] b = this.button(s);
-      if (b == null || Keys.button(e) != 0 || !over(b, e.x(), e.y())) return false;
-      this.opening = true;
+   private void tooltip(AbstractContainerScreen<?> s, GuiGraphicsExtractor g, int mx, int my) {
+      Slot slot = this.button(s);
+      if (slot != null && ContainerHooks.hovered(s) == slot) g.setTooltipForNextFrame(Minecraft.getInstance().font, Component.literal("§bMissing MP"), mx, my);
+   }
+
+   /** Nothing done to the button's slot reaches the server. */
+   private boolean click(AbstractContainerScreen<?> s, int slot, int button, ContainerInput input) {
+      if (slot != SLOT || this.button(s) == null) return false;
+      if (input == ContainerInput.PICKUP || input == ContainerInput.QUICK_MOVE || input == ContainerInput.CLONE) {
+         this.from = s;
+         this.opening = true;
+      }
       return true;
-   }
-
-   private static boolean over(int[] b, double mx, double my) {
-      return mx >= b[0] && mx < b[0] + b[2] && my >= b[1] && my < b[1] + BUTTON_H;
    }
 
    /** Opens the list, from a command. */

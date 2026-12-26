@@ -17,6 +17,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.CompletableFuture;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 
@@ -39,8 +40,30 @@ final class MissingScreen extends WindowScreen {
    private int builtFor = -1;
    private final Scroll scroll = new Scroll();
 
-   MissingScreen() {
+   /** The bag page this was opened from, still open on the server; null from anywhere else. */
+   private final AbstractContainerScreen<?> bag;
+
+   MissingScreen(AbstractContainerScreen<?> bag) {
       super("Missing MP", null, 490, 300);
+      this.bag = bag;
+   }
+
+   @Override
+   protected boolean back() {
+      return this.bag != null;
+   }
+
+   /** Back and Esc return to the bag page, unless it has closed in the meantime. */
+   @Override
+   public void onClose() {
+      if (this.bag != null && this.minecraft.player.containerMenu == this.bag.getMenu()) this.minecraft.gui.setScreen(this.bag);
+      else this.leave();
+   }
+
+   /** Closes this, and the bag underneath if there is one. */
+   private void leave() {
+      if (this.bag != null) this.minecraft.player.closeContainer();
+      this.minecraft.gui.setScreen(null);
    }
 
    @Override
@@ -123,13 +146,13 @@ final class MissingScreen extends WindowScreen {
    }
 
    private void search(AccessoryMath.Missing m) {
-      this.minecraft.gui.setScreen(null);
+      this.leave();
       this.minecraft.player.connection.sendCommand(m.owned().isEmpty() ? "ahs " + m.name() : "bz Recombobulator 3000");
    }
 
    /** One command for one click; turning the pages is left to you. */
    private void openBag() {
-      this.minecraft.gui.setScreen(null);
+      this.leave();
       this.minecraft.player.connection.sendCommand("accessories");
    }
 

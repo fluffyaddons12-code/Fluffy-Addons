@@ -2,6 +2,11 @@
 # Each release starts with a line "##" + space + version. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top, BELOW these comment lines.
 
+## 1.21.99
+* Missing MP's button is now the top right slot of your Accessory Bag, and Back or Esc returns you to the bag
+- Missing MP: the button moved from the bag's title row to the empty slot in the top right, on every page. Clicking it is not sent to Hypixel.
+- Missing MP: when you open the list from that button, Back or Esc puts you on the same bag page again.
+
 ## 1.21.98
 * Holding the dungeon map now closes the game, on purpose (there is a hidden way to turn it off)
 * Mogblock now counts mobs hit by arrows, abilities and the mage beam
