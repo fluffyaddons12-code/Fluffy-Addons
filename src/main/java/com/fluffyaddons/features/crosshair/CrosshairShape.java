@@ -19,7 +19,7 @@ import org.joml.Matrix3x2f;
 final class CrosshairShape {
    /** Everything the current list was built from. */
    private int[] key = {};
-   /** x, y, width, height, 1 for outline / 0 for fill. Never changed after being built: the GUI may still hold it. */
+   /** x, y, width, height, then 0 for the shape, 1 for its outline, 2 for the inside of a filled shape. Never changed after being built: the GUI may still hold it. */
    private int[] quads = {};
    private int size;
 
@@ -33,19 +33,29 @@ final class CrosshairShape {
       g.pose().pushMatrix();
       g.pose().scale(1.0F / scale, 1.0F / scale);
       Matrix3x2f pose = new Matrix3x2f(g.pose()).translate(x, y);
+      if (c.spin > 0) {
+         float turn = (float)(System.nanoTime() / 1.0E9 * c.spin % 1.0 * 2.0 * Math.PI);
+         pose.rotateAbout(turn, this.size / 2.0F, this.size / 2.0F);
+      }
       g.pose().popMatrix();
       ScreenRectangle clip = g.scissorStack.peek();
       ScreenRectangle area = new ScreenRectangle(0, 0, this.size, this.size).transformMaxBounds(pose);
       if (clip != null) area = clip.intersection(area);
       int alpha = Math.round(Math.max(0.0F, Math.min(1.0F, (float)c.opacity)) * 255.0F) << 24;
       int fill = c.invert ? 0xFFFFFFFF : alpha | color & 0xFFFFFF;
-      g.guiRenderState.addGuiElement(new Element(this.quads, fill, alpha | Palette.rgb(c.outlineColor), c.invert, pose, clip, area));
+      int inner = c.invert ? fill : Math.round((alpha >>> 24) * (float)Math.max(0.0, Math.min(1.0, c.fillOpacity))) << 24 | color & 0xFFFFFF;
+      g.guiRenderState.addGuiElement(new Element(this.quads, fill, alpha | Palette.rgb(c.outlineColor), inner, c.invert, pose, clip, area));
    }
 
    private void update(Crosshair.Cfg c, int scale, int spread) {
       int thick = Math.max(1, px(c.thickness, scale));
-      int[] k = new int[c.shape == Crosshair.DRAWN ? 7 + Crosshair.GRID : 9];
+      int base = c.shape == Crosshair.DRAWN ? 7 + Crosshair.GRID : 9;
+      int[] k = new int[base + 4];
       k[0] = c.shape;
+      k[base] = Crosshair.canFill(c.shape) && (c.shape >= Crosshair.HEART ? c.hollow : c.filled) ? 1 : 0;
+      k[base + 1] = Math.floorMod((int)Math.round(c.rotation), 360);
+      k[base + 2] = (int)Math.round(c.width * 100);
+      k[base + 3] = (int)Math.round(c.height * 100);
       k[1] = c.outline && !c.invert ? Math.max(1, px(c.outlineSize, scale)) : 0;
       if (c.shape == Crosshair.DRAWN) {
          k[2] = Math.max(1, px(c.cell, scale));
@@ -70,16 +80,109 @@ final class CrosshairShape {
    private void build(int[] k) {
       int shape = k[0];
       int outline = k[1];
-      boolean[][] on;
+      int base = k.length - 4;
+      // 0 = nothing, 1 = solid, 2 = the inside of a filled shape (it has its own opacity).
+      byte[][] cells;
       if (shape == Crosshair.DRAWN) {
-         on = drawn(k, outline);
+         cells = cells(drawn(k, 0), null);
       } else if (shape >= Crosshair.HEART) {
-         on = art(ART[shape - Crosshair.HEART], Math.max(1, Math.round(k[3] / 4.0F)), outline);
+         int cell = Math.max(1, Math.round(k[3] / 4.0F));
+         int edge = k[base] == 1 ? Math.max(1, Math.min(k[2], cell / 2)) : 0;
+         boolean[][] on = art(ART[shape - Crosshair.HEART], cell, edge);
+         if (edge > 0) hollow(on, edge);
+         cells = cells(on, null);
       } else {
-         on = shape(shape, k[2], k[3], k[4], k[5], k[6], outline);
+         boolean[][] inside = null;
+         if (k[base] == 1) {
+            // Filled: the same shape with a line thick enough to reach the middle.
+            inside = shape(shape, k[2], k[3], k[4], 0, k[6], 0, true);
+         }
+         cells = cells(shape(shape, k[2], k[3], k[4], k[5], k[6], 0, false), inside);
       }
-      this.size = on.length;
-      this.quads = rectangles(on, outline > 0 ? grow(on, outline) : null);
+      cells = turned(cells, k[base + 1], k[base + 2] / 100.0, k[base + 3] / 100.0);
+      cells = padded(cells, outline);
+      this.size = cells.length;
+      this.quads = rectangles(cells, outline > 0 ? grow(lit(cells), outline) : null);
+   }
+
+   /** Puts the solid pixels and the inside (which may be a different size, around the same middle) in one grid. */
+   private static byte[][] cells(boolean[][] solid, boolean[][] inside) {
+      int n = Math.max(solid.length, inside == null ? 0 : inside.length);
+      byte[][] out = new byte[n][n];
+      if (inside != null) put(out, inside, (byte)2);
+      put(out, solid, (byte)1);
+      return out;
+   }
+
+   private static void put(byte[][] out, boolean[][] on, byte kind) {
+      int at = (out.length - on.length) / 2;
+      for (int y = 0; y < on.length; y++) {
+         for (int x = 0; x < on.length; x++) {
+            if (on[y][x]) out[at + y][at + x] = kind;
+         }
+      }
+   }
+
+   private static byte[][] padded(byte[][] cells, int pad) {
+      if (pad == 0) return cells;
+      byte[][] out = new byte[cells.length + 2 * pad][cells.length + 2 * pad];
+      for (int y = 0; y < cells.length; y++) System.arraycopy(cells[y], 0, out[y + pad], pad, cells.length);
+      return out;
+   }
+
+   private static boolean[][] lit(byte[][] cells) {
+      boolean[][] on = new boolean[cells.length][cells.length];
+      for (int y = 0; y < cells.length; y++) {
+         for (int x = 0; x < cells.length; x++) on[y][x] = cells[y][x] != 0;
+      }
+      return on;
+   }
+
+   /** Keeps only the pixels within edge of an unlit one. The border of the grid must be at least edge wide and empty. */
+   private static void hollow(boolean[][] on, int edge) {
+      int n = on.length;
+      boolean[][] off = new boolean[n][n];
+      for (int y = 0; y < n; y++) {
+         for (int x = 0; x < n; x++) off[y][x] = !on[y][x];
+      }
+      boolean[][] near = grow(off, edge);
+      for (int y = 0; y < n; y++) {
+         for (int x = 0; x < n; x++) on[y][x] &= near[y][x];
+      }
+   }
+
+   /**
+    * The grid stretched and then turned around its middle. Each new pixel looks at 9 points of the old grid and is lit
+    * when most of them are, so thin lines stay one piece.
+    */
+   private static byte[][] turned(byte[][] cells, int degrees, double wide, double tall) {
+      if (degrees == 0 && wide == 1.0 && tall == 1.0) return cells;
+      int n = cells.length;
+      double cos = Math.cos(Math.toRadians(degrees));
+      double sin = Math.sin(Math.toRadians(degrees));
+      double w = n * wide;
+      double h = n * tall;
+      int size = (int)Math.ceil(Math.max(Math.abs(w * cos) + Math.abs(h * sin), Math.abs(w * sin) + Math.abs(h * cos)) - 1.0E-6);
+      // Same odd or even as before, so the middle stays put.
+      if ((size - n & 1) != 0) size++;
+      byte[][] out = new byte[size][size];
+      for (int y = 0; y < size; y++) {
+         for (int x = 0; x < size; x++) {
+            int solid = 0;
+            int inner = 0;
+            for (int i = 0; i < 9; i++) {
+               double px = x + (i % 3 * 2 + 1) / 6.0 - size / 2.0;
+               double py = y + (i / 3 * 2 + 1) / 6.0 - size / 2.0;
+               int ox = (int)Math.floor((px * cos + py * sin) / wide + n / 2.0);
+               int oy = (int)Math.floor((py * cos - px * sin) / tall + n / 2.0);
+               if (ox < 0 || oy < 0 || ox >= n || oy >= n) continue;
+               if (cells[oy][ox] == 1) solid++;
+               else if (cells[oy][ox] == 2) inner++;
+            }
+            if (solid + inner >= 4) out[y][x] = (byte)(solid >= inner ? 1 : 2);
+         }
+      }
+      return out;
    }
 
    private static boolean[][] drawn(int[] k, int pad) {
@@ -116,7 +219,7 @@ final class CrosshairShape {
       return on;
    }
 
-   private static boolean[][] shape(int shape, int thick, int length, int gap, int dot, int spread, int pad) {
+   private static boolean[][] shape(int shape, int thick, int length, int gap, int dot, int spread, int pad, boolean fill) {
       // Line and dot must both be odd or both be even, or one of them can't sit in the exact middle.
       int base = shape == Crosshair.DOT ? dot : thick;
       if (dot > 0 && (dot - base & 1) != 0) dot++;
@@ -136,6 +239,8 @@ final class CrosshairShape {
       int end = 2 * (gap + spread + length) + thick;
       int ring = 2 * (length + spread) + thick;
       int open = 2 * (gap + spread);
+      // A filled shape is its outline with a line that reaches the middle.
+      int line = fill ? ring : thick;
       for (int y = 0; y < n; y++) {
          int dy = 2 * y + 1 - n;
          for (int x = 0; x < n; x++) {
@@ -145,18 +250,18 @@ final class CrosshairShape {
             int far = Math.max(ax, ay);
             // A circle's distance from the middle, and whether a pixel is on the circle's or the square's edge.
             double d = Math.sqrt((double)dx * dx + (double)dy * dy);
-            boolean round = d < ring && d >= ring - 2 * thick;
-            boolean boxed = far < ring && far >= ring - 2 * thick;
+            boolean round = d < ring && d >= ring - 2 * line;
+            boolean boxed = far < ring && far >= ring - 2 * line;
             boolean hit = switch (shape) {
                case Crosshair.CROSS, Crosshair.T -> Math.min(ax, ay) < thick && far > hole - (gap + spread == 0 ? hole + 1 : 0) && far < end && (shape == Crosshair.CROSS || dy > -thick);
                case Crosshair.X -> Math.abs(ax - ay) < Math.max(2, thick * 1.42) && far > (gap + spread == 0 ? -1 : hole) && far < end;
                case Crosshair.CIRCLE -> round;
                case Crosshair.SQUARE -> boxed;
                case Crosshair.ARROW -> dy >= ax - thick && dy < ax + thick * 2 && ax < 2 * length;
-               case Crosshair.DIAMOND -> band(ax + ay, ring, 2.8 * thick);
-               case Crosshair.TRIANGLE -> band(Math.max(dy, 0.866 * ax - 0.5 * dy), ring / 2.0, 2 * thick);
-               case Crosshair.HEXAGON -> band(Math.max(ax, 0.5 * ax + 0.866 * ay), ring, 2 * thick);
-               case Crosshair.OCTAGON -> band(Math.max(far, 0.7071 * (ax + ay)), ring, 2 * thick);
+               case Crosshair.DIAMOND -> band(ax + ay, ring, 2.8 * line);
+               case Crosshair.TRIANGLE -> band(Math.max(dy, 0.866 * ax - 0.5 * dy), ring / 2.0, fill ? 4.0 * ring : 2 * thick);
+               case Crosshair.HEXAGON -> band(Math.max(ax, 0.5 * ax + 0.866 * ay), ring, 2 * line);
+               case Crosshair.OCTAGON -> band(Math.max(far, 0.7071 * (ax + ay)), ring, 2 * line);
                case Crosshair.CORNERS -> boxed && 2 * Math.min(ax, ay) > ring;
                case Crosshair.BRACKETS -> boxed && 2 * ax > ring;
                case Crosshair.ARCS -> round && ax >= ay;
@@ -210,12 +315,12 @@ final class CrosshairShape {
    }
 
    /** Covers the lit pixels, then the outline around them, with as few rectangles as is cheap to find. */
-   private static int[] rectangles(boolean[][] on, boolean[][] outline) {
-      int n = on.length;
+   private static int[] rectangles(byte[][] cells, boolean[][] outline) {
+      int n = cells.length;
       byte[] left = new byte[n * n];
       for (int y = 0; y < n; y++) {
          for (int x = 0; x < n; x++) {
-            left[y * n + x] = (byte)(on[y][x] ? 1 : outline != null && outline[y][x] ? 2 : 0);
+            left[y * n + x] = (byte)(cells[y][x] == 1 ? 1 : cells[y][x] == 2 ? 3 : outline != null && outline[y][x] ? 2 : 0);
          }
       }
       int[] q = new int[80];
@@ -247,7 +352,7 @@ final class CrosshairShape {
       return true;
    }
 
-   private record Element(int[] quads, int fill, int outline, boolean invert, Matrix3x2f pose, ScreenRectangle scissorArea, ScreenRectangle bounds) implements GuiElementRenderState {
+   private record Element(int[] quads, int fill, int outline, int inner, boolean invert, Matrix3x2f pose, ScreenRectangle scissorArea, ScreenRectangle bounds) implements GuiElementRenderState {
       @Override
       public void buildVertices(VertexConsumer vc) {
          int[] q = this.quads;
@@ -256,7 +361,7 @@ final class CrosshairShape {
             float y0 = q[i + 1];
             float x1 = x0 + q[i + 2];
             float y1 = y0 + q[i + 3];
-            int c = q[i + 4] == 0 ? this.fill : this.outline;
+            int c = q[i + 4] == 0 ? this.fill : q[i + 4] == 1 ? this.outline : this.inner;
             vc.addVertexWith2DPose(this.pose, x0, y0).setColor(c);
             vc.addVertexWith2DPose(this.pose, x0, y1).setColor(c);
             vc.addVertexWith2DPose(this.pose, x1, y1).setColor(c);

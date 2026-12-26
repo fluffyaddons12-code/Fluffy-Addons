@@ -2,6 +2,11 @@
 # Each release starts with a line "##" + space + version. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top, BELOW these comment lines.
 
+## 1.21.96
+* Custom Crosshair can be filled in, turned, stretched, spun and rainbow colored
+- Custom Crosshair: new "Filled in" switch for Circle, Square, Diamond, Triangle, Hexagon and Octagon, with its own fill opacity. Turn it off on the picture shapes (heart, paw, cat and so on) to get a hollow one.
+- Custom Crosshair: new Rotation, Width, Height and Spin sliders, and a Rainbow color with its own speed.
+
 ## 1.21.95
 * Water Board solver is more reliable: teammates' flicks count, mistakes are shown to undo, and it solves again after a reset
 - Water Board: the solver reads the levers themselves, so a teammate's flicks count and a click the server ignores or a repeated click no longer throws the steps off

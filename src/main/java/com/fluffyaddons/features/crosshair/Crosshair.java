@@ -51,6 +51,17 @@ public final class Crosshair extends Feature {
    /** The drawing is this many squares wide and tall; odd, so it has a middle square. */
    static final int GRID = 15;
 
+   /** Whether "Filled in" does something for this shape. */
+   static boolean canFill(int shape) {
+      return shape == CIRCLE || shape == SQUARE || shape >= DIAMOND && shape <= OCTAGON || shape >= HEART;
+   }
+
+   /** The color to draw with: the picked one, or one going round the rainbow. */
+   static int color(Cfg c, int picked) {
+      if (!c.rainbow) return Palette.rgb(picked);
+      return java.awt.Color.HSBtoRGB((float)(System.nanoTime() / 4.0E9 * c.rainbowSpeed % 1.0), 0.85F, 1.0F) & 0xFFFFFF;
+   }
+
    private final CrosshairShape shape = new CrosshairShape();
    private float spread;
    private long lastFrame;
@@ -79,6 +90,17 @@ public final class Crosshair extends Feature {
       boolean moveSpread = false;
       boolean thirdPerson = false;
       double cell = 1.0;
+      /** Closed shapes can be filled; pictures can be hollowed, so both start the way they always looked. */
+      boolean filled = false;
+      boolean hollow = false;
+      double fillOpacity = 1.0;
+      double rotation = 0.0;
+      double width = 1.0;
+      double height = 1.0;
+      /** Turns per second, 0 = still. */
+      double spin = 0.0;
+      boolean rainbow = false;
+      double rainbowSpeed = 1.0;
       /** One number per row of the drawing, bit 0 = leftmost square. */
       int[] drawing = plus();
 
@@ -129,8 +151,9 @@ public final class Crosshair extends Feature {
       if (!INSTANCE.isEnabled()) return false;
       Minecraft mc = Minecraft.getInstance();
       Cfg c = Cfg.get();
-      int color = c.mobColor && mc.crosshairPickEntity instanceof LivingEntity e && e.isAlive() && !(e instanceof ArmorStand) ? c.mobColorPick : c.color;
-      INSTANCE.shape.draw(g, c, mc.getWindow().getWidth() / 2.0F, mc.getWindow().getHeight() / 2.0F, c.moveSpread ? INSTANCE.spread(mc) : 0.0F, Palette.rgb(color));
+      boolean onMob = c.mobColor && mc.crosshairPickEntity instanceof LivingEntity e && e.isAlive() && !(e instanceof ArmorStand);
+      int color = onMob ? Palette.rgb(c.mobColorPick) : color(c, c.color);
+      INSTANCE.shape.draw(g, c, mc.getWindow().getWidth() / 2.0F, mc.getWindow().getHeight() / 2.0F, c.moveSpread ? INSTANCE.spread(mc) : 0.0F, color);
       return true;
    }
 

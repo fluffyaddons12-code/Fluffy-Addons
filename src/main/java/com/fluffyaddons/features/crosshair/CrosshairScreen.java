@@ -76,8 +76,30 @@ final class CrosshairScreen extends FluffyScreen {
       if (!drawn.getAsBoolean() && (c.dot && c.shape < Crosshair.HEART || c.shape == Crosshair.DOT)) {
          this.rows.add(new Slider("Dot size", 0.5, 8, 0.5, () -> c.dotSize, v -> c.dotSize = v, CrosshairScreen::num));
       }
+      if (Crosshair.canFill(c.shape)) {
+         boolean picture = c.shape >= Crosshair.HEART;
+         this.rows.add(new Toggle("Filled in", () -> picture ? !c.hollow : c.filled, v -> {
+            if (picture) c.hollow = !v;
+            else c.filled = v;
+            this.rebuildSoon();
+         }));
+         if (!picture && c.filled) {
+            this.lock(new Slider("Fill opacity", 0.1, 1, 0.05, () -> c.fillOpacity, v -> c.fillOpacity = v, v -> Math.round(v * 100) + "%"), () -> c.invert);
+         }
+      }
+      this.rows.add(new Slider("Rotation", 0, 345, 15, () -> c.rotation, v -> c.rotation = v, v -> num(v) + "°"));
+      this.rows.add(new Slider("Width", 0.5, 2, 0.1, () -> c.width, v -> c.width = v, v -> Math.round(v * 100) + "%"));
+      this.rows.add(new Slider("Height", 0.5, 2, 0.1, () -> c.height, v -> c.height = v, v -> Math.round(v * 100) + "%"));
+      this.rows.add(new Slider("Spin", 0, 2, 0.1, () -> c.spin, v -> c.spin = v, v -> v < 0.05 ? "Off" : num(Math.round(v * 10) / 10.0) + "x"));
       this.rows.add(new Header("Color"));
-      this.lock(new ColorPicker("Color", () -> c.color, v -> c.color = v), () -> c.invert);
+      this.rows.add(new Toggle("Rainbow", () -> c.rainbow, v -> {
+         c.rainbow = v;
+         this.rebuildSoon();
+      }));
+      if (c.rainbow) {
+         this.rows.add(new Slider("Rainbow speed", 0.2, 3, 0.2, () -> c.rainbowSpeed, v -> c.rainbowSpeed = v, v -> num(Math.round(v * 10) / 10.0) + "x"));
+      }
+      this.lock(new ColorPicker("Color", () -> c.color, v -> c.color = v), () -> c.invert || c.rainbow);
       this.lock(new Slider("Opacity", 0.1, 1, 0.05, () -> c.opacity, v -> c.opacity = v, v -> Math.round(v * 100) + "%"), () -> c.invert);
       this.rows.add(new Toggle("Invert colors behind it", () -> c.invert, v -> c.invert = v));
       this.lock(new Toggle("Outline", () -> c.outline, v -> c.outline = v), () -> c.invert);
@@ -178,7 +200,7 @@ final class CrosshairScreen extends FluffyScreen {
       }
       int scale = Math.max(1, this.minecraft.getWindow().getGuiScale());
       g.enableScissor(x, y, x + vw, y + vh);
-      this.preview.draw(g, c, (x + vw / 2.0F) * scale, (y + vh / 2.0F) * scale, 0.0F, Palette.rgb(c.color));
+      this.preview.draw(g, c, (x + vw / 2.0F) * scale, (y + vh / 2.0F) * scale, 0.0F, Crosshair.color(c, c.color));
       g.disableScissor();
       if (c.mobColor && !c.invert && !this.drawing()) {
          String note = "Changes color on mobs";
