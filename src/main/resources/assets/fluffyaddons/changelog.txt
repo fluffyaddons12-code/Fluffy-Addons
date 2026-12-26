@@ -2,6 +2,10 @@
 # Each release starts with a line "##" + space + version. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top, BELOW these comment lines.
 
+## 1.22.00
+* Livid's countdown and other server-tick timers ignore server pings that aren't ticks
+- Timers that count server ticks (Livid's invulnerability and ice spray alert, Tick Timers, Splits and more) no longer count pings with id 0, which could make them finish early. Livid's length (17 seconds from his greeting) was checked and is unchanged.
+
 ## 1.21.99
 * Missing MP's button is now the top right slot of your Accessory Bag, and Back or Esc returns you to the bag
 * Missing MP's total now counts every upgrade to the top tier and recombobulating new accessories too

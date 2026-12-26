@@ -42,7 +42,8 @@ public final class F7 {
 
    public static void register() {
       PacketHooks.register(packet -> {
-         if (packet instanceof ClientboundPingPacket) {
+         // Hypixel's tick pings carry an id; the ones with 0 aren't ticks and would make the timers run fast.
+         if (packet instanceof ClientboundPingPacket ping && ping.getId() != 0) {
             serverTicks++;
             for (Runnable r : SERVER_TICK) {
                try {
