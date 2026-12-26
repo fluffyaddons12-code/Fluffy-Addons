@@ -2,6 +2,12 @@
 # Each release starts with a line "##" + space + version. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top, BELOW these comment lines.
 
+## 1.22.06
+* Aura: every rank now has its own particles, from a speck of dust to rainbow wings
+- Aura: each of the 20 ranks has its own particle aura, around you and other Fluffy-Addons users. In first person only the part near your feet shows, so nothing blocks your view.
+- Aura: new switches "My aura particles" and "Other players' aura particles", and a "Test every rank's aura" button that shows them all on you.
+- Aura: only the 6 nearest players within 20 blocks show particles, 2 when your FPS is low.
+
 ## 1.22.05
 * Mogblock: the meter now takes 10,000 Combat XP to fill
 * New in Fun: jumpscare. Type /disablescare to turn off sudden images and sound.

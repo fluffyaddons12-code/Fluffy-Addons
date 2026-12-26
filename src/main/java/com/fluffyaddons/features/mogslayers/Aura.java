@@ -36,7 +36,11 @@ public final class Aura {
    static final int[] COLORS = {0xAAAAAA, 0xD0D0D0, 0x55FF55, 0x3FD98B, 0x55AAFF, 0x4FE3F0, 0xAA66FF, 0xD17BFF, 0xFFAA00, 0xFFC94D,
       0xFF8A4D, 0xFF5555, 0xFF3D7F, 0xFF77FF, 0xE8B04A, 0xFF2B2B, 0x7CFF5A, 0x66E0FF, 0xFFE066, 0xFFFFFF};
 
-   private static volatile Map<UUID, Component> others = Map.of();
+   /** Another player's line above the name, and their rank. */
+   record Other(Component tag, int rank) {
+   }
+
+   private static volatile Map<UUID, Other> others = Map.of();
    private static long nextSync;
    private static boolean wasOn = true;
    /** An upload is on its way: the next one waits, so they can't arrive in the wrong order. */
@@ -172,10 +176,16 @@ public final class Aura {
          }
          return ownTag;
       }
-      Map<UUID, Component> all = others;
+      Map<UUID, Other> all = others;
       if (all.isEmpty() || !Opts.b(AuraModule.ID, "othersAura", true) || !License.allowed()) return null;
       Entity e = mc.level.getEntity(entityId);
-      return e == null ? null : all.get(e.getUUID());
+      Other o = e == null ? null : all.get(e.getUUID());
+      return o == null ? null : o.tag();
+   }
+
+   /** Everyone else's aura, as last sent by the server. */
+   static Map<UUID, Other> others() {
+      return others;
    }
 
    private static void fetch(UUID me) {
@@ -183,7 +193,7 @@ public final class Aura {
       Http.CLIENT.sendAsync(req, HttpResponse.BodyHandlers.ofString()).whenComplete((res, err) -> {
          // A failed list is simply tried again next time; the last one stays.
          if (err != null || res.statusCode() != 200) return;
-         Map<UUID, Component> map = new HashMap<>();
+         Map<UUID, Other> map = new HashMap<>();
          long known = -1;
          try {
             JsonObject all = JsonParser.parseString(res.body()).getAsJsonObject().getAsJsonObject("aura");
@@ -191,7 +201,7 @@ public final class Aura {
                UUID id = UUID.fromString(e.getKey());
                long v = e.getValue().getAsLong();
                if (id.equals(me)) known = v;
-               else map.put(id, tag(v));
+               else map.put(id, new Other(tag(v), rank(v)));
             }
          } catch (Exception e) {
             return;

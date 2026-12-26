@@ -422,7 +422,7 @@ Every SkyBlock feature from the mods we track, by category, and whether Fluffy-A
 
 | Feature | OD | NA | QU | SH | ST | MQ | SB | FM | NEU | SBA | SO | SS | Other mods | # | Fluffy |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Mogblock: slayer kills earn aura with 20 ranks (shown above names) and fill a mog meter, mog mode with four stages, screen warp, hitmarkers, soda cans and nightcore |  |  |  |  |  |  |  |  |  |  |  |  | MOGLOCK for Deadlock (*idea only*) | 0 | ✅ |
+| Mogblock: slayer kills earn aura with 20 ranks (shown above names, each with its own particles) and fill a mog meter, mog mode with four stages, screen warp, hitmarkers, soda cans and nightcore |  |  |  |  |  |  |  |  |  |  |  |  | MOGLOCK for Deadlock (*idea only*) | 0 | ✅ |
 | Player Animals (you and others as animals) |  |  |  |  |  |  |  |  |  |  | ● |  |  | 1 | ✅ |
 | Crop Fever effects |  |  |  |  |  |  |  |  |  |  | ● |  |  | 1 | ✅ |
 | Falling cats |  |  |  |  |  |  |  |  |  |  | ● |  |  | 1 | ✅ |

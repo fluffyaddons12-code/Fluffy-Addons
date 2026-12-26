@@ -53,6 +53,7 @@ public final class AuraModule extends Feature {
    public void init() {
       this.migrate();
       Aura.init();
+      AuraParticles.init();
       HudPos def = new HudPos();
       def.copy(new Cfg().pos);
       HudLayout.register(new PosElement("Aura", () -> Cfg.get().pos, def, () -> W, () -> H, g -> this.readout(g, true), () -> Cfg.get().save(), this::isEnabled));
@@ -114,6 +115,10 @@ public final class AuraModule extends Feature {
          .dropdown("count", "Combat XP that counts", new String[]{"During a slayer quest", "Any kill"}, 0)
          .toggle("shareAura", "Show my aura to other players", true)
          .toggle("othersAura", "Show other players' aura", true)
+         .header("Particles")
+         .toggle("ownParticles", "My aura particles", true)
+         .toggle("othersParticles", "Other players' aura particles", true)
+         .button("Test every rank's aura", "Show", AuraParticles::startTest)
          .header("On screen")
          .toggle("hud", "Aura readout (when Mogblock is off)", true)
          .toggle("box", "Background", true));
