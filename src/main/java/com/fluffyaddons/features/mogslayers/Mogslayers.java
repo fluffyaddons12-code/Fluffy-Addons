@@ -227,8 +227,10 @@ public final class Mogslayers extends Feature {
          if (world.isClientSide() && this.isEnabled() && player == Minecraft.getInstance().player) this.hit(entity);
          return InteractionResult.PASS;
       });
+      // Arrows and abilities: the server rarely says who did their damage.
+      new MyHits(() -> this.isEnabled() && !this.demo, this::hit);
       PacketHooks.register(p -> {
-         // Arrows and abilities, when the server says who did the damage.
+         // And when the server says who did the damage.
          if (p instanceof ClientboundDamageEventPacket d && this.isEnabled()) {
             Minecraft mc = Minecraft.getInstance();
             if (mc.player != null && mc.level != null && d.sourceCauseId() == mc.player.getId() && d.entityId() != mc.player.getId()) this.hit(mc.level.getEntity(d.entityId()));

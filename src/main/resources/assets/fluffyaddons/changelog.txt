@@ -6,6 +6,7 @@
 * Holding the dungeon map now closes the game, on purpose (there is a hidden way to turn it off)
 - Dungeons: holding the map now closes the game instead of shrinking the window. Your settings are saved first. This is intended and has no on-screen switch
 - Switching to another hotbar slot or leaving the dungeon before letting go of the map avoids it
+- Mogblock: mobs hit by your arrows, abilities and mage beam now count for the meter, aura and hitmarkers. Arrows are followed to what they hit; for abilities and the beam, the damage numbers that pop up right after your click mark the mob.
 
 ## 1.21.97
 * Holding the map in a dungeon now shrinks the game window to tiny, on purpose. Put the map away to get it back
