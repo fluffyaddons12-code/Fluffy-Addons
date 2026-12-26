@@ -5,6 +5,10 @@ import com.fluffyaddons.core.Category;
 import com.fluffyaddons.core.Feature;
 import com.fluffyaddons.core.JsonConfig;
 import com.fluffyaddons.core.ui.FluffyScreen;
+import com.fluffyaddons.core.ui.PixelIcons;
+import com.fluffyaddons.core.ui.Theme;
+import com.fluffyaddons.core.ui.Ui;
+import com.fluffyaddons.core.util.ModSounds;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -14,7 +18,9 @@ import java.util.TreeMap;
 import java.util.Set;
 import java.util.TreeSet;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
@@ -105,9 +111,51 @@ public final class SoundToggles extends Feature {
       return hit;
    }
 
+   /** A sound played from the list: it is heard however the switches are set, at the volume given here. */
+   private static final class Preview extends SimpleSoundInstance implements ModSounds.Tuned {
+      private final float gain;
+
+      Preview(Identifier id, float gain) {
+         super(id, SoundSource.MASTER, 1.0F, 1.0F, SoundInstance.createUnseededRandom(), false, 0, SoundInstance.Attenuation.NONE, 0.0, 0.0, 0.0, true);
+         this.gain = gain;
+      }
+
+      @Override
+      public float gain() {
+         return this.gain;
+      }
+   }
+
+   /** The preview that was started last; only one plays at a time. */
+   private static Preview preview;
+
+   private static boolean previewing(Identifier id) {
+      return preview != null && preview.getIdentifier().equals(id) && Minecraft.getInstance().getSoundManager().isActive(preview);
+   }
+
+   private static void stopPreview() {
+      if (preview != null) {
+         Minecraft.getInstance().getSoundManager().stop(preview);
+         preview = null;
+      }
+   }
+
+   /** Plays the sound, or stops it if it is playing. It uses the sliders' volume, or 100% when that would be silent. */
+   private static void togglePreview(Identifier id) {
+      boolean stop = previewing(id);
+      stopPreview();
+      if (stop) {
+         return;
+      }
+      Config c = c();
+      float gain = INSTANCE.isEnabled() ? c.volumeAll / 100.0F * c.volume(id.toString()) / 100.0F * c.volume("group:" + group(id)) / 100.0F : 1.0F;
+      preview = new Preview(id, gain <= 0.0F ? 1.0F : Math.min(MAX_GAIN, gain));
+      ModSounds.play(preview);
+   }
+
    /** For the mod's own sounds: they follow "Mute ALL" and their own switches, not the switch of the game sound they use. */
    public static boolean mutesOwn(SoundInstance sound) {
-      return INSTANCE.isEnabled() && (c().muteAll || FluffyAddons.MOD_ID.equals(sound.getIdentifier().getNamespace()) && muted(sound));
+      return !(sound instanceof Preview) && INSTANCE.isEnabled() && (c().muteAll || FluffyAddons.MOD_ID.equals(sound.getIdentifier().getNamespace()) && muted(sound));
    }
 
    /**
@@ -115,7 +163,7 @@ public final class SoundToggles extends Feature {
     * sounds ({@code own}) follow the slider for all sounds and their own ones, not those of the game sound they use.
     */
    public static float volume(SoundInstance sound, boolean own) {
-      if (!INSTANCE.isEnabled()) {
+      if (!INSTANCE.isEnabled() || sound instanceof Preview) {
          return 1.0F;
       }
       Config c = c();
@@ -203,15 +251,49 @@ public final class SoundToggles extends Feature {
          return s.replace('_', ' ').replace('.', ' ');
       }
 
-      private Row sound(String label, String key) {
-         Config c = Config.get();
-         return new SwitchSlider(label, () -> !c.muted.contains(key), v -> {
-            c.muted.remove(key);
-            if (!v) {
-               c.muted.add(key);
+      /** Switch and volume of a group, or of one sound ({@code play} set), which also gets a play button. */
+      private final class SoundRow extends SwitchSlider {
+         private static final int BUTTON = 14;
+         private final Identifier play;
+
+         SoundRow(String label, String key, Identifier play) {
+            super(label, () -> !Config.get().muted.contains(key), v -> {
+               List<String> muted = Config.get().muted;
+               muted.remove(key);
+               if (!v) {
+                  muted.add(key);
+               }
+               mutedCache = null;
+            }, 0.0, 200.0, 5.0, () -> Config.get().volume(key), v -> Config.get().volume(key, (int)Math.round(v)), v -> Math.round(v) + "%");
+            this.play = play;
+         }
+
+         private int buttonX() {
+            return this.x + this.w - 8 - Theme.SWITCH_W - 6 - BUTTON;
+         }
+
+         @Override
+         protected int endSpace() {
+            return super.endSpace() + (this.play == null ? 0 : BUTTON + 6);
+         }
+
+         @Override
+         protected void click(double mx, double my) {
+            if (this.play != null && my < this.y + 16 && mx >= this.buttonX() - 2 && mx < this.buttonX() + BUTTON + 2) {
+               togglePreview(this.play);
+            } else {
+               super.click(mx, my);
             }
-            mutedCache = null;
-         }, 0.0, 200.0, 5.0, () -> c.volume(key), v -> c.volume(key, (int)Math.round(v)), v -> Math.round(v) + "%");
+         }
+
+         @Override
+         protected void draw(GuiGraphicsExtractor g) {
+            super.draw(g);
+            if (this.play != null) {
+               boolean on = previewing(this.play);
+               Ui.iconButton(g, this.buttonX(), this.y + 2, BUTTON, on ? PixelIcons.STOP : PixelIcons.PLAY, on, true);
+            }
+         }
       }
 
       @Override
@@ -242,14 +324,14 @@ public final class SoundToggles extends Feature {
             groups.add(group(id));
          }
          for (String g : groups) {
-            this.rows.add(this.sound(g.replace('_', ' '), "group:" + g));
+            this.rows.add(new SoundRow(g.replace('_', ' '), "group:" + g, null));
          }
          this.search = new TextInput("Search", "e.g. stone break, villager, rain", 40, () -> this.query, v -> {
             this.query = v;
             this.rebuild();
             this.typing = this.search;
          });
-         this.rows.add(new Header("Single sounds (on = plays)"));
+         this.rows.add(new Header("Single sounds (on = plays, arrow = listen)"));
          this.rows.add(this.search);
          String[] words = this.query.toLowerCase(Locale.ROOT).trim().split("\\s+");
          int shown = 0;
@@ -269,13 +351,18 @@ public final class SoundToggles extends Feature {
             }
             matched++;
             if (shown < MAX_ROWS) {
-               this.rows.add(this.sound(name, full));
+               this.rows.add(new SoundRow(name, full, id));
                shown++;
             }
          }
          if (matched > shown) {
             this.rows.add(new Header((matched - shown) + " more - type in Search to narrow it down"));
          }
+      }
+
+      @Override
+      protected void closed() {
+         stopPreview();
       }
 
       @Override

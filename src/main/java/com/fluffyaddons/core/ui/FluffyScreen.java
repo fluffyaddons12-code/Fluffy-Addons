@@ -872,11 +872,16 @@ public abstract class FluffyScreen extends FluffyBaseScreen {
       }
    }
 
+   /** The screen or panel is no longer shown. */
+   protected void closed() {
+   }
+
    @Override
    public void removed() {
       if (this.minecraft != null) {
          this.minecraft.textInputManager().stopTextInput(this);
       }
+      this.closed();
       super.removed();
    }
 
@@ -1062,6 +1067,7 @@ public abstract class FluffyScreen extends FluffyBaseScreen {
    /** Called when the mod menu shows another panel or closes. */
    void leave() {
       this.saveAll();
+      this.closed();
       this.typing = null;
       this.listening = null;
       this.openDropdown = null;

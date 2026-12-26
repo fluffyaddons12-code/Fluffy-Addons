@@ -2,6 +2,11 @@
 # Each release starts with a line "##" + space + version. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top, BELOW these comment lines.
 
+## 1.23.00
+* Sound Toggles: listen to any sound before you turn it off
+- Every single sound in Sound Toggles has a play button. Click it again to stop.
+- You hear it even while it is switched off, at the volume set on its slider (100% if the slider is at 0).
+
 ## 1.22.09
 * The extra HUD information is back, and every line has its own off switch
 * Pop-ups now flash onto the screen instead of sliding in
