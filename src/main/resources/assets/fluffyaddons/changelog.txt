@@ -3,9 +3,15 @@
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top, BELOW these comment lines.
 
 ## 1.22.04
-* Aura is now its own module in Fun, and works without Mogblock
+* Aura is now its own module, and aura and Mogblock now run on the Combat XP you get
 - Aura: its own module with its own settings (Ranks, which kills count, showing your aura and others'). It works with Mogblock on or off, and keeps your saved aura. It starts on if you had Mogblock with "Use aura" on.
 - Aura: with Mogblock off, a small movable readout shows your title and progress for a few seconds after your aura changes.
+- Aura: each kill now earns aura in line with its Combat XP (a tenth of it, more in a streak and in mog mode). Bosses and minibosses keep their bonus.
+- Mogblock: Combat XP fills the meter (1,000 XP, then 500 for each next stage) and mog mode lasts 15 seconds. The settings for these and for draining are gone.
+- Mogblock: after 5 seconds without XP the meter drains 1% a second.
+- Mogblock: your slayer boss spawning starts mog mode or puts its timer back to full, and killing it does the same.
+- Mogblock: steady kills of 100 XP or more add a little time, at most 5 seconds per stage.
+- Both need the Combat XP message above your hotbar to be on in SkyBlock's settings.
 
 ## 1.22.03
 * Removed: holding the dungeon map no longer closes the game

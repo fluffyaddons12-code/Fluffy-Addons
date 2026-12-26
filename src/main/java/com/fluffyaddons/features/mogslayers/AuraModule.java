@@ -36,7 +36,7 @@ public final class AuraModule extends Feature {
    private long flashAt;
 
    private AuraModule() {
-      super(ID, "Aura", "Kills earn aura and titles, shown above your name to other Fluffy-Addons users. Works with or without Mogblock", Category.FUN, false);
+      super(ID, "Aura", "Combat XP earns aura and titles, shown above your name to other Fluffy-Addons users. Works with or without Mogblock", Category.FUN, false);
    }
 
    @Override
@@ -111,7 +111,7 @@ public final class AuraModule extends Feature {
       OptsScreen[] self = new OptsScreen[1];
       self[0] = new OptsScreen(parent, this, s -> s
          .button("Ranks", () -> Aura.on() ? Aura.title(Aura.own()) : "View", () -> Minecraft.getInstance().gui.setScreen(new RanksScreen(self[0])))
-         .dropdown("count", "Kills that count", new String[]{"During a slayer quest", "Any mob"}, 0)
+         .dropdown("count", "Combat XP that counts", new String[]{"During a slayer quest", "Any kill"}, 0)
          .toggle("shareAura", "Show my aura to other players", true)
          .toggle("othersAura", "Show other players' aura", true)
          .header("On screen")

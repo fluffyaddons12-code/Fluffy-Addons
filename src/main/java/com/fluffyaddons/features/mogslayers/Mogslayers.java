@@ -51,11 +51,11 @@ import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.player.Player;
 
 /**
- * Mogblock (called Mogslayers at first, so its id and settings file keep that name): slayer kills fill a mog
- * meter. A full meter is mog mode: 10 seconds of hitmarkers and soda cans, restarted by every boss or miniboss kill.
- * Filling the meter again in mog mode goes up a stage (four of them), each louder and worth more aura. A boss that spawns
- * in mog mode starts a nightcore song. Dying ends mog mode.
- * The kill watching here also feeds {@link AuraModule}, so it runs while either of the two modules is on.
+ * Mogblock (called Mogslayers at first, so its id and settings file keep that name): the Combat XP you earn fills a mog
+ * meter. A full meter is mog mode: {@value #MOG_SECONDS} seconds of hitmarkers and soda cans, restarted by every boss or
+ * miniboss kill. Filling the meter again in mog mode goes up a stage (four of them), each louder and worth more aura. Your
+ * slayer boss spawning starts mog mode at once, with a nightcore song. Steady high XP kills stretch it a little. Dying ends it.
+ * The XP and kill watching here also feeds {@link AuraModule}, so it runs while either of the two modules is on.
  * The idea comes from MOGLOCK, a Deadlock mod by zaralX; all code, pictures and sounds here are our own.
  */
 public final class Mogslayers extends Feature {
@@ -67,7 +67,16 @@ public final class Mogslayers extends Feature {
    private static final Pattern PROGRESS = Pattern.compile("([\\d,.]+)(k?)/[\\d,.]+k?\\)? (?:Combat XP|Kills)");
    /** "Voidgloom Seraph IV" on the sidebar. */
    private static final Pattern BOSS = Pattern.compile("(?:Horror|Broodfather|Packmaster|Seraph|Demonlord|Bloodfiend) (IV|V|I{1,3})$");
-   private static final long MOB_AURA = 5;
+   /** Combat XP that fills the meter; a next stage takes half. */
+   private static final int FILL_XP = 1000;
+   private static final int MOG_SECONDS = 15;
+   private static final long MOG_MS = MOG_SECONDS * 1000L;
+   /** The meter starts draining, at 1% a second, after this long without XP. */
+   private static final long DRAIN_AFTER_MS = 5000L;
+   /** An average this high over the last kills stretches mog mode: a quarter second a kill, up to half at 300 XP. */
+   private static final double HIGH_XP = 100;
+   /** All the stretching one stage (or restart) can get. */
+   private static final long EXTRA_MS = 5000L;
    /** By boss tier; the first is for a tier that couldn't be read. */
    private static final long[] BOSS_AURA = {500, 100, 250, 500, 1_000, 2_000};
    /** Minibosses worth more than the usual 50. */
@@ -96,6 +105,13 @@ public final class Mogslayers extends Feature {
    /** This mog mode so far, for the result at its end. */
    private long mogAura;
    private int mogKills;
+   private final CombatXp xp = new CombatXp(this::gained);
+   private long lastXp;
+   /** The last few gains, for their average. */
+   private final double[] recent = new double[5];
+   private int gains;
+   /** How much this mog mode has been stretched. */
+   private long extra;
    private int bossTier;
    private long beatStart;
    private MogSong music;
@@ -129,7 +145,7 @@ public final class Mogslayers extends Feature {
    private long demoNext;
 
    private Mogslayers() {
-      super(ID, "Mogblock", "Slayer kills fill a mog meter. Fill it up for mog mode: hitmarkers, soda cans, airhorns and a very loud screen", Category.FUN, false);
+      super(ID, "Mogblock", "Combat XP fills a mog meter. Fill it up for mog mode: hitmarkers, soda cans, airhorns and a very loud screen", Category.FUN, false);
    }
 
    @Override
@@ -224,6 +240,8 @@ public final class Mogslayers extends Feature {
       this.kills = this.streak = this.stage = 0;
       this.mogUntil = 0L;
       this.demo = false;
+      this.extra = 0L;
+      this.gains = 0;
       this.forget();
       this.quest = this.bossUp = this.bossOwed = false;
       this.stopMusic();
@@ -232,6 +250,7 @@ public final class Mogslayers extends Feature {
 
    private void forget() {
       this.hits.clear();
+      this.xp.forget();
       this.minis.clear();
       this.progress = -1;
       this.unit = 0;
@@ -264,6 +283,7 @@ public final class Mogslayers extends Feature {
             if (!this.tracked) this.forget();
             this.tracked = true;
             this.track(mc);
+            this.xp.tick();
             this.update();
          } else {
             this.tracked = false;
@@ -284,7 +304,11 @@ public final class Mogslayers extends Feature {
          return false;
       });
       ChatBus.listen((message, overlay) -> {
-         if (overlay || !this.isEnabled() && !Aura.on()) return;
+         if (!this.isEnabled() && !Aura.on()) return;
+         if (overlay) {
+            if (!this.demo) this.xp.actionBar(message.getString());
+            return;
+         }
          String s = PlainText.trimmed(message);
          if (s.equals("SLAYER QUEST STARTED!")) {
             this.bossOwed = true;
@@ -348,7 +372,7 @@ public final class Mogslayers extends Feature {
          } else if (e instanceof LivingEntity l && l.isDeadOrDying()) {
             it.remove();
             this.ahead(now);
-            this.kill(0, MOB_AURA);
+            this.kill(0, 0);
          }
       }
    }
@@ -451,57 +475,99 @@ public final class Mogslayers extends Feature {
       int n = thousands || this.unit <= 0 ? 1 : (int) Math.max(1, Math.min(10, Math.round(gain / this.unit)));
       int seen = Math.min(n, this.ahead);
       this.ahead -= seen;
-      for (int i = seen; i < n; i++) this.kill(0, MOB_AURA);
+      for (int i = seen; i < n; i++) this.kill(0, 0);
    }
 
-   /** kind: 0 = mob, 1 = miniboss, 2 = boss; worth = its aura before the streak and mog mode. */
-   private void kill(int kind, long worth) {
-      long now = System.currentTimeMillis();
-      Minecraft mc = Minecraft.getInstance();
-      int w = mc.getWindow().getGuiScaledWidth(), h = mc.getWindow().getGuiScaledHeight();
-      // Each module has its own say on whether a mob outside a quest counts. The test only shows off Mogblock.
-      boolean meter = this.demo || this.isEnabled() && (kind > 0 || this.quest || Opts.i(ID, "count", 0) == 1);
-      boolean earns = Aura.on() && (this.demo || kind > 0 || this.quest || Aura.anyMob());
+   /** Whether Combat XP and mob kills count for the meter right now. The test only shows off Mogblock. */
+   private boolean metering() {
+      return this.demo || this.isEnabled() && (this.quest || Opts.i(ID, "count", 0) == 1);
+   }
+
+   /** Combat XP came in: it fills the meter and earns aura in proportion. */
+   private void gained(double amount) {
+      boolean meter = this.metering();
+      boolean earns = Aura.on() && (this.demo || this.quest || Aura.anyMob());
       if (!meter && !earns) return;
+      long now = System.currentTimeMillis();
+      this.lastXp = now;
+      // A tenth of the XP, more in a kill streak (up to double) and in mog mode.
+      int chain = now - this.lastKill < 4000L ? Math.min(10, Math.max(0, this.streak - 1)) : 0;
+      long aura = Math.max(1L, Math.round(amount * (10 + chain) / 100.0)) * (this.stage + 1);
+      if (earns) this.earn(aura);
+      if (!meter) return;
+      boolean was = this.mog();
+      float before = this.fill;
+      if (was) this.stretch(amount);
+      if (this.stage < STAGES) this.fill = Math.min(1F, this.fill + (float) (amount / (was ? FILL_XP / 2 : FILL_XP)));
+      if (!was && before < 0.5F && this.fill >= 0.5F) this.play("can", 1F, 0.9F);
+      // Only one stage at a time. The test's numbers aren't kept, but its stages are real.
+      if (this.stage < STAGES && this.fill >= 0.999F) this.stageUp(now);
+   }
+
+   /** Kill after kill worth a lot of XP adds a little time. */
+   private void stretch(double amount) {
+      this.recent[this.gains++ % this.recent.length] = amount;
+      if (this.gains < this.recent.length) return;
+      double sum = 0;
+      for (double v : this.recent) sum += v;
+      double average = sum / this.recent.length;
+      if (average < HIGH_XP) return;
+      long add = Math.min(EXTRA_MS - this.extra, Math.round(Math.min(500, 250 + (average - HIGH_XP) * 1.25)));
+      this.extra += add;
+      this.mogUntil += add;
+   }
+
+   private void earn(long aura) {
+      String title = Aura.title(Aura.own());
+      if (!this.demo) Aura.add(aura);
+      boolean ranked = !title.equals(Aura.title(Aura.own()));
+      if (this.mog()) this.mogAura += aura;
+      if (this.demo || this.isEnabled()) {
+         Minecraft mc = Minecraft.getInstance();
+         this.fx.gain("+" + Aura.number(aura) + " AURA", crazy(), mc.getWindow().getGuiScaledWidth(), mc.getWindow().getGuiScaledHeight());
+         if (ranked) this.fx.popup("NEW TITLE: " + Aura.title(Aura.own()), Aura.color(Aura.own()));
+      } else {
+         AuraModule.INSTANCE.flash(ranked ? "NEW TITLE!" : "+" + Aura.number(aura), ranked ? Aura.color(Aura.own()) : 0x7CFF5A);
+      }
+   }
+
+   /** kind: 0 = mob, 1 = miniboss, 2 = boss; bonus = a boss's or miniboss's extra aura, on top of what its XP gives. */
+   private void kill(int kind, long bonus) {
+      this.xp.killed();
+      // A boss or miniboss is quest business whatever the setting says.
+      boolean meter = kind > 0 ? this.demo || this.isEnabled() : this.metering();
+      boolean earns = Aura.on() && (kind > 0 || this.demo || this.quest || Aura.anyMob());
+      if (!meter && !earns) return;
+      long now = System.currentTimeMillis();
       this.streak = now - this.lastKill < 4000L ? this.streak + 1 : 1;
       this.lastKill = now;
       this.kills++;
-      boolean was = this.mog();
-      float before = this.fill;
-      // The next stage takes half as many kills as mog mode itself did.
-      float need = Math.max(1, Opts.i(ID, "kills", 15));
-      if (was) need = Math.max(3F, need / 2F);
-      if (meter && this.stage < STAGES) this.fill = Math.min(1F, this.fill + (kind == 0 ? 1F : kind == 1 ? 3F : 5F) / need);
-      // Every kill in a streak adds a tenth, up to double; a boss is worth the same whenever it dies. Then mog mode's own.
-      long aura = kind == 2 ? worth : worth * (10 + Math.min(10, this.streak - 1)) / 10;
-      aura *= this.stage + 1;
-      if (was) {
-         this.mogAura += aura;
-         this.mogKills++;
-      }
-      String title = Aura.title(Aura.own());
-      if (!meter) {
-         // Aura without Mogblock: no effects, only the aura readout.
-         if (!this.demo) Aura.add(aura);
-         boolean ranked = !title.equals(Aura.title(Aura.own()));
-         AuraModule.INSTANCE.flash(ranked ? "NEW TITLE!" : "+" + Aura.number(aura), ranked ? Aura.color(Aura.own()) : 0x7CFF5A);
-         return;
-      }
-      if (earns && !this.demo) Aura.add(aura);
-      this.fx.kill(earns ? "+" + aura + " AURA" : null, was ? 1F : this.fill, crazy(), w, h);
+      if (meter && this.mog()) this.mogKills++;
+      if (earns && bonus > 0) this.earn(bonus * (this.stage + 1));
+      if (!meter) return;
+      Minecraft mc = Minecraft.getInstance();
+      int w = mc.getWindow().getGuiScaledWidth(), h = mc.getWindow().getGuiScaledHeight();
+      this.fx.kill(this.mog() ? 1F : this.fill, crazy(), w, h);
       this.play("hitmarker", 0.95F + (float) Math.random() * 0.15F, 0.8F);
       if (kind > 0) {
          this.fx.popup(kind == 1 ? "MINIBOSS MOGGED" : "BOSS MOGGED", kind == 1 ? 0xFFC94D : 0xFF5555);
          this.fx.burst(crazy(), w, h);
          this.play("boom", 1F, 0.9F);
-         if (was) this.mogUntil = now + mogMs();
+         // A boss brings mog mode back if the fight outlasted it; a miniboss only restarts a running one.
+         if (kind == 2 || this.mog()) this.refill(now);
       } else if (this.streak >= 2) {
          this.fx.popup(this.streak < STREAKS.length ? STREAKS[this.streak] : "MOG x" + this.streak, this.streak >= 5 ? 0xFFC94D : 0xFFFFFF);
       }
-      if (earns && !title.equals(Aura.title(Aura.own()))) this.fx.popup("NEW TITLE: " + Aura.title(Aura.own()), Aura.color(Aura.own()));
-      if (!was && before < 0.5F && this.fill >= 0.5F) this.play("can", 1F, 0.9F);
-      // Only one stage a kill. The test's numbers aren't kept, but its stages are real.
-      if (this.stage < STAGES && this.fill >= 0.999F) this.stageUp(now);
+   }
+
+   /** Mog mode at its full time: started if it isn't running. */
+   private void refill(long now) {
+      if (!this.mog()) {
+         this.stageUp(now);
+         return;
+      }
+      this.extra = 0L;
+      this.mogUntil = now + MOG_MS;
    }
 
    /** Into mog mode, or up to its next stage: the timer starts over, the meter too. */
@@ -512,7 +578,8 @@ public final class Mogslayers extends Feature {
       }
       this.fill = this.stage == STAGES ? 1F : 0F;
       this.mogStart = now;
-      this.mogUntil = now + mogMs();
+      this.mogUntil = now + MOG_MS;
+      this.extra = 0L;
       this.fx.stage();
       this.play("boom", 0.8F, 1F);
       this.play("airhorn", 0.9F + 0.1F * this.stage, 0.8F);
@@ -536,8 +603,11 @@ public final class Mogslayers extends Feature {
       if (!this.nightcore) this.stopMusic();
    }
 
+   /** Your slayer boss is up: straight into mog mode, or its timer back to full. */
    private void bossSpawned() {
-      if (!this.mog() || this.nightcore || !Opts.b(ID, "nightcore", true)) return;
+      if (!this.demo && !this.isEnabled()) return;
+      this.refill(System.currentTimeMillis());
+      if (this.nightcore || !Opts.b(ID, "nightcore", true)) return;
       Path own = MogSong.ownFile();
       this.stopMusic();
       this.nightcore = true;
@@ -551,16 +621,12 @@ public final class Mogslayers extends Feature {
       long now = System.currentTimeMillis();
       if (this.mog()) {
          if (now >= this.mogUntil) this.endMog(now);
-      } else if (this.fill > 0F && now - this.lastKill > Opts.n(ID, "idle", 6) * 1000) {
-         this.fill = Math.max(0F, this.fill - (float) Opts.n(ID, "drain", 5) / 100F / 20F);
+      }
+      if (this.fill > 0F && this.stage < STAGES && now - this.lastXp > DRAIN_AFTER_MS) {
+         this.fill = Math.max(0F, this.fill - 0.01F / 20F);
       }
       // The song plays on through a boss fight that outlasts mog mode.
       if (this.nightcore && !this.mog() && !this.bossUp) this.stopMusic();
-   }
-
-   /** How long a full meter lasts. */
-   private static long mogMs() {
-      return Opts.i(ID, "lasts", 10) * 1000L;
    }
 
    private static float volume() {
@@ -584,7 +650,7 @@ public final class Mogslayers extends Feature {
    }
 
    private void effects(GuiGraphicsExtractor g, Font f, int w, int h) {
-      this.fx.draw(g, f, w, h, this.fill, this.stage, this.mogKills, System.currentTimeMillis() - this.mogStart, (this.mogUntil - System.currentTimeMillis()) / (float) mogMs(), this.beatStart, this.bpm(), crazy(),
+      this.fx.draw(g, f, w, h, this.fill, this.stage, this.mogKills, System.currentTimeMillis() - this.mogStart, Math.min(1F, (this.mogUntil - System.currentTimeMillis()) / (float) MOG_MS), this.beatStart, this.bpm(), crazy(),
          Opts.b(ID, "flashes", true), (float) Opts.n(ID, "intensity", 100) / 100F);
    }
 
@@ -626,8 +692,8 @@ public final class Mogslayers extends Feature {
       for (int i = 1; i < 10; i++) g.fill(x + bw * i / 10, 16, x + bw * i / 10 + 1, 22, 0x60000000);
       // A thin line under the bar: the way to the next rank.
       if (auraOn) g.fill(x, 22, x + Math.round(bw * Aura.toNext(aura)), 23, 0xFF000000 | Aura.color(aura));
-      boolean draining = !preview && !mog && this.fill > 0F && now - this.lastKill > Opts.n(ID, "idle", 6) * 1000;
-      String low = draining ? "Mog fading..." : mog && auraOn ? "x" + (this.stage + 1) + " aura" : auraOn ? Aura.progress(aura) : (preview ? 12 : this.kills) + " kills";
+      boolean draining = !preview && !mog && this.fill > 0F && now - this.lastXp > DRAIN_AFTER_MS;
+      String low = draining ? "Mog fading..." : mog && auraOn ? "x" + (this.stage + 1) + " aura" : auraOn ? Aura.progress(aura) : Math.round(v * FILL_XP) + " / " + Aura.number(FILL_XP) + " XP";
       g.pose().pushMatrix();
       g.pose().translate(x, 24);
       g.pose().scale(0.75F, 0.75F);
@@ -661,7 +727,8 @@ public final class Mogslayers extends Feature {
             // Kills until the last stage, with a moment to look at each one.
             if (t > this.demoNext) {
                int was = this.stage;
-               this.kill(0, MOB_AURA);
+               this.kill(0, 0);
+               this.gained(HIGH_XP);
                this.demoNext = t + (this.stage != was ? 2200L : 250L);
                if (this.stage == STAGES) this.demoMog = t;
             }
@@ -699,13 +766,9 @@ public final class Mogslayers extends Feature {
       self[0] = new OptsScreen(parent, this, s -> s
          .button("Test", "▶ Play", () -> this.test(self[0]))
          .header("Mog meter")
-         .dropdown("count", "Kills that count", new String[]{"During a slayer quest", "Any mob"}, 0)
-         .slider("kills", "Kills to fill it (half for each next stage)", 5, 50, 1, 15, v -> Math.round(v) + " kills")
-         .slider("idle", "Starts draining after", 2, 30, 1, 6, v -> Math.round(v) + "s")
-         .slider("drain", "Drain speed", 1, 25, 1, 5, v -> Math.round(v) + "% a second")
+         .dropdown("count", "Combat XP that counts", new String[]{"During a slayer quest", "Any kill"}, 0)
          .toggle("box", "Background", true)
          .slider("opacity", "Background opacity", 0, 100, 5, 60, v -> Math.round(v) + "%")
-         .slider("lasts", "Mog mode lasts", 5, 60, 1, 10, v -> Math.round(v) + "s")
          .toggle("result", "Result when mog mode ends", true)
          .header("Screen")
          .dropdown("quality", "Effects", new String[]{"Crazy", "Light (weak PCs)"}, 0)

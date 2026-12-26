@@ -144,14 +144,18 @@ final class MogFx {
       this.popupAt = 0L;
    }
 
-   /** Hitmarker on the crosshair, more of them and flying cans the fuller the meter is. gain = the aura earned, or null. */
-   void kill(String gain, float fill, boolean crazy, int w, int h) {
+   /** Hitmarker on the crosshair, more of them and flying cans the fuller the meter is. */
+   void kill(float fill, boolean crazy, int w, int h) {
       this.hitAt = System.currentTimeMillis();
       int cans = (crazy ? 1 : 0) + Math.round(fill * (crazy ? 4 : 1));
       for (int i = 0; i < cans; i++) this.toss(i % 3 == 2 ? CHIP : i % 3 == 1 ? STICKER : CAN, w, h, crazy);
       for (int i = 0; crazy && i < Math.round(fill * 2); i++) this.boom(w, h, true);
       for (int i = 0; i < (crazy ? 1 + Math.round(fill * 4) : 1); i++) this.hitmarker(w, h, crazy);
-      Bit b = gain == null ? null : this.add(WORD, crazy);
+   }
+
+   /** The aura just earned, floating up beside the crosshair. */
+   void gain(String gain, boolean crazy, int w, int h) {
+      Bit b = this.add(WORD, crazy);
       if (b == null) return;
       b.text = gain;
       b.color = 0x7CFF5A;
