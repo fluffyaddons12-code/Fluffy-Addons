@@ -59,7 +59,7 @@ public final class PartySlayer extends Feature {
    public static final String[] MINIBOSSES = {
       "Revenant Sycophant", "Revenant Champion", "Deformed Revenant", "Atoned Champion", "Atoned Revenant",
       "Tarantula Vermin", "Tarantula Beast", "Mutant Tarantula",
-      "Pack Enforcer", "Sven Follower", "Sven Alpha",
+      "Pack Enforcer", "Sven Follower", "Sven Alpha", "Follower Soul", "Primal Soul",
       "Voidling Devotee", "Voidling Radical", "Voidcrazed Maniac",
       "Flare Demon", "Kindleheart Demon", "Burningsoul Demon"
    };

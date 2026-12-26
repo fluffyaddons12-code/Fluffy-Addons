@@ -2,6 +2,13 @@
 # Each release starts with a line "##" + space + version. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top, BELOW these comment lines.
 
+## 1.22.01
+* Sven Slayer is updated for the reworked wolf: pups and Alpha Chiefs are highlighted, and the Tier 5 Chief the boss possesses is marked
+- Sven Slayer: pups and Alpha Chiefs (Warrior, Ranger, Howling, Explosive) near your boss get their own highlight.
+- Sven Slayer: while the Packmaster Soul hides inside an Alpha Chief, the highlight and line move to that Chief and it is labelled POSSESSED. It goes by how the Chief moves and attacks, so it can take a moment.
+- Sven Slayer: the boss stays highlighted and the Bloodfrenzy count stays up while it possesses a Chief, and the right click alert now appears instantly.
+- Party Slayer and Mogblock know the Follower Soul and Primal Soul minibosses.
+
 ## 1.22.00
 * Livid's countdown and other server-tick timers ignore server pings that aren't ticks
 - Timers that count server ticks (Livid's invulnerability and ice spray alert, Tick Timers, Splits and more) no longer count pings with id 0, which could make them finish early. Livid's length (17 seconds from his greeting) was checked and is unchanged.

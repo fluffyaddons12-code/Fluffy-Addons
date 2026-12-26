@@ -72,7 +72,7 @@ public final class Mogslayers extends Feature {
    /** Minibosses worth more than the usual 50. */
    private static final Map<String, Integer> MINI_AURA = Map.ofEntries(
       Map.entry("Revenant Champion", 75), Map.entry("Tarantula Beast", 75), Map.entry("Sven Follower", 75), Map.entry("Voidling Radical", 75), Map.entry("Kindleheart Demon", 75),
-      Map.entry("Deformed Revenant", 150), Map.entry("Atoned Champion", 150), Map.entry("Mutant Tarantula", 150), Map.entry("Sven Alpha", 150),
+      Map.entry("Deformed Revenant", 150), Map.entry("Atoned Champion", 150), Map.entry("Mutant Tarantula", 150), Map.entry("Sven Alpha", 150), Map.entry("Follower Soul", 150), Map.entry("Primal Soul", 150),
       Map.entry("Voidcrazed Maniac", 150), Map.entry("Burningsoul Demon", 150), Map.entry("Atoned Revenant", 300));
    static final int STAGES = 4;
    /** Mog mode's stages; aura is worth stage + 1 times as much. */

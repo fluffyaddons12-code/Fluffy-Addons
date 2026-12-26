@@ -33,6 +33,8 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket;
 import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.Display;
@@ -179,7 +181,8 @@ public final class SlayerBosses {
       public boolean taraHighlight = true, taraInvincible = true, taraLine = false, taraEggSacs = true, taraPhase = true;
       public int taraColor = 16, taraInvColor = 7, taraEggColor = 12;
       public boolean svenHighlight = true, svenLine = false, svenFrenzyHud = true, svenFrenzyAlert = true, svenMuteRepellent = false;
-      public int svenColor = 15, svenFrenzyStacks = 5;
+      public boolean svenWolves = true, svenPossessed = true;
+      public int svenColor = 15, svenFrenzyStacks = 5, svenWolfColor = 12;
       public HudPos svenFrenzyPos = new HudPos(0.45F, 0.30F);
       public boolean voidHighlight = true, voidLine = false, voidBeacon = true, voidBeaconWarn = true, voidBeaconLine = true, voidSkulls = true, voidSkullLine = false, voidPhase = true;
       public int voidColor = 17, voidBeaconColor = 12, voidSkullColor = 16;
@@ -224,6 +227,11 @@ public final class SlayerBosses {
       void tick(Minecraft mc) {
       }
 
+      /** The mob that gets the highlight and the line. */
+      LivingEntity target() {
+         return this.boss;
+      }
+
       void render(LevelRenderContext ctx, Minecraft mc, float pt) {
       }
 
@@ -253,8 +261,9 @@ public final class SlayerBosses {
             if (!this.isEnabled() || mc.player == null || mc.level == null) return;
             try {
                float pt = mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
-               if (this.boss != null && this.boss.isAlive()) {
-                  AABB box = box(this.boss, pt);
+               LivingEntity target = this.target();
+               if (target != null && target.isAlive()) {
+                  AABB box = box(target, pt);
                   if (this.highlight()) WorldBoxes.outline(ctx, box, Palette.argb(this.color()), Cfg.get().lineWidth, true);
                   if (this.line()) drawLine(ctx, mc, pt, box.getCenter(), Palette.argb(this.color()));
                }
@@ -485,15 +494,37 @@ public final class SlayerBosses {
 
    // ---------------------------------------------------------------- Sven
 
-   /** Sven Packmaster: highlight, line, Bloodfrenzy stacks display + alert, mute Wolf Repellent. */
+   /**
+    * Sven Packmaster: highlight, line, Bloodfrenzy stacks display + alert, mute Wolf Repellent, the pups and Alpha Chiefs,
+    * and which Chief the Tier 5 boss has possessed.
+    */
    public static final class Sven extends Boss {
       public static final Sven INSTANCE = new Sven();
       private static final Pattern TIMER = Pattern.compile(".*?(?:(\\d+) )?\\d+:\\d+");
+      /** Names of the pups a boss calls, and of the Tier 5 Alpha Chiefs. */
+      private static final String[] WOLVES = {"Warrior Wolf", "Ranger Wolf", "Howling Wolf", "Explosive Wolf"};
+      private static final int RANGER = 1, HOWLING = 2, EXPLOSIVE = 3;
       private int frenzy = -1;
       private boolean alerted;
+      /** The Tier 5 boss, held on to while it possesses a Chief: it turns invisible and its tags cannot be relied on. */
+      private LivingEntity soul;
+      private int hidden;
+      private final java.util.Map<LivingEntity, Wolf> wolves = new java.util.LinkedHashMap<>();
+      private LivingEntity possessed;
+
+      private static final class Wolf {
+         final int kind;
+         Vec3 last;
+         /** How strongly this Chief has looked possessed lately. */
+         double score;
+
+         Wolf(int kind) {
+            this.kind = kind;
+         }
+      }
 
       private Sven() {
-         super("svenslayer", "Sven Slayer", "Sven Packmaster: highlight, line, Bloodfrenzy stacks display and alert, mute Wolf Repellent", "Sven Packmaster", "Packmaster Soul", "Sven Alpha");
+         super("svenslayer", "Sven Slayer", "Sven Packmaster: highlight, line, Bloodfrenzy display and alert, pups and Alpha Chiefs, possessed Chief finder, mute Wolf Repellent", "Sven Packmaster", "Packmaster Soul");
       }
 
       @Override
@@ -522,7 +553,9 @@ public final class SlayerBosses {
                return s < 0 || (!preview && this.boss == null) ? List.of() : List.of("§cBloodfrenzy: §4" + s);
             });
          PacketHooks.register(packet -> {
-            if (!this.isEnabled() || !Cfg.get().svenMuteRepellent || !(packet instanceof ClientboundSoundPacket p)) return false;
+            if (!this.isEnabled()) return false;
+            if (this.hidden > 7) this.clue(packet);
+            if (!Cfg.get().svenMuteRepellent || !(packet instanceof ClientboundSoundPacket p)) return false;
             String id = p.getSound().value().location().getPath();
             float pitch = p.getPitch();
             return id.equals("item.trident.riptide_1") && Math.abs(pitch - 1.7936507F) < 0.01F
@@ -531,24 +564,145 @@ public final class SlayerBosses {
       }
 
       @Override
+      protected void onToggle(boolean enabled) {
+         super.onToggle(enabled);
+         this.forget();
+      }
+
+      private void forget() {
+         this.soul = null;
+         this.hidden = 0;
+         this.wolves.clear();
+         this.possessed = null;
+      }
+
+      @Override
       void tick(Minecraft mc) {
+         this.holdSoul(mc);
          if (this.boss == null) {
             this.frenzy = -1;
             this.alerted = false;
+            this.forget();
             return;
          }
+         Cfg c = Cfg.get();
+         if (mc.player.tickCount % 4 == 0 && (c.svenWolves || this.soul != null && c.svenPossessed)) this.findWolves(mc);
+         this.findPossessed(c);
+         // While the boss hides in a Chief its tags may be out of sight: the last count stays up.
+         if (this.nearbyTags.isEmpty()) return;
          int stacks = -1;
          for (Entity t : this.nearbyTags) {
             Matcher m = TIMER.matcher(tag(t));
             if (m.matches()) stacks = m.group(1) == null ? 0 : Integer.parseInt(m.group(1));
          }
          this.frenzy = stacks;
-         Cfg c = Cfg.get();
          if (c.svenFrenzyAlert && stacks >= c.svenFrenzyStacks && !this.alerted) {
             this.alerted = true;
-            HudMessage.show("§c§lRIGHT CLICK! §7(" + stacks + " Bloodfrenzy)", 2000L);
+            HudMessage.alert("§c§lRIGHT CLICK! §7(" + stacks + " Bloodfrenzy)", 2000L);
             ping("svenslayer");
          } else if (stacks < c.svenFrenzyStacks) this.alerted = false;
+      }
+
+      /** Keeps {@link #boss} on the Tier 5 wolf once seen, for as long as that mob lives in this world. */
+      private void holdSoul(Minecraft mc) {
+         if (this.soul != null && (this.soul.isRemoved() || !this.soul.isAlive() || this.soul.level() != mc.level)) this.forget();
+         if (this.soul == null) {
+            if (this.boss == null || !this.bossTag().contains(BossFinder.PACKMASTER_SOUL)) return;
+            LivingEntity own = mobOf(mc, this.bossName);
+            this.soul = own != null ? own : this.boss;
+         }
+         this.boss = this.soul;
+      }
+
+      /** Hypixel spawns a name tag right after its mob, which beats "nearest below" in a pack of wolves. */
+      private static LivingEntity mobOf(Minecraft mc, Entity tag) {
+         Entity prev = mc.level.getEntity(tag.getId() - 1);
+         return prev instanceof LivingEntity l && !(l instanceof ArmorStand) && !(l instanceof Player) && l.distanceToSqr(tag) < 25.0 ? l : below(mc, tag, 3.5);
+      }
+
+      private void findWolves(Minecraft mc) {
+         this.wolves.keySet().removeIf(w -> w.isRemoved() || !w.isAlive() || w.level() != mc.level);
+         for (Entity e : mc.level.getEntities(this.boss, this.boss.getBoundingBox().inflate(24), x -> x instanceof ArmorStand || x instanceof Display.TextDisplay)) {
+            String t = tag(e);
+            if (t == null || !t.contains(" Wolf")) continue;
+            for (int kind = 0; kind < WOLVES.length; kind++) {
+               if (!t.contains(WOLVES[kind])) continue;
+               LivingEntity mob = mobOf(mc, e);
+               if (mob != null && mob != this.boss && !this.wolves.containsKey(mob)) this.wolves.put(mob, new Wolf(kind));
+            }
+         }
+      }
+
+      /** While the boss is invisible it is inside one of the Chiefs: the one that moves or attacks like no normal Chief. */
+      private void findPossessed(Cfg c) {
+         this.hidden = c.svenPossessed && this.soul != null && this.soul.isInvisible() ? this.hidden + 1 : 0;
+         LivingEntity best = null;
+         double bestScore = 3.0;
+         for (java.util.Map.Entry<LivingEntity, Wolf> en : this.wolves.entrySet()) {
+            LivingEntity mob = en.getKey();
+            Wolf w = en.getValue();
+            Vec3 at = mob.position();
+            if (this.hidden <= 7 || mob.getHealth() <= 1.0F) {
+               w.score = 0;
+            } else {
+               w.score *= 0.97;
+               // Faster than a wolf runs, and not because it was just knocked back.
+               if (w.last != null && mob.hurtTime == 0 && at.subtract(w.last).horizontalDistanceSqr() > 0.16) w.score += 2.0;
+               if (w.score > bestScore) {
+                  bestScore = w.score;
+                  best = mob;
+               }
+            }
+            w.last = at;
+         }
+         // A new Chief has to beat the marked one clearly, so the mark does not flicker between two.
+         Wolf now = this.possessed == null ? null : this.wolves.get(this.possessed);
+         if (now == null || this.hidden <= 7 || this.possessed.getHealth() <= 1.0F) this.possessed = best;
+         else if (best != null && bestScore > now.score + 2.0) this.possessed = best;
+      }
+
+      /** Sounds and particles that only the possessed Chiefs make. */
+      private void clue(net.minecraft.network.protocol.Packet<?> packet) {
+         if (packet instanceof ClientboundSoundPacket p) {
+            int kind = switch (p.getSound().value().location().getPath()) {
+               case "entity.llama.spit" -> RANGER;
+               case "entity.evoker_fangs.attack" -> HOWLING;
+               case "entity.enderman.teleport" -> EXPLOSIVE;
+               default -> -1;
+            };
+            if (kind < 0) return;
+            for (Wolf w : this.wolves.values()) {
+               if (w.kind == kind) w.score += 2.0;
+            }
+         } else if (packet instanceof ClientboundLevelParticlesPacket p && p.particle().getType() == ParticleTypes.SOUL && p.count() == 2) {
+            for (java.util.Map.Entry<LivingEntity, Wolf> en : this.wolves.entrySet()) {
+               double dx = en.getKey().getX() - p.x(), dz = en.getKey().getZ() - p.z();
+               if (dx * dx + dz * dz < 1.0) en.getValue().score += 1.0;
+            }
+         }
+      }
+
+      @Override
+      LivingEntity target() {
+         if (this.possessed != null) return this.possessed;
+         // Hidden and not yet found: no box round an invisible wolf.
+         return this.hidden > 7 ? null : this.boss;
+      }
+
+      @Override
+      void render(LevelRenderContext ctx, Minecraft mc, float pt) {
+         Cfg c = Cfg.get();
+         if (c.svenWolves) {
+            int argb = Palette.argb(c.svenWolfColor);
+            for (LivingEntity w : this.wolves.keySet()) {
+               if (w != this.possessed && w.isAlive() && !w.isRemoved()) WorldBoxes.outline(ctx, box(w, pt), argb, c.lineWidth, true);
+            }
+         }
+         if (this.possessed != null && this.possessed.isAlive()) {
+            // The boss highlight being off must not hide the one thing to hit.
+            if (!c.svenHighlight) WorldBoxes.outline(ctx, box(this.possessed, pt), Palette.argb(c.svenColor), c.lineWidth, true);
+            WorldBoxes.text(ctx, box(this.possessed, pt).getCenter().add(0, 1.6, 0), "§c§lPOSSESSED", 1.2F, true);
+         }
       }
 
       @Override
@@ -556,6 +710,9 @@ public final class SlayerBosses {
          r.add(s.new Toggle("Highlight boss", () -> c.svenHighlight, v -> c.svenHighlight = v));
          r.add(s.new ColorPicker("Highlight color", () -> c.svenColor, v -> c.svenColor = v));
          r.add(s.new Toggle("Line to boss", () -> c.svenLine, v -> c.svenLine = v));
+         r.add(s.new Toggle("Highlight pups and Alpha Chiefs", () -> c.svenWolves, v -> c.svenWolves = v));
+         r.add(s.new ColorPicker("Pup and Chief color", () -> c.svenWolfColor, v -> c.svenWolfColor = v));
+         r.add(s.new Toggle("Mark the possessed Chief (T5)", () -> c.svenPossessed, v -> c.svenPossessed = v));
          r.add(s.new Toggle("Bloodfrenzy display", () -> c.svenFrenzyHud, v -> c.svenFrenzyHud = v));
          r.add(s.new Toggle("Bloodfrenzy alert", () -> c.svenFrenzyAlert, v -> c.svenFrenzyAlert = v));
          r.add(s.new Slider("Alert stacks", 1.0, 20.0, 1.0, () -> c.svenFrenzyStacks, v -> c.svenFrenzyStacks = (int) Math.round(v), v -> String.valueOf(Math.round(v))));
