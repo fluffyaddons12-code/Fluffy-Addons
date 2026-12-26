@@ -2,6 +2,10 @@
 # Each release starts with a line "##" + space + version. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top, BELOW these comment lines.
 
+## 1.22.07
+* Jumpscare: only Foxy appears over gameplay, with the world still visible.
+- Removed the black background, tinted panel and border. Foxy now appears at 85% opacity without taking focus. Your audio, odds and disable settings stay the same.
+
 ## 1.22.06
 * Aura: every rank now has its own particles, from a speck of dust to rainbow wings
 - Aura: each of the 20 ranks has its own particle aura, around you and other Fluffy-Addons users. In first person only the part near your feet shows, so nothing blocks your view.
