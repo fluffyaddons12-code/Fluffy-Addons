@@ -28,6 +28,8 @@ import net.minecraft.sounds.SoundEvent;
 /** Client-only surprise. Keep the standalone mod's opt-out across upgrades. */
 public final class JumpScare extends Feature {
    private static final String ID = "jumpscare";
+   // Neutral white tint at 85% alpha. Transparent GIF pixels leave the world untouched.
+   private static final int OVERLAY_COLOR = 0xD9FFFFFF;
    public static final JumpScare INSTANCE = new JumpScare();
 
    private static boolean initialState() {
@@ -42,7 +44,7 @@ public final class JumpScare extends Feature {
    private SimpleSoundInstance sound;
 
    private JumpScare() {
-      super(ID, "jumpscare", "A random fullscreen scare with a scream. Use /disablescare to turn it off.", Category.FUN, initialState());
+      super(ID, "jumpscare", "A random Foxy overlay with an optional scream. Use /disablescare to turn it off.", Category.FUN, initialState());
    }
 
    @Override
@@ -147,11 +149,7 @@ public final class JumpScare extends Feature {
       double scale = Math.min(w / 498.0, h / 374.0);
       int width = (int)Math.round(498 * scale), height = (int)Math.round(374 * scale);
       int x = (w - width) / 2, y = (h - height) / 2;
-      // Theme the unused margins without tinting or stretching the animation.
-      g.fill(0, 0, w, h, 0xFF08070D);
-      g.fillGradient(0, 0, w, h, Theme.accent(0.17F), Theme.accent(0.025F));
-      g.fill(x - 1, y - 1, x + width + 1, y + height + 1, Theme.accent(0.58F));
       g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, atlas, x, y,
-         (frame % 4) * 498F, (frame / 4) * 374F, width, height, 498, 374, 1992, 1496);
+         (frame % 4) * 498F, (frame / 4) * 374F, width, height, 498, 374, 1992, 1496, OVERLAY_COLOR);
    }
 }
