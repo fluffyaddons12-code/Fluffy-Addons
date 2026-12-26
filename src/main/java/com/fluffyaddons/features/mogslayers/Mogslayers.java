@@ -553,8 +553,8 @@ public final class Mogslayers extends Feature {
          this.fx.popup(kind == 1 ? "MINIBOSS MOGGED" : "BOSS MOGGED", kind == 1 ? 0xFFC94D : 0xFF5555);
          this.fx.burst(crazy(), w, h);
          this.play("boom", 1F, 0.9F);
-         // A boss brings mog mode back if the fight outlasted it; a miniboss only restarts a running one.
-         if (kind == 2 || this.mog()) this.refill(now);
+         // A kill only restarts a running mog mode; one that ran out stays out.
+         if (this.mog()) this.refill(now);
       } else if (this.streak >= 2) {
          this.fx.popup(this.streak < STREAKS.length ? STREAKS[this.streak] : "MOG x" + this.streak, this.streak >= 5 ? 0xFFC94D : 0xFFFFFF);
       }
