@@ -42,7 +42,9 @@ public final class ComposterDisplay extends Feature {
    public void init() {
       TextHud.register("Composter", "composterdisplay", () -> Cfg.get().pos, new HudPos(0.01F, 0.40F), () -> this.isEnabled() && (com.fluffyaddons.core.util.Skyblock.area().contains("Garden")), () -> Cfg.get().save(), () -> true, () -> 130, preview -> {
          List<String> out = new ArrayList<>(TabLines.widget("Composter"));
-         if (out.isEmpty() && preview) return List.of("§2Composter:", "§7Time Left: §e12m 4s", "§7Stored Compost: §a6", "§7Organic Matter: §e40k", "§7Fuel: §225k");
+         if (out.isEmpty() && preview) return List.of("§7Time Left: §e12m 4s", "§7Stored Compost: §a6", "§7Organic Matter: §e40k", "§7Fuel: §225k");
+         // The widget's own "Composter:" line says nothing.
+         if (!out.isEmpty()) out.remove(0);
          for (int i = 0; i < out.size(); i++) {
             String p = Skyblock.strip(out.get(i));
             if (p.contains("INACTIVE") || p.contains("Time Left: 0s")) out.set(i, out.get(i) + " §c§l!");

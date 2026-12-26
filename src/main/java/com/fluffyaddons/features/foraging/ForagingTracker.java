@@ -252,7 +252,6 @@ public final class ForagingTracker extends Feature {
 
    private static List<String> build(Stats s, String view) {
       List<String> out = new ArrayList<>();
-      out.add("§2Foraging Tracker §8" + view);
       List<Object[]> rows = new ArrayList<>();
       double profit = 0.0;
       for (Map.Entry<String, Long> e : s.items.entrySet()) {
@@ -267,7 +266,7 @@ public final class ForagingTracker extends Feature {
          out.add("§7" + ItemValue.shortNum((long)r[1]) + "x §f" + label((String)r[0]) + "§7: §6" + ((double)r[2] > 0.0 ? ItemValue.shortNum((double)r[2]) : "?"));
       }
       if (rows.size() > max) out.add("§8+" + (rows.size() - max) + " more");
-      out.add("§7Tree gifts: §a" + String.format(Locale.ROOT, "%,d", s.gifts) + (s.whole > 0L ? " §8(" + s.whole + " whole)" : ""));
+      out.add("§7Tree gifts: §a" + String.format(Locale.ROOT, "%,d", s.gifts));
       if (Opts.b(ID, "xp", true)) {
          if (s.foragingXp > 0L) out.add("§7Foraging XP: §3" + ItemValue.shortNum(s.foragingXp));
          if (s.hotfXp > 0L) out.add("§7HOTF XP: §a" + ItemValue.shortNum(s.hotfXp));

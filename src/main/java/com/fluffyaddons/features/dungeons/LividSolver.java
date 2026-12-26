@@ -61,7 +61,7 @@ public final class LividSolver extends Feature {
       NAMES.put(Blocks.WOOL.white(), "Vendetta Livid");
    }
 
-   private final Bubble bubble = new Bubble("❄", () -> Config.get().bubble, () -> Config.get().bubblePos);
+   private final Bubble bubble = new Bubble(() -> Config.get().bubble, () -> Config.get().bubblePos);
    private ClientLevel level;
    private int tick;
    /** The real one, or null while it isn't known. */
@@ -107,7 +107,7 @@ public final class LividSolver extends Feature {
       this.takeOver();
       TextHud.register("Livid Timer", "lividsolver_timer", () -> Config.get().timerPos, new HudPos(0.45F, 0.42F), () -> this.isEnabled() && Config.get().timer,
          () -> Config.get().save(), () -> true, () -> 60,
-         preview -> preview || this.safe > 0 ? List.of(String.format(Locale.ROOT, "§5Livid invulnerable: §e%.1fs", (preview ? 170 : this.safe) / 20.0)) : List.of());
+         preview -> preview || this.safe > 0 ? List.of(String.format(Locale.ROOT, "§5Livid: §e%.1fs", (preview ? 170 : this.safe) / 20.0)) : List.of());
       this.bubble.register("Livid Ice Spray", "lividsolver_bubble", () -> this.isEnabled() && Config.get().iceSpray, () -> Config.get().save(),
          "§b§lIce Spray Livid!", "", new HudPos(0.42F, 0.28F));
       F7.SERVER_TICK.add(() -> {

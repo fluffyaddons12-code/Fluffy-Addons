@@ -51,7 +51,7 @@ public final class SprayDisplay extends Feature {
    }
 
    private static PanelHud.Panel panel(boolean preview) {
-      PanelHud.Panel p = new PanelHud.Panel("Sprays");
+      PanelHud.Panel p = new PanelHud.Panel("");
       if (preview) return p.row("This plot", "Compost", "21m 4s").row("Plot 7", "Dung", "4m 10s");
       long now = System.currentTimeMillis();
       int here = Garden.plotHere();
@@ -74,7 +74,7 @@ public final class SprayDisplay extends Feature {
             .toggle("none", "Say when this plot isn't sprayed", true)
             .toggle("expired", "Title when a spray runs out", true)
             .header("HUD");
-         PanelHud.options(s, ID, ACCENT);
+         PanelHud.options(s, ID, 0);
       });
    }
 }

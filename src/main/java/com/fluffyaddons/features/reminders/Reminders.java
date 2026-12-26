@@ -44,7 +44,7 @@ public final class Reminders extends Feature {
    private static final Pattern CAKE = Pattern.compile("^(?:Big )?Yum! You (?:gain|refresh) \\+?[\\d,.]+(.+?) for (\\d+) hours!");
    private static final String KAT = "kat";
 
-   private final Bubble bubble = new Bubble("⏰", () -> Cfg.get().bubble, () -> Cfg.get().alert);
+   private final Bubble bubble = new Bubble(() -> Cfg.get().bubble, () -> Cfg.get().alert);
 
    private Reminders() {
       super("reminders", "Forge & Daily Reminders", "Tells you when forge items and Kat upgrades are ready and cake buffs run out, on any island",
@@ -301,11 +301,10 @@ public final class Reminders extends Feature {
    }
 
    private List<String> hud(boolean preview) {
-      if (preview) return List.of("§dReminders", "§7Refined Diamond: §e1h 20m", "§7Kat: §aReady", "§7Cakes (3): §e1d 4h");
+      if (preview) return List.of("§7Refined Diamond: §e1h 20m", "§7Kat: §aReady", "§7Cakes (3): §e1d 4h");
       if (!on("list") || !Skyblock.inSkyblock()) return List.of();
       long now = System.currentTimeMillis();
       List<String> out = new ArrayList<>();
-      out.add("§dReminders");
       int cakes = 0;
       long first = Long.MAX_VALUE;
       Map<String, Integer> ready = new LinkedHashMap<>();
@@ -328,7 +327,7 @@ public final class Reminders extends Feature {
       }
       ready.forEach((label, n) -> out.add("§7" + label + (n > 1 ? " x" + n : "") + ": §aReady"));
       if (cakes > 0) out.add("§7Cakes (" + cakes + "): §e" + left(first - now));
-      return out.size() == 1 ? List.of() : out;
+      return out;
    }
 
    private static String left(long ms) {

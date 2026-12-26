@@ -25,7 +25,7 @@ public final class RoomAlerts extends Feature {
    public static final RoomAlerts INSTANCE = new RoomAlerts();
    public static final String ID = "roomalerts";
 
-   private final Bubble bubble = new Bubble("✔", () -> Config.get().bubble, () -> Config.get().bubblePos);
+   private final Bubble bubble = new Bubble(() -> Config.get().bubble, () -> Config.get().bubblePos);
    private Room room;
    private RoomState state;
 
@@ -49,7 +49,6 @@ public final class RoomAlerts extends Feature {
       return new OptsScreen(parent, this, s -> s
          .toggle("Room cleared", () -> c.cleared, v -> c.cleared = v)
          .toggle("Secrets done", () -> c.secrets, v -> c.secrets = v)
-         .toggle("Show the room's name", () -> c.name, v -> c.name = v)
          .toggle("Play a sound", () -> c.sound, v -> c.sound = v)
          .bubble(c.bubble))
          .onSave(c::save)
@@ -59,7 +58,7 @@ public final class RoomAlerts extends Feature {
    @Override
    public void init() {
       this.bubble.register("Room Alerts", "roomalerts_bubble", this::isEnabled, () -> Config.get().save(),
-         "§a§lSecrets Done!", "§7Market", new HudPos(0.42F, 0.34F));
+         "§a§lSecrets Done!", "", new HudPos(0.42F, 0.34F));
       Guard.endTick(this::tick);
    }
 
@@ -86,13 +85,13 @@ public final class RoomAlerts extends Feature {
       RoomType type = now.info.type();
       if (type == RoomType.ENTRANCE || type == RoomType.FAIRY) return;
       Config c = Config.get();
-      if (now.state == RoomState.GREEN && now.info.secrets() > 0 && c.secrets) this.alert("§a§lSecrets Done!", now);
-      else if (c.cleared && before != RoomState.CLEARED) this.alert("§a§lCleared!", now);
+      if (now.state == RoomState.GREEN && now.info.secrets() > 0 && c.secrets) this.alert("§a§lSecrets Done!");
+      else if (c.cleared && before != RoomState.CLEARED) this.alert("§a§lCleared!");
    }
 
-   private void alert(String title, Room now) {
+   private void alert(String title) {
       Config c = Config.get();
-      this.bubble.show(title, c.name ? "§7" + now.name() : "");
+      this.bubble.show(title, "");
       if (c.sound) ModSounds.play(ID, SoundEvents.NOTE_BLOCK_PLING.value(), 1.4F, 0.8F);
    }
 
@@ -100,7 +99,6 @@ public final class RoomAlerts extends Feature {
       private static Config instance;
       public boolean cleared = true;
       public boolean secrets = true;
-      public boolean name = true;
       public boolean sound = true;
       public Bubble.Style bubble = style();
       public HudPos bubblePos = new HudPos(0.42F, 0.34F);

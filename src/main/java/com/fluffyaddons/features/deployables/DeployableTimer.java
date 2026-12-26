@@ -110,7 +110,7 @@ public final class DeployableTimer extends Feature {
 
    private List<Active> active = List.of();
    private final Set<Integer> warned = new HashSet<>();
-   private final Bubble warnBubble = new Bubble("✺", () -> c().bubbleStyle, () -> c().bubblePos);
+   private final Bubble warnBubble = new Bubble(() -> c().bubbleStyle, () -> c().bubblePos);
 
    private DeployableTimer() {
       super("deployables", "Deployable Timer", "HUD with the time left on your power orb / flare / wisp, and a warning before it runs out", Category.COMBAT, false);
@@ -145,7 +145,7 @@ public final class DeployableTimer extends Feature {
       HudPos bdef = new HudPos();
       bdef.copy(new Config().bubblePos);
       this.warnBubble.register("Deployable Warning", "deployable_warning", () -> this.isEnabled() && c().bubble, () -> c().save(),
-         "§d§lPlasmaflux", "expires in 20s!", bdef);
+         "§d§lPlasmaflux §c20s", "", bdef);
       Guard.hudAfter(VanillaHudElements.OVERLAY_MESSAGE, FluffyAddons.id("deployable_timer"), (g, delta) -> {
          Minecraft mc = Minecraft.getInstance();
          if (!this.isEnabled() || mc.player == null || mc.gui.screen() instanceof HudEditorScreen) {
@@ -259,7 +259,7 @@ public final class DeployableTimer extends Feature {
          ModSounds.play("deployables", SoundEvents.NOTE_BLOCK_PLING.value(), 1.0F, 0.6F);
       }
       if (c.bubble) {
-         this.warnBubble.show(name, "expires in " + a.seconds + "s!");
+         this.warnBubble.show(name + " §c" + a.seconds + "s", "");
       }
    }
 
@@ -418,7 +418,7 @@ public final class DeployableTimer extends Feature {
    }
 
    static void testWarning() {
-      INSTANCE.warnBubble.show("§d§lPlasmaflux", "expires in 20s!");
+      INSTANCE.warnBubble.show("§d§lPlasmaflux §c20s", "");
       Config c = c();
       Minecraft mc = Minecraft.getInstance();
       if (c.title) {

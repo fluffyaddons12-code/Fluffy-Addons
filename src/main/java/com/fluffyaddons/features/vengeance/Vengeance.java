@@ -231,7 +231,7 @@ public final class Vengeance extends Feature {
    private List<String> lines(boolean preview) {
       boolean stats = Opts.b(ID, "stats", true);
       if (preview) {
-         return stats ? List.of("§cVengeance: §f4.3s", "§7Last: §c14.2M", "§7Total: §c39.8M §8(3)", "§7Best: §618.6M") : List.of("§cVengeance: §f4.3s");
+         return stats ? List.of("§cVengeance: §f4.3s", "§7Last: §c14.2M", "§7Total: §c39.8M", "§7Best: §618.6M") : List.of("§cVengeance: §f4.3s");
       }
       if (this.boss == null && System.currentTimeMillis() - this.bossGone > 5000L) return List.of();
       List<String> out = new ArrayList<>(4);
@@ -243,7 +243,7 @@ public final class Vengeance extends Feature {
       if (stats) {
          if (this.procs > 0) {
             out.add("§7Last: §c" + amount(this.last));
-            out.add("§7Total: §c" + amount(this.total) + " §8(" + this.procs + ")");
+            out.add("§7Total: §c" + amount(this.total));
          }
          if (Cfg.get().best > 0L) out.add("§7Best: §6" + amount(Cfg.get().best));
       }

@@ -27,7 +27,7 @@ public final class GodPotionWarning extends Feature {
    /** Checks in a row (one a second) without the potion before it counts as over: the footer is rebuilt after a server switch. */
    private static final int GONE_CHECKS = 5;
 
-   private final Bubble bubble = new Bubble("⚗", () -> Warnings.Cfg.get().potionBubble, () -> Warnings.Cfg.get().potion);
+   private final Bubble bubble = new Bubble(() -> Warnings.Cfg.get().potionBubble, () -> Warnings.Cfg.get().potion);
    /** Minutes left at the last look, -1 when there was no potion. */
    private long left = -1;
    private int missing;
@@ -70,7 +70,7 @@ public final class GodPotionWarning extends Feature {
 
    @Override
    public void init() {
-      this.bubble.register("God Potion warning", "god_potion_warning", this::isEnabled, () -> Warnings.Cfg.get().save(), "God Potion", "30 min left", Warnings.potionPos());
+      this.bubble.register("God Potion warning", "god_potion_warning", this::isEnabled, () -> Warnings.Cfg.get().save(), "God Potion: 30 min", "", Warnings.potionPos());
       Guard.endTick(mc -> {
          if (!this.isEnabled() || mc.player == null || Ticks.now() % 20 != 0 || !Skyblock.inSkyblock()) return;
          this.check(minutesLeft());
@@ -85,7 +85,7 @@ public final class GodPotionWarning extends Feature {
       if (now == -1) {
          if (this.left < 0 || ++this.missing < GONE_CHECKS) return;
          // Far from its end it did not run out: this is another profile, or a place that hides it.
-         if (this.left <= 60) this.warn("It has run out", "§cYour God Potion has run out.");
+         if (this.left <= 60) this.warn(" ran out", "§cYour God Potion has run out.");
          this.left = -1;
          return;
       }
@@ -99,12 +99,12 @@ public final class GodPotionWarning extends Feature {
          this.warned = true;
          this.lastCall = now < LAST_CALL;
          String time = now < 1 ? "less than a minute" : now + " min";
-         this.warn(time + " left", "§eYour God Potion runs out in §6" + time + "§e.");
+         this.warn(": " + time, "§eYour God Potion runs out in §6" + time + "§e.");
       }
    }
 
    private void warn(String sub, String chat) {
-      this.bubble.show("God Potion", sub);
+      this.bubble.show("God Potion" + sub, "");
       if (Opts.b("godpotion", "chat", true)) Chat.mod(chat);
       ModSounds.play("godpotion", SoundEvents.NOTE_BLOCK_PLING.value(), 0.8F, 0.8F);
    }
@@ -114,7 +114,7 @@ public final class GodPotionWarning extends Feature {
       return new OptsScreen(parent, this, s -> s
             .slider("minutes", "Warn when less than", 5, 180, 5, 30, v -> (int) v + " min left")
             .toggle("chat", "Also write it in chat", true)
-            .button("Test", "Show", () -> this.bubble.show("God Potion", "30 min left"))
+            .button("Test", "Show", () -> this.bubble.show("God Potion: 30 min", ""))
             .bubble(Warnings.Cfg.get().potionBubble))
          .onSave(() -> Warnings.Cfg.get().save()).onReset(() -> Warnings.Cfg.get().potionBubble = Warnings.Cfg.style());
    }

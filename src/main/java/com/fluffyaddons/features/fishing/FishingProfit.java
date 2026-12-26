@@ -546,7 +546,7 @@ public final class FishingProfit extends Feature {
       PanelHud.Panel p = new PanelHud.Panel("Fishing Profit");
       if (preview) {
          p.badge = "Session";
-         return p.row("§9Emperor's Skull", "1.2M", "x3").row("§aMagmafish", "840k", "x210").row("Net profit", "2.0M", null, PanelHud.GOOD).row("Per hour", "4.1M").row("Time", "29m 10s");
+         return p.row("§9Emperor's Skull", "1.2M", "x3").row("§aMagmafish", "840k", "x210").row("Profit", "2.0M", null, PanelHud.GOOD).row("Per hour", "4.1M").row("Time", "29m 10s");
       }
       boolean total = Fishing.data().total(ID);
       FishingData.Profit d = total ? data() : session;
@@ -574,7 +574,7 @@ public final class FishingProfit extends Feature {
          else p.row("Bait and more", "-" + coins(s.spent), null, RED);
       }
       double net = Opts.b(ID, "costs", true) ? s.net() : s.gained;
-      p.row("Net profit", coins(net), null, net < 0 ? RED : PanelHud.GOOD);
+      p.row("Profit", coins(net), null, net < 0 ? RED : PanelHud.GOOD);
       if (Opts.b(ID, "hour", true) && d.seconds > 0) p.row("Per hour", coins(net * 3600 / d.seconds));
       if (Opts.b(ID, "catches", true) && d.catches > 0) p.row("Catches", Fishing.num(d.catches), coins(net / d.catches) + " each");
       if (Opts.b(ID, "time", true)) p.row("Time", Fishing.time(d.seconds), active() ? null : "paused");

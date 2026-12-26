@@ -81,9 +81,9 @@ public final class FishingBait extends Feature {
       });
       ContainerHooks.SLOT_POST.add((screen, g, slot) -> this.readSack(screen, slot));
       PanelHud.register(this, "Bait Counter", ID, 4, 84, 0xFF7FD4FF, () -> Fishing.fished(300), preview -> {
-         if (preview) return new PanelHud.Panel("Bait").row("Whale Bait", "1,204");
-         PanelHud.Panel p = new PanelHud.Panel("Bait");
-         return left < 0 ? p.note("None", 0xFFFF7B7B) : p.row(name, Fishing.num(left), null, left <= threshold() ? 0xFFFF7B7B : PanelHud.VALUE);
+         if (preview) return new PanelHud.Panel("").row("Whale Bait", "1,204");
+         PanelHud.Panel p = new PanelHud.Panel("");
+         return left < 0 ? p.note("No bait", 0xFFFF7B7B) : p.row(name, Fishing.num(left), null, left <= threshold() ? 0xFFFF7B7B : PanelHud.VALUE);
       });
    }
 
@@ -173,7 +173,7 @@ public final class FishingBait extends Feature {
    @Override
    public Screen createSettingsScreen(Screen parent) {
       return new OptsScreen(parent, this, s -> {
-         PanelHud.options(s, ID, 0xFF7FD4FF);
+         PanelHud.options(s, ID, 0);
          s.header("Alerts")
             .toggle("changed", "When the bait changes", true)
             .toggle("running", "When bait runs out", true)

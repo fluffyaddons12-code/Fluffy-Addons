@@ -176,7 +176,6 @@ public final class Powder {
          TextHud.register("Powder Tracker", "powdertracker", () -> Cfg.get().tracker, new HudPos(0.01F, 0.50F), this::isEnabled, () -> Cfg.get().save(), () -> true, () -> 60, preview -> {
             List<String> l = new ArrayList<>();
             if (!preview && (!Skyblock.inMining() || start.isEmpty() || lastChange == 0 || System.currentTimeMillis() - lastChange > 60_000L)) return l;
-            l.add("§6Powder gained");
             double hours = Math.max(1.0 / 60, activeMs / 3_600_000.0);
             for (int i = 0; i < KINDS.length; i++) {
                long gained;

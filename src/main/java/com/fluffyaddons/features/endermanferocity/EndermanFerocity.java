@@ -405,7 +405,7 @@ public final class EndermanFerocity extends Feature {
 
    private void draw(GuiGraphicsExtractor g, boolean preview) {
       String[] t = this.text(preview);
-      Bubble.draw(g, c().bubble, "⫽", t[0], t[1], 1.0F);
+      Bubble.draw(g, c().bubble, t[0], t[1], 1.0F);
    }
 
    public static final class Config {
@@ -413,7 +413,9 @@ public final class EndermanFerocity extends Feature {
       public int radius = 12;
       public List<String> sounds = new ArrayList<>(DEFAULT_SOUNDS);
       public boolean showTempo = true;
-      public boolean showSession = true;
+      /** Set once the extras below were switched off for the cleaner HUD; whoever wants them back can turn them on again. */
+      public boolean slim;
+      public boolean showSession = false;
       public boolean chatSummary = true;
       public boolean hideIdle = true;
       /** Seconds without a proc before the count resets; 0 = never. */
@@ -433,6 +435,10 @@ public final class EndermanFerocity extends Feature {
             instance = JsonConfig.load("endermanferocity", Config.class, Config::new);
             if (instance.pos == null) instance.pos = new Config().pos;
             if (instance.bubble == null) instance.bubble = defaultStyle();
+            if (!instance.slim) {
+               instance.slim = true;
+               instance.showSession = false;
+            }
             if (instance.sounds == null || instance.sounds.isEmpty()) instance.sounds = new ArrayList<>(DEFAULT_SOUNDS);
          }
          return instance;
@@ -467,8 +473,6 @@ public final class EndermanFerocity extends Feature {
          this.rows.add(new Toggle("Hide when idle", () -> c.hideIdle, v -> c.hideIdle = v));
          this.rows.add(new ColorPicker("Procs color", () -> c.bubble.titleColor, v -> c.bubble.titleColor = v));
          this.rows.add(new ColorPicker("Details color", () -> c.bubble.subColor, v -> c.bubble.subColor = v));
-         this.rows.add(new Toggle("Icon", () -> c.bubble.icon, v -> c.bubble.icon = v));
-         this.rows.add(new Toggle("Accent bar", () -> c.bubble.accent, v -> c.bubble.accent = v));
          this.rows.add(new Slider("Opacity", 0.0, 100.0, 5.0, () -> c.bubble.opacity, v -> c.bubble.opacity = (int)Math.round(v), v -> Math.round(v) + "%"));
          this.rows.add(new Toggle("Outline", () -> c.bubble.outline, v -> c.bubble.outline = v));
          this.rows.add(new Toggle("Text shadow", () -> c.bubble.textShadow, v -> c.bubble.textShadow = v));

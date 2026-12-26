@@ -129,7 +129,6 @@ public final class PickedHelpers {
             }
             if (map.isEmpty()) return List.of();
             List<String> out = new ArrayList<>();
-            out.add("§6Trophy Fish §7(§8B §7S §6G §bD§7)");
             for (Map.Entry<String, int[]> e : map.entrySet()) {
                int[] c = e.getValue();
                out.add("§f" + e.getKey() + " §8" + c[0] + " §7" + c[1] + " §6" + c[2] + " §b" + c[3]);

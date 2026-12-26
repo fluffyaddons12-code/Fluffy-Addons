@@ -265,12 +265,11 @@ public final class FishingRecords {
          int[] n = preview ? new int[]{24, 15, 9, 3} : c.sharks;
          int total = n[0] + n[1] + n[2] + n[3];
          List<String> out = new java.util.ArrayList<>(8);
-         out.add("§b§lFishing Festival");
          out.add("§7Sharks: §e" + total);
          if (Opts.b("sharkcounter", "types", true)) {
             for (int i = 3; i >= 0; i--) out.add(COLORS[i] + SHARKS[i] + "§7: §f" + n[i]);
          }
-         if (Opts.b("sharkcounter", "best", true)) out.add("§7Best: §6" + (preview ? 72 : c.bestSharks) + " §7(§6" + (preview ? 5 : c.bestGreatWhites) + " §7Great White)");
+         if (Opts.b("sharkcounter", "best", true)) out.add("§7Best: §6" + (preview ? 72 : c.bestSharks));
          if (Opts.b("sharkcounter", "time", true)) out.add(preview ? "§7Time left: §a31:20" : left > 0 ? "§7Time left: §a" + clock(left) : "§7Time left: §cended");
          return out;
       }
@@ -303,11 +302,11 @@ public final class FishingRecords {
       public void init() {
          TextHud.register("Fishing Bests", "fishingbests", () -> Cfg.get().bestsHud, new HudPos(0.01F, 0.55F), () -> this.isEnabled() && Opts.b("fishingbests", "hud", true), () -> Cfg.get().save(), () -> true, () -> 140, preview -> {
             if (preview) {
-               return List.of("§6§lFishing Bests", "§7Double Hooks: §f2 §7/ §e5", "§7Treasures: §f1 §7/ §e4", "§7Great treasures: §f0 §7/ §e2", "§7Festival sharks: §e72", "§7Festival Great Whites: §e5");
+               return List.of("§7Double Hooks: §f2 §7/ §e5", "§7Treasures: §f1 §7/ §e4", "§7Great treasures: §f0 §7/ §e2", "§7Festival sharks: §e72", "§7Festival Great Whites: §e5");
             }
             if (!holdingRod() || !Skyblock.inSkyblock()) return List.of();
             Cfg c = Cfg.get();
-            return List.of("§6§lFishing Bests",
+            return List.of(
                "§7Double Hooks: §f" + doubleStreak + " §7/ §e" + c.bestDoubleHooks,
                "§7Treasures: §f" + treasureStreak + " §7/ §e" + c.bestTreasures,
                "§7Great treasures: §f" + greatStreak + " §7/ §e" + c.bestGreatTreasures,

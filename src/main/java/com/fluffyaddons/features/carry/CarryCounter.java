@@ -133,7 +133,7 @@ public final class CarryCounter extends Feature {
       Cfg.get();
       TextHud.register("Carry Counter", "carrycounter_hud", () -> Cfg.get().pos, new HudPos(0.02F, 0.55F),
          this::isEnabled, () -> Cfg.get().save(), () -> Opts.b(ID, "box", true), () -> Opts.i(ID, "opacity", 60),
-         preview -> preview && this.hud.isEmpty() ? List.of("§bCarries", "§fSteve §8[§7Void T4§8] §b3§7/§b10 §8(12s, 28/h)", "§fAlex §8[§7Blaze T3§8] §b0§7/§b5") : this.hud);
+         preview -> preview && this.hud.isEmpty() ? List.of("§fSteve §8[§7Void T4§8] §b3§7/§b10 §8(12s, 28/h)", "§fAlex §8[§7Blaze T3§8] §b0§7/§b5") : this.hud);
       Guard.endTick(this::tick);
       ChatBus.listen((message, overlay) -> {
          if (!overlay && this.isEnabled()) this.onChat(PlainText.trimmed(message));
@@ -375,7 +375,6 @@ public final class CarryCounter extends Feature {
    private List<String> lines() {
       List<Carry> l = carries();
       List<String> out = new ArrayList<>(l.size() + 1);
-      out.add("§bCarries");
       long now = System.currentTimeMillis();
       for (Carry c : l) {
          StringBuilder sb = new StringBuilder("§f").append(c.name).append(" §8[§7").append(c.what()).append("§8] §b").append(c.done).append("§7/§b").append(c.max);

@@ -94,27 +94,31 @@ public final class CropMoney extends Feature {
 
    private static PanelHud.Panel panel(boolean preview) {
       PanelHud.Panel p = new PanelHud.Panel("Money per Hour");
-      if (preview) return p.row("Wheat", "4.2M", "compact").row("Cropie", "310K").row("Total", "4.5M", null, PanelHud.GOOD);
+      if (preview) return p.row("Wheat", "4.2M").row("Cropie", "310K").row("Total", "4.5M", null, PanelHud.GOOD);
       Crop c = Garden.crop;
       if (c == null) return null;
       double speed = Garden.speed(c);
       if (speed <= 0.0) return p.note("Farm for a few seconds", PanelHud.LABEL);
       double sum = hourly(c, speed);
-      p.row(c.label, ItemValue.shortNum(sum), Opts.b(ID, "form", true) ? FORM[(int)best(c)[1]] : null);
+      boolean more = false;
+      p.row(c.label, ItemValue.shortNum(sum), Opts.b(ID, "form", false) ? FORM[(int)best(c)[1]] : null);
       if (Opts.b(ID, "armor", true)) {
          double chance = Crop.CHANCE[c.special][Math.min(4, pieces(c.special))];
          if (chance > 0.0) {
             double v = chance / 100.0 * Garden.blocksPerSecond() * 3600.0 * price(Crop.SPECIAL[c.special]);
             sum += v;
+            more = true;
             p.row(RareCrops.pretty(Crop.SPECIAL[c.special]), ItemValue.shortNum(v));
          }
       }
       if (bountiful()) {
          double v = speed * 0.2 * 3600.0;
          sum += v;
+         more = true;
          p.row("Bountiful", ItemValue.shortNum(v));
       }
-      p.row("Total", ItemValue.shortNum(sum), null, PanelHud.GOOD);
+      // With one source the total is the line above.
+      if (more) p.row("Total", ItemValue.shortNum(sum), null, PanelHud.GOOD);
       if (Opts.b(ID, "others", true)) others(p, c);
       return p;
    }
@@ -137,7 +141,7 @@ public final class CropMoney extends Feature {
       return new OptsScreen(parent, this, s -> {
          s.dropdown("price", "Prices", new String[]{"Bazaar instant sell", "Bazaar sell offer", "NPC"}, 0)
             .toggle("replenish", "Take off crops used by Replenish", true)
-            .toggle("form", "Show which form sells best", true)
+            .toggle("form", "Show which form sells best", false)
             .toggle("armor", "Count rare crops from your armor", true)
             .toggle("others", "Compare with your other crops", true)
             .slider("shown", "Other crops shown", 1, 12, 1, 3, v -> String.valueOf(Math.round(v)))

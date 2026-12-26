@@ -896,7 +896,7 @@ public final class BurrowGuesser extends Feature {
    }
 
    private PanelHud.Panel panel(boolean preview) {
-      PanelHud.Panel p = new PanelHud.Panel("Diana Burrow");
+      PanelHud.Panel p = new PanelHud.Panel("");
       Target t = this.active;
       if (preview && t == null) {
          return p.row("Chain", "2 / 4").row("Next", "Mob", null, color(MOB)).row("Distance", "132m");
@@ -946,7 +946,7 @@ public final class BurrowGuesser extends Feature {
             .toggle("hideBurrows", "Hide burrow messages", false)
             .toggle("hideSpade", "Hide spade messages", false)
             .header("HUD");
-         PanelHud.options(s, "burrow", 14);
+         PanelHud.options(s, "burrow", 0);
       });
    }
 }

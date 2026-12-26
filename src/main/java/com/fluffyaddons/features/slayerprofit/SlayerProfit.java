@@ -594,15 +594,10 @@ public final class SlayerProfit extends Feature {
       }
       double profit = total - s.spent;
       out.add(new Object[]{"Bosses: ", String.format(Locale.ROOT, "%,d", s.bosses), c.itemColor});
-      out.add(new Object[]{"Drops: ", coins(total), c.itemColor});
-      out.add(new Object[]{"Spawn cost: ", "-" + coins(s.spent), c.itemColor});
       out.add(new Object[]{"Profit: ", coins(profit), c.totalColor});
       out.add(new Object[]{"Profit/hr: ", s.activeMs >= 60_000L ? coins(profit / (s.activeMs / 3_600_000.0)) + "/h" : "§7after 1m", c.totalColor});
       long sec = s.activeMs / 1000L;
       out.add(new Object[]{"Time: ", sec >= 3600 ? sec / 3600 + "h " + sec / 60 % 60 + "m" : sec / 60 + "m " + sec % 60 + "s", c.itemColor});
-      if (s.bosses > 0) {
-         out.add(new Object[]{"Per boss: ", coins(profit / s.bosses), c.totalColor});
-      }
       return out;
    }
 

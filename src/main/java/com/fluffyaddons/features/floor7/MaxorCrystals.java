@@ -29,7 +29,7 @@ import net.minecraft.world.item.ItemStack;
 public final class MaxorCrystals extends Feature {
    public static final MaxorCrystals INSTANCE = new MaxorCrystals();
    private static final Pattern PICKED = Pattern.compile("^(\\w{1,16}) picked up an Energy Crystal!$");
-   private final Bubble bubble = new Bubble("✦", () -> c().bubble, () -> c().bubblePos);
+   private final Bubble bubble = new Bubble(() -> c().bubble, () -> c().bubblePos);
    private int spawnTicks = -1;
    private long pickedAt = -1;
    private long lastRemind;
@@ -60,7 +60,7 @@ public final class MaxorCrystals extends Feature {
    @Override
    public void init() {
       Config.get();
-      this.bubble.register("Crystal Alerts", "maxorcrystals_bubble", this::isEnabled, () -> c().save(), "§d§lPLACE CRYSTAL", "§fYou're holding an Energy Crystal", new HudPos(0.40F, 0.30F));
+      this.bubble.register("Crystal Alerts", "maxorcrystals_bubble", this::isEnabled, () -> c().save(), "§d§lPLACE CRYSTAL", "", new HudPos(0.40F, 0.30F));
       TextHud.register("Crystal Spawn Timer", "maxorcrystals_spawn", () -> c().timerPos, new HudPos(0.47F, 0.40F),
          () -> this.isEnabled() && c().spawnTimer, () -> c().save(), () -> c().timerBox, () -> c().opacity, preview -> {
             int t = preview ? 22 : this.spawnTicks;
@@ -118,7 +118,7 @@ public final class MaxorCrystals extends Feature {
          }
          if (holding && System.currentTimeMillis() - this.lastRemind > 2500L) {
             this.lastRemind = System.currentTimeMillis();
-            this.bubble.show("§d§lPLACE CRYSTAL", "§fYou're holding an Energy Crystal");
+            this.bubble.show("§d§lPLACE CRYSTAL", "");
             if (c().sound) {
                F7Util.sound("maxorcrystals", SoundEvents.NOTE_BLOCK_PLING.value(), 1.5F, 0.6F);
             }
@@ -137,7 +137,7 @@ public final class MaxorCrystals extends Feature {
          c.pbTicks = ticks;
          c.save();
       }
-      this.bubble.show("§aCrystal placed in §e" + F7Util.secs(ticks) + "s", sub);
+      this.bubble.show("§aCrystal §e" + F7Util.secs(ticks) + "s", sub);
    }
 
    public static final class Config {

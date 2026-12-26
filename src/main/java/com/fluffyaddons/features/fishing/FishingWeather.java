@@ -58,9 +58,9 @@ public final class FishingWeather extends Feature {
          if (this.isEnabled()) this.read();
       });
       PanelHud.register(this, "Weather Timer", ID, 4, 108, 0xFF7FB8FF, () -> !this.event.isEmpty() && Fishing.here(), preview -> {
-         if (preview) return new PanelHud.Panel("Weather").row("Rain", "2m 30s", "left", 0xFF7FB8FF);
+         if (preview) return new PanelHud.Panel("").row("Rain", "2m 30s", null, 0xFF7FB8FF);
          long left = this.left();
-         return left <= 0 ? null : new PanelHud.Panel("Weather").row(this.event, (this.active ? "" : "in ") + Fishing.time(left), this.active ? "left" : null, this.active && left <= 10 ? 0xFFFF7B7B : EVENTS.getOrDefault(this.event, PanelHud.VALUE));
+         return left <= 0 ? null : new PanelHud.Panel("").row(this.event, (this.active ? "" : "in ") + Fishing.time(left), null, this.active && left <= 10 ? 0xFFFF7B7B : EVENTS.getOrDefault(this.event, PanelHud.VALUE));
       });
    }
 
@@ -121,7 +121,7 @@ public final class FishingWeather extends Feature {
    @Override
    public Screen createSettingsScreen(Screen parent) {
       return new OptsScreen(parent, this, s -> {
-         PanelHud.options(s, ID, 0xFF7FB8FF);
+         PanelHud.options(s, ID, 0);
          s.header("Alerts")
             .toggle("start", "30 seconds before it starts", true)
             .toggle("end", "10 seconds before it ends", false);

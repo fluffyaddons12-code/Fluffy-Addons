@@ -102,7 +102,7 @@ public final class FishingAlerts extends Feature {
       PanelHud.register(this, "Moby-Duck Timer", "mobyduck", 4, 60, 0xFFB57BFF, () -> this.duckEnd > 0 && Fishing.here(), preview -> {
          if (!preview && this.duckEnd == 0) return null;
          long left = preview ? 3000 : (this.duckEnd - Fishing.now()) / 1000;
-         return new PanelHud.Panel("Moby-Duck").row("Time left", left <= 5 ? "Soon" : Fishing.time(left), null, left <= 60 ? 0xFFFF7B7B : PanelHud.VALUE);
+         return new PanelHud.Panel("").row("Moby-Duck", left <= 5 ? "Soon" : Fishing.time(left), null, left <= 60 ? 0xFFFF7B7B : PanelHud.VALUE);
       });
    }
 
@@ -254,7 +254,7 @@ public final class FishingAlerts extends Feature {
             .toggle("jumper", "Puddle Jumper arrives soon", true)
             .slider("jumperTime", "Puddle Jumper alert after", 30, 60, 1, 45, v -> Math.round(v) + "s")
             .header("Moby-Duck timer");
-         PanelHud.options(s, "mobyduck", 0xFFB57BFF);
+         PanelHud.options(s, "mobyduck", 0);
       });
    }
 }

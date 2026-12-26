@@ -79,7 +79,7 @@ public final class SlayerRngMeter extends Feature {
    @Override
    public void init() {
       TextHud.register("Slayer RNG Meter", "slayer_rng_meter", () -> Data.get().pos, new HudPos(0.01F, 0.62F), this::isEnabled, () -> Data.get().save(),
-         () -> Opts.b(this.id, "box", true), () -> Opts.i(this.id, "opacity", 60), this::lines);
+         () -> Opts.b(this.id, "box", true), () -> Opts.i(this.id, "opacity", 60), this::lines).headed();
       Guard.endTick(mc -> {
          if (!this.isEnabled() || mc.player == null || Ticks.now() % 10 != 0 || !Skyblock.inSkyblock()) return;
          SlayerQuest q = SlayerQuest.read();
@@ -195,7 +195,6 @@ public final class SlayerRngMeter extends Feature {
 
    static List<String> lines(Meter m) {
       List<String> out = new ArrayList<>(3);
-      out.add("§d§lRNG Meter");
       if (m.item.isEmpty()) {
          out.add("§7Open the RNG Meter menu");
          return out;
@@ -205,8 +204,8 @@ public final class SlayerRngMeter extends Feature {
          out.add("§7Open the RNG Meter menu");
          return out;
       }
-      out.add(String.format(Locale.ROOT, "§7XP: §d%,d§7/§d%,d §e(%.1f%%)", m.stored, m.goal, Math.min(100.0, 100.0 * m.stored / m.goal)));
-      if (m.stored >= m.goal) out.add("§aFull: the next boss drops it");
+      out.add(String.format(Locale.ROOT, "§d%.1f%%", Math.min(100.0, 100.0 * m.stored / m.goal)));
+      if (m.stored >= m.goal) out.add("§aNext boss drops it");
       else if (m.gain > 0) out.add(String.format(Locale.ROOT, "§7Bosses left: §e%,d", (m.goal - m.stored + m.gain - 1) / m.gain));
       return out;
    }

@@ -24,7 +24,7 @@ import net.minecraft.world.InteractionResult;
  */
 public final class RagAxeTimer extends Feature {
    public static final RagAxeTimer INSTANCE = new RagAxeTimer();
-   private final Bubble bubble = new Bubble("⚔", () -> c().bubble, () -> c().bubblePos);
+   private final Bubble bubble = new Bubble(() -> c().bubble, () -> c().bubblePos);
    private long castAt;
    private boolean buffShown;
    private boolean endShown;
@@ -59,7 +59,7 @@ public final class RagAxeTimer extends Feature {
    @Override
    public void init() {
       Config.get();
-      this.bubble.register("Rag Axe Alerts", "ragaxe_bubble", this::isEnabled, () -> c().save(), "§6§lRAG ACTIVE", "§fStrength buff for 10s", new HudPos(0.40F, 0.12F));
+      this.bubble.register("Rag Axe Alerts", "ragaxe_bubble", this::isEnabled, () -> c().save(), "§6§lRAG ACTIVE", "", new HudPos(0.40F, 0.12F));
       TextHud.register("Rag Axe Timer", "ragaxe_hud", () -> c().pos, new HudPos(0.47F, 0.66F), () -> this.isEnabled() && c().hud, () -> c().save(),
          () -> c().box, () -> c().opacity, preview -> {
             if (preview) {
@@ -105,13 +105,13 @@ public final class RagAxeTimer extends Feature {
          if (!this.buffShown && t >= cast) {
             this.buffShown = true;
             if (c.startBubble) {
-               this.bubble.show("§6§lRAG ACTIVE", "§fStrength buff for " + Math.round(c.buffSecs) + "s");
+               this.bubble.show("§6§lRAG ACTIVE", "");
             }
          }
          if (!this.endShown && t >= cast + Math.round(c.buffSecs * 1000)) {
             this.endShown = true;
             if (c.endBubble) {
-               this.bubble.show("§c§lRAG ENDED", "§fBuff is gone");
+               this.bubble.show("§c§lRAG ENDED", "");
             }
          }
          if (t > Math.max(cast + c.buffSecs * 1000, c.cooldownSecs * 1000) + 500) {

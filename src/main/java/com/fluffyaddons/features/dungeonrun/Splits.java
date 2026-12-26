@@ -57,7 +57,7 @@ public final class Splits extends Feature {
    private static final Part TOTAL = Part.of("§aTotal");
    private static final String NECRON_END = "[BOSS] Necron: All this, for nothing...";
 
-   private final Bubble bubble = new Bubble("⌚", () -> Config.get().bubble, () -> Config.get().bubblePos);
+   private final Bubble bubble = new Bubble(() -> Config.get().bubble, () -> Config.get().bubblePos);
    private List<Part> run = List.of();
    /** When each part began: the clock and the server's tick count. 0 = not yet. */
    private long[] clock = {};
@@ -151,8 +151,7 @@ public final class Splits extends Feature {
          this.clock[i] = System.currentTimeMillis();
          this.ticks[i] = F7.serverTicks();
          if (i == end && this.clock[0] != 0L && Config.get().endBubble) {
-            long boss = this.clock[PORTAL] != 0L ? this.clock[PORTAL] : this.clock[0];
-            this.bubble.show("§a§lRun done in " + text(this.clock[end] - this.clock[0]), "§fBoss: " + text(this.clock[end] - boss));
+            this.bubble.show("§a§lRun: " + text(this.clock[end] - this.clock[0]), "");
          }
          return;
       }
@@ -205,7 +204,7 @@ public final class Splits extends Feature {
    @Override
    public void init() {
       Config.get();
-      this.bubble.register("Splits", "splits_bubble", this::isEnabled, () -> Config.get().save(), "§a§lRun done in 4m 12.30s", "§fBoss: 1m 40.20s", new HudPos(0.40F, 0.20F));
+      this.bubble.register("Splits", "splits_bubble", this::isEnabled, () -> Config.get().save(), "§a§lRun: 4m 12.30s", "", new HudPos(0.40F, 0.20F));
       TextHud.register("Splits", "splits_hud", () -> Config.get().pos, new HudPos(0.01F, 0.45F), () -> this.isEnabled() && Config.get().hud,
          () -> Config.get().save(), () -> Config.get().box, () -> Config.get().opacity, this::hud);
       Guard.endTick(mc -> {

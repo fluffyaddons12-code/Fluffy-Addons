@@ -25,7 +25,7 @@ public final class MaskTimers extends Feature {
    /** Compiled once instead of on every call (same regex as before). */
    private static final java.util.regex.Pattern RX_BONZO_SAVED = java.util.regex.Pattern.compile("^Your (\\S )?Bonzo's Mask saved your life!$");
    public static final MaskTimers INSTANCE = new MaskTimers();
-   private final Bubble bubble = new Bubble("☃", () -> c().bubble, () -> c().bubblePos);
+   private final Bubble bubble = new Bubble(() -> c().bubble, () -> c().bubblePos);
    /** Ready-at times in ms: Bonzo, Spirit, Phoenix. */
    private final long[] readyAt = new long[3];
    private final long[] invulnUntil = new long[3];
@@ -62,7 +62,7 @@ public final class MaskTimers extends Feature {
       this.invulnUntil[i] = now + invulnSecs * 1000L;
       this.used[i] = true;
       if (c().procBubble) {
-         this.bubble.show(COLORS[i] + "§l" + NAMES[i] + " Procced!", "§fBack in " + cooldownSecs + "s");
+         this.bubble.show(COLORS[i] + "§l" + NAMES[i] + " Procced!", "");
       }
    }
 
@@ -74,7 +74,7 @@ public final class MaskTimers extends Feature {
    @Override
    public void init() {
       Config.get();
-      this.bubble.register("Mask Alerts", "masktimers_bubble", this::isEnabled, () -> c().save(), "§9§lBonzo Procced!", "§fBack in 180s", new HudPos(0.40F, 0.15F));
+      this.bubble.register("Mask Alerts", "masktimers_bubble", this::isEnabled, () -> c().save(), "§9§lBonzo Procced!", "", new HudPos(0.40F, 0.15F));
       TextHud.register("Mask Timers", "masktimers_hud", () -> c().pos, new HudPos(0.01F, 0.60F), () -> this.isEnabled() && c().hud, () -> c().save(),
          () -> c().box, () -> c().opacity, preview -> {
             List<String> out = new ArrayList<>();
@@ -103,7 +103,7 @@ public final class MaskTimers extends Feature {
             if (this.used[i] && this.readyAt[i] > 0 && now >= this.readyAt[i]) {
                this.readyAt[i] = 0;
                if (c().readyBubble && this.shown(i)) {
-                  this.bubble.show(COLORS[i] + "§l" + NAMES[i] + " Ready", "§fYou're covered again");
+                  this.bubble.show(COLORS[i] + "§l" + NAMES[i] + " Ready", "");
                }
             }
          }

@@ -61,10 +61,9 @@ public final class OptimalAngles extends Feature {
          float offY = Math.abs(Mth.wrapDegrees(y - want));
          float offP = Math.abs(p - pitch(c));
          double ok = Opts.n(ID, "slack", 1.0);
-         PanelHud.Panel panel = new PanelHud.Panel("Angles");
-         panel.badge = c.label;
-         panel.row("Yaw", String.format(Locale.ROOT, "%.1f", y), num(want), offY <= ok ? PanelHud.GOOD : PanelHud.WARN);
-         panel.row("Pitch", String.format(Locale.ROOT, "%.1f", p), num(pitch(c)), offP <= ok ? PanelHud.GOOD : PanelHud.WARN);
+         PanelHud.Panel panel = new PanelHud.Panel("");
+         panel.row("Yaw", String.format(Locale.ROOT, "%.1f", y), offY <= ok ? null : "/ " + num(want), offY <= ok ? PanelHud.GOOD : PanelHud.WARN);
+         panel.row("Pitch", String.format(Locale.ROOT, "%.1f", p), offP <= ok ? null : "/ " + num(pitch(c)), offP <= ok ? PanelHud.GOOD : PanelHud.WARN);
          return panel;
       });
    }
@@ -73,7 +72,7 @@ public final class OptimalAngles extends Feature {
    public Screen createSettingsScreen(Screen parent) {
       return new OptsScreen(parent, this, s -> {
          s.slider("slack", "Green when this close", 0.1, 5.0, 0.1, 1.0, v -> String.format(Locale.ROOT, "%.1f°", v));
-         PanelHud.options(s, ID, ACCENT);
+         PanelHud.options(s, ID, 0);
          for (Crop c : Crop.ALL) {
             s.header(c.label)
                .slider("yaw" + c.name(), "Yaw", -180, 180, 0.5, c.yaw, v -> String.format(Locale.ROOT, "%.1f", v))

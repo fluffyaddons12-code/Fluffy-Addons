@@ -883,13 +883,10 @@ public final class BlazeSlayer extends Feature {
       if (preview && !this.bossFound) {
          out.add("§6§lInferno Demonlord IV" + (c.showTimer ? "  §e02:41" : ""));
          if (c.showHp) {
-            out.add("§7HP §e18.2M§7/§a50M §8(36%)" + (c.showPhase ? " §7Phase §e2/3" : ""));
+            out.add("§7HP §e18.2M§7/§a50M" + (c.showPhase ? " §7Phase §e2/3" : ""));
          }
          out.add("§7Shield §e§lAURIC §7♨5 §c✘" + (c.showNext ? " §8→ §bCrystal" : ""));
-         if (c.showNext) {
-            out.add("§7Next §b§lCRYSTAL §8- §7Swap to §fDeathripper Dagger");
-         }
-         out.add("§7Do §7Right-click §fFiredust Dagger");
+         out.add("§7Right-click §fFiredust Dagger");
          if (c.showDaggers) {
             out.add("§7Daggers §fTwilight §8[§bCrystal§8] §fFiredust §8[§8Ashen§8]");
          }
@@ -909,25 +906,20 @@ public final class BlazeSlayer extends Feature {
          if (c.showHp && !this.hp.isEmpty()) {
             String col = hpColor(this.hpFrac);
             out.add("§7HP " + col + this.hp + (this.maxHp.isEmpty() ? "" : "§7/§a" + this.maxHp)
-               + (this.hpFrac >= 0 ? String.format(Locale.ROOT, " §8(%d%%)", Math.round(this.hpFrac * 100)) : "")
                + (c.showPhase && !this.phase().isEmpty() ? " §7Phase " + this.phase() : ""));
          }
       } else {
-         out.add("§6§lInferno Demonlord §7- spawn the boss");
+         out.add("§6§lInferno Demonlord");
       }
       Target b = this.boss;
       if (b != null && b.att != null) {
          Att n = this.next(b);
          out.add(this.shieldLine("Shield", b.att, b.hits, n));
-         if (c.showNext && n != null) {
-            String na = this.action(n);
-            out.add("§7Next " + n.bold() + (na == null ? " §8- §aready" : " §8- " + na));
-         }
       }
       Target t = this.lastNearest;
       if (t != null && t.att != null) {
          String act = this.action(t.att);
-         out.add(act == null ? "§a§l✔ §aAttuned to " + t.att.color + t.att.nice : "§7Do " + act);
+         out.add(act == null ? "§aAttuned to " + t.att.color + t.att.nice : act);
       }
       if (c.showDaggers && (this.daggerAtt[0] != null || this.daggerAtt[1] != null)) {
          StringBuilder sb = new StringBuilder("§7Daggers");

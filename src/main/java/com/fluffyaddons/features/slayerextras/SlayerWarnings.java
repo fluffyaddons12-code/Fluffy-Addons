@@ -71,7 +71,7 @@ public final class SlayerWarnings extends Feature {
       }
    }
 
-   private final Bubble bubble = new Bubble("⚠", () -> Cfg.get().bubble, () -> Cfg.get().pos);
+   private final Bubble bubble = new Bubble(() -> Cfg.get().bubble, () -> Cfg.get().pos);
    private long wrongAt, brokenAt;
    /** Wither Impact casts since the last sign of XP, and when the first one was. */
    private int casts;
@@ -89,7 +89,7 @@ public final class SlayerWarnings extends Feature {
 
    @Override
    public void init() {
-      this.bubble.register("Slayer warnings", "slayer_warnings", this::isEnabled, () -> Cfg.get().save(), "Wrong slayer quest", "This is a Revenant area", new HudPos(0.40F, 0.20F));
+      this.bubble.register("Slayer warnings", "slayer_warnings", this::isEnabled, () -> Cfg.get().save(), "Wrong slayer quest", "", new HudPos(0.40F, 0.20F));
       AttackEntityCallback.EVENT.register((player, level, hand, entity, hit) -> {
          if (level.isClientSide() && this.isEnabled()) this.wrongQuest(entity);
          return InteractionResult.PASS;
@@ -142,7 +142,7 @@ public final class SlayerWarnings extends Feature {
       if (q == null || q.type() == here) return;
       this.wrongAt = now;
       String mine = SlayerQuest.NAMES[q.type()], theirs = SlayerQuest.NAMES[here];
-      this.warn("Wrong slayer quest", "This is a " + theirs + " area", "§cWrong slayer quest: you have §e" + mine + "§c, this is a §e" + theirs + "§c area.");
+      this.warn("Wrong slayer quest", "", "§cWrong slayer quest: you have §e" + mine + "§c, this is a §e" + theirs + "§c area.");
    }
 
    private void cast() {

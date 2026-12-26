@@ -47,7 +47,7 @@ public final class TwilightPoison extends Feature {
    /** Index into BOSSES of the active slayer quest, -1 = none. */
    private int activeBoss = -1;
    private boolean bossSpawned;
-   private final Bubble popup = new Bubble("☠", () -> c().popupStyle, () -> c().popupPos);
+   private final Bubble popup = new Bubble(() -> c().popupStyle, () -> c().popupPos);
 
    private TwilightPoison() {
       super("twilightpoison", "Twilight Arrow Poison", "Counts your Twilight Arrow Poison and reminds you when you're low before slayer bosses", Category.SLAYERS, false);
@@ -82,7 +82,7 @@ public final class TwilightPoison extends Feature {
       HudPos pdef = new HudPos();
       pdef.copy(new Config().popupPos);
       this.popup.register("Low Twilight Poison Popup", "twilight_poison_low", () -> this.isEnabled() && c().popup, () -> c().save(),
-         "§5§lLOW ON TWILIGHT ARROW POISON", "12 left", pdef);
+         "§5§lTwilight Poison: §f12", "", pdef);
       Guard.hudAfter(VanillaHudElements.OVERLAY_MESSAGE, FluffyAddons.id("twilight_poison_hud"), (g, delta) -> {
          if (!com.fluffyaddons.core.util.Skyblock.slayerActive()) return;
          if (this.count <= 0) return;
@@ -171,7 +171,7 @@ public final class TwilightPoison extends Feature {
    private void warn(int n) {
       Config c = c();
       if (c.popup) {
-         this.popup.show("§5§lLOW ON TWILIGHT ARROW POISON", n == 0 ? "§cNone left!" : "§f" + fmt(n) + " left");
+         this.popup.show("§5§lTwilight Poison: " + (n == 0 ? "§c0" : "§f" + fmt(n)), "");
       }
       if (c.sound) {
          ModSounds.play("twilightpoison", SoundEvents.NOTE_BLOCK_PLING.value(), 1.0F, 0.6F);

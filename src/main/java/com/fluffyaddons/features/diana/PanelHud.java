@@ -30,12 +30,11 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
-import net.minecraft.world.item.ItemStack;
 
 /**
- * The clean box the Diana HUDs (and Worm Farming) share: a title with an optional icon and view badge, an optional progress bar, then rows
+ * The clean box the Diana HUDs (and Worm Farming) share: an optional title, an optional progress bar, then rows
  * with the label on the left and the value on the right. Contents are rebuilt a few times a second, not every frame.
- * With your inventory or chat open, the badge and the Reset button can be clicked.
+ * With your inventory or chat open, the view badge and the Reset button show up and can be clicked.
  */
 public final class PanelHud {
    public static final int LABEL = 0xFFA9A1BA;
@@ -50,12 +49,12 @@ public final class PanelHud {
    public static final class Panel {
       final String title;
       public String badge;
-      ItemStack icon;
       /** 0-1, or negative for no bar. */
       public double bar = -1.0;
       public String barText = "";
       final List<Object[]> rows = new ArrayList<>();
 
+      /** @param title "" when the rows say it all */
       public Panel(String title) {
          this.title = title;
       }
@@ -102,6 +101,8 @@ public final class PanelHud {
    private final int accent;
    private Runnable badgeClick;
    private Runnable resetClick;
+   /** The inventory or chat is open, so the view badge can be clicked. It is only drawn then. */
+   private boolean open;
    private Panel cached;
    private long cachedAt;
    private int[] cachedSize;
@@ -209,11 +210,11 @@ public final class PanelHud {
       if (positions != null) JsonConfig.save("diana_huds", positions);
    }
 
-   /** Settings rows every Diana HUD has. */
+   /** Settings rows every panel has. accent = the default title color, or 0 for a panel without a title. */
    public static void options(OptsScreen s, String id, int accent) {
-      s.toggle(id + "Hud", "Show the HUD", true)
-         .color(id + "Accent", "Title color", accent)
-         .toggle(id + "Box", "Background", true)
+      s.toggle(id + "Hud", "Show the HUD", true);
+      if (accent != 0) s.color(id + "Accent", "Title color", accent);
+      s.toggle(id + "Box", "Background", true)
          .slider(id + "Opacity", "Background opacity", 10, 100, 5, 60, v -> Math.round(v) + "%");
    }
 
@@ -226,8 +227,20 @@ public final class PanelHud {
    }
 
    private Panel preview() {
+      this.open(false);
       Panel p = this.build.apply(true);
       return p == null ? new Panel("Diana") : p;
+   }
+
+   private void open(boolean now) {
+      if (this.open == now) return;
+      this.open = now;
+      this.cachedSize = null;
+   }
+
+   /** The view badge, or null while it can't be clicked. */
+   private String badge(Panel p) {
+      return this.open ? p.badge : null;
    }
 
    private Panel current() {
@@ -246,6 +259,7 @@ public final class PanelHud {
 
    private void drawPlaced(GuiGraphicsExtractor g, boolean clickable, int mx, int my) {
       Panel p = this.current();
+      this.open(clickable && this.badgeClick != null);
       this.badgeBox = null;
       this.resetBox = null;
       if (p == null) return;
@@ -401,19 +415,21 @@ public final class PanelHud {
 
    private int[] size(Panel p) {
       Font f = Minecraft.getInstance().font;
-      int w = Fonts.width(f, p.title) + (p.icon == null ? 0 : 13) + (p.badge == null ? 0 : Fonts.width(f, p.badge) + 14);
+      String badge = this.badge(p);
+      boolean head = !p.title.isEmpty() || badge != null;
+      int w = Fonts.width(f, p.title) + (badge == null ? 0 : Fonts.width(f, badge) + 14);
       for (Object[] r : p.rows) {
          int rw = Fonts.width(f, (String)r[0]);
          if (r[1] != null) rw += GAP + Fonts.width(f, (String)r[1]);
          if (r[2] != null) rw += 4 + Fonts.width(f, (String)r[2]);
          w = Math.max(w, rw);
       }
-      int h = 8;
+      int h = head ? 8 : -2;
       if (p.bar >= 0.0) {
          w = Math.max(w, 60 + Fonts.width(f, p.barText));
          h += ROW + 1;
       }
-      h += p.rows.size() * ROW + (p.rows.isEmpty() ? 0 : 3);
+      h += p.rows.size() * ROW + (p.rows.isEmpty() || !head ? 0 : 3);
       return new int[]{w + HudStyle.padX() * 2, h + HudStyle.padY() * 2};
    }
 
@@ -427,25 +443,18 @@ public final class PanelHud {
       int px = HudStyle.padX();
       int right = sz[0] - px;
       int y = HudStyle.padY();
-      int x = px;
-      if (p.icon != null) {
-         g.pose().pushMatrix();
-         g.pose().translate(x - 1, y - 2);
-         g.pose().scale(0.7F, 0.7F);
-         g.item(p.icon, 0, 0);
-         g.pose().popMatrix();
-         x += 13;
-      }
-      text(g, f, p.title, x, y, accent);
-      if (p.badge != null) {
-         int bw = Fonts.width(f, p.badge) + 6;
+      String badge = this.badge(p);
+      boolean head = !p.title.isEmpty() || badge != null;
+      if (!p.title.isEmpty()) text(g, f, p.title, px, y, accent);
+      if (badge != null) {
+         int bw = Fonts.width(f, badge) + 6;
          int bx = right - bw;
          this.badgeBox = new int[]{bx, y - 2, bw, 12};
          boolean hover = clickable && in(this.badgeBox, mx, my);
          Draw.roundFill(g, bx, y - 2, bw, 12, 3, hover ? 0x50E4DCFF : 0x24E4DCFF);
-         text(g, f, p.badge, bx + 3, y, hover ? 0xFFFFFFFF : VALUE);
+         text(g, f, badge, bx + 3, y, hover ? 0xFFFFFFFF : VALUE);
       }
-      y += ROW + 1;
+      if (head) y += ROW + 1;
       if (p.bar >= 0.0) {
          int tw = Fonts.width(f, p.barText);
          int bw = right - px - tw - 5;
@@ -455,7 +464,7 @@ public final class PanelHud {
          text(g, f, p.barText, right - tw, y, VALUE);
          y += ROW + 1;
       }
-      y += 1;
+      if (head) y += 1;
       for (Object[] r : p.rows) {
          String value = (String)r[1];
          text(g, f, (String)r[0], px, y, value == null ? (int)r[3] : LABEL);
@@ -477,7 +486,6 @@ public final class PanelHud {
          boolean hover = in(this.resetBox, mx, my);
          Draw.roundFill(g, 0, sz[1] + 2, bw, 12, 3, hover ? 0xE0552233 : com.fluffyaddons.core.ui.Theme.fade(com.fluffyaddons.core.ui.Theme.bg(), 0.9F));
          text(g, f, label, 4, sz[1] + 4, hover ? 0xFFFFFFFF : 0xFFFF7B7B);
-         if (this.badgeClick != null) text(g, f, "Click the view to change it", 1, sz[1] + 17, LABEL);
       }
    }
 

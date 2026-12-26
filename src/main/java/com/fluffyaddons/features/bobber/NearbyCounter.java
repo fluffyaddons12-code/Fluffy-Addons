@@ -133,14 +133,14 @@ public final class NearbyCounter extends Feature {
    private static List<String> build(int players, int hooks, int legion, int bobbin, boolean showPlayers, boolean showHooks) {
       boolean bonus = Opts.b(ID, "bonus", true);
       List<String> out = new ArrayList<>(2);
-      if (showPlayers) out.add(line("Legion", players, MAX_PLAYERS, "players", bonus ? legion * LEGION_PER_LEVEL : 0));
-      if (showHooks) out.add(line("Bobbin' Time", hooks, MAX_HOOKS, "hooks", bonus ? bobbin * BOBBIN_PER_LEVEL : 0));
+      if (showPlayers) out.add(line("Legion", players, MAX_PLAYERS, bonus ? legion * LEGION_PER_LEVEL : 0));
+      if (showHooks) out.add(line("Bobbin' Time", hooks, MAX_HOOKS, bonus ? bobbin * BOBBIN_PER_LEVEL : 0));
       return out;
    }
 
    /** each = bonus in percent per player or hook, 0 to leave it out. */
-   private static String line(String name, int count, int max, String unit, double each) {
-      String s = "§d" + name + ": " + (count >= max ? "§a" : "§f") + count + "§7/" + max + " " + unit;
+   private static String line(String name, int count, int max, double each) {
+      String s = "§d" + name + ": " + (count >= max ? "§a" : "§f") + count + "§7/" + max;
       return each <= 0 ? s : s + String.format(Locale.ROOT, " §b+%.1f%%", Math.min(count, max) * each);
    }
 

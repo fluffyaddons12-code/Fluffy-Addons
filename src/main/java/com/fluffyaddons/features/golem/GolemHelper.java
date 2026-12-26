@@ -328,17 +328,16 @@ public final class GolemHelper extends Feature {
    }
 
    private List<String> lines(boolean preview) {
-      if (preview) return List.of("§eEnd Stone Protector", "§fStage: " + stageText(4), "§fRises in: §a12.4s");
+      if (preview) return List.of("§fProtector: " + stageText(4), "§fRises in: §a12.4s");
       if (!this.inEnd) return List.of();
       List<String> out = new ArrayList<>(3);
-      out.add("§eEnd Stone Protector");
       if (this.fightStart > 0L) {
-         if (!this.health.isEmpty()) out.add("§fHealth: §c" + this.health + "❤");
+         if (!this.health.isEmpty()) out.add("§fProtector: §c" + this.health + "❤");
          out.add(String.format(Locale.ROOT, "§fFight: §b%.1fs", (System.currentTimeMillis() - this.fightStart) / 1000.0));
          return out;
       }
       if (this.stage < 0 || this.stage == 0 && Opts.b(ID, "hidehud", false)) return List.of();
-      out.add("§fStage: " + stageText(this.stage));
+      out.add("§fProtector: " + stageText(this.stage));
       int left = this.spawnTicks;
       if (left > 0) out.add("§fRises in: §a" + seconds(left));
       return out;

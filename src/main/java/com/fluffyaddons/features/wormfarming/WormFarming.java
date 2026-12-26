@@ -438,7 +438,7 @@ public final class WormFarming extends Feature {
       }
       if (Opts.b(ID, "showWall", true) && (preview || wall >= 0)) {
          int w = preview ? 120 : wall;
-         p.row("Wall ahead", w + " blocks", null, w <= Opts.i(ID, "wallAt", 15) ? PanelHud.WARN : PanelHud.VALUE);
+         p.row("Wall ahead", w + "m", null, w <= Opts.i(ID, "wallAt", 15) ? PanelHud.WARN : PanelHud.VALUE);
       }
       if (Opts.b(ID, "showHeat", true) && (preview || heat != -1)) {
          int h = preview ? 42 : heat;

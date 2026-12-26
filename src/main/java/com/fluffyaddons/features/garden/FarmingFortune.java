@@ -45,7 +45,7 @@ public final class FarmingFortune extends Feature {
             if (hadBonus && !bonus && Opts.b(ID, "expired", true)) Garden.alert(ID, "§cPest bonus is over", "", 0.7F);
             hadBonus = bonus;
          }
-         if (Garden.crop == null || !Opts.b(ID, "breakdown", true)) return;
+         if (Garden.crop == null || !Opts.b(ID, "breakdown", false)) return;
          parts[0] = Garden.loreFortune(Garden.tool());
          parts[1] = 0.0;
          for (ItemStack i : Garden.armor()) parts[1] += Garden.loreFortune(i);
@@ -57,10 +57,10 @@ public final class FarmingFortune extends Feature {
    }
 
    private static PanelHud.Panel panel(boolean preview) {
-      PanelHud.Panel p = new PanelHud.Panel("Farming Fortune");
+      PanelHud.Panel p = new PanelHud.Panel("");
       if (preview) {
-         p.row("Wheat", "1,642").row("Pest bonus", "+200", "12m 4s", PanelHud.GOOD);
-         if (Opts.b(ID, "breakdown", true)) p.row("Tool", "612").row("Armor", "240").row("Equipment", "110").row("Crop upgrade", "45").row("Pet, skills, other", "435");
+         p.row("Wheat fortune", "1,642").row("Pest bonus", "+200", "12m 4s", PanelHud.GOOD);
+         if (Opts.b(ID, "breakdown", false)) p.row("Tool", "612").row("Armor", "240").row("Equipment", "110").row("Crop upgrade", "45").row("Pet, skills, other", "435");
          return p;
       }
       Crop c = Garden.crop;
@@ -68,16 +68,16 @@ public final class FarmingFortune extends Feature {
       boolean live = Garden.farmingFortune >= 0 && Garden.fortuneCrop == c;
       Double all = Garden.data().fortunes.get(c);
       if (all == null) {
-         return p.note(Garden.farmingFortune < 0 ? "Turn on the Stats tab widget (/widget)" : "Break some " + c.label, PanelHud.WARN);
+         return p.note(Garden.farmingFortune < 0 ? "Farming Fortune: turn on the Stats tab widget (/widget)" : "Break some " + c.label + " to see its fortune", PanelHud.WARN);
       }
-      p.row(c.label, Garden.count(all), live ? null : "last seen", live ? PanelHud.VALUE : PanelHud.DIM);
+      p.row(c.label + " fortune", Garden.count(all), live ? null : "last seen", live ? PanelHud.VALUE : PanelHud.DIM);
       int cut = Garden.pestPenalty();
       if (cut > 0) p.row(Garden.pests + " pests", "-" + cut + "%", null, 0xFFFF7B7B);
       if (Opts.b(ID, "bonus", true) && Garden.pestWidget) {
          if (Garden.pestBonus > 0) p.row("Pest bonus", "+" + Garden.pestBonus, Garden.time((Garden.pestBonusEnd - System.currentTimeMillis()) / 1000.0), PanelHud.GOOD);
          else p.row("Pest bonus", "Inactive", null, PanelHud.DIM);
       }
-      if (Opts.b(ID, "breakdown", true)) {
+      if (Opts.b(ID, "breakdown", false)) {
          double left = all;
          String[] names = {"Tool", "Armor", "Equipment", "Crop upgrade"};
          for (int i = 0; i < names.length; i++) {
@@ -94,9 +94,9 @@ public final class FarmingFortune extends Feature {
       return new OptsScreen(parent, this, s -> {
          s.toggle("bonus", "Pest bonus and its time", true)
             .toggle("expired", "Title when the pest bonus runs out", true)
-            .toggle("breakdown", "Show where the fortune comes from", true)
+            .toggle("breakdown", "Show where the fortune comes from", false)
             .header("HUD");
-         PanelHud.options(s, ID, ACCENT);
+         PanelHud.options(s, ID, 0);
       });
    }
 }

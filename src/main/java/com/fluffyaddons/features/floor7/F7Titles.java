@@ -32,8 +32,8 @@ public final class F7Titles extends Feature {
    private static final Pattern CRYSTAL = Pattern.compile("^(\\d)/(\\d) Energy Crystals are now active!$");
    private static final Pattern ENRAGED = Pattern.compile("^⚠ (\\w+) is enraged! ⚠$");
    private static final Pattern TERMINAL = Pattern.compile("(.+) (?:activated|completed) a (terminal|device|lever)! \\((\\d)/(\\d)\\)");
-   private final Bubble bubble = new Bubble("☠", () -> c().bubble, () -> c().bubblePos);
-   private final Bubble terms = new Bubble("▣", () -> c().termBubble, () -> c().termPos);
+   private final Bubble bubble = new Bubble(() -> c().bubble, () -> c().bubblePos);
+   private final Bubble terms = new Bubble(() -> c().termBubble, () -> c().termPos);
    private long lightningEnd;
 
    private F7Titles() {
@@ -62,8 +62,8 @@ public final class F7Titles extends Feature {
    @Override
    public void init() {
       Config.get();
-      this.bubble.register("F7 Boss Titles", "f7titles_bubble", this::isEnabled, () -> c().save(), "§d§lMaxor Stunned!", "§fBeam hit", new HudPos(0.40F, 0.22F));
-      this.terms.register("F7 Terminal Titles", "f7titles_terms", this::isEnabled, () -> c().save(), "§bYou §5Terminal", "§e5§8/§a7", new HudPos(0.40F, 0.33F));
+      this.bubble.register("F7 Boss Titles", "f7titles_bubble", this::isEnabled, () -> c().save(), "§d§lMaxor Stunned!", "", new HudPos(0.40F, 0.22F));
+      this.terms.register("F7 Terminal Titles", "f7titles_terms", this::isEnabled, () -> c().save(), "§bYou §5Terminal §e5§8/§a7", "", new HudPos(0.40F, 0.33F));
       TextHud.register("Lightning Timer", "f7titles_lightning", () -> c().lightningPos, new HudPos(0.48F, 0.42F),
          () -> this.isEnabled() && c().lightning, () -> c().save(), () -> c().lightningBox, () -> c().opacity, preview -> {
             long left = preview ? 108 : this.lightningEnd - F7.serverTicks();
@@ -76,7 +76,7 @@ public final class F7Titles extends Feature {
          if (this.lightningEnd > 0 && F7.serverTicks() >= this.lightningEnd) {
             this.lightningEnd = 0;
             if (this.isEnabled() && c().lightning) {
-               Minecraft.getInstance().execute(() -> this.boss("§a§lLightning Ended!", "§fStorm can be hit again"));
+               Minecraft.getInstance().execute(() -> this.boss("§a§lLightning Ended!", ""));
             }
          }
       });
@@ -85,12 +85,12 @@ public final class F7Titles extends Feature {
             return;
          }
          switch (F7Util.text(msg)) {
-            case "[BOSS] Maxor: YOU TRICKED ME!", "[BOSS] Maxor: THAT BEAM! IT HURTS! IT HURTS!!" -> this.boss("§d§lMaxor Stunned!", "§fBeam hit");
-            case "[BOSS] Storm: Pathetic Maxor, just like expected." -> this.boss("§d§lMaxor Dead!", "§fStorm is next");
-            case "[BOSS] Storm: Oof", "[BOSS] Storm: Ouch, that hurt!" -> this.boss("§b§lStorm Crushed!", "§fPillar dropped");
-            case "[BOSS] Storm: I should have known that I stood no chance." -> this.boss("§b§lStorm Dead!", "§fGoldor is next");
-            case "[BOSS] Necron: You went further than any human before, congratulations." -> this.boss("§6§lGoldor Dead!", "§fNecron is next");
-            case "[BOSS] Necron: All this, for nothing..." -> this.boss("§c§lNecron Dead!", Dungeon.master() ? "§fWither King is next" : "§fRun complete");
+            case "[BOSS] Maxor: YOU TRICKED ME!", "[BOSS] Maxor: THAT BEAM! IT HURTS! IT HURTS!!" -> this.boss("§d§lMaxor Stunned!", "");
+            case "[BOSS] Storm: Pathetic Maxor, just like expected." -> this.boss("§d§lMaxor Dead!", "");
+            case "[BOSS] Storm: Oof", "[BOSS] Storm: Ouch, that hurt!" -> this.boss("§b§lStorm Crushed!", "");
+            case "[BOSS] Storm: I should have known that I stood no chance." -> this.boss("§b§lStorm Dead!", "");
+            case "[BOSS] Necron: You went further than any human before, congratulations." -> this.boss("§6§lGoldor Dead!", "");
+            case "[BOSS] Necron: All this, for nothing..." -> this.boss("§c§lNecron Dead!", "");
             default -> {
             }
          }
@@ -127,7 +127,7 @@ public final class F7Titles extends Feature {
          if (m.find()) {
             String cur = m.group(1);
             String max = m.group(2);
-            this.show(this.bubble, "§3§lCrystal " + (cur.equals(max) ? "§b" : "§c") + cur + "§7/§b" + max, cur.equals(max) ? "§fLaser is ready" : "§fPlace the other one", false);
+            this.show(this.bubble, "§3§lCrystal " + (cur.equals(max) ? "§b" : "§c") + cur + "§7/§b" + max, "", false);
             return true;
          }
       }
@@ -135,7 +135,7 @@ public final class F7Titles extends Feature {
          Matcher m = ENRAGED.matcher(t);
          if (m.find()) {
             String b = m.group(1);
-            this.boss((b.equals("Storm") ? "§b§l" : b.equals("Maxor") ? "§5§l" : "§c§l") + b + " Enraged!", "§fCareful");
+            this.boss((b.equals("Storm") ? "§b§l" : b.equals("Maxor") ? "§5§l" : "§c§l") + b + " Enraged!", "");
             return true;
          }
       }
@@ -143,11 +143,11 @@ public final class F7Titles extends Feature {
          return false;
       }
       if (c.gates && t.equals("The gate has been destroyed!")) {
-         this.show(this.terms, "§c§lGate Destroyed!", "§fMove up", false);
+         this.show(this.terms, "§c§lGate Destroyed!", "", false);
          return true;
       }
       if (c.gates && t.equals("The gate will open in 5 seconds!")) {
-         this.show(this.terms, "§c§lGATE!", "§fOpening in 5s", false);
+         this.show(this.terms, "§c§lGate in 5s", "", false);
          return true;
       }
       Matcher m = TERMINAL.matcher(t);
@@ -159,7 +159,7 @@ public final class F7Titles extends Feature {
       int cur = Integer.parseInt(m.group(3));
       int max = Integer.parseInt(m.group(4));
       if (c.phaseDone && cur == max) {
-         this.show(this.terms, "§a§lPhase Done!", "§f" + name + " finished the section", false);
+         this.show(this.terms, "§a§lPhase Done!", "", false);
          return true;
       }
       String clazz = "";
@@ -175,7 +175,7 @@ public final class F7Titles extends Feature {
          default -> "§cLever";
       };
       String prog = (cur * 3 >= max * 2 ? "§a" : cur * 3 >= max ? "§e" : "§c") + cur + "§8/§a" + max;
-      this.show(this.terms, col + name + " " + typeName, prog + (clazz.isEmpty() ? "" : " §7" + clazz), false);
+      this.show(this.terms, col + name + " " + typeName + " " + prog, "", false);
       return true;
    }
 

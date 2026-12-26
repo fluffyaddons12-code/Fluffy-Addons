@@ -39,7 +39,7 @@ public final class MayorPerks extends Feature {
          () -> Warnings.Cfg.get().save(), () -> true, () -> 60, preview -> {
             if (!preview) return Skyblock.inSkyblock() ? this.lines : List.of();
             return this.lines.isEmpty() ? hud("Paul", SAMPLE, "Diana", new Mayor.Perk("Mythological Ritual", "")) : this.lines;
-         });
+         }).headed();
       Guard.endTick(mc -> {
          if (!this.isEnabled() || mc.player == null || Ticks.now() % 20 != 0 || !Skyblock.inSkyblock()) return;
          String name = Mayor.name();

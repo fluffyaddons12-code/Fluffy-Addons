@@ -104,7 +104,7 @@ public final class GreenhouseTimer extends Feature {
          if (now - at < 10_000L && Opts.b(ID, "title", true)) Garden.alert(ID, "§aGreenhouse grew", "", 1.2F);
       });
       PanelHud.register(this, "Greenhouse", ID, 160, 175, ACCENT, () -> Garden.here && Garden.data().growthAt > 0L, preview ->
-         new PanelHud.Panel("Greenhouse").row("Next stage", preview ? "1h 40m" : Garden.time((Garden.data().growthAt - System.currentTimeMillis()) / 1000.0)));
+         new PanelHud.Panel("").row("Greenhouse", preview ? "1h 40m" : Garden.time((Garden.data().growthAt - System.currentTimeMillis()) / 1000.0)));
    }
 
    @Override
@@ -113,7 +113,7 @@ public final class GreenhouseTimer extends Feature {
          s.toggle("title", "Title when it grows", true)
             .toggle("colors", "Color Crop Diagnostics", true)
             .header("HUD");
-         PanelHud.options(s, ID, ACCENT);
+         PanelHud.options(s, ID, 0);
       });
    }
 }

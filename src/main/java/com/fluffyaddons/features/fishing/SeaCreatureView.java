@@ -84,7 +84,7 @@ public final class SeaCreatureView {
       }
 
       private PanelHud.Panel panel(boolean preview) {
-         PanelHud.Panel p = new PanelHud.Panel("Sea Creatures");
+         PanelHud.Panel p = new PanelHud.Panel("");
          if (preview) return p.row("§dLord Jawbus", "§a71M§f/§a100M§c❤").row("§6Thunder", "§e9.2M§f/§a35M§c❤", "§c3s immune");
          Minecraft mc = Minecraft.getInstance();
          if (mc.player == null || mc.level == null) return null;
@@ -129,7 +129,7 @@ public final class SeaCreatureView {
       @Override
       public Screen createSettingsScreen(Screen parent) {
          return new OptsScreen(parent, this, s -> {
-            PanelHud.options(s, ID, 0xFFFF5B6B);
+            PanelHud.options(s, ID, 0);
             kinds(s);
             s.slider("lines", "Lines", 1, 20, 1, 6, v -> String.valueOf(Math.round(v)))
                .toggle("new", "Sound for a new one", false);

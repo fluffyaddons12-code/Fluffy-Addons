@@ -92,8 +92,8 @@ public final class ContestHelper extends Feature {
          long now = System.currentTimeMillis();
          long at = next(now);
          boolean on = at <= now;
-         PanelHud.Panel p = new PanelHud.Panel("Jacob's Contest");
-         p.row(on ? "Ends in" : "Starts in", Garden.time((on ? at + LENGTH - now : at - now) / 1000.0), null, on ? PanelHud.GOOD : PanelHud.VALUE);
+         PanelHud.Panel p = new PanelHud.Panel("");
+         p.row(on ? "Contest ends in" : "Contest in", Garden.time((on ? at + LENGTH - now : at - now) / 1000.0), null, on ? PanelHud.GOOD : PanelHud.VALUE);
          String c = preview ? "Wheat, Carrot, Cactus" : crops.get(at);
          if (c != null) for (String crop : c.split(", ")) p.note(crop, picked(crop) ? PanelHud.GOOD : PanelHud.VALUE);
          return p;
@@ -172,7 +172,7 @@ public final class ContestHelper extends Feature {
             .toggle("medals", "Fortune needed per medal in Your Contests", true)
             .header("HUD")
             .toggle("hudGarden", "Only in the Garden", true);
-         PanelHud.options(s, ID, ACCENT);
+         PanelHud.options(s, ID, 0);
          s.header("Your crops");
          for (Crop c : Crop.ALL) s.toggle("pick" + c.name(), c.label, false);
       });

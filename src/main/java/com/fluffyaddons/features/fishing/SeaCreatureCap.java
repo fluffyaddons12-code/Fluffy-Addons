@@ -46,7 +46,7 @@ public final class SeaCreatureCap extends Feature {
       PanelHud.register(this, "Sea Creature Cap", ID, 4, 132, 0xFF5BE584, () -> this.count > 0 && Fishing.rodInHotbar() && !Fishing.trophyArmor(), preview -> {
          int n = preview ? 25 : this.count;
          long secs = preview ? 150 : (Fishing.now() - this.since) / 1000;
-         return new PanelHud.Panel("Sea Creatures").row("Alive", String.valueOf(n), null, n >= limit() ? 0xFFFF7B7B : PanelHud.VALUE)
+         return new PanelHud.Panel("").row("Sea creatures", String.valueOf(n), null, n >= limit() ? 0xFFFF7B7B : PanelHud.VALUE)
             .row("Time", Fishing.time(secs), null, secs >= OLD ? 0xFFFF7B7B : PanelHud.VALUE);
       }).onReset(this::clear);
    }
@@ -86,7 +86,7 @@ public final class SeaCreatureCap extends Feature {
    @Override
    public Screen createSettingsScreen(Screen parent) {
       return new OptsScreen(parent, this, s -> {
-         PanelHud.options(s, ID, 0xFF5BE584);
+         PanelHud.options(s, ID, 0);
          s.header("Alerts")
             .toggle("full", "No space for another sea creature", true)
             .toggle("old", "Alive for 5 minutes", true)

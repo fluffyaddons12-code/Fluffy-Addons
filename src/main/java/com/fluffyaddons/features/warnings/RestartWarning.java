@@ -21,7 +21,7 @@ public final class RestartWarning extends Feature {
    static final RestartWarning INSTANCE = new RestartWarning();
    private static final Pattern CLOSING = Pattern.compile("Server closing:? *(\\d+):(\\d+)");
 
-   private final Bubble bubble = new Bubble("⚠", () -> Warnings.Cfg.get().restartBubble, () -> Warnings.Cfg.get().restart);
+   private final Bubble bubble = new Bubble(() -> Warnings.Cfg.get().restartBubble, () -> Warnings.Cfg.get().restart);
    private Object level;
    private boolean warned, lastCall;
 
@@ -46,7 +46,7 @@ public final class RestartWarning extends Feature {
 
    @Override
    public void init() {
-      this.bubble.register("Server restart warning", "server_restart_warning", this::isEnabled, () -> Warnings.Cfg.get().save(), "Server restarting", "Closes in 1:00", Warnings.restartPos());
+      this.bubble.register("Server restart warning", "server_restart_warning", this::isEnabled, () -> Warnings.Cfg.get().save(), "Server restart in 1:00", "", Warnings.restartPos());
       Guard.endTick(mc -> {
          if (!this.isEnabled() || mc.level == null || Ticks.now() % 10 != 0) return;
          if (mc.level != this.level) {
@@ -62,7 +62,7 @@ public final class RestartWarning extends Feature {
          this.warned = true;
          this.lastCall = last;
          String time = String.format(java.util.Locale.ROOT, "%d:%02d", secs / 60, secs % 60);
-         this.bubble.show("Server restarting", "Closes in " + time);
+         this.bubble.show("Server restart in " + time, "");
          if (Opts.b("serverrestart", "chat", true)) Chat.mod("§cThis server restarts in §e" + time + "§c.");
          ModSounds.play("serverrestart", SoundEvents.NOTE_BLOCK_PLING.value(), 0.8F, 0.8F);
       });
@@ -73,7 +73,7 @@ public final class RestartWarning extends Feature {
       return new OptsScreen(parent, this, s -> s
             .slider("last", "Warn again at", 5, 60, 5, 30, v -> (int) v + "s left")
             .toggle("chat", "Also write it in chat", true)
-            .button("Test", "Show", () -> this.bubble.show("Server restarting", "Closes in 1:00"))
+            .button("Test", "Show", () -> this.bubble.show("Server restart in 1:00", ""))
             .bubble(Warnings.Cfg.get().restartBubble))
          .onSave(() -> Warnings.Cfg.get().save()).onReset(() -> Warnings.Cfg.get().restartBubble = Warnings.Cfg.style());
    }

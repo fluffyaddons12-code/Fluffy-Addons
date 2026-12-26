@@ -34,9 +34,8 @@ public final class CropMilestones extends Feature {
       Garden.use(this);
       PanelHud.register(this, "Crop Milestones", ID, 4, 60, ACCENT, () -> Garden.here && Garden.crop != null, CropMilestones::panel);
       PanelHud.register(this, "Garden Level", "gardenlevel", 4, 150, 0xFF5BE584, () -> Garden.here && Garden.data().gardenXp >= 0L, preview -> {
-         PanelHud.Panel p = new PanelHud.Panel("Garden Level");
          long[] l = Garden.level(preview ? 4000L : Garden.data().gardenXp);
-         p.badge = String.valueOf(l[0]);
+         PanelHud.Panel p = new PanelHud.Panel("Garden Level " + l[0]);
          if (l[2] == 0L) {
             // Past the last level every 10,000 experience is a step of its own.
             p.bar = l[1] % 10_000L / 10_000.0;
@@ -46,7 +45,6 @@ public final class CropMilestones extends Feature {
          }
          p.bar = l[1] / (double)l[2];
          p.barText = Math.round(p.bar * 100.0) + "%";
-         p.row("Experience", Garden.count(l[1]) + " / " + Garden.count(l[2]));
          return p;
       });
    }
@@ -71,24 +69,22 @@ public final class CropMilestones extends Feature {
    private static PanelHud.Panel panel(boolean preview) {
       Crop c = preview ? Crop.WHEAT : Garden.crop;
       if (c == null) return null;
-      PanelHud.Panel p = new PanelHud.Panel(c.label);
       Long have = preview ? Long.valueOf(2_300_000L) : Garden.data().crops.get(c);
-      if (have == null) return p.note("Open the Crop Milestones menu once", PanelHud.WARN);
+      if (have == null) return new PanelHud.Panel(c.label).note("Open the Crop Milestones menu once", PanelHud.WARN);
       int tier = c.tier(have);
       long need = c.need(tier + 1);
       long in = have - c.total(tier);
       double speed = preview ? 180.0 : Garden.speed(c);
-      p.badge = tier >= Crop.MAX_TIER ? Crop.MAX_TIER + " (+" + (tier - Crop.MAX_TIER) + ")" : String.valueOf(tier);
+      PanelHud.Panel p = new PanelHud.Panel(c.label + " " + (tier >= Crop.MAX_TIER ? Crop.MAX_TIER + " (+" + (tier - Crop.MAX_TIER) + ")" : String.valueOf(tier)));
       p.bar = in / (double)need;
       p.barText = String.format(java.util.Locale.ROOT, "%.1f%%", p.bar * 100.0);
-      p.row("To tier " + (tier + 1), Garden.count(in) + " / " + Garden.count(need));
       if (speed > 0.0) p.row("Time left", Garden.time((need - in) / speed));
       if (Opts.b(ID, "maxed", false) && tier < Crop.MAX_TIER) {
          p.row("To tier " + Crop.MAX_TIER, Garden.count(c.total(Crop.MAX_TIER) - have), speed > 0.0 ? Garden.time((c.total(Crop.MAX_TIER) - have) / speed) : null);
       }
       if (Opts.b(ID, "total", false)) p.row("Harvested", Garden.count(have));
-      if (Opts.b(ID, "speed", true) && speed > 0.0) p.row("Crops per minute", Garden.count(speed * 60.0));
-      if (Opts.b(ID, "blocks", true)) p.row("Blocks per second", String.format(java.util.Locale.ROOT, "%.1f", preview ? 19.8 : Garden.blocksPerSecond()));
+      if (Opts.b(ID, "speed", false) && speed > 0.0) p.row("Crops per minute", Garden.count(speed * 60.0));
+      if (Opts.b(ID, "blocks", false)) p.row("Blocks per second", String.format(java.util.Locale.ROOT, "%.1f", preview ? 19.8 : Garden.blocksPerSecond()));
       if (Opts.b(ID, "best", true)) best(p);
       return p;
    }
@@ -121,8 +117,8 @@ public final class CropMilestones extends Feature {
    public Screen createSettingsScreen(Screen parent) {
       return new OptsScreen(parent, this, s -> {
          s.header("Milestone")
-            .toggle("blocks", "Blocks per second", true)
-            .toggle("speed", "Crops per minute", true)
+            .toggle("blocks", "Blocks per second", false)
+            .toggle("speed", "Crops per minute", false)
             .toggle("maxed", "Crops left to the last tier", false)
             .toggle("total", "Crops harvested in all", false)
             .header("Best crops")

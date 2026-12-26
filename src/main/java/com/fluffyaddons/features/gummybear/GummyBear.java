@@ -46,7 +46,7 @@ public final class GummyBear extends Feature {
    private int tick;
    private boolean warnedSoon;
    private boolean blazeQuest;
-   private final Bubble bubble = new Bubble("✿", () -> c().bubble, () -> c().bubblePos);
+   private final Bubble bubble = new Bubble(() -> c().bubble, () -> c().bubblePos);
 
    private GummyBear() {
       super("gummybear", "Gummy Bear Timer", "Reheated Gummy Polar Bear time left, with expiring, expired and renew reminders", Category.SLAYERS, true);
@@ -92,7 +92,7 @@ public final class GummyBear extends Feature {
          g -> this.draw(g, true), () -> c().save(), () -> this.isEnabled() && c().hud));
       HudPos bdef = new HudPos();
       bdef.copy(new Config().bubblePos);
-      this.bubble.register("Gummy Bear Reminder", "gummy_bear_bubble", this::isEnabled, () -> c().save(), "§c§lGUMMY BEAR EXPIRED", "§fEat another Reheated Gummy Polar Bear", bdef);
+      this.bubble.register("Gummy Bear Reminder", "gummy_bear_bubble", this::isEnabled, () -> c().save(), "§c§lGUMMY BEAR EXPIRED", "", bdef);
       Guard.hudAfter(VanillaHudElements.OVERLAY_MESSAGE, FluffyAddons.id("gummy_bear_hud"), (g, delta) -> {
          if (!com.fluffyaddons.core.util.Skyblock.slayerActive()) return;
          Minecraft mc = Minecraft.getInstance();
@@ -141,7 +141,7 @@ public final class GummyBear extends Feature {
                this.remind("§6§lGUMMY BEAR EXPIRING", "§f" + fmt(c.remaining) + " left - renew soon");
             }
             if (before > 0L && c.remaining == 0L && c.expireAlert) {
-               this.remind("§c§lGUMMY BEAR EXPIRED", "§fEat another Reheated Gummy Polar Bear");
+               this.remind("§c§lGUMMY BEAR EXPIRED", "");
             }
          }
          if (++this.tick % 20 != 0) {
@@ -200,7 +200,7 @@ public final class GummyBear extends Feature {
       }
       boolean now = quest && blaze;
       if (now && !this.blazeQuest && c().questReminder && c().remaining <= 0L) {
-         this.remind("§c§lNO GUMMY BEAR ACTIVE", "§fEat a Reheated Gummy Polar Bear");
+         this.remind("§c§lNO GUMMY BEAR", "");
       }
       this.blazeQuest = now;
    }

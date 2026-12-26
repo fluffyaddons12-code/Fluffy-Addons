@@ -162,7 +162,7 @@ public final class MiningHelpers {
       public void init() {
          TextHud.register("Mining Events", "miningevents", () -> Cfg.get().events, new HudPos(0.01F, 0.55F), this::isEnabled, () -> Cfg.get().save(), () -> true, () -> 140, preview -> {
             List<String> out = miningEventLines();
-            if (preview) return List.of("§aNow §7(Mines): §bRaffle §7ends in §e3m 10s", "§6Next §7(Hollows): §b2x Powder §7in §e12m 30s");
+            if (preview) return List.of("§bRaffle §7(Mines) §a3m 10s", "§b2x Powder §7(Hollows) in §e12m 30s");
             return out;
          });
       }
@@ -231,7 +231,7 @@ public final class MiningHelpers {
          for (var e : running.getAsJsonArray(isl)) {
             var o = e.getAsJsonObject();
             long left = (long)(o.get("ends_at").getAsDouble() - base);
-            if (left > 0) out.add("§aNow §7(" + island(isl) + "): §b" + nice(o.get("event").getAsString()) + " §7ends in §e" + dur(left));
+            if (left > 0) out.add("§b" + nice(o.get("event").getAsString()) + " §7(" + island(isl) + ") §a" + dur(left));
          }
       }
       String best = null;
@@ -243,7 +243,7 @@ public final class MiningHelpers {
             double at = evs.getAsJsonObject(ev).get("starts_at_min").getAsDouble();
             if (at > base && at < bestAt) {
                bestAt = at;
-               best = "§6Next §7(" + island(isl) + "): §b" + nice(ev) + " §7in §e" + dur((long)(at - base));
+               best = "§b" + nice(ev) + " §7(" + island(isl) + ") in §e" + dur((long)(at - base));
             }
          }
       }

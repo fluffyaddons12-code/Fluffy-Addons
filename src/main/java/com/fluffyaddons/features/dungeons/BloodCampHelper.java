@@ -295,10 +295,10 @@ public final class BloodCampHelper extends Feature {
    }
 
    private List<String> timerLines(boolean preview) {
-      if (preview) return List.of("§cKill mobs in: §f21.00s");
+      if (preview) return List.of("§cKill mobs: §f21.00s");
       long left = this.killAt == 0L ? 0L : this.killAt - F7.serverTicks();
       if (left <= 0L || !Opts.b(ID, "killTimer", true) || !Dungeon.inClear() || !this.alerts()) return List.of();
-      return List.of(String.format(Locale.ROOT, "§cKill mobs in: §f%.2fs", left / 20.0));
+      return List.of(String.format(Locale.ROOT, "§cKill mobs: §f%.2fs", left / 20.0));
    }
 
    @Override

@@ -2,6 +2,12 @@
 # Each release starts with a line "##" + space + version. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top, BELOW these comment lines.
 
+## 1.22.08
+* Cleaner HUDs: shorter text, no icons in pop-ups, and the 300 score alert only says 300
+- Pop-ups are one short line without an icon. A second line only stays where it says something new.
+- Trackers and timers lost headings and lines that repeated something. The view name (Session, Total) shows when your inventory or chat is open.
+- Off by default now, still in each module's settings: crop speed lines, the fortune breakdown, the crown's extra lines, burrows per hour, extra DPS Meter numbers, the ferocity session count, and Limbo best and total times.
+
 ## 1.22.07
 * Jumpscare: only Foxy appears over gameplay, with the world still visible.
 - Removed the black background, tinted panel and border. Foxy now appears at 85% opacity without taking focus. Your audio, odds and disable settings stay the same.

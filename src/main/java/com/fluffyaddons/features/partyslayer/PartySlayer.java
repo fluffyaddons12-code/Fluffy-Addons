@@ -101,7 +101,7 @@ public final class PartySlayer extends Feature {
    private final Set<Integer> debugged = new HashSet<>();
    private String[] extraSplit = new String[0];
    private String extraSplitFor;
-   private final Bubble bubble = new Bubble("☠", () -> c().bubble, () -> c().bubblePos);
+   private final Bubble bubble = new Bubble(() -> c().bubble, () -> c().bubblePos);
 
    private PartySlayer() {
       super("partyslayer", "Party Slayer Alert", "Alert, ESP and tracer for your party's slayer bosses", Category.SLAYERS, false);
@@ -132,7 +132,7 @@ public final class PartySlayer extends Feature {
       HudPos bdef = new HudPos();
       bdef.copy(new Config().bubblePos);
       this.bubble.register("Party Slayer Bubble", "party_slayer_bubble", () -> this.isEnabled() && c().bubbleOn, () -> c().save(),
-         "Steve's boss spawned!", "Revenant Horror V", bdef);
+         "Steve's boss spawned!", "", bdef);
       Guard.endTick(mc -> {
          PartyTracker.wanted = this.isEnabled() && c().whose != WHOSE_EVERYONE;
          if (!this.isEnabled() || mc.player == null || mc.level == null) {
@@ -439,7 +439,7 @@ public final class PartySlayer extends Feature {
       Minecraft mc = Minecraft.getInstance();
       String boss = b.name == null ? "Slayer boss" : b.name;
       if (c.bubbleOn) {
-         this.bubble.show(b.owner + "'s boss spawned!", boss);
+         this.bubble.show(b.owner + "'s boss spawned!", "");
       }
       if (c.title) {
          mc.gui.hud.setTimes(0, 40, 10);

@@ -396,7 +396,7 @@ public final class DpsMeter extends Feature {
       Config c = c();
       String[] t = this.text(preview);
       if (c.style == 0) {
-         Bubble.draw(g, c.bubble, "⚔", t[0], t[1], 1.0F);
+         Bubble.draw(g, c.bubble, t[0], t[1], 1.0F);
          return;
       }
       Font f = Minecraft.getInstance().font;
@@ -430,9 +430,11 @@ public final class DpsMeter extends Feature {
       public int hitWindow = 700;
       public boolean countAbilities = true;
       public int abilityRadius = 10;
-      public boolean showHit = true;
-      public boolean showPeak = true;
-      public boolean showTotal = true;
+      /** Set once the extras below were switched off for the cleaner HUD; whoever wants them back can turn them on again. */
+      public boolean slim;
+      public boolean showHit = false;
+      public boolean showPeak = false;
+      public boolean showTotal = false;
       public boolean showTime = false;
       public boolean background = true;
       public Bubble.Style bubble = defaultStyle();
@@ -450,6 +452,10 @@ public final class DpsMeter extends Feature {
             instance = JsonConfig.load("dps", Config.class, Config::new);
             if (instance.pos == null) instance.pos = new Config().pos;
             if (instance.bubble == null) instance.bubble = defaultStyle();
+            if (!instance.slim) {
+               instance.slim = true;
+               instance.showHit = instance.showPeak = instance.showTotal = false;
+            }
          }
          return instance;
       }
@@ -491,8 +497,6 @@ public final class DpsMeter extends Feature {
          this.rows.add(new Toggle("Background (Simple style)", () -> c.background, v -> c.background = v));
          this.rows.add(new ColorPicker("DPS color", () -> c.bubble.titleColor, v -> c.bubble.titleColor = v));
          this.rows.add(new ColorPicker("Details color", () -> c.bubble.subColor, v -> c.bubble.subColor = v));
-         this.rows.add(new Toggle("Icon", () -> c.bubble.icon, v -> c.bubble.icon = v));
-         this.rows.add(new Toggle("Accent bar", () -> c.bubble.accent, v -> c.bubble.accent = v));
          this.rows.add(new Slider("Opacity", 0.0, 100.0, 5.0, () -> c.bubble.opacity, v -> c.bubble.opacity = (int)Math.round(v), v -> Math.round(v) + "%"));
          this.rows.add(new Toggle("Outline", () -> c.bubble.outline, v -> c.bubble.outline = v));
          this.rows.add(new Toggle("Text shadow", () -> c.bubble.textShadow, v -> c.bubble.textShadow = v));

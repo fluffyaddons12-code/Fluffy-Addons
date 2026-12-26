@@ -151,8 +151,10 @@ public final class LimboTimer extends Feature {
    public static final class Cfg {
       private static Cfg instance;
       public HudPos pos = new HudPos(0.44F, 0.12F);
-      public boolean showBest = true;
-      public boolean showTotal = true;
+      /** Set once the extras below were switched off for the cleaner HUD; whoever wants them back can turn them on again. */
+      public boolean slim;
+      public boolean showBest = false;
+      public boolean showTotal = false;
       public boolean message = true;
       public boolean sound = true;
       public boolean box = true;
@@ -165,6 +167,10 @@ public final class LimboTimer extends Feature {
          if (instance == null) {
             instance = JsonConfig.load("limbotimer", Cfg.class, Cfg::new);
             if (instance.pos == null) instance.pos = new Cfg().pos;
+            if (!instance.slim) {
+               instance.slim = true;
+               instance.showBest = instance.showTotal = false;
+            }
          }
          return instance;
       }

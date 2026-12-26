@@ -11,8 +11,6 @@ import com.fluffyaddons.core.hud.HudPos;
 import com.fluffyaddons.core.hud.HudStyle;
 import com.fluffyaddons.core.hud.PosElement;
 import com.fluffyaddons.core.ui.Colors;
-import com.fluffyaddons.core.ui.Draw;
-import com.fluffyaddons.core.ui.Theme;
 import com.fluffyaddons.core.ui.Fonts;
 import com.fluffyaddons.core.ui.FluffyScreen;
 import com.fluffyaddons.core.util.Guard;
@@ -436,56 +434,29 @@ public final class MiningAbilityAlert extends Feature {
       return t * t * t;
    }
 
-   private static final int BUBBLE_ICON = 16;
-
-   private String[] bubbleLines(String name) {
+   private String bubbleLine(String name) {
       Config c = c();
       String top = name.isEmpty() ? "Pickaxe Ability" : name;
-      return new String[]{c.bubbleUpper ? top.toUpperCase(Locale.ROOT) : top, c.bubbleSubtitle};
+      top += " ready";
+      return c.bubbleUpper ? top.toUpperCase(Locale.ROOT) : top;
    }
 
    private int[] bubbleSize() {
       Font f = Minecraft.getInstance().font;
-      String[] l = this.bubbleLines("Mining Speed Boost");
-      String name = this.bubbleName.isEmpty() ? l[0] : this.bubbleLines(this.bubbleName)[0];
-      int text = Math.max(Fonts.width(f, name), Fonts.width(f, l[1]));
-      int pad = HudStyle.padX() + 2;
-      int iconW = c().bubbleIcon ? BUBBLE_ICON + 6 : 0;
-      int bar = c().bubbleAccent ? 3 : 0;
-      boolean two = !l[1].isEmpty();
-      return new int[]{bar + pad + iconW + text + pad, two ? 30 : 20};
+      String line = this.bubbleLine(this.bubbleName.isEmpty() ? "Mining Speed Boost" : this.bubbleName);
+      return new int[]{Fonts.width(f, line) + (HudStyle.padX() + 2) * 2, 20};
    }
 
-   /** Pill-shaped bubble in the HUD style: accent stripe, round icon badge, ability name and a subtitle. {@code alpha} fades it. */
+   /** Bubble in the HUD style with the ability's name. {@code alpha} fades it. */
    private void drawBubble(GuiGraphicsExtractor g, String name, float alpha) {
       Config c = c();
       Font f = Minecraft.getInstance().font;
-      String[] l = this.bubbleLines(name);
       int[] sz = this.bubbleSize();
       int w = sz[0];
       int h = sz[1];
       int a = Math.round(alpha * 255.0F);
       HudStyle.box(g, 0, 0, w, h, Math.round(c.opacity * alpha), c.outline);
-      int accent = Theme.accent();
-      int x = 0;
-      if (c.bubbleAccent) {
-         Draw.roundFill(g, 0, 2, 3, h - 4, 1, withAlpha(accent, a));
-         x = 3;
-      }
-      x += HudStyle.padX() + 2;
-      if (c.bubbleIcon) {
-         int iy = (h - BUBBLE_ICON) / 2;
-         Draw.roundFill(g, x, iy, BUBBLE_ICON, BUBBLE_ICON, BUBBLE_ICON / 2, withAlpha(accent, Math.round(a * 0.35F)));
-         String ic = "⛏";
-         text(g, f, ic, x + (BUBBLE_ICON - Fonts.width(f, ic)) / 2 + 1, iy + 4, withAlpha(Colors.argb(c.nameColor), a), c.textShadow);
-         x += BUBBLE_ICON + 6;
-      }
-      boolean two = !l[1].isEmpty();
-      int ty = two ? 6 : HudStyle.textY(h);
-      text(g, f, l[0], x, ty, withAlpha(Colors.argb(c.nameColor), a), c.textShadow);
-      if (two) {
-         text(g, f, l[1], x, ty + 11, withAlpha(Colors.argb(c.readyColor), a), c.textShadow);
-      }
+      text(g, f, this.bubbleLine(name), HudStyle.padX() + 2, HudStyle.textY(h), withAlpha(Colors.argb(c.nameColor), a), c.textShadow);
    }
 
    private static int withAlpha(int argb, int a) {
@@ -527,10 +498,7 @@ public final class MiningAbilityAlert extends Feature {
       public int alertStyle = BUBBLE;
       public int slideFrom = 0;
       public float bubbleSeconds = 3.0F;
-      public boolean bubbleIcon = true;
-      public boolean bubbleAccent = true;
       public boolean bubbleUpper = false;
-      public String bubbleSubtitle = "is ready!";
       public HudPos bubblePos = new HudPos(0.42F, 0.18F);
 
       public static Config get() {
@@ -538,7 +506,6 @@ public final class MiningAbilityAlert extends Feature {
             instance = JsonConfig.load("abilityalert", Config.class, Config::new);
             if (instance.pos == null) instance.pos = new Config().pos;
             if (instance.bubblePos == null) instance.bubblePos = new Config().bubblePos;
-            if (instance.bubbleSubtitle == null) instance.bubbleSubtitle = "";
          }
          return instance;
       }
@@ -565,9 +532,6 @@ public final class MiningAbilityAlert extends Feature {
          this.rows.add(new Link("Move / resize bubble", () -> "Edit GUI", () -> new HudEditorScreen(this)));
          this.rows.add(new Dropdown("Slide in from", Config.SLIDES, () -> c.slideFrom, v -> c.slideFrom = v));
          this.rows.add(new Slider("Show for", 1.0, 10.0, 0.5, () -> c.bubbleSeconds, v -> c.bubbleSeconds = (float)v, v -> String.format(Locale.ROOT, "%.1fs", v)));
-         this.rows.add(new TextInput("Subtitle", "is ready!", 32, () -> c.bubbleSubtitle, v -> c.bubbleSubtitle = v));
-         this.rows.add(new Toggle("Icon", () -> c.bubbleIcon, v -> c.bubbleIcon = v));
-         this.rows.add(new Toggle("Accent stripe", () -> c.bubbleAccent, v -> c.bubbleAccent = v));
          this.rows.add(new Toggle("Uppercase name", () -> c.bubbleUpper, v -> c.bubbleUpper = v));
          this.rows.add(new Link("Preview bubble", () -> "Close menu & show", () -> {
             Config.get().save();

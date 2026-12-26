@@ -201,9 +201,8 @@ public final class MoreHelpers {
             if (t <= 0) return List.of();
             // charges in steps every 4 ticks, full after ~2.4s
             int pct = Math.min(100, t * 100 / 48);
-            int bars = pct / 10;
             String c = pct >= 100 ? "§a" : pct >= 50 ? "§e" : "§c";
-            return List.of("§fSpring: " + c + "|".repeat(bars) + "§8" + "|".repeat(10 - bars) + " " + c + pct + "%");
+            return List.of("§fSpring: " + c + pct + "%");
          });
       }
    }
@@ -251,10 +250,10 @@ public final class MoreHelpers {
             if (now > this.useAt + 3000L) this.useAt = -1;
          });
          TextHud.register("Fire Freeze", "firefreeze", () -> Cfg.get().fireFreeze, new HudPos(0.45F, 0.30F), () -> this.isEnabled() && (com.fluffyaddons.core.util.Dungeon.inDungeon()), () -> Cfg.get().save(), () -> true, () -> 80, preview -> {
-            if (preview) return List.of("§bFire Freeze in §f3.2s");
+            if (preview) return List.of("§bFire Freeze: §f3.2s");
             if (this.useAt < 0) return List.of();
             long left = this.useAt - System.currentTimeMillis();
-            return List.of(left > 0 ? "§bFire Freeze in §f" + f1(left / 1000.0) + "s" : "§a§lFIRE FREEZE NOW!");
+            return List.of(left > 0 ? "§bFire Freeze: §f" + f1(left / 1000.0) + "s" : "§a§lFIRE FREEZE NOW!");
          });
       }
    }
@@ -298,13 +297,12 @@ public final class MoreHelpers {
          });
          TextHud.register("Farming HUD", "farminghud", () -> Cfg.get().farming, new HudPos(0.01F, 0.35F), () -> this.isEnabled() && (com.fluffyaddons.core.util.Skyblock.area().contains("Garden") || com.fluffyaddons.core.util.Skyblock.area().contains("Farming") || com.fluffyaddons.core.util.Skyblock.area().contains("Barn") || com.fluffyaddons.core.util.Skyblock.area().contains("Mushroom Desert")), () -> Cfg.get().save(), () -> true, () -> 110, preview -> {
             Minecraft mc = Minecraft.getInstance();
-            if (preview) return List.of("§eFarming", "§fCrops/s: §a42.0", "§fBlocks/s: §a19.8", "§fWheat 32: §e41.5%", "§fSpeed: §b327", "§fYaw/Pitch: §7-90.0 / 3.0", "§fCounter: §e1,234,567");
+            if (preview) return List.of("§fCrops/s: §a42.0", "§fBlocks/s: §a19.8", "§fWheat 32: §e41.5%", "§fSpeed: §b327", "§fYaw/Pitch: §7-90.0 / 3.0", "§fCounter: §e1,234,567");
             if (mc.player == null || this.total < 0) return List.of();
             long sum = 0;
             for (long g : this.gains) sum += g;
             double speed = mc.player.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED) * 1000;
             List<String> out = new ArrayList<>();
-            out.add("§eFarming");
             out.add("§fCrops/s: §a" + f1(sum / (double) this.gains.length));
             out.add("§fSpeed: §b" + Math.round(speed));
             out.add("§fYaw/Pitch: §7" + f1(net.minecraft.util.Mth.wrapDegrees(mc.player.getYRot())) + " / " + f1(mc.player.getXRot()));
@@ -338,7 +336,6 @@ public final class MoreHelpers {
             List<String> out = new ArrayList<>();
             for (int i = 0; i < side.size(); i++) {
                if (Skyblock.strip(side.get(i)).contains("Jacob's Contest")) {
-                  out.add("§e§lJacob's Contest");
                   for (int j = i + 1; j < Math.min(side.size(), i + 4); j++) {
                      String l = side.get(j).trim();
                      if (Skyblock.strip(l).isBlank()) break;
@@ -349,7 +346,7 @@ public final class MoreHelpers {
             }
             this.lines = out;
          });
-         TextHud.register("Jacob's Contest", "jacobcontest", () -> Cfg.get().jacob, new HudPos(0.01F, 0.55F), this::isEnabled, () -> Cfg.get().save(), () -> true, () -> 120, preview -> preview ? List.of("§e§lJacob's Contest", "§eWheat §a12m 30s", "§6GOLD §fwith §e48,213") : this.lines);
+         TextHud.register("Jacob's Contest", "jacobcontest", () -> Cfg.get().jacob, new HudPos(0.01F, 0.55F), this::isEnabled, () -> Cfg.get().save(), () -> true, () -> 120, preview -> preview ? List.of("§eWheat §a12m 30s", "§6GOLD §fwith §e48,213") : this.lines);
       }
    }
 

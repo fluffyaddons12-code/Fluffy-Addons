@@ -72,7 +72,7 @@ public final class FarmingSpeed extends Feature {
          Crop c = preview ? Crop.WHEAT : Garden.crop;
          if (c == null || mc.player == null) return null;
          int now = preview ? c.speed : speed(mc);
-         return new PanelHud.Panel("Speed").row(c.label, String.valueOf(now), String.valueOf(want(c)), now == want(c) ? PanelHud.GOOD : PanelHud.WARN);
+         return new PanelHud.Panel("").row("Speed", String.valueOf(now), now == want(c) ? null : "/ " + want(c), now == want(c) ? PanelHud.GOOD : PanelHud.WARN);
       });
    }
 
@@ -81,7 +81,7 @@ public final class FarmingSpeed extends Feature {
       return new OptsScreen(parent, this, s -> {
          s.toggle("warn", "Title when farming at a wrong speed", true)
             .toggle("boots", "Only with Rancher's Boots on", true);
-         PanelHud.options(s, ID, ACCENT);
+         PanelHud.options(s, ID, 0);
          s.header("Speeds");
          for (Crop c : Crop.ALL) s.slider("speed" + c.name(), c.label, 10, 500, 1, c.speed, v -> String.valueOf(Math.round(v)));
       });

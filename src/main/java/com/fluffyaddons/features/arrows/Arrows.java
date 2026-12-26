@@ -51,7 +51,7 @@ public final class Arrows extends Feature {
    private boolean holdingBow;
    /** True once the low warning fired; re-armed when the count goes back above the threshold. */
    private boolean warned;
-   private final Bubble popup = new Bubble("➶", () -> c().popupStyle, () -> c().popupPos);
+   private final Bubble popup = new Bubble(() -> c().popupStyle, () -> c().popupPos);
 
    private Arrows() {
       super("arrows", "Arrows", "HUD with your quiver's arrow count and type, and a popup when you're running low", Category.COMBAT, false);
@@ -86,7 +86,7 @@ public final class Arrows extends Feature {
       HudPos pdef = new HudPos();
       pdef.copy(new Config().popupPos);
       this.popup.register("Low Arrows Popup", "arrows_low", () -> this.isEnabled() && c().popup, () -> c().save(),
-         "§c§lLOW ARROWS", "Flint Arrow: 64 left", pdef);
+         "§c§lFlint Arrow: 64", "", pdef);
       Guard.hudAfter(VanillaHudElements.OVERLAY_MESSAGE, FluffyAddons.id("arrows_hud"), (g, delta) -> {
          Minecraft mc = Minecraft.getInstance();
          if (!this.isEnabled() || !c().hud || mc.player == null || mc.gui.screen() instanceof HudEditorScreen || !this.shouldShow()) {
@@ -194,9 +194,8 @@ public final class Arrows extends Feature {
 
    private void warn(String name, int n) {
       Config c = c();
-      String sub = n == 0 ? name + ": none left!" : name + ": " + fmt(n) + " left";
       if (c.popup) {
-         this.popup.show(n == 0 ? "§c§lOUT OF ARROWS" : "§c§lLOW ARROWS", sub);
+         this.popup.show(n == 0 ? "§c§lOut of arrows" : "§c§l" + name + ": " + fmt(n), "");
       }
       if (c.sound) {
          ModSounds.play("arrows", SoundEvents.NOTE_BLOCK_PLING.value(), 1.0F, 0.6F);

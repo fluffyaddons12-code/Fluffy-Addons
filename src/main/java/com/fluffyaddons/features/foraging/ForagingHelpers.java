@@ -138,9 +138,11 @@ public final class ForagingHelpers {
                   String p = Skyblock.strip(l);
                   if (p.contains("Whispers") || p.contains("HOTF") || p.contains("Forest Essence")) out.add(l.trim());
                }
-               if (!out.isEmpty()) out.add(0, "§2Heart of the Forest");
+            } else if (out.size() > 1) {
+               // The widget's own heading.
+               out.remove(0);
             }
-            if (out.isEmpty() && preview) return List.of("§2Heart of the Forest", "§7Forest Whispers: §b12,345");
+            if (out.isEmpty() && preview) return List.of("§7Forest Whispers: §b12,345");
             return out;
          });
       }

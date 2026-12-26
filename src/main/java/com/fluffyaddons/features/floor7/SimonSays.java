@@ -55,7 +55,7 @@ public final class SimonSays extends Feature {
    }
 
    private final List<BlockPos> solution = new ArrayList<>();
-   private final Bubble bubble = new Bubble("◉", () -> c().bubble, () -> c().bubblePos);
+   private final Bubble bubble = new Bubble(() -> c().bubble, () -> c().bubblePos);
    private boolean skipOver;
    private int sequence;
    private int stage;
@@ -104,7 +104,7 @@ public final class SimonSays extends Feature {
    @Override
    public void init() {
       Config.get();
-      this.bubble.register("Simon Says Alerts", "simonsays_bubble", this::isEnabled, () -> c().save(), "§c§lSS BROKE!", "§fThe device was reset", new HudPos(0.40F, 0.25F));
+      this.bubble.register("Simon Says Alerts", "simonsays_bubble", this::isEnabled, () -> c().save(), "§c§lSS BROKE!", "", new HudPos(0.40F, 0.25F));
       TextHud.register("Simon Says Progress", "simonsays_progress", () -> c().progressPos, new HudPos(0.45F, 0.55F),
          () -> this.isEnabled() && c().progress, () -> c().save(), () -> c().progressBox, () -> c().opacity, preview -> {
             int s = preview ? 3 : this.stage;
@@ -241,7 +241,7 @@ public final class SimonSays extends Feature {
             this.resetSolver();
             String secs = F7Util.secs(F7.serverTicks() - this.startTick);
             if (c().timeBubble) {
-               this.bubble.show("§a§lSIMON SAYS DONE", "§fTook §e" + secs + "s");
+               this.bubble.show("§a§lSS DONE §e" + secs + "s", "");
             }
          }
       }
@@ -272,7 +272,7 @@ public final class SimonSays extends Feature {
                   if (c.restartChat) {
                      Chat.command("pc SS Started Again!");
                   }
-                  this.bubble.show("§a§lSS STARTED", "§fThe device is running again");
+                  this.bubble.show("§a§lSS STARTED", "");
                }
             }
             return;
@@ -293,7 +293,7 @@ public final class SimonSays extends Feature {
          if (c.alertSound) {
             F7Util.sound("simonsays", SoundEvents.ANVIL_LAND, 0.5F, 1.0F);
          }
-         this.bubble.show("§c§lSS BROKE!", "§fThe device was reset");
+         this.bubble.show("§c§lSS BROKE!", "");
          if (c.breakChat) {
             Chat.command("pc SS Broke!");
          }

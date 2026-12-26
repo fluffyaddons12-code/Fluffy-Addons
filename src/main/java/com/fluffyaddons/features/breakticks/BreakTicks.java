@@ -414,9 +414,9 @@ public final class BreakTicks extends Feature {
       int left = preview ? Integer.MIN_VALUE : countdownLeft();
       if (c.countdown && left != Integer.MIN_VALUE) {
          int total = Math.max(1, countTicks + c.offset);
-         out.add(new String[]{top, left <= 0 ? "§a0/" + total + " BREAK" : left + "/" + total + " ticks"});
+         out.add(new String[]{top, left <= 0 ? "§a0/" + total + " BREAK" : left + "/" + total});
       } else if (c.countdown && preview) {
-         out.add(new String[]{top, "37/" + t + " ticks"});
+         out.add(new String[]{top, "37/" + t});
       } else {
          out.add(new String[]{top, t + " ticks" + (c.showMs ? " §7(" + t * 50 + "ms)" : "")});
       }

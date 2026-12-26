@@ -112,18 +112,13 @@ public final class PestPlots extends Feature {
    }
 
    private static PanelHud.Panel panel(boolean preview) {
-      PanelHud.Panel p = new PanelHud.Panel("Pests");
-      if (preview) {
-         p.badge = "5";
-         return p.row("Plot", "4").row("Plot", "12").row("Last spawn", "3m ago");
-      }
+      if (preview) return new PanelHud.Panel("5 pests").row("Plot 4", "here", null, PanelHud.GOOD).row("Plot 12", "96m").row("Last spawn", "3m ago");
+      PanelHud.Panel p = new PanelHud.Panel(Garden.pests == 0 ? "No pests" : Garden.pests == 1 ? "1 pest" : Garden.pests + " pests");
       if (!Garden.pestWidget) p.note("Turn on the Pests tab widget (/widget)", PanelHud.WARN);
-      p.badge = String.valueOf(Garden.pests);
       List<Integer> all = plots();
       all.sort(java.util.Comparator.comparingDouble(PestPlots::distance));
       int here = Garden.plotHere();
       for (int plot : all) p.row(plot == 0 ? "Barn" : "Plot " + Garden.plotName(plot), plot == here ? "here" : Math.round(Math.sqrt(distance(plot))) + "m", null, plot == here ? PanelHud.GOOD : PanelHud.VALUE);
-      if (Garden.pests == 0) p.note("No pests", PanelHud.GOOD);
       if (Opts.b(ID, "last", true) && lastSpawn > 0L) p.row("Last spawn", Garden.time((System.currentTimeMillis() - lastSpawn) / 1000.0) + " ago");
       return p;
    }

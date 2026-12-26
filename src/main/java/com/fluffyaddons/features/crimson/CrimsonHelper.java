@@ -56,9 +56,11 @@ public final class CrimsonHelper extends Feature {
                String p = Skyblock.strip(l);
                if (p.contains("Reputation") && !out.contains(l.trim())) out.add(l.trim());
             }
-            out.addAll(TabLines.widget("Faction Quests"));
+            List<String> quests = TabLines.widget("Faction Quests");
+            // Without its heading.
+            if (quests.size() > 1) out.addAll(quests.subList(1, quests.size()));
          }
-         if (out.isEmpty() && preview) return List.of("§cMage Reputation: §e3,250", "§6Faction Quests:", "§a✔ §fKill 10 Smolders", "§c✖ §fFish up a Lava Horse");
+         if (out.isEmpty() && preview) return List.of("§cMage Reputation: §e3,250", "§a✔ §fKill 10 Smolders", "§c✖ §fFish up a Lava Horse");
          return out;
       });
    }

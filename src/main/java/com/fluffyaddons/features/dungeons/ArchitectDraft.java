@@ -21,7 +21,7 @@ public final class ArchitectDraft extends Feature {
    private static final Pattern USED = Pattern.compile("^You used the Architect's First Draft to reset (.+?)!$");
    private static final String MESSAGE = "Architect's First Draft used: {puzzle} was reset";
 
-   private final Bubble bubble = new Bubble("✎", () -> Config.get().bubble, () -> Config.get().bubblePos);
+   private final Bubble bubble = new Bubble(() -> Config.get().bubble, () -> Config.get().bubblePos);
 
    private ArchitectDraft() {
       super("architectdraft", "Architect Draft", "Tells your party which puzzle you reset when you use an Architect's First Draft", Category.DUNGEONS, false);
@@ -52,7 +52,7 @@ public final class ArchitectDraft extends Feature {
    @Override
    public void init() {
       this.bubble.register("Architect Draft", "architectdraft_bubble", () -> this.isEnabled() && Config.get().screen, () -> Config.get().save(),
-         "§b§lDraft Used!", "§fWater Board was reset", new HudPos(0.40F, 0.28F));
+         "§b§lDraft Used!", "", new HudPos(0.40F, 0.28F));
       ChatBus.listen((message, overlay) -> {
          if (overlay || !this.isEnabled()) return;
          String line = PlainText.trimmed(message);
@@ -64,7 +64,7 @@ public final class ArchitectDraft extends Feature {
 
    private void announce(String puzzle) {
       Config c = Config.get();
-      if (c.screen) this.bubble.show("§b§lDraft Used!", "§f" + puzzle + " was reset");
+      if (c.screen) this.bubble.show("§b§lDraft Used!", "");
       // Alone in a dungeon there is no party to tell, and Hypixel would answer with an error.
       if (c.party && Dungeon.teammates().size() > 1) {
          String text = c.message == null || c.message.isBlank() ? MESSAGE : c.message;

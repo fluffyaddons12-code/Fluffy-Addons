@@ -112,7 +112,7 @@ public final class ShardTracker extends Feature {
       });
       this.commands();
       Forest.hud(this, "Shard Tracker", 0.01F, 0.7F, preview -> {
-         if (preview) return List.of("§dShard Tracker", "§fBirries§7: §e12§7/48", "§fChill§7: §a24§7/24");
+         if (preview) return List.of("§fBirries§7: §e12§7/48", "§fChill§7: §a24§7/24");
          if (!Skyblock.inSkyblock()) return List.of();
          long now = System.currentTimeMillis();
          if (now - this.cachedAt > 300L) {
@@ -173,7 +173,6 @@ public final class ShardTracker extends Feature {
          if (value > 0.0) out.add("§7Worth: §6" + ItemValue.shortNum(value));
       }
       if (hidden > 0) out.add("§8+" + hidden + " more");
-      if (!out.isEmpty()) out.add(0, "§dShard Tracker");
       return out;
    }
 

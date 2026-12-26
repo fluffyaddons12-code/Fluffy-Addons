@@ -154,7 +154,7 @@ public final class Rift {
             int s = preview ? 754 : secondsLeft;
             if (s < 0 || (!preview && (System.currentTimeMillis() - timeSeenAt > 5000L || !inRift()))) return List.of();
             String c = s <= Cfg.get().warnSeconds ? "§c" : s <= 180 ? "§e" : "§a";
-            return List.of("§5ф Rift Time: " + c + (s / 60) + "m " + (s % 60) + "s");
+            return List.of("§5Rift: " + c + (s / 60) + "m " + (s % 60) + "s");
          });
       }
    }
@@ -186,7 +186,7 @@ public final class Rift {
             double hours = Math.max(1.0 / 60, (System.currentTimeMillis() - motesStartAt) / 3_600_000.0);
             List<String> l = new ArrayList<>();
             l.add("§dMotes: §f" + fmt(now));
-            l.add("§7Gained: §a+" + fmt(gained) + " §7(" + fmt(Math.round(preview ? 9600 : gained / hours)) + "/h)");
+            l.add("§a+" + fmt(gained) + " §7(" + fmt(Math.round(preview ? 9600 : gained / hours)) + "/h)");
             return l;
          });
       }
@@ -211,9 +211,7 @@ public final class Rift {
          TextHud.register("Effigy Status", "effigystatus", () -> Cfg.get().effigies, new HudPos(0.01F, 0.50F), this::isEnabled, () -> Cfg.get().save(), () -> true, () -> 60, preview -> {
             String e = preview ? "§c⧯§c⧯§7⧯§c⧯§7⧯§c⧯" : effigies;
             if (e.isEmpty() || (!preview && !inRift())) return List.of();
-            int up = 0;
-            for (int i = 0; i + 2 < e.length(); i++) if (e.startsWith("§c⧯", i)) up++;
-            return List.of("§cEffigies: " + e + " §7(" + up + " up)");
+            return List.of("§cEffigies: " + e);
          });
       }
    }

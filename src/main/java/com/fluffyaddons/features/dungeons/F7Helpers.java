@@ -432,9 +432,8 @@ public final class F7Helpers {
          });
          TextHud.register("Blessings", "blessings", () -> Cfg.get().blessings, new HudPos(0.01F, 0.30F), this::isEnabled, () -> Cfg.get().save(), () -> true, () -> 90, preview -> {
             List<String> out = new ArrayList<>();
-            if (preview) return List.of("§6Blessings", "§cPower §f5", "§aLife §f3", "§bWisdom §f2");
+            if (preview) return List.of("§cPower §f5", "§aLife §f3", "§bWisdom §f2");
             if (!Dungeon.inDungeon() || this.totals.isEmpty()) return out;
-            out.add("§6Blessings");
             String[][] cols = {{"Power", "§c"}, {"Life", "§a"}, {"Wisdom", "§b"}, {"Stone", "§7"}, {"Time", "§e"}};
             for (String[] c : cols) {
                Integer v = this.totals.get(c[0]);

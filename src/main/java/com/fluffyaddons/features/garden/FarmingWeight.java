@@ -64,9 +64,9 @@ public final class FarmingWeight extends Feature {
          if (!busy && now >= nextAt) load();
       });
       PanelHud.register(this, "Farming Weight", ID, 4, 30, ACCENT, () -> Garden.here && (Garden.crop != null || !Opts.b(ID, "tool", true)), preview -> {
-         PanelHud.Panel p = new PanelHud.Panel("Farming Weight");
-         if (weight < 0.0 && !preview) return p.note(error.isEmpty() ? "Loading..." : error, error.isEmpty() ? PanelHud.LABEL : PanelHud.WARN);
-         p.row("Weight", String.format(Locale.ROOT, "%,.2f", preview ? 1234.56 : weight + extra));
+         PanelHud.Panel p = new PanelHud.Panel("");
+         if (weight < 0.0 && !preview) return p.note("Farming weight: " + (error.isEmpty() ? "loading..." : error), error.isEmpty() ? PanelHud.LABEL : PanelHud.WARN);
+         p.row("Farming weight", String.format(Locale.ROOT, "%,.2f", preview ? 1234.56 : weight + extra));
          Crop c = Garden.crop;
          if (c != null && Garden.speed(c) > 0.0 && Opts.b(ID, "hour", true)) p.row("Per hour", String.format(Locale.ROOT, "%.2f", Garden.speed(c) * 3600.0 / c.weight));
          return p;
@@ -123,7 +123,7 @@ public final class FarmingWeight extends Feature {
             .toggle("hour", "Weight per hour", true)
             .button("Ask for it again", "Refresh", () -> nextAt = 0L)
             .header("HUD");
-         PanelHud.options(s, ID, ACCENT);
+         PanelHud.options(s, ID, 0);
       });
    }
 }

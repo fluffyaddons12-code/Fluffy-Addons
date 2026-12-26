@@ -30,7 +30,7 @@ public final class SkyblockKick extends Feature {
       "There was a problem joining SkyBlock, try again in a moment!",
       "You were spawned in Limbo."
    };
-   private final Bubble bubble = new Bubble("⏏", () -> c().bubble, () -> c().bubblePos);
+   private final Bubble bubble = new Bubble(() -> c().bubble, () -> c().bubblePos);
    private long rejoinAt;
    private long warpAt;
 
@@ -64,11 +64,11 @@ public final class SkyblockKick extends Feature {
    @Override
    public void init() {
       Config.get();
-      this.bubble.register("Skyblock Kick Alerts", "sbkick_bubble", this::isEnabled, () -> c().save(), "§a§lYou can rejoin!", "§fRun /play sb", new HudPos(0.40F, 0.10F));
+      this.bubble.register("Skyblock Kick Alerts", "sbkick_bubble", this::isEnabled, () -> c().save(), "§a§lYou can rejoin!", "", new HudPos(0.40F, 0.10F));
       TextHud.register("Skyblock Kick", "sbkick_hud", () -> c().pos, new HudPos(0.45F, 0.30F), () -> this.isEnabled() && c().kickTimer, () -> c().save(),
          () -> c().box, () -> c().opacity, preview -> {
             long left = preview ? 42000 : this.rejoinAt - System.currentTimeMillis();
-            return left > 0 ? List.of("§cRejoin SkyBlock in §f" + secs(left)) : List.of();
+            return left > 0 ? List.of("§cRejoin: §f" + secs(left)) : List.of();
          });
       TextHud.register("Warp Cooldown", "sbkick_warp", () -> c().warpPos, new HudPos(0.45F, 0.34F), () -> this.isEnabled() && c().warpTimer, () -> c().save(),
          () -> c().box, () -> c().opacity, preview -> {
@@ -84,7 +84,7 @@ public final class SkyblockKick extends Feature {
             if (s.equals(k)) {
                this.rejoinAt = System.currentTimeMillis() + Math.round(c().kickSeconds * 1000);
                if (c().kickBubble) {
-                  this.bubble.show("§c§lKicked from SkyBlock", "§fRejoin in " + Math.round(c().kickSeconds) + "s");
+                  this.bubble.show("§c§lKicked from SkyBlock", "");
                }
                return;
             }
@@ -100,7 +100,7 @@ public final class SkyblockKick extends Feature {
          if (this.rejoinAt > 0 && System.currentTimeMillis() >= this.rejoinAt) {
             this.rejoinAt = 0;
             if (this.isEnabled() && c().readyBubble) {
-               this.bubble.show("§a§lYou can rejoin!", "§fRun /play sb");
+               this.bubble.show("§a§lYou can rejoin!", "");
                com.fluffyaddons.features.floor7.F7Util.sound("skyblockkick", SoundEvents.NOTE_BLOCK_PLING.value(), 1.5F, 0.7F);
             }
          }

@@ -126,7 +126,7 @@ public final class RareCrops extends Feature {
    }
 
    private static PanelHud.Panel panel(boolean preview) {
-      PanelHud.Panel p = new PanelHud.Panel("Rare Crops");
+      PanelHud.Panel p = new PanelHud.Panel("");
       p.badge = VIEWS[data().view == 1 ? 1 : 0];
       if (preview) return p.row("Cropie", "12").row("Fermento", "3").row("Dicer rare", "8").row("Worth", "1.4M", null, PanelHud.GOOD);
       Counts c = data().view == 1 ? data().total : session;
@@ -150,7 +150,7 @@ public final class RareCrops extends Feature {
             p.row(e.getKey(), Garden.count(e.getValue()));
          }
       }
-      if (crops.isEmpty() && c.dicer.isEmpty()) return p.note("No drops yet", PanelHud.DIM);
+      if (crops.isEmpty() && c.dicer.isEmpty()) return p.note("No rare crops yet", PanelHud.DIM);
       if (Opts.b(ID, "worth", true) && worth > 0.0) p.row("Worth", ItemValue.shortNum(worth), null, PanelHud.GOOD);
       return p;
    }
@@ -162,7 +162,7 @@ public final class RareCrops extends Feature {
             .toggle("worth", "What the drops are worth", true)
             .slider("shown", "Rare crops shown", 1, 20, 1, 6, v -> String.valueOf(Math.round(v)))
             .header("HUD");
-         PanelHud.options(s, ID, ACCENT);
+         PanelHud.options(s, ID, 0);
          PanelHud.clickRow(s, "Session or Total");
       });
    }

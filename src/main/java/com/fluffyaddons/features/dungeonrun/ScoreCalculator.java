@@ -90,7 +90,7 @@ public final class ScoreCalculator extends Feature {
       int sidebarScore = -1;
    }
 
-   private final Bubble bubble = new Bubble("★", () -> Config.get().bubble, () -> Config.get().bubblePos);
+   private final Bubble bubble = new Bubble(() -> Config.get().bubble, () -> Config.get().bubblePos);
    private Run run = new Run();
    /** The world the run is in. Every run is a new one, also when you requeue straight from the last. */
    private Object level;
@@ -371,13 +371,13 @@ public final class ScoreCalculator extends Feature {
       int total = over ? this.run.finalScore : s.total();
       Config c = Config.get();
       List<String> lines = new ArrayList<>(4);
-      lines.add("§eScore: " + (total >= S_PLUS ? "§a" + total + " §a(S+)" : total >= S ? "§e" + total + " §e(S)" : "§c" + total));
+      lines.add("§eScore: " + (total >= S_PLUS ? "§a" + total : total >= S ? "§e" + total : "§c" + total));
       if (c.breakdown && !over) {
          lines.add("§7Secrets §f" + s.secrets + " §7Rooms §f" + s.rooms);
          lines.add("§7Skill §f" + s.skill + " §7Speed §f" + s.speed + " §7Bonus §f" + s.bonus);
       }
       int missing = c.secretsNeeded && !preview && !over ? this.secretsMissing(s) : 0;
-      if (missing > 0) lines.add("§7Secrets for 300: §b" + missing);
+      if (missing > 0) lines.add("§b" + missing + " §7more secrets");
       return lines;
    }
 
@@ -386,7 +386,7 @@ public final class ScoreCalculator extends Feature {
       if (!(score == S ? c.alert270 : c.alert300)) return;
       String colour = score == S ? "§e" : "§a";
       String screen = (score == S ? c.screen270 : c.screen300).replace('&', '§').trim();
-      if (!Skyblock.strip(screen).isBlank()) this.bubble.show(screen, score == S ? "§fS rank reached" : "§fS+ reached");
+      if (!Skyblock.strip(screen).isBlank()) this.bubble.show(screen, "");
       if (c.chatAlert) {
          int secs = this.run.seconds;
          Chat.mod(colour + score + " score §freached in §6" + (secs < 60 ? "" : secs / 60 + "m ") + secs % 60 + "s" + floorName());
@@ -431,7 +431,7 @@ public final class ScoreCalculator extends Feature {
    @Override
    public void init() {
       Config.get();
-      this.bubble.register("Score Alerts", "scorecalc_bubble", this::isEnabled, () -> Config.get().save(), "§a§l300 Score!", "§fS+ reached", new HudPos(0.40F, 0.18F));
+      this.bubble.register("Score Alerts", "scorecalc_bubble", this::isEnabled, () -> Config.get().save(), "§a§l300", "", new HudPos(0.40F, 0.18F));
       TextHud.register("Dungeon Score", "scorecalc_hud", () -> Config.get().pos, new HudPos(0.01F, 0.30F), () -> this.isEnabled() && Config.get().hud,
          () -> Config.get().save(), () -> Config.get().box, () -> Config.get().opacity, this::hud);
       Guard.endTick(mc -> {
@@ -460,8 +460,8 @@ public final class ScoreCalculator extends Feature {
       public boolean partyChat = false;
       public Boolean party270;
       public Boolean party300;
-      public String screen270 = "&e&l270 Score!";
-      public String screen300 = "&a&l300 Score!";
+      public String screen270 = "&e&l270";
+      public String screen300 = "&a&l300";
       public String partyText270 = "270 score reached!";
       public String partyText300 = "300 score reached!";
       /** For when Hypixel's election page doesn't show the perk (Jerry's Perkpocalypse). */
@@ -481,8 +481,8 @@ public final class ScoreCalculator extends Feature {
             if (instance.bubblePos == null) instance.bubblePos = d.bubblePos;
             if (instance.party270 == null) instance.party270 = instance.partyChat;
             if (instance.party300 == null) instance.party300 = instance.partyChat;
-            if (instance.screen270 == null) instance.screen270 = d.screen270;
-            if (instance.screen300 == null) instance.screen300 = d.screen300;
+            if (instance.screen270 == null || instance.screen270.equals("&e&l270 Score!")) instance.screen270 = d.screen270;
+            if (instance.screen300 == null || instance.screen300.equals("&a&l300 Score!")) instance.screen300 = d.screen300;
             if (instance.partyText270 == null) instance.partyText270 = d.partyText270;
             if (instance.partyText300 == null) instance.partyText300 = d.partyText300;
          }
@@ -514,12 +514,12 @@ public final class ScoreCalculator extends Feature {
          this.rows.add(new Toggle("First death has a Spirit pet", () -> c.spiritPet, v -> c.spiritPet = v));
          this.rows.add(new Header("At 270 score"));
          this.rows.add(new Toggle("270 alert", () -> c.alert270, v -> c.alert270 = v));
-         this.rows.add(new TextInput("Text on screen", "&e&l270 Score!", 60, () -> c.screen270, v -> c.screen270 = v));
+         this.rows.add(new TextInput("Text on screen", "&e&l270", 60, () -> c.screen270, v -> c.screen270 = v));
          this.rows.add(new Toggle("Send to party chat", () -> c.party270, v -> c.party270 = v));
          this.rows.add(new TextInput("Party message", "270 score reached!", 100, () -> c.partyText270, v -> c.partyText270 = v));
          this.rows.add(new Header("At 300 score"));
          this.rows.add(new Toggle("300 alert", () -> c.alert300, v -> c.alert300 = v));
-         this.rows.add(new TextInput("Text on screen", "&a&l300 Score!", 60, () -> c.screen300, v -> c.screen300 = v));
+         this.rows.add(new TextInput("Text on screen", "&a&l300", 60, () -> c.screen300, v -> c.screen300 = v));
          this.rows.add(new Toggle("Send to party chat", () -> c.party300, v -> c.party300 = v));
          this.rows.add(new TextInput("Party message", "300 score reached!", 100, () -> c.partyText300, v -> c.partyText300 = v));
          this.rows.add(new Header("Both alerts"));

@@ -56,9 +56,16 @@ public final class TextHud {
    /** Extra space under a title line, for the hairline. */
    private static final int TITLE_GAP = 5;
 
-   /** Whether the first line is a heading over the rest (no "label: value" of its own). */
-   private static boolean titled(List<String> l) {
-      return l.size() >= 3 && l.getFirst().indexOf(':') < 0 && !l.get(1).isEmpty();
+   private boolean heading;
+
+   /** The first line is a heading over the rest: a hairline goes under it. Only for HUDs that make no sense without one. */
+   public TextHud headed() {
+      this.heading = true;
+      return this;
+   }
+
+   private boolean titled(List<String> l) {
+      return this.heading && l.size() >= 3;
    }
 
    int[] size(boolean preview) {
