@@ -36,7 +36,16 @@ public final class LyricsTranslation {
    private static volatile String forLang = "";
    /** Translation per lyric line (same index), null for lines with none; null array = nothing to show. */
    private static volatile String[] result;
-   private static long retryAt;
+   /** 0 = done, MAX_VALUE = in progress, otherwise when to try again. */
+   private static volatile long retryAt;
+   private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("FluffyAddons/Translate");
+   /** Finished translations by language and line ("" = nothing to show), so another copy of a song needs no new request. */
+   private static final java.util.Map<String, String> DONE = java.util.Collections.synchronizedMap(new java.util.LinkedHashMap<>() {
+      @Override
+      protected boolean removeEldestEntry(java.util.Map.Entry<String, String> e) {
+         return this.size() > 2000;
+      }
+   });
 
    private LyricsTranslation() {
    }
@@ -60,19 +69,36 @@ public final class LyricsTranslation {
       List<Lyrics.Line> ls = Lyrics.lines();
       String code = code(lang);
       boolean same = ls == forLines && code.equals(forLang);
-      if (same && (result != null || System.currentTimeMillis() < retryAt)) {
+      if (same && (retryAt == 0L || System.currentTimeMillis() < retryAt)) {
          return;
       }
-      if (same && retryAt == 0L) {
-         return; // done: same language as the song, nothing to show
+      // Auto sync swaps between copies of the same words: show what is already known straight away.
+      String[] known = new String[ls.size()];
+      boolean all = true;
+      for (int i = 0; i < ls.size(); i++) {
+         String s = sent(ls.get(i));
+         if (s != null) {
+            String t = DONE.get(code + '\n' + s);
+            all &= t != null;
+            known[i] = t == null || t.isEmpty() ? null : t;
+         }
       }
       forLines = ls;
       forLang = code;
-      result = null;
-      retryAt = Long.MAX_VALUE; // in progress
+      result = known;
+      retryAt = all ? 0L : Long.MAX_VALUE;
+      if (all) {
+         return;
+      }
       Thread th = new Thread(() -> run(ls, code), "Fluffy Lyrics Translate");
       th.setDaemon(true);
       th.start();
+   }
+
+   /** The text of a line as it is sent to the translator, or null for a line with nothing to translate. */
+   private static String sent(Lyrics.Line l) {
+      String s = l.text().replace('\n', ' ').trim();
+      return !l.instrumental() && !s.isEmpty() && s.chars().anyMatch(Character::isLetter) ? s : null;
    }
 
    private static void run(List<Lyrics.Line> ls, String code) {
@@ -80,9 +106,8 @@ public final class LyricsTranslation {
          List<Integer> idx = new ArrayList<>();
          List<String> texts = new ArrayList<>();
          for (int i = 0; i < ls.size(); i++) {
-            Lyrics.Line l = ls.get(i);
-            String s = l.text().replace('\n', ' ').trim();
-            if (!l.instrumental() && !s.isEmpty() && s.chars().anyMatch(Character::isLetter)) {
+            String s = sent(ls.get(i));
+            if (s != null) {
                idx.add(i);
                texts.add(s);
             }
@@ -117,21 +142,24 @@ public final class LyricsTranslation {
                }
             }
          }
-         boolean any = false;
+         int shown = 0;
          for (int k = 0; k < texts.size(); k++) {
             String t = tr.get(texts.get(k));
             t = t == null ? "" : t.trim();
             // Skip lines that come back unchanged (names, "oh oh").
             if (!t.isEmpty() && !norm(t).equals(norm(texts.get(k)))) {
                out[idx.get(k)] = t;
-               any = true;
+               shown++;
             }
+            DONE.put(code + '\n' + texts.get(k), out[idx.get(k)] == null ? "" : t);
          }
+         LOG.info("Lyrics to {}: song language \"{}\", {} of {} lines translated", code, song, shown, texts.size());
          if (ls == forLines && code.equals(forLang)) {
-            result = any ? out : null;
+            result = out;
             retryAt = 0L;
          }
       } catch (Exception e) {
+         LOG.warn("Lyrics translation to {} failed, trying again in 30 s: {}", code, e.toString());
          if (ls == forLines && code.equals(forLang)) {
             retryAt = System.currentTimeMillis() + 30000L;
          }

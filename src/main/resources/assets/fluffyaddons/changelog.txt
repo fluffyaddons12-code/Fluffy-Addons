@@ -2,6 +2,11 @@
 # Each release starts with a line "##" + space + version. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top, BELOW these comment lines.
 
+## 1.23.02
+* Music Display: translated lyrics stay up when Auto sync changes the lyrics' timing
+- Music Display: translations no longer blink out and reload when Auto sync switches to another copy of the lyrics, and a replayed song shows them at once.
+- Music Display: the game log now says what the translator did with each song, or why it failed.
+
 ## 1.23.01
 * Mogblock: a slayer boss kill no longer starts mog mode again after it ran out
 - Mogblock: killing your slayer boss puts the timer back to full only while mog mode is still running. The boss spawning still starts it.
