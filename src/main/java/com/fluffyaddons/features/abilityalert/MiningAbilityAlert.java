@@ -18,8 +18,10 @@ import com.fluffyaddons.core.util.Guard;
 import com.fluffyaddons.core.util.ItemData;
 import com.fluffyaddons.core.util.PlainText;
 import com.fluffyaddons.core.util.Skyblock;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
@@ -34,21 +36,25 @@ import net.minecraft.world.item.ItemStack;
 
 /**
  * Mining Ability Alert: a big title and a sound when your pickaxe ability is ready again, plus an optional
- * cooldown HUD. The cooldown starts when chat says you used the ability, its length comes from your pickaxe /
- * drill lore ("Cooldown: 120s"), and Hypixel's "on cooldown for Ns" message re-syncs it.
+ * cooldown HUD. Only the Heart of the Mountain pickaxe abilities count. The tab list widget says which one is selected
+ * and how long is left; without it, chat and the pickaxe / drill lore say which one it is, and the cooldown starts when
+ * chat says you used it, with the length from that lore (or the ability's base cooldown).
  */
 public final class MiningAbilityAlert extends Feature {
    public static final MiningAbilityAlert INSTANCE = new MiningAbilityAlert();
    private static final Pattern USED = Pattern.compile("You used your (.+?) Pickaxe Ability!");
-   private static final Pattern ON_COOLDOWN = Pattern.compile("on cooldown for (\\d+)s");
+   /** Only the pickaxe message: items and weapons say "This ability is on cooldown", which must not count. */
+   private static final Pattern ON_COOLDOWN = Pattern.compile("^Your pickaxe ability is on cooldown for ((?:\\d+\\s*[hms]\\s*)+)", Pattern.CASE_INSENSITIVE);
+   private static final Pattern SELECTED = Pattern.compile("^You selected (.+?) as your Pickaxe Ability", Pattern.CASE_INSENSITIVE);
    private static final Pattern LORE_ABILITY = Pattern.compile("Ability: (.+?)(?:\\s{2,}|\\s+RIGHT CLICK|$)");
-   private static final Pattern LORE_COOLDOWN = Pattern.compile("Cooldown: (\\d+)s");
+   private static final Pattern LORE_COOLDOWN = Pattern.compile("Cooldown: ((?:\\d+\\s*[hms]\\s*)+)");
    /** Tab widget line under "Pickaxe Ability:", e.g. "Mining Speed Boost: Available" or "Pickobulus: 1m 4s". */
    private static final Pattern TAB_ABILITY = Pattern.compile("^\\s*([A-Za-z' ]+?):\\s*(Available|READY|(?:\\d+\\s*[hms]\\s*)+)\\s*$", Pattern.CASE_INSENSITIVE);
    private static final Pattern TIME_PART = Pattern.compile("(\\d+)\\s*([hms])", Pattern.CASE_INSENSITIVE);
    private static final Pattern TAB_AREA = Pattern.compile("^\\s*Area:\\s*(.+)$");
-   private static final List<String> ABILITIES = List.of(
-      "Mining Speed Boost", "Pickobulus", "Maniac Miner", "Gemstone Infusion", "Sheer Force", "Anomalous Desire", "Hazardous Miner", "Vein Seeker", "Mining Fiesta"
+   /** Every pickaxe ability and its base cooldown in seconds (at level 1), used until the tab or lore gives the real one. */
+   private static final Map<String, Integer> ABILITIES = Map.of(
+      "Mining Speed Boost", 120, "Pickobulus", 60, "Maniac Miner", 120, "Tunnel Vision", 120, "Gemstone Infusion", 120, "Sheer Force", 120
    );
    /** Sidebar sub-zones of the Dwarven Mines, Crystal Hollows, Glacite Tunnels and Mineshafts that don't name their island. */
    private static final List<String> MINING_ZONES = List.of(
@@ -65,7 +71,8 @@ public final class MiningAbilityAlert extends Feature {
    private static String tabIsland = "";
 
    private String ability = "";
-   private int cooldownSec;
+   /** Cooldown seen in a tool's lore, per ability. */
+   private final Map<String, Integer> loreCooldowns = new HashMap<>();
    /** System time the ability is ready again; 0 = ready / unknown. */
    private long readyAt;
    private long usedAt;
@@ -167,21 +174,31 @@ public final class MiningAbilityAlert extends Feature {
       Matcher used = USED.matcher(plain);
       if (used.find()) {
          this.ability = used.group(1);
-         int secs = this.cooldownSec > 0 ? this.cooldownSec : 120;
+         String known = known(this.ability);
+         int secs = this.loreCooldowns.getOrDefault(this.ability, known == null ? 120 : ABILITIES.get(known));
          this.usedAt = System.currentTimeMillis();
          this.readyAt = this.usedAt + secs * 1000L;
          return;
       }
       Matcher cd = ON_COOLDOWN.matcher(plain);
       if (cd.find()) {
-         this.readyAt = System.currentTimeMillis() + Integer.parseInt(cd.group(1)) * 1000L;
+         this.readyAt = System.currentTimeMillis() + seconds(cd.group(1)) * 1000L;
+         return;
+      }
+      Matcher selected = SELECTED.matcher(plain);
+      if (selected.find()) {
+         String name = known(selected.group(1));
+         if (name != null && !name.equals(this.ability)) {
+            this.ability = name;
+            this.readyAt = 0L;
+            this.tabCooling = false;
+         }
          return;
       }
       if (plain.endsWith(" is now available!")) {
          String name = plain.substring(0, plain.length() - " is now available!".length()).trim();
-         String fmt = ItemData.formatted(message);
-         // Hypixel's own line is gold name + green text; also accept any known ability name in case the colours change.
-         if (!name.isEmpty() && (fmt.startsWith("§6") || ABILITIES.stream().anyMatch(n -> n.equalsIgnoreCase(name)))) {
+         // Only pickaxe abilities: other items announce their abilities the same way.
+         if (known(name) != null || (!name.isEmpty() && name.equals(this.ability))) {
             this.ability = name;
             this.readyAt = 0L;
             this.alert(name);
@@ -243,7 +260,7 @@ public final class MiningAbilityAlert extends Feature {
          // Widget header not found (tab sorted differently): take any line naming a known ability with a timer.
          for (String l : lines) {
             Matcher m = TAB_ABILITY.matcher(l);
-            if (m.find() && ABILITIES.stream().anyMatch(n -> n.equalsIgnoreCase(m.group(1).trim()))) {
+            if (m.find() && known(m.group(1)) != null) {
                abilityLine = l;
                break;
             }
@@ -271,16 +288,7 @@ public final class MiningAbilityAlert extends Feature {
          return;
       }
       this.tabCooling = true;
-      long secs = 0;
-      Matcher t = TIME_PART.matcher(state);
-      while (t.find()) {
-         int n = Integer.parseInt(t.group(1));
-         switch (Character.toLowerCase(t.group(2).charAt(0))) {
-            case 'h' -> secs += n * 3600L;
-            case 'm' -> secs += n * 60L;
-            default -> secs += n;
-         }
-      }
+      int secs = seconds(state);
       // Tab updates about once a second; only correct drift larger than that so the HUD counts down smoothly.
       if (secs > 0 && Math.abs(secs - this.remaining()) > 1) {
          this.readyAt = System.currentTimeMillis() + secs * 1000L;
@@ -303,27 +311,54 @@ public final class MiningAbilityAlert extends Feature {
       if (st.isEmpty()) {
          return false;
       }
-      String name = null;
-      int cd = -1;
-      for (String line : ItemData.lore(st)) {
-         String l = Skyblock.strip(line).trim();
-         Matcher a = LORE_ABILITY.matcher(l);
-         if (name == null && a.find()) {
-            name = a.group(1).trim();
-         }
-         Matcher m = LORE_COOLDOWN.matcher(l);
-         if (cd < 0 && m.find()) {
-            cd = Integer.parseInt(m.group(1));
-         }
-      }
-      if (name == null || cd < 0) {
+      List<String> lore = ItemData.lore(st);
+      if (lore.stream().noneMatch(line -> line.contains("Breaking Power"))) {
          return false;
       }
-      if (this.ability.isEmpty() || this.readyAt == 0L) {
-         this.ability = name;
+      String name = null;
+      for (String line : lore) {
+         String l = Skyblock.strip(line).trim();
+         Matcher a = LORE_ABILITY.matcher(l);
+         if (a.find()) {
+            // The cooldown that counts is the one under a pickaxe ability, not under anything else the tool does.
+            name = known(a.group(1));
+            if (name != null && (this.ability.isEmpty() || this.readyAt == 0L)) {
+               this.ability = name;
+            }
+            continue;
+         }
+         Matcher m = LORE_COOLDOWN.matcher(l);
+         if (name != null && m.find()) {
+            this.loreCooldowns.put(name, seconds(m.group(1)));
+            return true;
+         }
       }
-      this.cooldownSec = cd;
-      return true;
+      return false;
+   }
+
+   /** The pickaxe ability with this name, or null when it isn't one. */
+   private static String known(String name) {
+      for (String n : ABILITIES.keySet()) {
+         if (n.equalsIgnoreCase(name.trim())) {
+            return n;
+         }
+      }
+      return null;
+   }
+
+   /** "2m", "1m 48s" or "47s" in seconds. */
+   private static int seconds(String text) {
+      int secs = 0;
+      Matcher t = TIME_PART.matcher(text);
+      while (t.find()) {
+         int n = Integer.parseInt(t.group(1));
+         switch (Character.toLowerCase(t.group(2).charAt(0))) {
+            case 'h' -> secs += n * 3600;
+            case 'm' -> secs += n * 60;
+            default -> secs += n;
+         }
+      }
+      return secs;
    }
 
    private int remaining() {
@@ -341,7 +376,7 @@ public final class MiningAbilityAlert extends Feature {
       if (n.contains("pickaxe") || n.contains("drill") || n.contains("gauntlet") || n.contains("pickonimbus")) return true;
       for (String line : ItemData.lore(st)) {
          String l = Skyblock.strip(line);
-         if (l.contains("Breaking Power") || LORE_ABILITY.matcher(l.trim()).find() && l.contains("RIGHT CLICK") && n.contains("pick")) return true;
+         if (l.contains("Breaking Power")) return true;
       }
       return false;
    }
