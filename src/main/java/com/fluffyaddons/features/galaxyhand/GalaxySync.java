@@ -170,7 +170,11 @@ public final class GalaxySync {
       a.add(Palette.rgb(s.color3));
       a.add(s.design);
       a.add(s.patternSize);
-      a.add(s.glow);
+      a.add(s.light());
+      for (float v : s.option()) {
+         a.add(v);
+      }
+      a.add(s.outlineWidth);
       return a;
    }
 
@@ -206,6 +210,14 @@ public final class GalaxySync {
          s.glow = a.get(20).getAsFloat();
       }
       s.clamp();
+      if (a.size() > 24) {
+         s.glowOn = true;
+         for (int i = 0; i < 3; i++) {
+            s.option()[i] = a.get(21 + i).getAsFloat();
+         }
+         s.outlineWidth = a.get(24).getAsFloat();
+         s.clamp();
+      }
       return s;
    }
 

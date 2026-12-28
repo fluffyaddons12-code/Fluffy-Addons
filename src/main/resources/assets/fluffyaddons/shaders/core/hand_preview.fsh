@@ -9,6 +9,7 @@ layout(std140) uniform PreviewConfig {
     vec4 D;
     vec4 Own;     // the player's own colours, glow brightness
     vec4 Info;    // 0 = whole picture, 1 = one tile per design, 2 = a hand; width / height; tiles across; tiles down
+    vec4 Options[12];   // each design's own three settings, line width
 };
 
 #define GALAXY_ASPECT Info.y
@@ -32,6 +33,7 @@ float quad(vec2 p, vec2 a, vec2 b, vec2 c, vec2 d) {
 
 void main() {
     galaxy_packed = Own.rgb;
+    gOpt = Options[galaxy_design(A)].xyz;
     vec2 v = texCoord * 2.0 - 1.0;
     if (Info.x < 0.5) {
         fragColor = vec4(galaxy_color_at(v * vec2(Info.y, 1.0), A, B, C, D), 1.0);
@@ -43,6 +45,7 @@ void main() {
         vec2 f = (at - cell) * 2.0 - 1.0;
         vec4 one = A;
         one.x = float(galaxy_style(A)) + 32.0 * (cell.x + cell.y * Info.z);
+        gOpt = Options[clamp(int(cell.x + cell.y * Info.z), 0, 11)].xyz;
         fragColor = vec4(galaxy_color_at(vec2(f.x * Info.y, -f.y) * 0.50 + vec2(0.35, -0.25), one, B, C, D), 1.0);
         return;
     }
@@ -60,8 +63,8 @@ void main() {
         glow = g_hue_rotate(vec3(0.95, 0.42, 0.90), A.z * 0.6);
         line = mix(vec3(1.0), glow, 0.3);
     }
-    float light = exp(-abs(all) / 9.0) * Own.a * C.z;
-    float edge = (1.0 - smoothstep(0.8, 1.8, abs(all))) * C.z * min(D.w, 1.0);
+    float light = exp(-abs(all) / 9.0) * Own.a;
+    float edge = (1.0 - smoothstep(Options[0].w * 0.4, Options[0].w * 0.4 + 1.0, abs(all))) * C.z * min(D.w, 1.0);
     float in_ = 1.0 - smoothstep(-0.5, 0.5, all);
     col = g_lit(col, glow, light * 0.35);
     vec3 outer = mix(glow, line, clamp(light - 0.6, 0.0, 0.6));

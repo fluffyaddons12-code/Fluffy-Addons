@@ -3,7 +3,6 @@ package com.fluffyaddons.features.galaxyhand;
 import com.fluffyaddons.FluffyAddons;
 import com.fluffyaddons.core.ui.Palette;
 import com.mojang.blaze3d.buffers.Std140Builder;
-import com.mojang.blaze3d.buffers.Std140SizeCalculator;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.pipeline.TextureTarget;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -26,7 +25,7 @@ import org.slf4j.LoggerFactory;
  * menu asks for it, at most 30 times a second.
  */
 public final class HandPreview {
-   private static final int CONFIG_SIZE = new Std140SizeCalculator().putVec4().putVec4().putVec4().putVec4().putVec4().putVec4().get();
+   private static final int CONFIG_SIZE = (6 + GalaxySettings.DESIGN_NAMES.length) * 16;
    private static final RenderPipeline PIPELINE = RenderPipeline.builder()
       .withLocation(FluffyAddons.id("pipeline/hand_preview"))
       .withVertexShader("core/screenquad")
@@ -35,6 +34,7 @@ public final class HandPreview {
       .withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
       .withColorTargetState(ColorTargetState.DEFAULT)
       .build();
+   private static final float[] NORMAL = {1, 1, 1};
    private static final int ACROSS = 4;
    private static final int DOWN = (GalaxySettings.DESIGN_NAMES.length + ACROSS - 1) / ACROSS;
    private static final int TILE_W = 160;
@@ -127,13 +127,17 @@ public final class HandPreview {
       float aspect = tiles ? (float)TILE_W / TILE_H : (float)this.w / this.h;
       float yaw = this.kind == 0 ? (float)(this.time / 600.0) : 0.3F;
       try (MappedView view = this.config.currentBuffer().map(false, true)) {
-         Std140Builder.intoBuffer(view.data())
+         Std140Builder to = Std140Builder.intoBuffer(view.data())
             .putVec4(HandMotion.look(s), tiles ? 1 : s.brightness, (float)this.time + 20, s.vaporOpacity)
             .putVec4(1, yaw, 0.5F, s.effects ? 1 : 0)
             .putVec4(s.starDensity, (float)GalaxyData.vaporAngle01(s), s.outline ? 1 : 0, 1)
             .putVec4(s.twinkle ? s.twinkleBrightness : 0, tiles ? 1 : s.patternSize, s.starDrift, s.outlineBrightness)
-            .putVec4(Palette.rgb(s.color1) & 0xFFFFFF, Palette.rgb(s.color2) & 0xFFFFFF, Palette.rgb(s.color3) & 0xFFFFFF, s.glow)
+            .putVec4(Palette.rgb(s.color1) & 0xFFFFFF, Palette.rgb(s.color2) & 0xFFFFFF, Palette.rgb(s.color3) & 0xFFFFFF, s.light())
             .putVec4(this.kind, aspect, ACROSS, DOWN);
+         for (int i = 0; i < GalaxySettings.DESIGN_NAMES.length; i++) {
+            float[] o = i < s.options.length ? s.options[i] : NORMAL;
+            to.putVec4(o[0], o[1], o[2], s.outlineWidth);
+         }
       }
       try (RenderPass pass = RenderSystem.getDevice().createCommandEncoder()
             .createRenderPass(() -> "Fluffy hand preview", this.target.getColorTextureView(), Optional.empty())) {

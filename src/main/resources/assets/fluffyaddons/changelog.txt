@@ -3,9 +3,14 @@
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top, BELOW these comment lines.
 
 ## 1.23.07
+* Hand Customization: separate looks for hand and items, settings for every design, and an outline that works next to the glow
 * Hand Customization: designs are no longer broken up into squares, and they turn with your camera right away
 - Hand Customization: on many graphics cards the pictures were cut into squares that did not fit together, worst on Fire, Galaxy and Smoke. Every design is whole again.
 - Hand Customization: the pattern on your hand and item no longer trails behind when you turn or look around. It moves on the same frame as your camera.
+- Hand Customization: "Separate look for items" gives your hand and your items their own design, colors, outline and glow.
+- Hand Customization: every design has settings of its own, like flame height, bolt width, crystal size or hole size, right under the designs.
+- Hand Customization: the plain outline and the glow are two switches now, so you can use either or both. The outline has a width slider, and stays sharp on top of the glow.
+- Hand Customization: Fire has new, smoother flames.
 
 ## 1.23.06
 * Hand Customization: the glowing outline follows every pixel of your item, with any texture pack

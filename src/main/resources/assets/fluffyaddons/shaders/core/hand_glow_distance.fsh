@@ -18,8 +18,8 @@ void main() {
         fragColor = vec4(near.r < 0.5 ? 1.0 : 0.0, near.r < 0.5 ? 0.0 : 1.0, 0.0, 1.0);
         return;
     }
-    float full = Hands.w + 1.0;
-    int n = int(ceil(Hands.w));
+    float full = Hands.z + 1.0;
+    int n = int(ceil(Hands.z));
     vec2 best = vec2(full);
     ivec2 at = ivec2(gl_FragCoord.xy);
     ivec2 last = textureSize(InSampler, 0) - 1;
@@ -30,7 +30,7 @@ void main() {
         vec2 slant = sqrt(d * d + away * away);
         vec2 found = mix(slant, d + away, lessThanEqual(d, vec2(0.5)));
         // Nothing found sideways stays out of reach.
-        found = mix(found, vec2(full), greaterThan(d, vec2(Hands.w)));
+        found = mix(found, vec2(full), greaterThan(d, vec2(Hands.z)));
 #else
         float c = texelFetch(InSampler, clamp(at + ivec2(i, 0), ivec2(0), last), 0).r;
         vec2 found = vec2(c > 0.01 ? away + 0.5 - c : full, c < 0.99 ? away + c - 0.5 : full);

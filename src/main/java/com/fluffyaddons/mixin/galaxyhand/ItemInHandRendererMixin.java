@@ -18,7 +18,7 @@ public class ItemInHandRendererMixin {
       argsOnly = true
    )
    private int galaxyhand$tagHandLight(int packedLight) {
-      return GalaxyHandFeature.INSTANCE.isEnabled() ? GalaxyTag.tagHand(packedLight) : packedLight;
+      return GalaxyHandFeature.INSTANCE.isEnabled() ? GalaxyTag.tagHand(packedLight, true) : packedLight;
    }
 
    @ModifyVariable(

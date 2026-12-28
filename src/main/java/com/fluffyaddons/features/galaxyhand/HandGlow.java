@@ -2,7 +2,6 @@ package com.fluffyaddons.features.galaxyhand;
 
 import com.fluffyaddons.FluffyAddons;
 import com.mojang.blaze3d.buffers.Std140Builder;
-import com.mojang.blaze3d.buffers.Std140SizeCalculator;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.pipeline.TextureTarget;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -33,7 +32,7 @@ import org.slf4j.LoggerFactory;
  * Only the last step is full size, and every step stops early away from the hand.
  */
 public final class HandGlow {
-   private static final int CONFIG_SIZE = new Std140SizeCalculator().putVec4().putVec4().putVec4().putVec4().putVec4().putVec4().get();
+   private static final int CONFIG_SIZE = 12 * 16;
    /** Most rows in the small picture; the light is soft, so more would cost time without showing. */
    private static final int ROWS = 360;
    /** The light's reach as a part of the screen's height, and the most small pixels it may span. */
@@ -53,6 +52,13 @@ public final class HandGlow {
    private static RenderTarget cells;
    private static RenderTarget near;
    private static boolean broken;
+   /** What each hand showed this frame. */
+   private static final int NOTHING = 0;
+   private static final int PLAIN = 1;
+   private static final int HAND = 2;
+   private static final int ITEM = 3;
+   private static int mainShows;
+   private static int offShows;
    private static Method irisInUse;
    private static Object iris;
 
@@ -97,50 +103,98 @@ public final class HandGlow {
       }
    }
 
+   /** Notes what a hand is about to draw. */
+   public static void drawn(boolean mainHand, ItemStack stack, boolean item) {
+      int shows = item ? GalaxyWhitelist.isWhitelisted(stack) ? PLAIN : ITEM : mainHand ? HAND : NOTHING;
+      if (mainHand) {
+         mainShows = shows;
+      } else {
+         offShows = shows;
+      }
+   }
+
    /** Called right after the hand is drawn, when the depth picture holds nothing else. */
    public static void afterHand(GpuTextureView depth) {
-      GalaxySettings s = GalaxySettings.get();
+      int main = mainShows;
+      int off = offShows;
+      mainShows = offShows = NOTHING;
       Minecraft mc = Minecraft.getInstance();
-      if (!GalaxyHandFeature.INSTANCE.isEnabled() || !s.outline || s.glow <= 0 && s.outlineBrightness <= 0 || mc.player == null || !usable()) {
+      if (!GalaxyHandFeature.INSTANCE.isEnabled() || mc.player == null || !usable()) {
          return;
       }
-      // An item on the whitelist keeps its normal look, so its side of the screen gets no glow.
-      boolean main = glows(mc.player.getMainHandItem());
-      boolean off = glows(mc.player.getOffhandItem());
-      if (!main && (!off || mc.player.getOffhandItem().isEmpty())) return;
+      // A hand that shows nothing leaves its half of the screen to the other one.
+      if (main == NOTHING) main = off;
+      if (off == NOTHING) off = main;
       boolean rightHanded = mc.player.getMainArm() == HumanoidArm.RIGHT;
+      int left = rightHanded ? off : main;
+      int right = rightHanded ? main : off;
+      if (!lit(left) && !lit(right)) return;
       try {
-         draw(mc.gameRenderer.mainRenderTarget(), depth, s, rightHanded ? off : main, rightHanded ? main : off);
+         draw(mc.gameRenderer.mainRenderTarget(), depth, left, right);
       } catch (RuntimeException e) {
          LoggerFactory.getLogger("fluffyaddons").error("The hand's glow stopped until the game restarts", e);
          broken = true;
       }
    }
 
-   private static boolean glows(ItemStack stack) {
-      return !GalaxyWhitelist.isWhitelisted(stack);
+   private static GalaxySettings settings(int shows) {
+      GalaxySettings s = GalaxySettings.get();
+      return shows == ITEM ? s.forItems() : s;
    }
 
-   private static void draw(RenderTarget main, GpuTextureView depth, GalaxySettings s, boolean left, boolean right) {
-      int h = Math.min(Math.min(ROWS, main.height), (int)(REACH_PIXELS / (REACH * s.glowSize)));
+   private static HandMotion motion(int shows) {
+      return settings(shows) == GalaxySettings.get() ? HandMotion.HAND : HandMotion.ITEM;
+   }
+
+   private static boolean lit(int shows) {
+      if (shows < HAND) return false;
+      GalaxySettings s = settings(shows);
+      return (s.light() > 0 || line(s) > 0) && motion(shows).colors[0] != null;
+   }
+
+   private static float line(GalaxySettings s) {
+      return s.outline ? Math.min(s.outlineBrightness, 1) : 0;
+   }
+
+   private static void draw(RenderTarget main, GpuTextureView depth, int left, int right) {
+      int[] sides = {left, right};
+      float size = 0.3F;
+      float widest = 0;
+      float thick = Math.max(1, main.height / 720F);
+      for (int side : sides) {
+         if (!lit(side)) continue;
+         GalaxySettings s = settings(side);
+         if (s.light() > 0) size = Math.max(size, s.glowSize);
+         if (s.outline) widest = Math.max(widest, s.outlineWidth * thick);
+      }
+      int h = Math.min(Math.min(ROWS, main.height), (int)(REACH_PIXELS / (REACH * size)));
       int w = Math.max(1, Math.round((float)main.width * h / main.height));
+      float reach = Math.max(REACH * size * h, (widest + 3) * h / main.height);
       a = sized(a, w, h);
       b = sized(b, w, h);
       cells = sized(cells, (w + 7) / 8, (h + 7) / 8);
       near = sized(near, (w + 7) / 8, (h + 7) / 8);
       if (config == null) config = new MappableRingBuffer(() -> "Fluffy hand glow", 130, CONFIG_SIZE);
-      double[][] c = HandMotion.COLORS;
-      if (c[0] == null) return;
-      boolean ink = !s.customColors && s.style == GalaxyColors.VOID_THEME;
-      float power = s.glow * (1 + 0.55F * (float)HandMotion.energy * Math.min(1, s.reaction));
       try (MappedView view = config.currentBuffer().map(false, true)) {
-         Std140Builder.intoBuffer(view.data())
+         Std140Builder to = Std140Builder.intoBuffer(view.data())
             .putVec4(main.width, main.height, 1.0F / main.width, 1.0F / main.height)
-            .putVec4((float)c[0][0], (float)c[0][1], (float)c[0][2], power)
-            .putVec4((float)c[1][0], (float)c[1][1], (float)c[1][2], (float)HandMotion.time)
-            .putVec4((float)c[2][0], (float)c[2][1], (float)c[2][2], Math.min(s.outlineBrightness, 1.0F))
-            .putVec4(left ? 1 : 0, right ? 1 : 0, ink ? 1 : 0, Math.max(2, REACH * s.glowSize * h))
-            .putVec4(s.sparks ? 1 : 0, (float)HandMotion.energy, s.glowSize, 0);
+            .putVec4(lit(left) ? 1 : 0, lit(right) ? 1 : 0, reach, 0);
+         for (int part = 0; part < 5; part++) {
+            for (int side : sides) {
+               // The two halves of the screen, each with the look of what is on it.
+               GalaxySettings s = settings(side);
+               HandMotion m = motion(side);
+               double[][] c = m.colors[0] == null ? HandMotion.HAND.colors : m.colors;
+               if (c[0] == null) c = new double[3][3];
+               switch (part) {
+                  case 0 -> color(to, c[0], s.light() * (1 + 0.55F * (float)m.energy * Math.min(1, s.reaction)));
+                  case 1 -> color(to, c[1], (float)m.time);
+                  case 2 -> color(to, c[2], line(s));
+                  case 3 -> to.putVec4(!s.customColors && s.style == GalaxyColors.VOID_THEME ? 1 : 0, REACH * s.glowSize * h / reach, s.outlineWidth * thick, s.glowSize);
+                  default -> to.putVec4(s.sparks ? 1 : 0, (float)m.energy, 0, 0);
+               }
+            }
+         }
       }
       GpuTextureView small = a.getColorTextureView();
       GpuTextureView close = near.getColorTextureView();
@@ -151,6 +205,10 @@ public final class HandGlow {
       run(UPWARDS, a, "InSampler", b.getColorTextureView(), "NearSampler", close);
       run(GLOW, main, "GlowSampler", small, "NearSampler", close, "DepthSampler", depth);
       config.rotate();
+   }
+
+   private static void color(Std140Builder to, double[] c, float last) {
+      to.putVec4((float)c[0], (float)c[1], (float)c[2], last);
    }
 
    /** Draws one step; {@code in} is a list of names and the pictures they read. */

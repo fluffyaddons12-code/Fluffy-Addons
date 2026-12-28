@@ -11,27 +11,35 @@ final class HandMotion {
    /** Seconds a wave takes to cross the screen. */
    private static final double WAVE = 0.95;
 
+   static final HandMotion HAND = new HandMotion();
+   /** Only runs while held items have a look of their own. */
+   static final HandMotion ITEM = new HandMotion();
+
    /** Seconds of animation, 0..600. */
-   static double time;
+   double time;
    /** Camera direction the pattern shows, 0..1 each. */
    static double yaw;
    static double pitch;
    /** 0 = a wave just started, 1 = none. */
-   static double wave = 1;
+   double wave = 1;
    /** Strength of that wave, 0..2. */
-   static double strength;
+   double strength;
    /** The look (theme + 32 * design) outside the wave. */
-   static int before = -1;
+   int before = -1;
+   /** That look's own settings, see {@link GalaxySettings#packedOptions}. */
+   int beforeOptions;
    /** 0..1, jumps up with every wave and calms down; the outline burns brighter with it. */
-   static double energy;
+   double energy;
    /** Glow colors, gliding to the picked ones: glow, second, line. */
-   static final double[][] COLORS = new double[3][];
+   final double[][] colors = new double[3][];
 
-   private static double speed;
-   private static double lastSwing;
-   private static double sinceWave = 10;
-   private static int look = -1;
-   private static Item item;
+   private double speed;
+   private double lastSwing;
+   private double sinceWave = 10;
+   private int look = -1;
+   private Item item;
+
+   private int options;
 
    private HandMotion() {
    }
@@ -40,7 +48,14 @@ final class HandMotion {
       return (s.customColors ? 31 : s.style) + 32 * s.design;
    }
 
-   static void update(LocalPlayer player, GalaxySettings s, double dt) {
+   /** Exactly the camera of this frame: any smoothing here shows as lag when turning. */
+   static void look(LocalPlayer player) {
+      double turn = player.getYRot() / 360.0;
+      yaw = turn - Math.floor(turn);
+      pitch = (player.getXRot() + 90.0) / 180.0;
+   }
+
+   void update(LocalPlayer player, GalaxySettings s, double dt) {
       double react = s.reaction;
       wave = Math.min(1, wave + dt / WAVE);
       energy *= Math.exp(-dt * 3.2);
@@ -49,11 +64,14 @@ final class HandMotion {
       int now = look(s);
       if (look != now) {
          before = look < 0 ? now : look;
+         beforeOptions = options;
          look = now;
          start(Math.max(0.6, react));
       } else if (wave >= 1) {
          before = now;
+         beforeOptions = s.packedOptions();
       }
+      options = s.packedOptions();
 
       if (player == null) {
          lastSwing = 0;
@@ -70,24 +88,19 @@ final class HandMotion {
          }
          double moving = Math.min(1, player.getDeltaMovement().horizontalDistance() * 4);
          speed += (moving - speed) * (1 - Math.exp(-dt * 4));
-
-         // Exactly the camera of this frame: any smoothing here shows as lag when turning.
-         double turn = player.getYRot() / 360.0;
-         yaw = turn - Math.floor(turn);
-         pitch = (player.getXRot() + 90.0) / 180.0;
       }
       time = (time + dt * s.vaporSpeed * (1 + react * (0.5 * speed + 1.6 * energy))) % 600.0;
-      colors(s, dt);
+      ease(s, dt);
    }
 
-   private static void start(double power) {
+   private void start(double power) {
       wave = 0;
       strength = Math.min(2, power);
       energy = Math.min(1.5, energy + power * 0.8);
       sinceWave = 0;
    }
 
-   private static void colors(GalaxySettings s, double dt) {
+   private void ease(GalaxySettings s, double dt) {
       double[][] c = GalaxyColors.palette(s);
       double[] glow = c[GalaxyColors.GLOW];
       double[] second = c[GalaxyColors.ACCENT];
@@ -103,7 +116,7 @@ final class HandMotion {
       double k = 1 - Math.exp(-dt * 7);
       double[][] to = {glow, second, line};
       for (int i = 0; i < 3; i++) {
-         COLORS[i] = COLORS[i] == null ? to[i].clone() : GalaxyColors.mix(COLORS[i], to[i], k);
+         colors[i] = colors[i] == null ? to[i].clone() : GalaxyColors.mix(colors[i], to[i], k);
       }
    }
 }

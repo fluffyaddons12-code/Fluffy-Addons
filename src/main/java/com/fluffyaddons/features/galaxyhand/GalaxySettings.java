@@ -47,6 +47,21 @@ public final class GalaxySettings {
       "Galaxy", "Lava", "Water", "Lightning", "Aurora", "Fire", "Holographic", "Matrix", "Crystal",
       "Smoke", "Black Hole", "Neon Waves"
    };
+   /** Three settings of each design's own, 0..2 with 1 = normal. The order is shared with the shader. */
+   public static final String[][] OPTIONS = {
+      {"Cloud glow", "Dark dust", "Star size"},
+      {"Crack width", "Plate size", "Embers"},
+      {"Light net", "Light beams", "Bubbles"},
+      {"Bolts", "Bolt width", "Flashes"},
+      {"Curtain height", "Curtain waves", "Stars"},
+      {"Flame height", "Flame width", "Sparks"},
+      {"Rainbow", "Triangle size", "Shine"},
+      {"Trail length", "Symbol size", "Back layer"},
+      {"Edges", "Crystal size", "Sparkle"},
+      {"Thickness", "Swirl", "Highlights"},
+      {"Hole size", "Ring brightness", "Stars"},
+      {"Line width", "Line count", "Line glow"}
+   };
    public static final String[] VAPOR_DIRECTIONS = new String[]{
       "North", "North-East", "East", "South-East", "South", "South-West", "West", "North-West", "Random"
    };
@@ -55,7 +70,10 @@ public final class GalaxySettings {
    };
    public static final String[] BACKGROUND_MODES = new String[]{"Follow look", "Still"};
    public int style = 1;
+   /** The plain line around the shape. */
    public boolean outline = true;
+   /** Thickness of that line, 1..6. */
+   public float outlineWidth = 2.0F;
    public float starDensity = 0.1F;
    public int vaporDirection = 2;
    public int backgroundMode = 0;
@@ -73,7 +91,9 @@ public final class GalaxySettings {
    public boolean bodyOutline = true;
    /** Brightness of the thin outline (1 = normal). */
    public float outlineBrightness = 1.0F;
-   /** Brightness of the light around the outline, 0..3. */
+   /** The light around the shape; unset in old files, where the outline switch covered both. */
+   public Boolean glowOn;
+   /** Brightness of that light, 0..3. */
    public float glow = 1.0F;
    /** How far that light reaches (1 = normal). */
    public float glowSize = 1.0F;
@@ -85,6 +105,11 @@ public final class GalaxySettings {
    public boolean effects = true;
    /** Which pattern is drawn, see {@link #DESIGN_NAMES}. */
    public int design = 0;
+   /** Per design: its {@link #OPTIONS}. */
+   public float[][] options = new float[0][];
+   /** Held items have a look of their own, {@link #items}; otherwise they look like the hand. */
+   public boolean ownItems = false;
+   public GalaxySettings items;
    /** How big the design is drawn (1 = original); smaller fits more of it on the hand. */
    public float patternSize = 1.0F;
    /** Use the three colours below instead of the {@link #style} theme. Stored as Palette values. */
@@ -129,7 +154,14 @@ public final class GalaxySettings {
       } catch (Exception var2) {
       }
 
-      return new GalaxySettings();
+      return fresh();
+   }
+
+   /** The settings everything starts with. */
+   public static GalaxySettings fresh() {
+      GalaxySettings s = new GalaxySettings();
+      s.clamp();
+      return s;
    }
 
    public void save() {
@@ -142,9 +174,35 @@ public final class GalaxySettings {
       }
    }
 
+   /** The look of held items. */
+   public GalaxySettings forItems() {
+      return this.ownItems && this.items != null ? this.items : this;
+   }
+
+   /** Brightness of the light around the shape, 0 when it is off. */
+   public float light() {
+      return this.glowOn == null || this.glowOn ? this.glow : 0;
+   }
+
+   public float[] option() {
+      return this.options[this.design];
+   }
+
+   /** The current design's own settings in 24 bits; 127 = normal. */
+   public int packedOptions() {
+      return packed(this.option());
+   }
+
+   static int packed(float[] o) {
+      return Math.round(o[0] * 127) << 16 | Math.round(o[1] * 127) << 8 | Math.round(o[2] * 127);
+   }
+
    public void copyFrom(GalaxySettings o) {
       this.style = o.style;
       this.outline = o.outline;
+      this.outlineWidth = o.outlineWidth;
+      this.glowOn = o.glowOn;
+      this.options = java.util.Arrays.stream(o.options).map(float[]::clone).toArray(float[][]::new);
       this.starDensity = o.starDensity;
       this.vaporDirection = o.vaporDirection;
       this.backgroundMode = o.backgroundMode;
@@ -174,6 +232,23 @@ public final class GalaxySettings {
    }
 
    public void clamp() {
+      if (this.glowOn == null) {
+         this.glowOn = this.outline;
+      }
+      this.outlineWidth = Math.max(1.0F, Math.min(6.0F, this.outlineWidth));
+      float[][] all = new float[DESIGN_NAMES.length][];
+      for (int d = 0; d < all.length; d++) {
+         float[] had = this.options != null && d < this.options.length ? this.options[d] : null;
+         all[d] = new float[]{1, 1, 1};
+         for (int i = 0; had != null && i < Math.min(3, had.length); i++) {
+            all[d][i] = Math.max(0.0F, Math.min(2.0F, had[i]));
+         }
+      }
+      this.options = all;
+      if (this.items != null) {
+         this.items.items = null;
+         this.items.clamp();
+      }
       this.style = Math.floorMod(this.style, STYLE_NAMES.length);
       this.design = Math.floorMod(this.design, DESIGN_NAMES.length);
       this.patternSize = Math.max(0.1F, Math.min(4.0F, this.patternSize));

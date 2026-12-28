@@ -6,7 +6,10 @@ import com.llamalad7.mixinextras.sugar.Local;
 import com.fluffyaddons.features.galaxyhand.GalaxyHandFeature;
 import com.fluffyaddons.features.galaxyhand.GalaxyTag;
 import com.fluffyaddons.features.galaxyhand.GalaxyWhitelist;
+import com.fluffyaddons.features.galaxyhand.HandGlow;
 import net.minecraft.client.renderer.FirstPersonHandsAndItemsRenderer;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -16,8 +19,14 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 @Mixin(FirstPersonHandsAndItemsRenderer.class)
 public class ItemInHandRendererMixin {
    @ModifyVariable(method = "submitArmWithItem", at = @At("HEAD"), argsOnly = true)
-   private int galaxyhand$tagHandLight(int packedLight) {
-      return GalaxyHandFeature.INSTANCE.isEnabled() ? GalaxyTag.tagHand(packedLight) : packedLight;
+   private int galaxyhand$tagHandLight(int packedLight, @Local(argsOnly = true) InteractionHand hand, @Local(argsOnly = true) ItemStack stack) {
+      if (!GalaxyHandFeature.INSTANCE.isEnabled()) {
+         return packedLight;
+      }
+      // Maps are held up by both hands, so those count as the hand.
+      boolean item = !stack.isEmpty() && !stack.has(DataComponents.MAP_ID);
+      HandGlow.drawn(hand == InteractionHand.MAIN_HAND, stack, item);
+      return GalaxyTag.tagHand(packedLight, item);
    }
 
    @ModifyArg(

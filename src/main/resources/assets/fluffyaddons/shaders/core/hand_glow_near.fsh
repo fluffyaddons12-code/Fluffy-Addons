@@ -15,7 +15,7 @@ void main() {
     vec2 px = 1.0 / vec2(textureSize(InSampler, 0));
     vec2 found = vec2(0.0, 1.0);
 #ifdef SPREAD
-    int n = int(ceil((Hands.w + 1.0) / 7.0));
+    int n = int(ceil((Hands.z + 1.0) / 7.0));
     for (int y = -n; y <= n; y++) {
         for (int x = -n; x <= n; x++) {
             vec2 c = texture(InSampler, texCoord + vec2(x, y) * px).rg;
