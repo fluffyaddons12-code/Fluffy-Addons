@@ -3,10 +3,9 @@ package com.fluffyaddons.core.ui;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
-/** Base for every Fluffy-Addons screen: keeps the shared animated background running while one is open. */
+/** Base for every Fluffy-Addons screen. */
 public abstract class FluffyBaseScreen extends Screen {
    private final Screen opener;
-   private boolean bgAcquired;
 
    protected FluffyBaseScreen(Component title, Screen opener) {
       super(title);
@@ -20,20 +19,6 @@ public abstract class FluffyBaseScreen extends Screen {
       if (!(this.opener instanceof FluffyBaseScreen)) {
          AnimatedBackground.reroll();
       }
-      // The galaxy renders on a CPU thread; only run it when the Galaxy background is chosen.
-      if (!this.bgAcquired && Theme.get().background == Theme.GALAXY) {
-         this.bgAcquired = true;
-         AnimatedBackground.acquire();
-      }
-   }
-
-   @Override
-   public void removed() {
-      if (this.bgAcquired) {
-         this.bgAcquired = false;
-         AnimatedBackground.release();
-      }
-      super.removed();
    }
 
    @Override

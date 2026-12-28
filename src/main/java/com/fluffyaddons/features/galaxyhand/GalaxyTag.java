@@ -4,6 +4,11 @@ public final class GalaxyTag {
    private GalaxyTag() {
    }
 
+   /** Your own first-person hand: the outline and its glow are drawn around it afterwards, see {@link HandGlow}. */
+   public static int tagHand(int packedLight) {
+      return packedLight & -16 | (HandGlow.usable() ? 1 : 3);
+   }
+
    public static int tag(int packedLight) {
       return packedLight & -16 | 3;
    }

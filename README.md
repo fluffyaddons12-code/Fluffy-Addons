@@ -28,7 +28,7 @@ The whole mod needs a license key. Make keys on the Fluffy dashboard (License ke
 ## Features
 | Feature | Category | What it does |
 |---|---|---|
-| Hand Customization (`galaxyhand`) | Cosmetics | Animated designs (galaxy, lava, water, lightning, aurora, fire, holographic, matrix, crystal) in any colour on your hand and held items, and optionally your whole character (F5), with separate hand and body outlines. `/galaxy` for settings. |
+| Hand Customization (`galaxyhand`) | Cosmetics | Animated designs (galaxy, lava, water, lightning, aurora, fire, holographic, matrix, crystal, smoke, black hole, neon waves) in any color on your hand and held items, and optionally your whole character (F5). Glowing outline with its own brightness and size, and waves of light when you swing or switch items. `/galaxy` for settings. |
 | Tunnel Maps (`tunnelmaps`) | Mining | Glacite Tunnels navigation. Open your inventory in the tunnels to pick a destination, then follow the path. `/tunnelmaps` for settings. |
 | Render Optimiser (`renderoptimiser`) | Visual | Text shadow toggles, container background dim, no fog, full bright, and hide falling blocks, lightning, blindness, fire, particles, potion bubbles, and dungeon healer orbs, healer fairy and soul weaver skulls. Off by default. |
 | Item Animations (`itemanimations`) | Visual | Move, rotate and scale your held item, change swing speed, swing in place, no re-equip animation, optional third person. Only applies when holding an item, so an empty hand looks normal. |

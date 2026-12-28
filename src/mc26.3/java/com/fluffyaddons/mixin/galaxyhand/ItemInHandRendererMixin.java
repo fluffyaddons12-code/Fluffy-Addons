@@ -17,7 +17,7 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 public class ItemInHandRendererMixin {
    @ModifyVariable(method = "submitArmWithItem", at = @At("HEAD"), argsOnly = true)
    private int galaxyhand$tagHandLight(int packedLight) {
-      return GalaxyHandFeature.INSTANCE.isEnabled() ? GalaxyTag.tag(packedLight) : packedLight;
+      return GalaxyHandFeature.INSTANCE.isEnabled() ? GalaxyTag.tagHand(packedLight) : packedLight;
    }
 
    @ModifyArg(

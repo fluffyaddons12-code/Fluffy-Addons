@@ -5,11 +5,17 @@
 ## 1.23.05
 * Mining Ability Alert: only pickaxe abilities count, each with its own cooldown
 * Carry Counter and Slayer Timer: the Conjoined Brood is no longer a second boss
+* Hand Customization: rebuilt, with a glowing outline, a glow brightness slider and designs that react to you
 - Mining Ability Alert: cooldowns of items and weapons no longer start or change the timer. Only the pickaxe abilities count, including Tunnel Vision, and the timer uses the cooldown of the one you have selected.
 - Pickobulus Outline: "Only when Pickobulus is selected" now also hides it with Tunnel Vision selected.
 - Carry Counter: a Tier 5 Tarantula and its Conjoined Brood now count as one kill, also when the name tag shows no tier. Lower tiers with no tier on the tag are counted up to 10 seconds after the death.
 - Slayer Timer: the Tarantula kill time now runs until the Conjoined Brood dies.
 - Party Slayer Alert: no second alert when a party member's Broodfather turns into the Conjoined Brood.
+- Hand Customization: the outline now glows around your hand and the item you hold. "Glow brightness" goes from off to 300%, and there are settings for the size of the glow and its sparks.
+- Hand Customization: every design is redrawn, with three new ones: Smoke, Black Hole and Neon Waves.
+- Hand Customization: swinging or switching items sends a wave of light over your hand, a new design or color sweeps in, and the pattern follows your camera smoothly. "Reacts to movement" sets how strong that is.
+- Hand Customization: the pictures in its menu are live and look exactly like your hand.
+- Hand Customization: with an Iris shader pack on, the outline stays on the hand and does not glow around it.
 
 ## 1.23.04
 * Item Value: mote prices count your McGrubber's Burgers (+5% each)

@@ -354,7 +354,7 @@ Every module in the mod, read from the code on Dec 21 2026 (main after v1.21.30,
 | Cape | Wear any image or GIF (Discord, Giphy, Tenor, Imgur...) as a cape. Other Fluffy-Addons users see it too. |
 | Cat Ears | Fluffy cat ears that bounce and flop as you move, turn and jump. Other Fluffy-Addons users see them too. |
 | Cat Tail | A soft cat tail that sways and flows behind you as you move. Other Fluffy-Addons users see it too. |
-| Galaxy | Animated galaxy texture on your hand, held items and (optionally) your whole character |
+| Hand Customization | 12 animated designs in any color on your hand, held items and (optionally) your whole character, with a glowing outline and light waves when you swing |
 | Hats | Pixel hats and animated pets (cat, fox, dog...) on your head. Other Fluffy-Addons users see them too. Includes the Kippy straw hat. |
 
 ### Events (11)

@@ -8,16 +8,11 @@ import net.minecraft.client.renderer.texture.DynamicTexture;
 
 public final class GalaxyData {
    private static long lastNanos = -1L;
-   private static double vaporPhase = 0.0;
    private static final double[] slotPhase = new double[GalaxySync.ROWS.length];
    private static final int MARKER = 43981;
    private static boolean openMenu;
 
    private GalaxyData() {
-   }
-
-   public static double vaporPhase() {
-      return vaporPhase;
    }
 
    public static double vaporAngle01(GalaxySettings s) {
@@ -36,6 +31,7 @@ public final class GalaxyData {
          mc.gui.setScreen(new GalaxyScreen(null));
       }
 
+      HandPreview.render();
       if (!GalaxyHandFeature.INSTANCE.isEnabled() && !GalaxySync.anyOthers()) {
          return;
       }
@@ -43,7 +39,7 @@ public final class GalaxyData {
       long now = System.nanoTime();
       double dt = lastNanos < 0L ? 0.0 : Math.min(0.25, (now - lastNanos) / 1.0E9);
       lastNanos = now;
-      vaporPhase = (vaporPhase + dt * s.vaporSpeed) % 600.0;
+      HandMotion.update(mc.player, s, dt);
       float yaw = 0.0F;
       float pitch = 0.0F;
       if (mc.player != null) {
@@ -61,13 +57,13 @@ public final class GalaxyData {
             return;
          }
 
-         writeRow(img, 0, s, vaporPhase, yaw01, pitch01);
+         writeRow(img, 0, s, HandMotion.time, HandMotion.yaw, HandMotion.pitch, HandMotion.wave, HandMotion.strength, HandMotion.before);
          GalaxySettings[] others = GalaxySync.slotSettings();
          for (int i = 0; i < GalaxySync.ROWS.length; i++) {
             GalaxySettings o = others[i];
             if (o != null) {
                slotPhase[i] = (slotPhase[i] + dt * o.vaporSpeed) % 600.0;
-               writeRow(img, GalaxySync.ROWS[i], o, slotPhase[i], yaw01, pitch01);
+               writeRow(img, GalaxySync.ROWS[i], o, slotPhase[i], yaw01, pitch01, 1.0, 0.0, HandMotion.look(o));
             }
          }
          tex.upload();
@@ -75,10 +71,12 @@ public final class GalaxyData {
       }
    }
 
-   /** Writes one set of galaxy settings into texels 0..12 of a row of the overlay texture. */
-   private static void writeRow(NativeImage img, int y, GalaxySettings s, double phase, double yaw01, double pitch01) {
-      write(img, 0, y, ((s.customColors ? 31 : s.style) + 32 * s.design) / 511.0, s.brightness / 3.0);
-      write(img, 1, y, phase / 600.0, s.vaporOpacity);
+   /** Writes one set of galaxy settings into texels 0..14 of a row of the overlay texture. */
+   private static void writeRow(NativeImage img, int y, GalaxySettings s, double phase, double yaw01, double pitch01,
+      double wave, double strength, int before) {
+      write(img, 0, y, HandMotion.look(s) / 511.0, s.brightness / 3.0);
+      double time = phase / 600.0 * 65535.0;
+      write(img, 1, y, Math.floor(time) / 65535.0, s.vaporOpacity);
       write(img, 2, y, s.galaxyOpacity, yaw01);
       writeRaw(img, 3, y, u16(pitch01), MARKER);
       write(img, 4, y, s.starDensity / 0.5, vaporAngle01(s));
@@ -89,7 +87,9 @@ public final class GalaxyData {
       img.setPixel(9, y, 0xFF000000 | Palette.rgb(s.color1));
       img.setPixel(10, y, 0xFF000000 | Palette.rgb(s.color2));
       img.setPixel(11, y, 0xFF000000 | Palette.rgb(s.color3));
-      write(img, 12, y, s.patternSize / 4.0, 0.0);
+      write(img, 12, y, s.patternSize / 4.0, time - Math.floor(time));
+      write(img, 13, y, s.glow / 3.0, wave);
+      write(img, 14, y, strength / 2.0, before / 511.0);
    }
 
    private static int u16(double v) {

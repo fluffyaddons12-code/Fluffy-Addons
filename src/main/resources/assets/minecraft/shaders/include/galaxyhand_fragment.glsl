@@ -1,16 +1,20 @@
 #version 330
 
-// Galaxy Hand – fragment helpers. Needs <minecraft:globals.glsl> (GameTime, ScreenSize).
+// Hand Customization - fragment helpers. Needs <minecraft:globals.glsl> for ScreenSize, or a GALAXY_ASPECT define.
 // Live settings come from the mod (see galaxyhand_vertex.glsl):
-//   A = (style, brightness, vaporPhase, vaporOpacity)
-//   B = (galaxyOpacity, yaw 0..1, pitch 0..1, cosmicEffects 0/1)
-//   D = (twinkleAmount 0..1, patternSize 0.2..2, starDrift 0..9 (0-7 = N..NW, 8 = random, 9 = still), outlineBrightness 0..2)
-//   C = (starDensity 0..0.5, vaporAngle 0..1 (0 = up, clockwise; 1.0 = random/multi), outline 0/1, followLook 0/1)
+//   A = (style + 32 * design, brightness, time in seconds at the chosen speed, smoke opacity)
+//   B = (effect opacity, yaw 0..1, pitch 0..1, cosmic effects 0/1)
+//   C = (star density 0..0.5, smoke angle 0..1 (0 = up, clockwise; 1.0 = random), outline 0/1, follow look 0/1)
+//   D = (twinkle 0..1, pattern size 0.2..2, star drift 0..9 (0-7 = N..NW, 8 = random, 9 = still), outline brightness 0..2)
+//   edge glow (0..3) and whether the glow pass draws the outline come in galaxy_edge.
 
+#ifndef GALAXY_ASPECT
+#define GALAXY_ASPECT (ScreenSize.x / max(ScreenSize.y, 1.0))
+#endif
 #define GALAXY_LINE_PX 1.25        // outline thickness in screen pixels
 #define GALAXY_STYLES 30
 #define GALAXY_CUSTOM 31     // the player's own three colours
-#define GALAXY_PERIOD 12.0        // galaxy units per full 360-degree turn (pattern repeats seamlessly)
+#define GALAXY_PERIOD 12.0        // pattern units per full 360-degree turn (every design repeats seamlessly)
 
 // Palettes: low, high, accent (nebula), void, glow, line, vapor
 const vec3 G_LOW[GALAXY_STYLES] = vec3[](
@@ -147,16 +151,19 @@ const vec3 G_VAPOR[GALAXY_STYLES] = vec3[](
     vec3(0.863, 0.863, 0.886),
     vec3(1.000, 0.851, 0.627));
 
-// A.x = colour theme + 32 * design.
+// A.x = colour theme + 32 * design, + 512 * the look it is replacing.
 int galaxy_style(vec4 A) {
     int s = int(A.x + 0.5) % 32;
     return s == GALAXY_CUSTOM ? s : min(s, GALAXY_STYLES - 1);
 }
 
-int galaxy_design(vec4 A) { return int(A.x + 0.5) / 32; }
+int galaxy_design(vec4 A) { return int(A.x + 0.5) / 32 % 16; }
 
 vec3 galaxy_packed = vec3(0.0);   // own colours, one 24-bit RGB per float
+float galaxy_wave = 0.75;         // see galaxyhand_vertex.glsl; .75 = no wave
 vec3 gLo, gHi, gAcc, gVoid, gGlow, gLine, gVapor;
+vec3 gDeep;                       // the darkest shade; stays white on the Void theme
+float gInk = 0.0;                 // 1 on the white Void theme, where light is drawn as dark ink
 
 vec3 g_unpack(float f) {
     int n = int(f + 0.5);
@@ -164,6 +171,7 @@ vec3 g_unpack(float f) {
 }
 
 void galaxy_load_palette(int st) {
+    gInk = st == 5 ? 1.0 : 0.0;
     if (st == GALAXY_CUSTOM) {
         gLo = g_unpack(galaxy_packed.x);
         gHi = g_unpack(galaxy_packed.y);
@@ -181,16 +189,23 @@ void galaxy_load_palette(int st) {
         gLine = G_LINE[st];
         gVapor = G_VAPOR[st];
     }
+    gDeep = gInk > 0.5 ? gVoid : gVoid * 0.55;
 }
 
-float galaxy_time() {
-    return GameTime * 1200.0;        // seconds; GameTime is 0..1 over 20 minutes
+// Adds light of colour c. On the white theme it darkens towards c instead, or it would all burn out.
+vec3 g_lit(vec3 col, vec3 c, float k) {
+    return gInk > 0.5 ? mix(col, c * 0.45, clamp(k, 0.0, 1.0)) : col + c * k;
 }
 
 float g_hash(vec2 p) {
     p = fract(p * vec2(123.34, 456.21));
     p += dot(p, p + 45.32);
     return fract(p.x * p.y);
+}
+
+mat2 g_rot(float a) {
+    float s = sin(a), c = cos(a);
+    return mat2(c, s, -s, c);
 }
 
 // Value noise that repeats every `per` cells horizontally (per <= 0: no wrap).
@@ -219,64 +234,97 @@ float g_fbm(vec2 p, float per, int octaves) {
     return v;
 }
 
-// One layer of stars. drift: 0-7 = all stars travel towards a compass direction (0 = up,
-// clockwise) at their own speeds, 8 = random (every star its own direction), 9 = still.
-// Moving stars fade in, travel, and fade out, each on its own timing.
-float g_stars(vec2 uv, float scale, float t, float size, float density, float per, float tw, float drift, float flare) {
+// Irregular cells that slowly move. x = distance to the nearest centre, y = distance to the border, z = the cell's own number.
+vec3 g_cells(vec2 q, float per, float t) {
+    vec2 cb = floor(q);
+    float f1 = 9.0, f2 = 9.0, id = 0.0;
+    for (int j = -1; j <= 1; j++) {
+        for (int i = -1; i <= 1; i++) {
+            vec2 cell = cb + vec2(i, j);
+            float h = g_hash(vec2(mod(cell.x, per), cell.y));
+            vec2 d = q - cell - 0.5 - 0.36 * sin(vec2(h * 40.0, h * 77.0) + t);
+            float l = dot(d, d);
+            if (l < f1) { f2 = f1; f1 = l; id = h; } else if (l < f2) { f2 = l; }
+        }
+    }
+    f1 = sqrt(f1);
+    return vec3(f1, sqrt(f2) - f1, id);
+}
+
+// One layer of stars. drift: 0-7 = travel towards a compass direction, 8 = each its own way, 9 = still.
+// x = light, y = how warm the star's colour is.
+vec2 g_stars(vec2 uv, float scale, float t, float size, float density, float tw, float drift, float flare) {
     vec2 p = uv * scale;
     vec2 cb = floor(p);
     int mode = int(drift + 0.5);
     int reach = mode >= 9 ? 0 : 1;
-    float best = 0.0;
-    for (int j = -1; j <= 1; j++) {
-        for (int i = -1; i <= 1; i++) {
-            if (reach == 0 && (i != 0 || j != 0)) continue;
+    vec2 best = vec2(0.0);
+    for (int j = -reach; j <= reach; j++) {
+        for (int i = -reach; i <= reach; i++) {
             vec2 cell = cb + vec2(i, j);
-            vec2 hc = vec2(per > 0.0 ? mod(cell.x, per * scale) : cell.x, cell.y);
+            vec2 hc = vec2(mod(cell.x, GALAXY_PERIOD * scale), cell.y);
             float h = g_hash(hc);
             if (h < 1.0 - density) continue;
-            float r = fract(h * 13.7), r2 = fract(h * 71.3);
-            vec2 pos = cell + 0.5 + vec2(g_hash(hc + 3.1) - 0.5, g_hash(hc + 7.7) - 0.5) * 0.6;
+            float r = fract(h * 137.7), r2 = fract(h * 713.3);
+            vec2 pos = cell + 0.5 + (vec2(r, r2) - 0.5) * 0.6;
             float fade = 1.0;
             if (mode < 9) {
-                float ang = mode == 8
-                    ? r * 6.2831853 + 0.4 * sin(t * (0.05 + r2 * 0.08) + r * 20.0)
-                    : float(mode) / 8.0 * 6.2831853 + (r - 0.5) * 0.35;
-                float speed = 0.10 + 0.20 * r2;
-                float life = fract(t * speed / 1.6 + r2 * 7.0 + r);
+                float ang = mode == 8 ? r * 6.2831853 : (float(mode) + (r - 0.5) * 0.45) * 0.7853982;
+                float life = fract(t * (0.06 + 0.12 * r2) + r2 * 7.0 + r);
                 pos += vec2(sin(ang), cos(ang)) * (life - 0.5) * 1.6;
                 fade = sin(life * 3.1415927);
             }
-            float d = length(p - pos);
-            if (d > size * 6.0) continue;
+            vec2 v = p - pos;
+            float d = length(v);
+            if (d > size * 9.0) continue;
             float s = 0.5 + 0.5 * sin(t * (1.5 + r * 3.0) + r * 40.0);
-            float twinkle = 1.0 + ((0.25 + 1.5 * s * s) - 1.0) * tw;
-            float light = smoothstep(size, 0.0, d) + smoothstep(size * 5.0, 0.0, d) * 0.45;
-            if (flare > 0.5 && r > 0.75) {   // a few big stars get a cross-shaped sparkle
-                vec2 a = abs(p - pos);
-                light += (smoothstep(size * 6.0, 0.0, a.x) * smoothstep(size * 0.7, 0.0, a.y)
-                        + smoothstep(size * 6.0, 0.0, a.y) * smoothstep(size * 0.7, 0.0, a.x)) * 0.8;
+            float light = smoothstep(size, size * 0.3, d) + 0.35 * exp(-d * d / (size * size * 5.0));
+            if (flare > 0.5 && r > 0.55) {   // the bigger ones get long, thin rays
+                vec2 a = abs(v) / size;
+                float ray = max(1.0 - max(a.x / 8.5, a.y * 1.6), 0.0) + max(1.0 - max(a.y / 8.5, a.x * 1.6), 0.0);
+                light = light * 1.3 + ray * ray * 0.9;
             }
-            best = max(best, light * twinkle * fade);
+            light *= fade * mix(1.0, 0.3 + 1.4 * s * s, tw);
+            if (light > best.x) best = vec2(light, r2);
         }
     }
     return best;
 }
 
-// Shooting stars: the galaxy is split into cells, and each cell now and then sends one streak across itself.
+vec3 g_star_colour(vec2 star) {
+    return mix(mix(gLine, vec3(1.0), 0.5), star.y > 0.5 ? gGlow : gAcc, abs(star.y - 0.5) * 0.9);
+}
+
+// Small bright dots that rise and sway, one per cell: embers, sparks, bubbles.
+float g_risers(vec2 p, float scale, float t, float size, float amount) {
+    vec2 q = p * scale;
+    float col = floor(q.x);
+    float hc = g_hash(vec2(mod(col, GALAXY_PERIOD * scale), 3.0));
+    q.y -= t * (0.7 + hc) * scale * 0.35 + hc * 19.0;
+    vec2 cell = floor(q);
+    float h = g_hash(vec2(mod(cell.x, GALAXY_PERIOD * scale), cell.y));
+    if (h > amount) return 0.0;
+    float r = fract(h * 97.3);
+    vec2 pos = vec2(0.5 + 0.28 * sin(t * (1.0 + r * 2.0) + r * 30.0), 0.3 + 0.4 * r);
+    float d = length(fract(q) - pos) / (size * (0.5 + r));
+    return exp(-d * d * 2.0) * (0.6 + 0.4 * sin(t * 9.0 + r * 60.0));
+}
+
+// Shooting stars: each cell now and then sends one streak across itself.
 float g_meteor(vec2 p, float t) {
     vec2 cell = floor(p / vec2(1.5, 1.0));
     vec2 local = p - cell * vec2(1.5, 1.0);
     vec2 key = vec2(mod(cell.x, GALAXY_PERIOD / 1.5), cell.y);
-    float clock = t / 3.0 + g_hash(key);
-    float life = fract(clock) / 0.3;
-    if (life >= 1.0 || g_hash(key + floor(clock) * 0.37) < 0.55) return 0.0;
+    float clock = t / 3.4 + g_hash(key);
+    float life = fract(clock) / 0.26;
+    if (life >= 1.0 || g_hash(key + floor(clock) * 0.37) < 0.5) return 0.0;
     vec2 dir = vec2(0.894, -0.447);
-    vec2 rel = local - (vec2(0.15, 0.85) + dir * life * 0.9);
-    float along = clamp(-dot(rel, dir), 0.0, min(0.45, life * 0.9));
+    vec2 rel = local - (vec2(0.12, 0.88) + dir * life);
+    float along = clamp(-dot(rel, dir), 0.0, min(0.55, life));
     float d = length(rel + dir * along);
-    float tail = 1.0 - along / 0.45;
-    return (smoothstep(0.022, 0.0, d) * 1.4 * tail + smoothstep(0.07, 0.0, d) * 0.25 * tail) * sin(life * 3.1415927);
+    float tail = 1.0 - along / 0.55;
+    tail *= tail;
+    return (smoothstep(0.016, 0.0, d) * 1.6 + smoothstep(0.08, 0.0, d) * 0.3) * tail * sin(life * 3.1415927);
 }
 
 vec3 g_hue_rotate(vec3 c, float a) {
@@ -288,223 +336,359 @@ vec3 g_hue_rotate(vec3 c, float a) {
     return max(toRGB * yiq, 0.0);
 }
 
-// Swirling vapour streams, like smoke in a wind tunnel, flowing towards angle01
-// (0 = up, 0.25 = right, ...) in screen space. Returns 0..1 density.
-float g_vapor(vec2 uv, float phase, float angle01) {
+// Thin silky smoke flowing towards angle01 (0 = up, 0.25 = right, ...). Returns 0..1.
+float g_vapor(vec2 uv, float t, float angle01) {
     float th = angle01 * 6.2831853;
     vec2 dir = vec2(sin(th), cos(th));
-    vec2 p = vec2(dot(uv, dir), dot(uv, vec2(-dir.y, dir.x)));   // x along the flow
-    vec2 q = p * 1.3;
-    vec2 w = vec2(g_fbm(q * vec2(0.7, 1.8) + vec2(-phase * 0.9, 0.0), 0.0, 3),
-                  g_fbm(q * vec2(0.7, 1.8) + vec2(-phase * 0.7 + 4.0, 2.3), 0.0, 3));
-    float v = g_fbm(vec2(q.x * 0.5 - phase * 0.8, q.y * 2.6) + w * 2.2, 0.0, 5);
-    float bands = 0.6 + 0.4 * sin(q.y * 9.0 + w.y * 8.0 - phase * 2.0);
-    return clamp(smoothstep(0.45, 0.85, v) * bands, 0.0, 1.0);
+    vec2 q = vec2(dot(uv, dir) - t * 0.35, dot(uv, vec2(-dir.y, dir.x)));
+    float bend = g_noise(q * vec2(1.1, 1.6), 0.0);
+    float body = g_noise(vec2(q.x * 0.9, q.y * 3.2 + bend * 3.5), 0.0);
+    float silk = 1.0 - abs(2.0 * g_noise(vec2(q.x * 1.3 + 7.0, q.y * 6.0 + bend * 6.5), 0.0) - 1.0);
+    return smoothstep(0.35, 0.95, body) * (0.35 + 0.65 * silk * silk);
 }
 
-// ---- other designs. p scrolls with the camera and repeats every 12 units sideways; t is animation time. ----
+// ---- the designs. p scrolls with the camera and repeats every 12 units sideways; t is animation time. ----
 
-vec3 g_lava(vec2 p, float t) {
+// Two-colour nebula with bright folds, little spiral galaxies and layered stars.
+vec3 g_galaxy(vec2 p, vec2 sv, float t, vec4 A, vec4 B, vec4 C, vec4 D) {
     vec2 q = p * 1.5;
-    float w = g_noise(q * 2.0 + vec2(0.0, t * 0.25), 36.0);
-    float n = g_fbm(q + vec2(w * 0.9, w * 0.6 - t * 0.12), 18.0, 3);
-    float ridge = clamp(1.0 - abs(n - 0.46) * 5.0, 0.0, 1.0);
-    vec3 col = mix(gVoid, gLo, smoothstep(0.25, 0.65, n));
-    col = mix(col, gHi, smoothstep(0.35, 0.85, ridge));
-    return mix(col, gGlow * 1.25, smoothstep(0.75, 1.0, ridge));
+    vec2 w = vec2(g_noise(q + vec2(t * 0.05, 0.0), 18.0), g_noise(q + vec2(5.0, 5.2 - t * 0.04), 18.0));
+    float n = g_fbm(q + w * 1.3, 18.0, 4) * 1.07;
+    float fold = 1.0 - abs(2.0 * n - 1.0) * 2.2;
+    fold = max(fold, 0.0);
+    fold *= fold * fold;
+    vec3 col = mix(gVoid, mix(gLo, gHi, smoothstep(0.35, 0.75, w.x)), smoothstep(0.25, 0.60, n));
+    col = mix(col, gAcc, smoothstep(0.42, 0.95, n) * 0.80);
+    // The brightest gas glows in two colours, and thin dark dust runs through it.
+    col = g_lit(col, mix(gGlow, gVapor, smoothstep(0.35, 0.65, w.x)), smoothstep(0.50, 1.05, n + (w.y - 0.5) * 0.35) * 0.60);
+    col *= 1.0 - fold * 0.35 * smoothstep(0.35, 0.65, w.y) * (1.0 - gInk);
+    float light = 0.0;
+    bool fx = B.w > 0.5;
+    if (fx) {
+        // Spiral galaxies, one in most cells, each with its own size, tilt and turn.
+        vec2 cs = vec2(2.0, 1.6);
+        vec2 cell = floor(p / cs);
+        float h = g_hash(vec2(mod(cell.x, 6.0), cell.y));
+        if (h > 0.25) {
+            float r1 = fract(h * 37.7), r2 = fract(h * 91.3);
+            vec2 v = p - (cell + 0.5 + (vec2(r1, r2) - 0.5) * 0.4) * cs;
+            v = g_rot(r1 * 6.2831853) * v * (1.5 + r2);
+            v.y *= 1.7 + r2;
+            float r = length(v);
+            if (r < 1.0) {
+                float arms = 0.5 + 0.5 * cos(2.0 * atan(v.y, v.x) - 7.0 * log(r + 0.05) - t * 0.35);
+                float disc = exp(-r * 5.0) * smoothstep(1.0, 0.5, r);
+                col = g_lit(col, mix(gGlow, gAcc, r2), disc * (0.25 + arms * arms * 1.15));
+                col = g_lit(col, gLine, exp(-r * 20.0) * 1.1);
+            }
+        }
+        light += g_meteor(p, t);
+    }
+    if (C.x > 0.001) {
+        vec2 s = g_stars(p, 5.0, t, 0.040, C.x * 1.5, D.x, D.z, B.w);
+        vec2 s2 = g_stars(p + vec2(0.0, 3.7), 11.0, t, 0.055, C.x * 1.5, D.x, D.z, 0.0);
+        vec2 s3 = g_stars(p + vec2(0.0, 9.1), 30.0, t, 0.110, C.x * 1.2, D.x, 9.0, 0.0);   // fine dust, always still
+        col = g_lit(col, g_star_colour(s), s.x * 1.1);
+        col = g_lit(col, g_star_colour(s2), s2.x * 0.9);
+        light += s3.x * 0.45;
+    }
+    col = g_lit(col, gLine, light);
+    if (A.w > 0.004) {
+        float v;
+        if (C.y > 0.99) {   // random: two streams that cross and slowly turn
+            v = max(g_vapor(sv, t, 0.13 + 0.05 * sin(t * 0.05)), g_vapor(sv + 7.3, t * 0.8, 0.55 + 0.06 * sin(t * 0.07)) * 0.85);
+        } else {
+            v = g_vapor(sv, t, C.y);
+        }
+        col = mix(col, gVapor, v * A.w);
+    }
+    return col;
 }
 
+// Dark crust plates drifting on molten rock; now and then one melts through.
+vec3 g_lava(vec2 p, float t) {
+    float w = g_noise(p * 2.0 + vec2(0.0, t * 0.15), 24.0);
+    vec3 c = g_cells(p * 2.0 + (w - 0.5) * 0.9 + vec2(0.0, -t * 0.08), 24.0, t * 0.22);
+    float grain = g_noise(p * 9.0, 108.0);
+    float melt = smoothstep(0.55, 1.0, sin(t * 0.45 + c.z * 60.0)) * (1.0 - c.x);
+    float heat = exp(-c.y * (7.0 - 3.0 * w)) + melt * 0.75;
+    vec3 col = mix(gDeep, gLo, 0.15 + 0.55 * grain * smoothstep(0.0, 0.6, c.y));
+    col = mix(col, gHi, smoothstep(0.12, 0.55, heat));
+    col = mix(col, gGlow, smoothstep(0.45, 0.85, heat));
+    col = mix(col, gLine, smoothstep(0.85, 1.25, heat + (w - 0.5) * 0.3) * 0.8);
+    return g_lit(col, gGlow, g_risers(p, 5.0, t, 0.09, 0.5) * 1.2);
+}
+
+// Sunlit water: a bright net of light, soft beams from above and rising bubbles.
 vec3 g_water(vec2 p, float uvy, float t) {
-    float w = g_noise(p * 2.0 + vec2(t * 0.2, t * 0.15), 24.0);
-    vec2 q = p * 3.0 + vec2(w * 1.4);
-    float a = g_noise(q + vec2(t * 0.45, t * 0.3), 36.0);
-    float b = g_noise(q + vec2(-t * 0.35, -t * 0.4) + 5.2, 36.0);
-    float c = 1.0 - abs(a - b);
-    c *= c; c *= c; c *= c;     // thin bright caustic lines
-    vec3 col = mix(gLo, gHi, clamp(uvy * 0.5 + 0.35 + w * 0.4, 0.0, 1.0));
-    return col + gGlow * c * 0.55 + gLine * c * c * c * 0.45;
+    float w = g_noise(p * 1.5 + vec2(t * 0.12, t * 0.1), 18.0);
+    vec2 q = p * 2.5 + vec2(w * 1.6, w);
+    float a = g_cells(q, 30.0, t * 0.9).x;
+    float b = g_cells(q * 1.6 + vec2(3.0, 7.0), 48.0, t * 0.7 + 2.0).x;
+    float net = a * a * a * 1.2 + b * b * b * 0.6;
+    vec3 col = mix(gVoid, gLo, 0.35 + 0.65 * w);
+    col = mix(col, gHi, clamp(0.45 + uvy * 0.35 + (w - 0.5) * 0.5, 0.0, 1.0) * 0.85);
+    float beam = g_noise(vec2((p.x + p.y * 0.5) * 3.0, t * 0.15), 36.0);
+    col = g_lit(col, gGlow, smoothstep(0.55, 0.95, beam) * 0.22 + net * 0.40);
+    col = g_lit(col, gLine, smoothstep(0.65, 1.25, net) * 0.75);
+    vec2 bq = vec2(p.x * 3.0, p.y * 3.0);
+    float lane = g_hash(vec2(mod(floor(bq.x), 36.0), 4.0));
+    bq.y -= t * (0.4 + 0.5 * lane) - lane * 9.0;
+    vec2 cell = floor(bq);
+    float h = g_hash(vec2(mod(cell.x, 36.0), cell.y));
+    if (h > 0.62) {
+        float r = 0.07 + 0.13 * fract(h * 53.0);
+        vec2 v = fract(bq) - 0.5 - vec2(0.22 * sin(t * 1.4 + h * 50.0), 0.0);
+        float d = length(v);
+        col = g_lit(col, gLine, smoothstep(0.045, 0.0, abs(d - r)) * 0.55 + smoothstep(0.05, 0.0, length(v + vec2(r, -r) * 0.45)) * 0.8);
+    }
+    return col;
 }
 
+// Storm clouds lit from inside by forked bolts.
 vec3 g_lightning(vec2 p, float t) {
-    float cloud = g_fbm(p * 1.5 + vec2(t * 0.1, 0.0), 18.0, 3);
-    vec3 col = mix(gVoid, gLo, smoothstep(0.25, 0.8, cloud));
-    float c0 = floor(p.x / 0.6);
+    float cloud = g_fbm(p * 1.5 + vec2(t * 0.08, 0.0), 0.0 + 18.0, 3);
+    vec3 col = mix(gDeep, mix(gLo, gHi, 0.25), smoothstep(0.22, 0.65, cloud));
+    float near = 0.0, core = 0.0;
+    float c0 = floor(p.x / 0.75);
     for (int i = -1; i <= 1; i++) {
         float c = c0 + float(i);
-        float k = mod(c, 20.0);
-        float beat = floor(t * 3.0 + g_hash(vec2(k, 2.0)) * 3.0);
-        float power = 0.25 + 0.75 * smoothstep(0.2, 0.8, g_hash(vec2(k, beat)));
-        float x = (c + 0.5) * 0.6
-                + (g_noise(vec2(p.y * 3.0 + k * 7.0, beat), 0.0) - 0.5) * 0.55
-                + (g_noise(vec2(p.y * 11.0 + k * 3.0, beat), 0.0) - 0.5) * 0.16;
+        float k = mod(c, 16.0);
+        float clock = t * 1.6 + g_hash(vec2(k, 2.0)) * 5.0;
+        float beat = floor(clock);
+        float age = fract(clock);
+        float power = step(0.35, g_hash(vec2(k, beat + 9.0))) * exp(-age * 3.2) * (0.7 + 0.3 * step(0.5, fract(age * 9.0))) + 0.10;
+        float y = p.y * 2.4 + k * 7.0;
+        float x = (c + 0.5) * 0.75 + (g_noise(vec2(y, beat), 0.0) - 0.5) * 0.8 + (g_noise(vec2(y * 3.7, beat + 5.0), 0.0) - 0.5) * 0.24 + (g_noise(vec2(y * 11.0, beat), 0.0) - 0.5) * 0.09;
         float d = abs(p.x - x);
-        col += (gGlow * smoothstep(0.22, 0.0, d) * 0.6 + gLine * smoothstep(0.022, 0.004, d)) * power;
+        // A thinner branch leaves the bolt somewhere on its way down.
+        float fork = fract(p.y * 0.6 + k * 0.31 + beat * 0.17);
+        float side = g_hash(vec2(k + 0.5, beat)) > 0.5 ? 1.0 : -1.0;
+        float d2 = abs(p.x - x - side * (1.0 - fork) * 0.42 - (g_noise(vec2(y * 7.0, beat + 2.0), 0.0) - 0.5) * 0.14);
+        near += (exp(-d * 9.0) + exp(-d2 * 14.0) * 0.5 * fork) * power;
+        core += (smoothstep(0.020, 0.004, d) + smoothstep(0.012, 0.002, d2) * 0.7 * fork) * min(power * 1.6, 1.0);
     }
-    return col;
+    col = g_lit(col, gGlow, near * (0.30 + 1.1 * cloud * cloud));
+    return g_lit(col, gLine, core * 1.2);
 }
 
+// Tall folded curtains of light over a starry night.
 vec3 g_aurora(vec2 p, float uvy, float t) {
-    vec3 col = mix(gVoid, gLo * 0.6, clamp(0.5 - uvy * 0.5, 0.0, 1.0));
-    float streak = 0.55 + 0.45 * g_noise(vec2(p.x * 14.0 + t * 0.3, t * 0.2), 168.0);
+    vec3 col = mix(gVoid, gLo * 0.55, clamp(0.45 - uvy * 0.4, 0.0, 1.0));
+    vec2 st = g_stars(p, 12.0, t, 0.060, 0.10, 0.7, 9.0, 0.0);
+    col = g_lit(col, gLine, st.x * 0.7);
     for (int i = 0; i < 3; i++) {
         float fi = float(i);
-        float y0 = sin(p.x * 1.5707963 + t * 0.4 + fi * 2.1) * 0.18
-                 + g_noise(vec2(p.x * 2.0 + fi * 9.0, t * 0.15 + fi), 24.0) * 0.45;
-        float h = mod(p.y - y0 - fi * 0.55 + 0.2, 1.65);
-        float a = smoothstep(0.0, 0.06, h) * exp(-h * 2.3);
-        col += mix(gHi, i == 1 ? gAcc : gGlow, exp(-h * 6.0)) * a * streak * 1.5;
+        float fold = g_noise(vec2(p.x * 1.5 + fi * 5.0 + t * 0.10, t * 0.12 + fi * 3.0), 18.0);
+        float y0 = sin(p.x * 1.0471976 + t * 0.25 + fi * 2.4) * 0.22 + fold * 0.55;
+        float h = mod(p.y - y0 - fi * 0.62, 1.86);
+        float rays = g_noise(vec2(p.x * 8.0 + fold * 9.0, t * 0.5 + fi * 7.0), 96.0);
+        rays = 0.30 + 0.95 * rays * rays;
+        float a = smoothstep(0.0, 0.05, h) * exp(-h * (3.4 - 1.8 * rays));
+        vec3 c = mix(mix(gAcc, gHi, smoothstep(0.35, 1.1, h)), gGlow, exp(-h * 7.0));
+        col = g_lit(col, c, a * rays * 1.5);
+        col = g_lit(col, gLine, smoothstep(0.04, 0.0, abs(h - 0.045)) * rays * 0.28);
     }
-    col += gLine * g_stars(p, 13.0, t, 0.050, 0.06, GALAXY_PERIOD, 0.6, 9.0, 0.0) * 0.7;
     return col;
 }
 
+// Drawn flames: clean bands of colour with a bright rim, and sparks flying up.
 vec3 g_fire(vec2 p, float uvy, float t) {
-    float w = g_noise(vec2(p.x * 3.0, p.y * 2.0 - t * 1.1), 36.0);
-    float n = g_fbm(vec2(p.x * 3.0 + w * 0.8, p.y * 2.2 - t * 1.8), 36.0, 3);
-    float heat = clamp(n * 1.6 - (uvy + 0.75) * 0.40, 0.0, 1.0);
-    vec3 col = mix(gVoid, gLo, smoothstep(0.02, 0.3, heat));
-    col = mix(col, gHi, smoothstep(0.25, 0.55, heat));
-    col = mix(col, gGlow, smoothstep(0.5, 0.75, heat));
-    return mix(col, gLine, smoothstep(0.8, 1.0, heat) * 0.65);
+    float w = g_noise(vec2(p.x * 2.0, p.y * 1.4 - t * 0.9), 24.0);
+    vec2 q = vec2(p.x * 3.0 + (w - 0.5) * 1.8, p.y * 1.5 - t * 1.5);
+    float n = g_noise(q, 36.0) * 0.62 + g_noise(q * 2.0 + vec2(4.0, -t * 0.8), 72.0) * 0.38;
+    float heat = n * 1.35 - (uvy + 0.9) * 0.34 + 0.02;
+    vec3 col = mix(gDeep, gLo * 0.8, smoothstep(0.05, 0.30, heat));
+    col = mix(col, gLo, smoothstep(0.300, 0.325, heat) * 0.8);
+    col = mix(col, gHi, smoothstep(0.420, 0.445, heat));
+    col = mix(col, gGlow, smoothstep(0.560, 0.590, heat));
+    col = mix(col, gAcc, smoothstep(0.700, 0.735, heat) * 0.8);
+    col = mix(col, gLine, smoothstep(0.830, 0.880, heat));
+    col = g_lit(col, gGlow, exp(-abs(heat - 0.43) * 60.0) * 0.5);
+    return g_lit(col, gLine, g_risers(p, 6.0, t * 1.5, 0.085, 0.40) * 1.3);
 }
 
+// Holographic card foil: small triangles that each catch the light at another moment.
 vec3 g_holo(vec2 p, float t) {
-    float k = p.x * 0.5 + p.y * 0.8 + g_noise(p * 2.0 + vec2(0.0, t * 0.2), 24.0) * 0.45 + t * 0.12;
-    float a = k * 6.2831853;
-    vec3 col = mix(gLo, gHi, 0.5 + 0.5 * sin(a));
-    col = mix(col, gAcc, 0.5 + 0.5 * sin(a * 2.0 + 2.1));
-    col += 0.18 * cos(a * 2.0 + vec3(0.0, 2.1, 4.2));   // rainbow foil sheen
-    float glint = max(sin(a * 5.0), 0.0);
-    glint *= glint; glint *= glint; glint *= glint;
-    float scan = 0.9 + 0.1 * sin(p.y * 160.0 - t * 4.0);
-    return max(col * scan + gLine * glint * 0.45, 0.0);
+    vec2 q = p * 5.0;                       // 60 columns per turn
+    q.x += mod(floor(q.y), 2.0) * 0.5;
+    vec2 cell = floor(q), f = fract(q);
+    float up = step(abs(f.x - 0.5) * 2.0, 1.0 - f.y);
+    float side = f.x > 0.5 ? 1.0 : 0.0;
+    float id = g_hash(vec2(mod(cell.x + (1.0 - up) * side, 60.0), cell.y) + vec2(up * 0.37, 0.0));
+    float wave = (p.x * 0.5 + p.y * 0.75 + g_noise(p * 1.5 + vec2(0.0, t * 0.15), 18.0) * 0.6 + t * 0.10 + id * 0.16) * 6.2831853;
+    vec3 col = mix(gLo, gHi, 0.5 + 0.5 * sin(wave));
+    col = mix(col, gAcc, 0.5 + 0.5 * sin(wave * 2.0 + 2.1));
+    col += 0.24 * cos(wave * 2.0 + vec3(0.0, 2.1, 4.2)) * (1.0 - gInk * 0.6);
+    col *= 0.80 + 0.35 * id;
+    float sweep = max(sin(wave * 0.5 + 0.8 + id * 0.5), 0.0);
+    sweep *= sweep; sweep *= sweep; sweep *= sweep; sweep *= sweep;
+    col = g_lit(col, gLine, sweep * 0.55);
+    float spark = max(sin(t * (0.8 + id) + id * 90.0), 0.0);
+    spark *= spark; spark *= spark; spark *= spark; spark *= spark;
+    return max(g_lit(col, gLine, spark * 0.55), 0.0);
 }
 
-vec3 g_matrix(vec2 p, float t) {
-    vec2 size = vec2(0.075, 0.095);
+// One sheet of falling symbols. x = symbol, y = how bright its trail is, z = the leading symbol.
+vec3 g_rain(vec2 p, vec2 size, float columns, float t, float seed) {
     vec2 cell = floor(p / size);
-    vec2 local = p / size - cell;
-    float k = mod(cell.x, 160.0);
+    vec2 f = p / size - cell;
+    float k = mod(cell.x, columns) + seed;
     float h = g_hash(vec2(k, 7.0));
-    float v = fract(cell.y * size.y / 2.2 + t * (0.18 + 0.3 * h) + h * 13.0);
+    float v = fract(cell.y * size.y / 2.4 + t * (0.10 + 0.20 * h) + h * 13.0);
     float glyph = 0.0;
-    if (local.x > 0.12 && local.x < 0.88 && local.y > 0.08 && local.y < 0.92) {
-        vec2 bit = floor((local - vec2(0.12, 0.08)) / vec2(0.76, 0.84) * vec2(3.0, 5.0));
-        float change = floor(t * (0.6 + h) + g_hash(vec2(k, cell.y)) * 5.0);
-        glyph = step(0.48, g_hash(bit + vec2(k * 3.0 + change * 11.0, cell.y * 7.0)));
+    vec2 g = (f - vec2(0.14, 0.10)) / vec2(0.72, 0.80);
+    if (g.x > 0.0 && g.x < 1.0 && g.y > 0.0 && g.y < 1.0) {
+        // Mirrored 5 x 6 dots look like letters, random ones look like static.
+        vec2 bit = floor(g * vec2(5.0, 6.0));
+        bit.x = abs(bit.x - 2.0) + (g_hash(vec2(k, cell.y)) > 0.6 ? step(2.5, bit.x) * 3.0 : 0.0);
+        float change = floor(t * (0.35 + h * 0.5) + g_hash(vec2(k, cell.y + 0.5)) * 5.0);
+        glyph = step(0.46, g_hash(bit * 1.7 + vec2(k * 3.0 + change * 11.0, cell.y * 7.0)));
     }
-    float tail = (1.0 - v) * (1.0 - v);
-    tail *= tail;
-    vec3 col = gVoid * 0.6 + gLo * tail * 0.25;
-    col += mix(gHi, gGlow, tail) * glyph * (tail * 1.3 + 0.08);
-    return col + gLine * glyph * smoothstep(0.06, 0.0, v);
+    float tail = 1.0 - v;
+    return vec3(glyph, tail * tail * tail, smoothstep(size.y / 2.4 * 1.01, 0.0, v));
 }
 
+// Falling code: a sharp sheet in front of a small, dim one.
+vec3 g_matrix(vec2 p, float t) {
+    vec3 back = g_rain(p * vec2(1.0, 1.0) + vec2(0.0, 5.0), vec2(0.05, 0.0625), 240.0, t * 0.7, 300.0);
+    vec3 front = g_rain(p, vec2(0.10, 0.125), 120.0, t, 0.0);
+    vec3 col = mix(gDeep, gLo, front.y * 0.30);
+    col = g_lit(col, gHi, back.x * back.y * 0.35);
+    col = mix(col, mix(gHi, gGlow, front.y), front.x * min(front.y * 1.5 + 0.06, 1.0));
+    return mix(col, gLine, front.x * step(0.01, front.z) * 0.9);
+}
+
+// Cut gemstones: flat faces that brighten as the light turns, with glints on the edges.
 vec3 g_crystal(vec2 p, float t) {
-    vec2 q = p * 4.0;
-    vec2 cb = floor(q);
-    float f1 = 9.0, f2 = 9.0, id = 0.0;
-    for (int j = -1; j <= 1; j++) {
-        for (int i = -1; i <= 1; i++) {
-            vec2 cell = cb + vec2(i, j);
-            vec2 hc = vec2(mod(cell.x, 48.0), cell.y);
-            float h = g_hash(hc);
-            vec2 pos = cell + 0.5 + 0.35 * sin(vec2(h, g_hash(hc + 3.1)) * 40.0 + t * 0.35);
-            float d = length(q - pos);
-            if (d < f1) { f2 = f1; f1 = d; id = h; } else if (d < f2) { f2 = d; }
-        }
-    }
-    vec3 col = mix(gLo, gHi, fract(id * 7.3));
-    col = mix(col, gAcc, step(0.72, fract(id * 3.7)) * 0.7);
-    col *= 0.65 + 0.55 * clamp(1.0 - f1, 0.0, 1.0);
-    float flash = max(sin(t * 1.3 + id * 43.0), 0.0);
-    flash *= flash; flash *= flash; flash *= flash;
-    col += gGlow * flash * 0.45;
-    return mix(col, gLine, smoothstep(0.07, 0.0, f2 - f1) * 0.75);
+    vec2 q = p * 2.5;
+    vec3 c = g_cells(q, 30.0, t * 0.12);
+    vec3 s = g_cells(q * 2.0 + 11.0, 60.0, c.z * 20.0);
+    float a = c.z * 62.0, b = s.z * 40.0;
+    float face = 0.5 + 0.5 * dot(vec2(cos(a), sin(a)), vec2(cos(t * 0.6), sin(t * 0.6)));
+    float cut = 0.5 + 0.5 * sin(b + t * 0.8);
+    vec3 col = mix(gVoid, gLo, 0.35 + 0.65 * cut);
+    col = mix(col, gHi, face * 0.85);
+    col = mix(col, gAcc, smoothstep(0.72, 1.0, face) * cut * 0.8);
+    col *= 0.75 + 0.45 * smoothstep(0.0, 0.7, c.x);
+    col = g_lit(col, gGlow, smoothstep(0.05, 0.0, s.y) * 0.20 + smoothstep(0.22, 0.0, c.y) * 0.16);
+    col = mix(col, gLine, smoothstep(0.045, 0.010, c.y) * (0.45 + 0.55 * face));
+    float flash = max(sin(t * 1.1 + b), 0.0);
+    flash *= flash; flash *= flash; flash *= flash; flash *= flash;
+    return g_lit(col, gLine, flash * 0.35);
 }
 
-vec3 g_design(int design, vec2 p, float uvy, float t) {
-    if (design == 1) return g_lava(p, t);
-    if (design == 2) return g_water(p, uvy, t);
-    if (design == 3) return g_lightning(p, t);
-    if (design == 4) return g_aurora(p, uvy, t);
-    if (design == 5) return g_fire(p, uvy, t);
-    if (design == 6) return g_holo(p, t);
-    if (design == 7) return g_matrix(p, t);
-    return g_crystal(p, t);
+// Heavy ink-like smoke curling over itself.
+vec3 g_smoke(vec2 p, float t) {
+    vec2 q = p * 1.5;
+    vec2 a = vec2(g_noise(q * 1.0 + vec2(0.0, -t * 0.22), 18.0), g_noise(q + vec2(4.0, 1.3 + t * 0.10), 18.0));
+    vec2 b = vec2(g_noise(q * 2.0 + a * 4.0 + vec2(0.0, -t * 0.3), 36.0), g_noise(q * 2.0 + a * 4.0 + vec2(9.0, 5.0), 36.0));
+    float n = g_fbm(q * 2.0 + b * 2.4 + vec2(0.0, -t * 0.25), 36.0, 3) * 1.14;
+    float curl = 1.0 - abs(2.0 * b.x - 1.0);
+    vec3 col = mix(gDeep, mix(gLo, gHi, 0.25), smoothstep(0.18, 0.50, n));
+    col = mix(col, gHi, smoothstep(0.35, 0.70, n) * (0.45 + 0.55 * a.x));
+    col = mix(col, gAcc, smoothstep(0.42, 0.78, n * (0.6 + 0.7 * a.y)) * 0.85);
+    curl *= curl; curl *= curl; curl *= curl;
+    return g_lit(col, gVapor, curl * smoothstep(0.35, 0.7, n) * 0.42);
+}
+
+// Black holes bending the stars around them, each with a hot spinning disc.
+vec3 g_blackhole(vec2 p, float t) {
+    vec2 cs = vec2(1.5, 1.3);
+    float row = floor(p.y / cs.y);
+    vec2 o = vec2(p.x + mod(row, 2.0) * 0.75, p.y);
+    vec2 cell = vec2(floor(o.x / cs.x), row);
+    float h = g_hash(vec2(mod(cell.x, 8.0), cell.y));
+    vec2 v = o - (cell + 0.5) * cs;
+    float r = length(v);
+    float size = 0.13 + 0.05 * h;
+    vec2 bent = p - v / max(r, 0.02) * size * size * 1.6 / max(r, size * 0.8) * smoothstep(0.62, 0.30, r);
+    float n = g_noise(bent * 2.0 + vec2(t * 0.05, 0.0), 24.0);
+    vec3 col = mix(gDeep, gLo, n * 0.65);
+    col = mix(col, gHi, smoothstep(0.55, 1.0, n) * 0.4);
+    vec2 st = g_stars(bent, 10.0, t, 0.060, 0.16, 0.6, 9.0, 0.0);
+    col = g_lit(col, g_star_colour(st), st.x);
+    // The disc: a tilted ring of streaks, faster close in; its near half passes in front of the hole.
+    vec2 d = g_rot(0.5 + h * 1.6) * v;
+    vec2 tilt = vec2(d.x, d.y * 3.1);
+    float dr = length(tilt) / size;
+    float ang = atan(tilt.y, tilt.x);
+    float turn = ang * 0.95492966 + t * 1.6 / (0.5 + dr) - dr * 1.2;      // six streaks around
+    float streak = 0.45 + 0.55 * g_noise(vec2(mod(turn, 6.0), dr * 4.0), 6.0) + 0.35 * sin(dr * 14.0) * 0.4;
+    float disc = smoothstep(1.15, 1.45, dr) * exp(-(dr - 1.3) * 0.95) * smoothstep(5.0, 3.5, dr);
+    float side = 0.90 + 0.22 * tilt.x / (size * max(dr, 0.6));                // the side turning towards you is brighter
+    float hole = smoothstep(size * 0.92, size * 0.86, r);
+    col *= 1.0 - hole;
+    float x = (r - size) / size;
+    col = g_lit(col, gLine, exp(-abs(x) * 22.0) * 0.95 + exp(-abs(x) * 5.0) * 0.18);
+    col = g_lit(col, gGlow, exp(-max(x, 0.0) * 2.4) * 0.35 * (1.0 - hole));
+    float seen = 1.0 - hole * step(0.0, d.y);
+    return g_lit(col, mix(gGlow, gLine, clamp(1.9 - dr, 0.0, 1.0) * 0.8), disc * streak * side * seen * 1.7);
+}
+
+// Glowing lines gliding over a soft gradient, like a height map that keeps changing.
+vec3 g_waves(vec2 p, float t) {
+    const float K = 0.52359878;             // one wave per turn
+    float f = sin(p.x * K * 4.0 + p.y * 1.7 + t * 0.35)
+            + sin(p.x * K * 3.0 - p.y * 2.6 - t * 0.28 + 1.3)
+            + 0.7 * sin(p.x * K * 7.0 + 1.6 * sin(p.y * 2.1 + t * 0.4) + t * 0.2);
+    f = f * 0.185 + 0.5;
+    vec3 col = mix(gVoid, gLo, smoothstep(0.0, 0.5, f));
+    col = mix(col, gHi, smoothstep(0.45, 1.0, f) * 0.75);
+    float x = f * 9.0 - t * 0.25;
+    float d = abs(fract(x) - 0.5) * 2.0;    // 1 on a line, 0 between two
+    float id = mod(floor(x + 0.5), 3.0);
+    vec3 c = id < 0.5 ? gGlow : id < 1.5 ? gAcc : gHi;
+    float g = d * d; g *= g;
+    float run = 0.55 + 0.45 * sin(p.x * K * 6.0 + p.y * 2.0 - t * 2.0 + id * 2.1);   // light running along
+    col = g_lit(col, c, g * 0.55 * run);
+    return g_lit(col, gLine, smoothstep(0.86, 0.97, d) * (0.35 + 0.65 * run));
+}
+
+// uv: the place on the screen, y -1..1 and x scaled to match.
+vec3 galaxy_color_at(vec2 uv, vec4 A, vec4 B, vec4 C, vec4 D) {
+    // A wave runs out from the wrist after a swing or an item switch, bending the picture as it passes.
+    // While a new design comes in, everything the wave hasn't reached yet still shows the old one.
+    float age = (fract(galaxy_wave) - 0.25) * 2.0;
+    float ring = 0.0;
+    if (age < 0.995) {
+        vec2 v = uv - vec2(GALAXY_ASPECT * 0.62, -1.05);
+        float r = length(v);
+        float front = pow(max(age, 0.0), 0.85) * 3.0;
+        if (r > front) A.x = floor(A.x / 512.0);
+        float x = (r - front) * 5.5;
+        ring = exp(-x * x) * floor(galaxy_wave) / 64.0 * (1.0 - age);
+        uv += v / max(r, 0.01) * ring * 0.13 * sin(x * 1.6 + 0.6);
+    }
+    int st = galaxy_style(A);
+    galaxy_load_palette(st);
+    float t = A.z;
+    // Follow look: turning right scrolls to the part on your right, looking up shows the part above.
+    vec2 look = C.w > 0.5 ? vec2(B.y * GALAXY_PERIOD, (0.5 - B.z) * 6.0) : vec2(0.0);
+    vec2 sv = uv * 1.5 / D.y;         // pattern size: smaller shows more of the design on the hand
+    vec2 p = sv + look;               // look is added after, so the sideways repeat stays 12 units
+    int design = galaxy_design(A);
+    vec3 col;
+    if (design == 0) col = g_galaxy(p, sv, t, A, B, C, D);
+    else if (design == 1) col = g_lava(p, t);
+    else if (design == 2) col = g_water(p, uv.y, t);
+    else if (design == 3) col = g_lightning(p, t);
+    else if (design == 4) col = g_aurora(p, uv.y, t);
+    else if (design == 5) col = g_fire(p, uv.y, t);
+    else if (design == 6) col = g_holo(p, t);
+    else if (design == 7) col = g_matrix(p, t);
+    else if (design == 8) col = g_crystal(p, t);
+    else if (design == 9) col = g_smoke(p, t);
+    else if (design == 10) col = g_blackhole(p, t);
+    else col = g_waves(p, t);
+    col = g_lit(col, mix(gGlow, gLine, ring * 0.5), ring * 0.75);
+    if (st == 7) col = g_hue_rotate(col, t * 0.6 + uv.x * 0.8 + B.y * 6.2831853);   // rainbow
+    return col * A.y;
 }
 
 // clip: interpolated clip-space position of the fragment.
 vec3 galaxy_color(vec4 clip, vec4 A, vec4 B, vec4 C, vec4 D) {
-    int st = galaxy_style(A);
-    vec2 ndc = clip.xy / clip.w;
-    float aspect = ScreenSize.x / max(ScreenSize.y, 1.0);
-    vec2 uv = vec2(ndc.x * aspect, ndc.y);
-    float t = galaxy_time();
-
-    // Follow look: turning right scrolls to the part of the galaxy on your right,
-    // looking up shows the part above. Still: fixed like a looping gif.
-    vec2 look = C.w > 0.5 ? vec2(B.y * GALAXY_PERIOD, (0.5 - B.z) * 6.0) : vec2(0.0);
-    float size = D.y;                 // pattern size: smaller shows more of the design on the hand
-    vec2 p = uv / size + look;        // look is added after, so the sideways repeat stays 12 units
-    vec2 sv = uv / size;
-
-    galaxy_load_palette(st);
-    int design = galaxy_design(A);
-    vec3 col;
-    if (design > 0) {
-        col = g_design(design, p, uv.y, A.z);
-    } else {
-    float gy = clamp((uv.y + uv.x * 0.35) * 0.9 + 0.55, 0.0, 1.0);
-    col = mix(gLo, gHi, smoothstep(0.0, 1.0, gy));
-
-    float per = GALAXY_PERIOD * 1.5;
-    vec2 q = p * 1.5;
-    vec2 warp = vec2(g_fbm(q + vec2(t * 0.04, t * 0.025), per, 3),
-                     g_fbm(q + vec2(-t * 0.035, t * 0.05) + 5.2, per, 3));
-    float neb = g_fbm(q + warp * 1.8 + vec2(t * 0.015, -t * 0.01), per, 5);
-    col = mix(col, gAcc, smoothstep(0.50, 0.85, neb) * 0.55);
-    col = mix(col, gVoid, smoothstep(0.50, 0.15, neb) * 0.60);
-
-    bool fx = B.w > 0.5;
-    if (fx) {
-        // Bright gas filaments and dark dust lanes, drawn from the noise we already have.
-        col *= 1.0 - smoothstep(0.045, 0.0, abs(neb - 0.43)) * 0.30;
-        col = mix(col, gGlow, smoothstep(0.045, 0.0, abs(neb - 0.57)) * 0.32);
-    }
-
-    float dens = C.x;
-    float tw = D.x;
-    float drift = D.z;
-    float s = 0.0;
-    if (dens > 0.001) {
-        s += g_stars(p, 7.0, t, 0.045, dens, GALAXY_PERIOD, tw, drift, B.w) * 1.1;
-        s += g_stars(p + vec2(0.0, 3.7), 13.0, t, 0.050, dens, GALAXY_PERIOD, tw, drift, 0.0);
-        s += g_stars(p + vec2(0.0, 9.1), 24.0, t, 0.060, dens, GALAXY_PERIOD, tw, drift, 0.0) * 0.6;
-    }
-    if (fx) s += g_meteor(p, t);
-    if (st == 5) col = mix(col, vec3(0.0), clamp(s, 0.0, 1.0));   // Void: black stars on white
-    else col += mix(vec3(1.0), gLine, 0.3) * s;
-
-    float vap = 0.0;
-    if (A.w < 0.004) {
-        // vapour is turned off: skip its noise
-    } else if (C.y > 0.99) {
-        // Random: several streams crossing in different directions, each slowly veering.
-        for (int i = 0; i < 3; i++) {
-            float fi = float(i);
-            float ang = fract(0.13 + fi * 0.37 + 0.06 * sin(t * (0.05 + fi * 0.021) + fi * 2.1));
-            vec2 off = vec2(fi * 7.3, fi * 3.1);
-            vap = max(vap, g_vapor(sv + off, A.z * (0.8 + fi * 0.2), ang) * (1.0 - fi * 0.15));
-        }
-    } else {
-        vap = g_vapor(sv, A.z, C.y);
-    }
-    col = mix(col, gVapor, vap * A.w);
-    }
-
-    if (st == 7) col = g_hue_rotate(col, t * 0.6 + uv.x * 0.8 + B.y * 6.2831853);   // rainbow
-    return col * A.y;
+    return galaxy_color_at(clip.xy / clip.w * vec2(GALAXY_ASPECT, 1.0), A, B, C, D);
 }
 
 // Pixels to the nearest edge of the current quad. Huge for quads that are thin on screen.
@@ -548,22 +732,27 @@ float galaxy_alpha_edge_px(sampler2D tex, vec2 uv) {
 }
 
 // original: what the game would have drawn. edgePx: distance to the outline. shade: 0..1.
-vec3 galaxy_apply(vec3 original, vec4 clip, float shade, float edgePx, vec4 A, vec4 B, vec4 C, vec4 D) {
-    if (C.z < 0.5) edgePx = 1e4;   // outline turned off
+// edge.x: glow brightness 0..3. edge.y: 1 on your own first-person hand, where the glow pass draws the outline.
+vec3 galaxy_apply(vec3 original, vec4 clip, float shade, float edgePx, vec2 edge, vec4 A, vec4 B, vec4 C, vec4 D) {
     int st = galaxy_style(A);
     vec3 col = galaxy_color(clip, A, B, C, D);
-    col *= mix(0.6, 1.08, shade);
-    // Outline is only the thin edge line: no glow bleeding into the rest of the model.
-    float line = 1.0 - smoothstep(GALAXY_LINE_PX, GALAXY_LINE_PX + 1.0, edgePx);
-    vec3 glowCol = gGlow;
-    vec3 lineCol = gLine;
-    if (st == 7) {
-        float h = galaxy_time() * 0.6 + B.y * 6.2831853;
-        glowCol = g_hue_rotate(vec3(0.95, 0.42, 0.90), h);
-        lineCol = mix(vec3(1.0), glowCol, 0.3);
+    col *= mix(0.55, 1.10, shade);
+    if (C.z > 0.5) {
+        vec3 glowCol = gGlow;
+        vec3 lineCol = gLine;
+        if (st == 7) {
+            glowCol = g_hue_rotate(vec3(0.95, 0.42, 0.90), A.z * 0.6 + B.y * 6.2831853);
+            lineCol = mix(vec3(1.0), glowCol, 0.3);
+        }
+        // Light that fades inwards from every edge. On your own hand it is faint: the real glow is around the hand.
+        float soft = exp(-edgePx / 5.0) * edge.x * (edge.y > 0.5 ? 0.22 : 0.55);
+        col = g_lit(col, glowCol, soft);
+        if (edge.y < 0.5) {
+            float line = 1.0 - smoothstep(GALAXY_LINE_PX, GALAXY_LINE_PX + 1.0, edgePx);
+            // Outline brightness D.w (0..2): below 1 fades the line out, above 1 pushes it to full white (black on Void).
+            lineCol = mix(lineCol, vec3(1.0 - gInk), clamp(D.w - 1.0, 0.0, 1.0));
+            col = mix(col, lineCol, line * min(D.w, 1.0));
+        }
     }
-    // Outline brightness D.w (0..2): below 1 fades the line out, above 1 pushes it to full white (black on Void).
-    lineCol = mix(lineCol, st == 5 ? vec3(0.0) : vec3(1.0), clamp(D.w - 1.0, 0.0, 1.0));
-    col = mix(col, lineCol, line * min(D.w, 1.0));
     return mix(original, col, B.x);
 }

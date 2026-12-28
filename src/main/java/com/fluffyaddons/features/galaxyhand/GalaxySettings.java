@@ -44,7 +44,8 @@ public final class GalaxySettings {
    };
    /** Order is shared with the shader and with other players: only add at the end. */
    public static final String[] DESIGN_NAMES = new String[]{
-      "Galaxy", "Lava", "Water", "Lightning", "Aurora", "Fire", "Holographic", "Matrix", "Crystal"
+      "Galaxy", "Lava", "Water", "Lightning", "Aurora", "Fire", "Holographic", "Matrix", "Crystal",
+      "Smoke", "Black Hole", "Neon Waves"
    };
    public static final String[] VAPOR_DIRECTIONS = new String[]{
       "North", "North-East", "East", "South-East", "South", "South-West", "West", "North-West", "Random"
@@ -70,8 +71,16 @@ public final class GalaxySettings {
    /** Galaxy on your whole character (seen in F5), not just the hand. */
    public boolean wholeBody = false;
    public boolean bodyOutline = true;
-   /** Outline line + edge glow brightness (1 = original look). */
+   /** Brightness of the thin outline (1 = normal). */
    public float outlineBrightness = 1.0F;
+   /** Brightness of the light around the outline, 0..3. */
+   public float glow = 1.0F;
+   /** How far that light reaches (1 = normal). */
+   public float glowSize = 1.0F;
+   /** How strongly it reacts to swings, movement and item switches (0 = not at all). */
+   public float reaction = 1.0F;
+   /** The light around the hand flickers softly and throws sparks. */
+   public boolean sparks = true;
    /** Shooting stars, sparkling stars, gas filaments and dust lanes. */
    public boolean effects = true;
    /** Which pattern is drawn, see {@link #DESIGN_NAMES}. */
@@ -149,6 +158,10 @@ public final class GalaxySettings {
       this.wholeBody = o.wholeBody;
       this.bodyOutline = o.bodyOutline;
       this.outlineBrightness = o.outlineBrightness;
+      this.glow = o.glow;
+      this.glowSize = o.glowSize;
+      this.reaction = o.reaction;
+      this.sparks = o.sparks;
       this.effects = o.effects;
       this.design = o.design;
       this.patternSize = o.patternSize;
@@ -169,6 +182,9 @@ public final class GalaxySettings {
       this.vaporOpacity = Math.max(0.0F, Math.min(1.0F, this.vaporOpacity));
       this.galaxyOpacity = Math.max(0.0F, Math.min(1.0F, this.galaxyOpacity));
       this.outlineBrightness = Math.max(0.0F, Math.min(2.0F, this.outlineBrightness));
+      this.glow = Math.max(0.0F, Math.min(3.0F, this.glow));
+      this.glowSize = Math.max(0.3F, Math.min(2.0F, this.glowSize));
+      this.reaction = Math.max(0.0F, Math.min(2.0F, this.reaction));
       this.starDensity = Math.max(0.0F, Math.min(0.5F, this.starDensity));
       this.vaporDirection = Math.floorMod(this.vaporDirection, VAPOR_DIRECTIONS.length);
       this.backgroundMode = Math.floorMod(this.backgroundMode, BACKGROUND_MODES.length);
