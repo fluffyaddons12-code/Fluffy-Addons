@@ -176,7 +176,7 @@ public final class GalaxySettings {
    public void clamp() {
       this.style = Math.floorMod(this.style, STYLE_NAMES.length);
       this.design = Math.floorMod(this.design, DESIGN_NAMES.length);
-      this.patternSize = Math.max(0.2F, Math.min(2.0F, this.patternSize));
+      this.patternSize = Math.max(0.1F, Math.min(4.0F, this.patternSize));
       this.brightness = Math.max(0.2F, Math.min(3.0F, this.brightness));
       this.vaporSpeed = Math.max(0.0F, Math.min(3.0F, this.vaporSpeed));
       this.vaporOpacity = Math.max(0.0F, Math.min(1.0F, this.vaporOpacity));

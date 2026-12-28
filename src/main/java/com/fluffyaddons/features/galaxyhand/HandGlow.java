@@ -28,22 +28,30 @@ import org.slf4j.LoggerFactory;
 
 /**
  * The glowing outline around your own first-person hand and items. The game clears the depth picture just before it
- * draws the hand, so that picture is the hand's shape: it is copied small, blurred twice, and laid over the screen.
- * Only the last step is full size, and it stops early everywhere but near the hand.
+ * draws the hand, so that picture is the hand's shape: a small copy is turned into the distance to the
+ * nearest edge, which keeps every pixel corner of any texture pack, and the light is laid over the screen from that.
+ * Only the last step is full size, and every step stops early away from the hand.
  */
 public final class HandGlow {
    private static final int CONFIG_SIZE = new Std140SizeCalculator().putVec4().putVec4().putVec4().putVec4().putVec4().putVec4().get();
-   /** Rows in the small picture; the glow is soft, so more would cost time without showing. */
-   private static final int ROWS = 200;
+   /** Most rows in the small picture; the light is soft, so more would cost time without showing. */
+   private static final int ROWS = 360;
+   /** The light's reach as a part of the screen's height, and the most small pixels it may span. */
+   private static final float REACH = 0.045F;
+   private static final float REACH_PIXELS = 20;
 
    private static final RenderPipeline MASK = pipeline("hand_glow_mask", "hand_glow_mask", null, "DepthSampler");
-   private static final RenderPipeline ACROSS = pipeline("hand_glow_across", "hand_glow_blur", null, "InSampler");
-   private static final RenderPipeline UPWARDS = pipeline("hand_glow_upwards", "hand_glow_blur", "UPWARDS", "InSampler");
-   private static final RenderPipeline GLOW = pipeline("hand_glow", "hand_glow", null, "GlowSampler", "DepthSampler");
+   private static final RenderPipeline NEAR = pipeline("hand_glow_near", "hand_glow_near", null, "InSampler");
+   private static final RenderPipeline SPREAD = pipeline("hand_glow_spread", "hand_glow_near", "SPREAD", "InSampler");
+   private static final RenderPipeline ACROSS = pipeline("hand_glow_across", "hand_glow_distance", null, "InSampler", "NearSampler");
+   private static final RenderPipeline UPWARDS = pipeline("hand_glow_upwards", "hand_glow_distance", "UPWARDS", "InSampler", "NearSampler");
+   private static final RenderPipeline GLOW = pipeline("hand_glow", "hand_glow", null, "GlowSampler", "NearSampler", "DepthSampler");
 
    private static MappableRingBuffer config;
    private static RenderTarget a;
    private static RenderTarget b;
+   private static RenderTarget cells;
+   private static RenderTarget near;
    private static boolean broken;
    private static Method irisInUse;
    private static Object iris;
@@ -72,7 +80,7 @@ public final class HandGlow {
          .withFragmentShader(FluffyAddons.id("core/" + shader))
          .withBindGroupLayout(layout.build())
          .withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
-         .withColorTargetState(samplers.length > 1 ? new ColorTargetState(BlendFunction.TRANSLUCENT_PREMULTIPLIED_ALPHA) : ColorTargetState.DEFAULT);
+         .withColorTargetState(samplers.length > 2 ? new ColorTargetState(BlendFunction.TRANSLUCENT_PREMULTIPLIED_ALPHA) : ColorTargetState.DEFAULT);
       if (define != null) p.withShaderDefine(define);
       return p.build();
    }
@@ -114,10 +122,12 @@ public final class HandGlow {
    }
 
    private static void draw(RenderTarget main, GpuTextureView depth, GalaxySettings s, boolean left, boolean right) {
-      int h = Math.min(ROWS, main.height);
+      int h = Math.min(Math.min(ROWS, main.height), (int)(REACH_PIXELS / (REACH * s.glowSize)));
       int w = Math.max(1, Math.round((float)main.width * h / main.height));
       a = sized(a, w, h);
       b = sized(b, w, h);
+      cells = sized(cells, (w + 7) / 8, (h + 7) / 8);
+      near = sized(near, (w + 7) / 8, (h + 7) / 8);
       if (config == null) config = new MappableRingBuffer(() -> "Fluffy hand glow", 130, CONFIG_SIZE);
       double[][] c = HandMotion.COLORS;
       if (c[0] == null) return;
@@ -129,23 +139,30 @@ public final class HandGlow {
             .putVec4((float)c[0][0], (float)c[0][1], (float)c[0][2], power)
             .putVec4((float)c[1][0], (float)c[1][1], (float)c[1][2], (float)HandMotion.time)
             .putVec4((float)c[2][0], (float)c[2][1], (float)c[2][2], Math.min(s.outlineBrightness, 1.0F))
-            .putVec4(left ? 1 : 0, right ? 1 : 0, ink ? 1 : 0, 1.6F * s.glowSize)
+            .putVec4(left ? 1 : 0, right ? 1 : 0, ink ? 1 : 0, Math.max(2, REACH * s.glowSize * h))
             .putVec4(s.sparks ? 1 : 0, (float)HandMotion.energy, s.glowSize, 0);
       }
-      run(MASK, a, "DepthSampler", depth, FilterMode.NEAREST, null);
-      run(ACROSS, b, "InSampler", a.getColorTextureView(), FilterMode.LINEAR, null);
-      run(UPWARDS, a, "InSampler", b.getColorTextureView(), FilterMode.LINEAR, null);
-      run(GLOW, main, "GlowSampler", a.getColorTextureView(), FilterMode.LINEAR, depth);
+      GpuTextureView small = a.getColorTextureView();
+      GpuTextureView close = near.getColorTextureView();
+      run(MASK, a, "DepthSampler", depth);
+      run(NEAR, cells, "InSampler", small);
+      run(SPREAD, near, "InSampler", cells.getColorTextureView());
+      run(ACROSS, b, "InSampler", small, "NearSampler", close);
+      run(UPWARDS, a, "InSampler", b.getColorTextureView(), "NearSampler", close);
+      run(GLOW, main, "GlowSampler", small, "NearSampler", close, "DepthSampler", depth);
       config.rotate();
    }
 
-   private static void run(RenderPipeline pipeline, RenderTarget out, String name, GpuTextureView in, FilterMode filter, GpuTextureView depth) {
+   /** Draws one step; {@code in} is a list of names and the pictures they read. */
+   private static void run(RenderPipeline pipeline, RenderTarget out, Object... in) {
       var samplers = RenderSystem.getSamplerCache();
       try (RenderPass pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> "Fluffy hand glow", out.getColorTextureView(), Optional.empty())) {
          pass.setPipeline(RenderSystem.getCompiledPipeline(pipeline));
          pass.setUniform("GlowConfig", config.currentBuffer());
-         pass.setUniform(name, in, samplers.getClampToEdge(filter));
-         if (depth != null) pass.setUniform("DepthSampler", depth, samplers.getClampToEdge(FilterMode.NEAREST));
+         for (int i = 0; i < in.length; i += 2) {
+            boolean smooth = in[i].equals("GlowSampler") || pipeline == NEAR;
+            pass.setUniform((String)in[i], (GpuTextureView)in[i + 1], samplers.getClampToEdge(smooth ? FilterMode.LINEAR : FilterMode.NEAREST));
+         }
          pass.draw(3, 1, 0, 0);
       }
    }

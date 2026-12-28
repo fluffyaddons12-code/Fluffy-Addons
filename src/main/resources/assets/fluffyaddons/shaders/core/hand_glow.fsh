@@ -5,7 +5,8 @@
 // The result is laid over the picture as colour + picture * (1 - alpha).
 #include <fluffyaddons:hand_glow.glsl>
 
-uniform sampler2D GlowSampler;
+uniform sampler2D GlowSampler;   // distance to the hand's edge, see hand_glow_distance.fsh
+uniform sampler2D NearSampler;
 uniform sampler2D DepthSampler;
 
 layout(location = 0) in vec2 texCoord;
@@ -41,26 +42,38 @@ float sparks(vec2 at, float t, float seed) {
     return exp(-d * d) * (0.65 + 0.35 * sin(t * 11.0 + r * 60.0));
 }
 
+// Distance to the edge as a part of the light's reach: r outside the hand, g inside it.
+vec2 reach(vec2 at) {
+    return clamp((texture(GlowSampler, at).rg * (Hands.w + 1.0) - 0.5) / Hands.w, 0.0, 1.0);
+}
+
+float fade(float away) {
+    return (1.0 - away) * (1.0 - away);
+}
+
 void main() {
-    float b = texture(GlowSampler, texCoord).r;     // about 0.5 on the edge, 1 deep inside, 0 far away
-    if (b < 0.004 || b > 0.985) discard;
+    vec2 near = texture(NearSampler, texCoord).rg;
+    if (near.r < 0.5 || near.g > 0.5) discard;
     float inside = hand(texCoord);
+    vec2 away = reach(texCoord);
+    if (inside < 0.5 ? away.r >= 1.0 : away.g >= 1.0) discard;
 
     float t = Glow2.w;
     vec2 at = vec2(texCoord.x * Size.x * Size.w, texCoord.y);
-    float edge = b;
+    float x = fade(away.r);
+    float soft = x;
     float lick = 1.0;
     if (Life.x > 0.5 && inside < 0.5) {
-        // The light drifts upwards in soft tongues, like a calm flame.
+        // The outer light drifts upwards in soft tongues, like a calm flame. The light on the edge itself stays put.
         float n = noise(at * 9.0 + vec2(0.0, -t * 1.3)) * 0.65 + noise(at * 21.0 + vec2(3.0, -t * 2.3)) * 0.35;
         lick = 0.55 + 0.9 * n;
-        b = texture(GlowSampler, texCoord + vec2((n - 0.5) * 0.016, -0.014 * n) * Life.z * vec2(Size.y * Size.z, 1.0)).r;
+        vec2 push = vec2((n - 0.5) * 0.016, -0.014 * n) * Life.z * vec2(Size.y * Size.z, 1.0);
+        soft = mix(fade(reach(texCoord + push).r), x, x);
     }
-    float x = min(b * 2.0, 1.0);
-    float far = x * x;
-    float close = far * far;
-    float halo = x * sqrt(x) * 0.42 * lick + close * close * 0.62;
-    float rim = clamp((0.90 - edge) * 1.8, 0.0, 1.0);
+    float close = x * x;
+    close *= close;
+    float halo = soft * sqrt(soft) * 0.42 * lick + close * close * 0.62;
+    float rim = fade(away.g) * 0.72;
     float light = mix(halo, rim * rim * 0.40, inside);
 
     // Two colours that slowly travel along the edge, and a gentle pulse.
@@ -69,12 +82,12 @@ void main() {
     light *= Glow1.a * (0.92 + 0.08 * sin(t * 2.3));
 
     if (Life.x > 0.5 && inside < 0.5) {
-        float reach = smoothstep(0.004, 0.12, edge) * (1.0 - smoothstep(0.30, 0.50, edge));
-        if (reach > 0.0) light += (sparks(at, t, 0.0) + sparks(at * 1.7, t * 1.2, 7.0) * 0.7) * reach * min(Glow1.a, 1.6) * 1.3;
+        float band = smoothstep(0.008, 0.24, x) * (1.0 - smoothstep(0.60, 1.0, x));
+        if (band > 0.0) light += (sparks(at, t, 0.0) + sparks(at * 1.7, t * 1.2, 7.0) * 0.7) * band * min(Glow1.a, 1.6) * 1.3;
     }
 
     float line = 0.0;
-    if (Line.a > 0.0 && inside < 0.5 && edge > 0.05) {
+    if (Line.a > 0.0 && inside < 0.5 && x > 0.1) {
         vec2 o = Size.zw * max(1.25, Size.y / 720.0);
         vec2 d = o * 0.7071;
         float n = hand(texCoord + vec2(o.x, 0.0)) + hand(texCoord - vec2(o.x, 0.0))

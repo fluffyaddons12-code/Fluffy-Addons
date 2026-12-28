@@ -24,6 +24,7 @@ public class GalaxyScreen extends FluffyScreen {
          s.design = v;
          this.rebuildSoon();
       }, (g, i, x, y, w, h) -> HandPreview.tile(g, s, i, x, y, w, h)));
+      this.rows.add(new Slider("Picture size", 0.1, 4.0, () -> s.patternSize, v -> s.patternSize = (float)v, GalaxyScreen::percent));
       this.rows.add(new Swatches("Color", colours, i -> argb(i, 1), i -> argb(i, 2), () -> s.customColors ? custom : s.style, v -> {
          s.customColors = v == custom;
          if (v < custom) s.style = v;
@@ -46,9 +47,7 @@ public class GalaxyScreen extends FluffyScreen {
       this.rows.add(new Slider("Reacts to movement", 0.0, 2.0, () -> s.reaction, v -> s.reaction = (float)v, GalaxyScreen::percent));
       this.rows.add(new Toggle("Whole body (F5)", () -> s.wholeBody, v -> s.wholeBody = v));
       this.rows.add(new Toggle("Effect on cape", () -> s.galaxyCape, v -> s.galaxyCape = v));
-      this.rows.add(new Group(java.util.List.of(
-         new Slider("Brightness", 0.2, 3.0, () -> s.brightness, v -> s.brightness = (float)v, GalaxyScreen::percent),
-         new Slider("Pattern size", 0.2, 2.0, () -> s.patternSize, v -> s.patternSize = (float)v, GalaxyScreen::percent))));
+      this.rows.add(new Slider("Brightness", 0.2, 3.0, () -> s.brightness, v -> s.brightness = (float)v, GalaxyScreen::percent));
       this.more();
       this.rows.add(new Header("Outline"));
       this.rows.add(new Toggle("Body outline", () -> s.bodyOutline, v -> s.bodyOutline = v));

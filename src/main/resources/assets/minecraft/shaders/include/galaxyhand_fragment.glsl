@@ -5,7 +5,7 @@
 //   A = (style + 32 * design, brightness, time in seconds at the chosen speed, smoke opacity)
 //   B = (effect opacity, yaw 0..1, pitch 0..1, cosmic effects 0/1)
 //   C = (star density 0..0.5, smoke angle 0..1 (0 = up, clockwise; 1.0 = random), outline 0/1, follow look 0/1)
-//   D = (twinkle 0..1, pattern size 0.2..2, star drift 0..9 (0-7 = N..NW, 8 = random, 9 = still), outline brightness 0..2)
+//   D = (twinkle 0..1, picture size 0.1..4, star drift 0..9 (0-7 = N..NW, 8 = random, 9 = still), outline brightness 0..2)
 //   edge glow (0..3) and whether the glow pass draws the outline come in galaxy_edge.
 
 #ifndef GALAXY_ASPECT
@@ -701,31 +701,36 @@ float galaxy_quad_edge_px(vec2 q) {
 }
 
 // True for the thin side strips of flat (extruded) items: their UVs barely change in one direction.
-bool galaxy_is_side_strip(sampler2D tex, vec2 uv) {
+bool galaxy_is_side_strip(sampler2D tex, vec2 uv, vec2 q) {
     vec2 size = vec2(textureSize(tex, 0));
-    vec2 dx = dFdx(uv * size);
-    vec2 dy = dFdy(uv * size);
-    float det = abs(dx.x * dy.y - dx.y * dy.x);
-    float len = max(dot(dx, dx), dot(dy, dy));
-    return det < len * 0.02;
+    vec2 ux = dFdx(uv) * size, uy = dFdy(uv) * size;
+    vec2 qx = dFdx(q), qy = dFdy(q);
+    float det = qx.x * qy.y - qx.y * qy.x;
+    if (abs(det) < 1e-12) return true;
+    // How many texture pixels the face spans along each of its two sides.
+    float a = length(ux * qy.y - uy * qx.y) / abs(det);
+    float b = length(uy * qx.x - ux * qy.x) / abs(det);
+    return min(a, b) < 1.5;
 }
 
 // Pixels to the nearest transparent texel (outline of a flat item sprite).
+// Works in the texture's own pixels, so it fits every pack from 16x up. When those get smaller than the line on
+// screen, it looks as many of them away as the line needs.
 float galaxy_alpha_edge_px(sampler2D tex, vec2 uv) {
-    vec2 size = vec2(textureSize(tex, 0));
-    vec2 tc = uv * size;
+    ivec2 last = textureSize(tex, 0) - 1;
+    vec2 tc = uv * vec2(last + 1);
+    vec2 w = max(fwidth(tc), vec2(1e-5));
+    vec2 stride = max(ceil(w * GALAXY_LINE_PX), vec2(1.0));
     vec2 cell = floor(tc);
     vec2 f = tc - cell;
-    vec2 w = max(fwidth(tc), vec2(1e-5));
     float best = 1e4;
     for (int x = -1; x <= 1; x++) {
         for (int y = -1; y <= 1; y++) {
             if (x == 0 && y == 0) continue;
-            float a = texture(tex, (cell + vec2(x, y) + 0.5) / size).a;
-            if (a > 0.1) continue;
-            float dx = x > 0 ? (1.0 - f.x) : (x < 0 ? f.x : 0.0);
-            float dy = y > 0 ? (1.0 - f.y) : (y < 0 ? f.y : 0.0);
-            best = min(best, length(vec2(dx / w.x, dy / w.y)));
+            vec2 o = vec2(x, y) * stride;
+            if (texelFetch(tex, clamp(ivec2(cell + o), ivec2(0), last), 0).a > 0.1) continue;
+            vec2 d = max(max(o - f, f - o - 1.0), vec2(0.0));
+            best = min(best, length(d / w));
         }
     }
     return best;

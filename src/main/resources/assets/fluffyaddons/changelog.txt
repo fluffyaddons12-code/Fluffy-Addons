@@ -2,6 +2,12 @@
 # Each release starts with a line "##" + space + version. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top, BELOW these comment lines.
 
+## 1.23.06
+* Hand Customization: the glowing outline follows every pixel of your item, with any texture pack
+- Hand Customization: the glow hugs the exact pixel edges instead of blurring over the corners. It works the same with 16x to 512x packs and 3D item models.
+- Hand Customization: the lines on skins and armor follow their pixels too.
+- Hand Customization: "Pattern size" is now "Picture size", right under the designs, and goes from 10% to 400%.
+
 ## 1.23.05
 * Mining Ability Alert: only pickaxe abilities count, each with its own cooldown
 * Carry Counter and Slayer Timer: the Conjoined Brood is no longer a second boss
