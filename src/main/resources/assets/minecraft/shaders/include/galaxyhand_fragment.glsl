@@ -197,10 +197,19 @@ vec3 g_lit(vec3 col, vec3 c, float k) {
     return gInk > 0.5 ? mix(col, c * 0.45, clamp(k, 0.0, 1.0)) : col + c * k;
 }
 
+// A fixed random number 0..1 for every spot of a grid. It works in whole numbers on purpose: a graphics card may round
+// the same decimal sum differently in two places, and then neighbouring squares of a pattern no longer fit together.
 float g_hash(vec2 p) {
-    p = fract(p * vec2(123.34, 456.21));
-    p += dot(p, p + 45.32);
-    return fract(p.x * p.y);
+    ivec2 c = ivec2(floor(p * 64.0 + 0.5));
+    uint n = uint(c.x) * 1597334673u ^ uint(c.y) * 3812015801u;
+    n = (n ^ (n >> 15u)) * 2246822519u;
+    n = (n ^ (n >> 13u)) * 3266489917u;
+    return float((n ^ (n >> 16u)) >> 8u) / 16777216.0;
+}
+
+// x mod per for whole numbers; plain mod() may return per itself instead of 0.
+float g_wrap(float x, float per) {
+    return x - per * floor((x + 0.5) / per);
 }
 
 mat2 g_rot(float a) {
@@ -214,7 +223,7 @@ float g_noise(vec2 p, float per) {
     vec2 f = fract(p);
     f = f * f * (3.0 - 2.0 * f);
     float x0 = i.x, x1 = i.x + 1.0;
-    if (per > 0.0) { x0 = mod(x0, per); x1 = mod(x1, per); }
+    if (per > 0.0) { x0 = g_wrap(x0, per); x1 = g_wrap(x1, per); }
     float a = g_hash(vec2(x0, i.y));
     float b = g_hash(vec2(x1, i.y));
     float c = g_hash(vec2(x0, i.y + 1.0));
@@ -241,7 +250,7 @@ vec3 g_cells(vec2 q, float per, float t) {
     for (int j = -1; j <= 1; j++) {
         for (int i = -1; i <= 1; i++) {
             vec2 cell = cb + vec2(i, j);
-            float h = g_hash(vec2(mod(cell.x, per), cell.y));
+            float h = g_hash(vec2(g_wrap(cell.x, per), cell.y));
             vec2 d = q - cell - 0.5 - 0.36 * sin(vec2(h * 40.0, h * 77.0) + t);
             float l = dot(d, d);
             if (l < f1) { f2 = f1; f1 = l; id = h; } else if (l < f2) { f2 = l; }
@@ -262,7 +271,7 @@ vec2 g_stars(vec2 uv, float scale, float t, float size, float density, float tw,
     for (int j = -reach; j <= reach; j++) {
         for (int i = -reach; i <= reach; i++) {
             vec2 cell = cb + vec2(i, j);
-            vec2 hc = vec2(mod(cell.x, GALAXY_PERIOD * scale), cell.y);
+            vec2 hc = vec2(g_wrap(cell.x, GALAXY_PERIOD * scale), cell.y);
             float h = g_hash(hc);
             if (h < 1.0 - density) continue;
             float r = fract(h * 137.7), r2 = fract(h * 713.3);
@@ -299,10 +308,10 @@ vec3 g_star_colour(vec2 star) {
 float g_risers(vec2 p, float scale, float t, float size, float amount) {
     vec2 q = p * scale;
     float col = floor(q.x);
-    float hc = g_hash(vec2(mod(col, GALAXY_PERIOD * scale), 3.0));
+    float hc = g_hash(vec2(g_wrap(col, GALAXY_PERIOD * scale), 3.0));
     q.y -= t * (0.7 + hc) * scale * 0.35 + hc * 19.0;
     vec2 cell = floor(q);
-    float h = g_hash(vec2(mod(cell.x, GALAXY_PERIOD * scale), cell.y));
+    float h = g_hash(vec2(g_wrap(cell.x, GALAXY_PERIOD * scale), cell.y));
     if (h > amount) return 0.0;
     float r = fract(h * 97.3);
     vec2 pos = vec2(0.5 + 0.28 * sin(t * (1.0 + r * 2.0) + r * 30.0), 0.3 + 0.4 * r);
@@ -314,7 +323,7 @@ float g_risers(vec2 p, float scale, float t, float size, float amount) {
 float g_meteor(vec2 p, float t) {
     vec2 cell = floor(p / vec2(1.5, 1.0));
     vec2 local = p - cell * vec2(1.5, 1.0);
-    vec2 key = vec2(mod(cell.x, GALAXY_PERIOD / 1.5), cell.y);
+    vec2 key = vec2(g_wrap(cell.x, GALAXY_PERIOD / 1.5), cell.y);
     float clock = t / 3.4 + g_hash(key);
     float life = fract(clock) / 0.26;
     if (life >= 1.0 || g_hash(key + floor(clock) * 0.37) < 0.5) return 0.0;
@@ -368,7 +377,7 @@ vec3 g_galaxy(vec2 p, vec2 sv, float t, vec4 A, vec4 B, vec4 C, vec4 D) {
         // Spiral galaxies, one in most cells, each with its own size, tilt and turn.
         vec2 cs = vec2(2.0, 1.6);
         vec2 cell = floor(p / cs);
-        float h = g_hash(vec2(mod(cell.x, 6.0), cell.y));
+        float h = g_hash(vec2(g_wrap(cell.x, 6.0), cell.y));
         if (h > 0.25) {
             float r1 = fract(h * 37.7), r2 = fract(h * 91.3);
             vec2 v = p - (cell + 0.5 + (vec2(r1, r2) - 0.5) * 0.4) * cs;
@@ -432,10 +441,10 @@ vec3 g_water(vec2 p, float uvy, float t) {
     col = g_lit(col, gGlow, smoothstep(0.55, 0.95, beam) * 0.22 + net * 0.40);
     col = g_lit(col, gLine, smoothstep(0.65, 1.25, net) * 0.75);
     vec2 bq = vec2(p.x * 3.0, p.y * 3.0);
-    float lane = g_hash(vec2(mod(floor(bq.x), 36.0), 4.0));
+    float lane = g_hash(vec2(g_wrap(floor(bq.x), 36.0), 4.0));
     bq.y -= t * (0.4 + 0.5 * lane) - lane * 9.0;
     vec2 cell = floor(bq);
-    float h = g_hash(vec2(mod(cell.x, 36.0), cell.y));
+    float h = g_hash(vec2(g_wrap(cell.x, 36.0), cell.y));
     if (h > 0.62) {
         float r = 0.07 + 0.13 * fract(h * 53.0);
         vec2 v = fract(bq) - 0.5 - vec2(0.22 * sin(t * 1.4 + h * 50.0), 0.0);
@@ -453,7 +462,7 @@ vec3 g_lightning(vec2 p, float t) {
     float c0 = floor(p.x / 0.75);
     for (int i = -1; i <= 1; i++) {
         float c = c0 + float(i);
-        float k = mod(c, 16.0);
+        float k = g_wrap(c, 16.0);
         float clock = t * 1.6 + g_hash(vec2(k, 2.0)) * 5.0;
         float beat = floor(clock);
         float age = fract(clock);
@@ -511,11 +520,11 @@ vec3 g_fire(vec2 p, float uvy, float t) {
 // Holographic card foil: small triangles that each catch the light at another moment.
 vec3 g_holo(vec2 p, float t) {
     vec2 q = p * 5.0;                       // 60 columns per turn
-    q.x += mod(floor(q.y), 2.0) * 0.5;
+    q.x += g_wrap(floor(q.y), 2.0) * 0.5;
     vec2 cell = floor(q), f = fract(q);
     float up = step(abs(f.x - 0.5) * 2.0, 1.0 - f.y);
     float side = f.x > 0.5 ? 1.0 : 0.0;
-    float id = g_hash(vec2(mod(cell.x + (1.0 - up) * side, 60.0), cell.y) + vec2(up * 0.37, 0.0));
+    float id = g_hash(vec2(g_wrap(cell.x + (1.0 - up) * side, 60.0), cell.y) + vec2(up * 0.37, 0.0));
     float wave = (p.x * 0.5 + p.y * 0.75 + g_noise(p * 1.5 + vec2(0.0, t * 0.15), 18.0) * 0.6 + t * 0.10 + id * 0.16) * 6.2831853;
     vec3 col = mix(gLo, gHi, 0.5 + 0.5 * sin(wave));
     col = mix(col, gAcc, 0.5 + 0.5 * sin(wave * 2.0 + 2.1));
@@ -533,7 +542,7 @@ vec3 g_holo(vec2 p, float t) {
 vec3 g_rain(vec2 p, vec2 size, float columns, float t, float seed) {
     vec2 cell = floor(p / size);
     vec2 f = p / size - cell;
-    float k = mod(cell.x, columns) + seed;
+    float k = g_wrap(cell.x, columns) + seed;
     float h = g_hash(vec2(k, 7.0));
     float v = fract(cell.y * size.y / 2.4 + t * (0.10 + 0.20 * h) + h * 13.0);
     float glyph = 0.0;
@@ -596,9 +605,9 @@ vec3 g_smoke(vec2 p, float t) {
 vec3 g_blackhole(vec2 p, float t) {
     vec2 cs = vec2(1.5, 1.3);
     float row = floor(p.y / cs.y);
-    vec2 o = vec2(p.x + mod(row, 2.0) * 0.75, p.y);
+    vec2 o = vec2(p.x + g_wrap(row, 2.0) * 0.75, p.y);
     vec2 cell = vec2(floor(o.x / cs.x), row);
-    float h = g_hash(vec2(mod(cell.x, 8.0), cell.y));
+    float h = g_hash(vec2(g_wrap(cell.x, 8.0), cell.y));
     vec2 v = o - (cell + 0.5) * cs;
     float r = length(v);
     float size = 0.13 + 0.05 * h;
@@ -637,7 +646,7 @@ vec3 g_waves(vec2 p, float t) {
     col = mix(col, gHi, smoothstep(0.45, 1.0, f) * 0.75);
     float x = f * 9.0 - t * 0.25;
     float d = abs(fract(x) - 0.5) * 2.0;    // 1 on a line, 0 between two
-    float id = mod(floor(x + 0.5), 3.0);
+    float id = g_wrap(floor(x + 0.5), 3.0);
     vec3 c = id < 0.5 ? gGlow : id < 1.5 ? gAcc : gHi;
     float g = d * d; g *= g;
     float run = 0.55 + 0.45 * sin(p.x * K * 6.0 + p.y * 2.0 - t * 2.0 + id * 2.1);   // light running along

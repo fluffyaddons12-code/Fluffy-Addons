@@ -16,10 +16,13 @@ float hand(vec2 at) {
     return step(1e-7, texture(DepthSampler, at).r);
 }
 
+// Whole numbers, so every graphics card gets the same result in neighbouring squares.
 float hash(vec2 p) {
-    p = fract(p * vec2(123.34, 456.21));
-    p += dot(p, p + 45.32);
-    return fract(p.x * p.y);
+    ivec2 c = ivec2(floor(p * 64.0 + 0.5));
+    uint n = uint(c.x) * 1597334673u ^ uint(c.y) * 3812015801u;
+    n = (n ^ (n >> 15u)) * 2246822519u;
+    n = (n ^ (n >> 13u)) * 3266489917u;
+    return float((n ^ (n >> 16u)) >> 8u) / 16777216.0;
 }
 
 float noise(vec2 p) {
