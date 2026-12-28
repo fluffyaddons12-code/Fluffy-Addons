@@ -72,6 +72,10 @@ public final class CarryCounter extends Feature {
       transient long spawnedAt;
       transient int bossTier;
       transient boolean brood;
+      /** A Broodfather that died and may still turn into the Conjoined Brood: when it died, 0 = none. */
+      transient long pending;
+      /** When that Broodfather spawned, so the kill time covers both phases. */
+      transient long phaseStart;
 
       String what() {
          return label(this.type, this.tier);
@@ -86,6 +90,9 @@ public final class CarryCounter extends Feature {
       public long ms;
       public long at;
    }
+
+   /** How long the Conjoined Brood may take to appear after the Broodfather dies. */
+   private static final long BROOD_WAIT_MS = 10_000L;
 
    private ClientLevel level;
    private String trader;
@@ -180,8 +187,13 @@ public final class CarryCounter extends Feature {
          if (c.boss.isDeadOrDying()) {
             this.killed(c);
          } else if (c.boss.isRemoved()) {
+            if (c.type == BossFinder.TARANTULA && !c.brood) c.phaseStart = c.spawnedAt;
             c.boss = null; // out of range or despawned: not a kill
          }
+      }
+      // No Conjoined Brood followed: it really was a kill.
+      for (Carry c : new ArrayList<>(carries())) {
+         if (c.pending != 0L && System.currentTimeMillis() - c.pending >= BROOD_WAIT_MS) this.count(c, c.pending);
       }
       if (mc.player.tickCount % 5 != 0) return;
       boolean sb = Skyblock.inSkyblock();
@@ -200,12 +212,35 @@ public final class CarryCounter extends Feature {
          if (this.counted.contains(f.mob().getId())) continue;
          Carry c = find(f.owner(), f.type(), f.tier());
          if (c == null) continue;
-         if (f.brood()) c.brood = true;
+         long now = System.currentTimeMillis();
+         if (f.brood()) {
+            // The Brood is the same boss's second phase: the Broodfather before it was not a kill of its own.
+            for (Carry o : carries()) {
+               if (o.type == BossFinder.TARANTULA && o.name.equalsIgnoreCase(c.name)) o.pending = 0L;
+            }
+            if (c.boss != null) {
+               if (c.boss != f.mob()) {
+                  this.counted.add(c.boss.getId());
+                  c.boss = f.mob();
+               }
+               c.bossTier = f.tier();
+               c.brood = true;
+               continue;
+            }
+         }
          if (c.boss != null) continue;
+         // A new Broodfather while the last one is still waiting: the last one was a kill.
+         if (c.pending != 0L) {
+            this.count(c, c.pending);
+            if (!carries().contains(c)) continue;
+         }
          c.boss = f.mob();
          c.bossTier = f.tier();
          c.brood = f.brood();
-         c.spawnedAt = System.currentTimeMillis() - Math.min(f.mob().tickCount, 100) * 50L;
+         boolean secondPhase = f.brood() && c.phaseStart != 0L && now - c.phaseStart < 300_000L;
+         c.spawnedAt = secondPhase ? c.phaseStart : now - Math.min(f.mob().tickCount, 100) * 50L;
+         c.phaseStart = 0L;
+         if (secondPhase) continue;
          if (Opts.b(ID, "spawn", true)) Chat.mod("§b" + c.name + "§7's §f" + label(f.type(), f.tier()) + " §7spawned");
          if (Opts.b(ID, "spawnSound", true)) sound(1.4F);
       }
@@ -234,8 +269,17 @@ public final class CarryCounter extends Feature {
       this.counted.add(c.boss.getId());
       c.boss = null;
       // The T5 Tarantula has a second phase, the Conjoined Brood; only that death ends the fight.
-      if (c.type == BossFinder.TARANTULA && c.bossTier == 5 && !c.brood) return;
-      long now = System.currentTimeMillis();
+      // Hypixel's tag may not show the tier, so an unknown tier waits a moment for the Brood.
+      if (c.type == BossFinder.TARANTULA && !c.brood && (c.bossTier == 5 || c.bossTier == 0)) {
+         c.phaseStart = c.spawnedAt;
+         if (c.bossTier == 0) c.pending = System.currentTimeMillis();
+         return;
+      }
+      this.count(c, System.currentTimeMillis());
+   }
+
+   private void count(Carry c, long now) {
+      c.pending = 0L;
       if (c.first == 0L) c.first = now;
       c.last = now;
       c.done++;
@@ -294,7 +338,10 @@ public final class CarryCounter extends Feature {
       } else if (plain.startsWith("☠ ") && (m = DEATH.matcher(plain)).find()) {
          // The customer died: the quest failed, so their boss despawning isn't a kill.
          for (Carry c : carries()) {
-            if (c.boss != null && c.name.equals(m.group(1))) {
+            if (!c.name.equals(m.group(1))) continue;
+            c.pending = 0L;
+            c.phaseStart = 0L;
+            if (c.boss != null) {
                this.counted.add(c.boss.getId());
                c.boss = null;
             }

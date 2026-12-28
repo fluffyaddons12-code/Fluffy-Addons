@@ -200,7 +200,11 @@ public final class SlayerTimer extends Feature {
          }
          return;
       }
-      if (this.bossDeath != 0L) return;
+      if (this.bossDeath != 0L) {
+         // The Conjoined Brood is the Broodfather's second phase: same boss, so the timer runs on until it dies.
+         if (this.boss.startsWith("Tarantula Broodfather") && mc.player.tickCount % 4 == 0) this.findBrood(mc);
+         return;
+      }
       String me = mc.player.getGameProfile().name();
       for (net.minecraft.world.entity.Entity e : com.fluffyaddons.features.slayerbosses.SlayerBosses.owners(mc)) {
          if (!me.equalsIgnoreCase(com.fluffyaddons.features.slayerbosses.SlayerBosses.ownerOf(e))
@@ -209,6 +213,18 @@ public final class SlayerTimer extends Feature {
          if (mob != null && mob.isAlive()) {
             this.bossMob = mob;
             if (this.bossSpawn == 0L) this.bossSpawn = System.currentTimeMillis();
+            return;
+         }
+      }
+   }
+
+   private void findBrood(Minecraft mc) {
+      String me = mc.player.getGameProfile().name();
+      for (com.fluffyaddons.features.slayerbosses.BossFinder.Found f
+            : com.fluffyaddons.features.slayerbosses.BossFinder.scan(mc, 48, me::equalsIgnoreCase)) {
+         if (f.brood()) {
+            this.bossMob = f.mob();
+            this.bossDeath = 0L;
             return;
          }
       }

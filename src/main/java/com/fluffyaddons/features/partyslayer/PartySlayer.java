@@ -98,6 +98,8 @@ public final class PartySlayer extends Feature {
    private final Set<Integer> shared = new HashSet<>();
    private final List<Entity> minis = new ArrayList<>();
    private final Set<Integer> announced = new HashSet<>();
+   /** When each owner's Tarantula was last announced, by lower-case name. */
+   private final java.util.Map<String, Long> broodfathers = new java.util.HashMap<>();
    private final Set<Integer> debugged = new HashSet<>();
    private String[] extraSplit = new String[0];
    private String extraSplitFor;
@@ -438,6 +440,12 @@ public final class PartySlayer extends Feature {
       Config c = c();
       Minecraft mc = Minecraft.getInstance();
       String boss = b.name == null ? "Slayer boss" : b.name;
+      // The Conjoined Brood is the Broodfather's second phase, not a new boss: no second alert.
+      if (boss.contains("Tarantula Broodfather") || boss.contains("Conjoined Brood")) {
+         long now = System.currentTimeMillis();
+         Long before = this.broodfathers.put(b.owner.toLowerCase(Locale.ROOT), now);
+         if (boss.contains("Conjoined Brood") && before != null && now - before < 240_000L) return;
+      }
       if (c.bubbleOn) {
          this.bubble.detail(b.owner + "'s boss spawned!", boss);
       }
