@@ -4,7 +4,7 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.item.Item;
 
 /**
- * What makes the effect feel alive: it trails softly behind the camera, flows faster while you move, sends a wave
+ * What makes the effect feel alive: it turns with the camera, flows faster while you move, sends a wave
  * across the hand when you swing or switch items, and a new design sweeps in with such a wave. Updated once a frame.
  */
 final class HandMotion {
@@ -27,8 +27,6 @@ final class HandMotion {
    /** Glow colors, gliding to the picked ones: glow, second, line. */
    static final double[][] COLORS = new double[3][];
 
-   private static double eased;
-   private static double easedPitch;
    private static double speed;
    private static double lastSwing;
    private static double sinceWave = 10;
@@ -73,16 +71,10 @@ final class HandMotion {
          double moving = Math.min(1, player.getDeltaMovement().horizontalDistance() * 4);
          speed += (moving - speed) * (1 - Math.exp(-dt * 4));
 
-         // The pattern follows the camera a moment later, so quick turns glide instead of jumping.
-         double target = player.getYRot() / 360.0;
-         if (Math.abs(target - eased) > 0.75) {
-            eased = target;
-         }
-         double k = 1 - Math.exp(-dt * 11);
-         eased += (target - eased) * k;
-         easedPitch += ((player.getXRot() + 90.0) / 180.0 - easedPitch) * k;
-         yaw = eased - Math.floor(eased);
-         pitch = easedPitch;
+         // Exactly the camera of this frame: any smoothing here shows as lag when turning.
+         double turn = player.getYRot() / 360.0;
+         yaw = turn - Math.floor(turn);
+         pitch = (player.getXRot() + 90.0) / 180.0;
       }
       time = (time + dt * s.vaporSpeed * (1 + react * (0.5 * speed + 1.6 * energy))) % 600.0;
       colors(s, dt);
