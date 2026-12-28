@@ -89,6 +89,7 @@ public final class ItemValue extends Feature {
    public void init() {
       Config.get();
       CoflPrices.start();
+      GrubberStacks.init();
       ItemTooltipCallback.EVENT.register((stack, context, flag, lines) -> {
          if (this.isEnabled() && Skyblock.inSkyblock()) {
             try {
@@ -235,14 +236,17 @@ public final class ItemValue extends Feature {
       }
    }
 
-   /** "Motes: 1.2K" line for Rift and Rift-transferable items, or null. */
+   /** "Motes: 1.2K" line for Rift and Rift-transferable items, McGrubber's Burger bonus included, or null. */
    private static Component moteLine(ItemStack stack, int n) {
       refreshMotes();
       Double m = motes.get(ItemData.id(stack));
       if (m == null || m <= 0) {
          return null;
       }
-      return Component.literal("§dMotes: §5" + (n > 1 ? shortNum(m * n) + " §7(§5" + shortNum(m) + " each§7)" : shortNum(m)));
+      int burgers = GrubberStacks.get();
+      double each = m * (1.0 + 0.05 * burgers);
+      return Component.literal("§dMotes: §5" + (n > 1 ? shortNum(each * n) + " §7(§5" + shortNum(each) + " each§7)" : shortNum(each))
+         + (burgers > 0 ? " §8+" + burgers * 5 + "%" : ""));
    }
 
    private static String get(String url) throws Exception {

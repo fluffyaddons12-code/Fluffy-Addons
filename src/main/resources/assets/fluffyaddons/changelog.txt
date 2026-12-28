@@ -2,6 +2,10 @@
 # Each release starts with a line "##" + space + version. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top, BELOW these comment lines.
 
+## 1.23.04
+* Item Value: mote prices count your McGrubber's Burgers (+5% each)
+- Item Value: the Motes line adds 5% for each McGrubber's Burger you have eaten on the profile (up to +25% at 5 burgers) and shows the bonus next to the price. The count is read from the burger chat message and from your profile on the Fluffy server, and saved.
+
 ## 1.23.03
 * RNG Drop Totem: set a minimum item value, so only drops worth that much play
 - RNG Drop Totem: new "Minimum item value" slider, from 1M up to 100B (Off by default). Cheaper drops keep their normal chat message. A drop with no known price still plays.
