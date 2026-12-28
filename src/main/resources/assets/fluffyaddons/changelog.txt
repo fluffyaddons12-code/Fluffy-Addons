@@ -2,6 +2,10 @@
 # Each release starts with a line "##" + space + version. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top, BELOW these comment lines.
 
+## 1.23.03
+* RNG Drop Totem: set a minimum item value, so only drops worth that much play
+- RNG Drop Totem: new "Minimum item value" slider, from 1M up to 100B (Off by default). Cheaper drops keep their normal chat message. A drop with no known price still plays.
+
 ## 1.23.02
 * Music Display: translated lyrics stay up when Auto sync changes the lyrics' timing
 - Music Display: translations no longer blink out and reload when Auto sync switches to another copy of the lyrics, and a replayed song shows them at once.

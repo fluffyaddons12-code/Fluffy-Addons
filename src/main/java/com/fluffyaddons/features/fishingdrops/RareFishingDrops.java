@@ -100,7 +100,7 @@ public final class RareFishingDrops extends Feature {
       FishingDrops.Drop d = FishingDrops.own(plain, ItemData.formatted(message), self());
       if (d == null || !wanted(d)) return;
       // The RNG Drop Totem already shows a "DROP!" with giant text and sounds; don't cover it.
-      if (!plain.contains("DROP! ") || !RngDropTotem.playsRareDrop()) alert(d, null, 1);
+      if (!plain.contains("DROP! ") || !RngDropTotem.playsRareDrop(d.key(), d.amount())) alert(d, null, 1);
       this.pending.add(new Pending(d));
    }
 
@@ -110,7 +110,7 @@ public final class RareFishingDrops extends Feature {
       if (p == null) return;
       if (times == 0) this.pending.removeLast();
       else p.drop = p.drop.times(times);
-      if (!RngDropTotem.playsRareDrop()) alert(p.drop, null, times);
+      if (!RngDropTotem.playsRareDrop(p.drop.key(), p.drop.amount())) alert(p.drop, null, times);
    }
 
    private static double price(FishingDrops.Drop d) {

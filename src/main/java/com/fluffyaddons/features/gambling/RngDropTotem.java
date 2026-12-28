@@ -58,6 +58,7 @@ public final class RngDropTotem extends Feature {
    private static final Pattern NUCLEUS_END = Pattern.compile("^▬{20,}$");
    private static final Pattern AMOUNT_AFTER = Pattern.compile("^(.+?) x([\\d,]+)$");
    private static final Pattern AMOUNT_BEFORE = Pattern.compile("^([\\d,]+)x (.+)$");
+   private static final Pattern AMOUNT = Pattern.compile("^(\\d[\\d,]*)x | x(\\d[\\d,]*)$");
    private static final Pattern BOOK = Pattern.compile("^Enchanted Book \\((.+)\\)$");
    private static final Pattern MAGIC_FIND = Pattern.compile("\\s*\\(\\+[^)]*Magic Find\\)\\s*$");
    private static final String[][] SAMPLES = {
@@ -102,6 +103,47 @@ public final class RngDropTotem extends Feature {
             default -> COMMON;
          };
       }
+   }
+
+   /** The "Minimum item value" slider's steps; the first one is off. */
+   private static final double[] MIN_VALUES = {0, 1e6, 2e6, 3e6, 5e6, 7.5e6, 10e6, 15e6, 20e6, 30e6, 50e6, 75e6, 100e6, 150e6, 200e6,
+      300e6, 500e6, 750e6, 1e9, 1.5e9, 2e9, 3e9, 5e9, 10e9, 20e9, 50e9, 100e9};
+
+   /** Drops worth less than this don't play; 0 when the slider is off. */
+   private static double minValue() {
+      return MIN_VALUES[Math.clamp(Opts.i(ID, "minValue", 0), 0, MIN_VALUES.length - 1)];
+   }
+
+   /** A value of 0 means no price is known (brand new item, or prices not loaded yet), which plays rather than be missed. */
+   private static boolean valuable(double value) {
+      return value <= 0 || value >= minValue();
+   }
+
+   /** What a drop message's item is worth, or 0 when unknown. */
+   private static double value(ItemStack real, String coloured, String enchant, int amount) {
+      String key = real == null ? null : ItemValue.priceKey(real);
+      double v = key == null ? 0 : ItemValue.unitPrice(key, false);
+      String name = RX_FMT.matcher(enchant != null ? enchant : coloured).replaceAll("").trim();
+      if (v <= 0 && enchant != null) {
+         ItemRepo.Entry e = enchantEntry(name);
+         int sp = name.lastIndexOf(' ');
+         int level = sp < 0 ? -1 : List.of(ROMAN).indexOf(name.substring(sp + 1)) + 1;
+         if (e != null) v = ItemValue.unitPrice(e.id, false);
+         else if (level > 0) {
+            String id = idGuess(name.substring(0, sp)) + ";" + level;
+            v = ItemValue.unitPrice(id, false);
+            if (v <= 0) v = ItemValue.unitPrice("ULTIMATE_" + id, false);
+         }
+      } else if (v <= 0 && !isBook(coloured)) {
+         // A pet's price depends on its rarity, which is the colour of its name.
+         int tier = "fa956d".indexOf(Character.toLowerCase(coloured.charAt(1)));
+         if (tier >= 0) v = ItemValue.unitPrice(idGuess(name) + ";" + tier, false);
+         if (v <= 0) {
+            ItemRepo.Entry e = repoEntry(name);
+            v = ItemValue.unitPrice(e != null ? e.id : idGuess(name), false);
+         }
+      }
+      return v * amount;
    }
 
    private static final String CODES = "0123456789abcdef";
@@ -224,11 +266,11 @@ public final class RngDropTotem extends Feature {
          }
       }
       this.nucleusLoot.clear();
-      if (best == null || (mode == 1 && bestValue < 1_000_000)) return;
+      if (best == null || (mode == 1 && bestValue < 1_000_000) || !valuable(bestValue)) return;
       ItemRepo.Entry e = bestEnchant != null ? enchantEntry(bestEnchant) : repoEntry(best);
       char code = e != null && e.name.length() > 1 && e.name.charAt(0) == '§' && !isBook(best) ? e.name.charAt(1) : bestEnchant != null ? '9' : 'f';
       Object[] hov = new Object[2];
-      this.play("NUCLEUS LOOT!", '5', "§" + code + best, hov, bestEnchant == null ? null : "§9" + bestEnchant);
+      this.play("NUCLEUS LOOT!", '5', "§" + code + best, hov, bestEnchant == null ? null : "§9" + bestEnchant, 0);
    }
 
    private void onChat(Component message) {
@@ -263,21 +305,28 @@ public final class RngDropTotem extends Feature {
       if (rest.startsWith("(") && rest.endsWith(")")) rest = rest.substring(1, rest.length() - 1).trim();
       String name = rest.replaceAll("^\\d[\\d,]*x ", "").replaceAll(" x\\d[\\d,]*$", "").trim();
       if (name.isEmpty()) return;
+      int amount = 1;
+      Matcher count = AMOUNT.matcher(rest);
+      if (count.find()) {
+         String digits = (count.group(1) != null ? count.group(1) : count.group(2)).replace(",", "");
+         if (digits.length() < 9) amount = Integer.parseInt(digits);
+      }
       int at = plain.indexOf(name, lead + m.start(2));
       char nameColor = at >= 0 ? colors.charAt(at) : 'f';
       char kindColor = colors.length() > lead ? colors.charAt(lead) : '6';
-      this.play(kind, kindColor, "§" + nameColor + name, hover(message), null);
+      this.play(kind, kindColor, "§" + nameColor + name, hover(message), null, amount);
    }
 
    /** Whether a plain "RARE DROP!" gets the animation, so Rare Fishing Drops can leave its own title out. */
-   public static boolean playsRareDrop() {
-      return INSTANCE.isEnabled() && Opts.i(ID, "types", 0) == 0 && Opts.i(ID, "rarity", 0) == 0;
+   public static boolean playsRareDrop(String priceKey, int amount) {
+      return INSTANCE.isEnabled() && Opts.i(ID, "types", 0) == 0 && Opts.i(ID, "rarity", 0) == 0
+         && (minValue() <= 0 || valuable(ItemValue.unitPrice(priceKey, false) * amount));
    }
 
    /** Whether a Diana drop gets the animation, so the Diana Profit Tracker can leave its own title out. */
    public static boolean playsFor(String dianaId) {
       int mode = Opts.i(ID, "diana", 1);
-      return INSTANCE.isEnabled() && (mode == 2 || mode == 1 && DianaDrops.worth(dianaId, 1_000_000));
+      return INSTANCE.isEnabled() && mode > 0 && DianaDrops.worth(dianaId, Math.max(mode == 1 ? 1_000_000 : 0, minValue()));
    }
 
    /**
@@ -297,7 +346,7 @@ public final class RngDropTotem extends Feature {
       }
       int at = plain.indexOf(name, Math.max(0, lead));
       char nameColor = at >= 0 ? colors.charAt(at) : '6';
-      this.play(drop.kind(), colors.length() > lead ? colors.charAt(lead) : '6', "§" + nameColor + name, hover(message), enchant);
+      this.play(drop.kind(), colors.length() > lead ? colors.charAt(lead) : '6', "§" + nameColor + name, hover(message), enchant, 0);
    }
 
    /** A drop whose look can still get better: the real item once it lands in the inventory, or the repo's once loaded. */
@@ -458,7 +507,8 @@ public final class RngDropTotem extends Feature {
       return enchant != null ? coloured : null;
    }
 
-   private void play(String kind, char kindColor, String colouredName, Object[] hov, String presetEnchant) {
+   /** {@code amount} is 0 when the caller has already checked the drop's value. */
+   private void play(String kind, char kindColor, String colouredName, Object[] hov, String presetEnchant, int amount) {
       Rarity rarity = Rarity.of(colouredName.charAt(1));
       if (rarity.ordinal() < Opts.i(ID, "rarity", 0)) return;
       int kc = rgb(kindColor);
@@ -470,6 +520,7 @@ public final class RngDropTotem extends Feature {
             if (real != null) enchant = firstLore(real);
             if (enchant == null && hov[1] instanceof Component c) enchant = enchantFromText(c);
          }
+         if (amount > 0 && minValue() > 0 && !valuable(value(real, colouredName, enchant, amount))) return;
          boolean[] repo = {false};
          ItemStack drop = real != null ? real : resolve(colouredName, enchant, repo);
          TotemSnap snap = this.snap(drop, colouredName, enchant, kind, kc, rarity);
@@ -561,7 +612,10 @@ public final class RngDropTotem extends Feature {
       });
       Guard.endTick(mc -> this.tickPending());
       ClientPlayConnectionEvents.JOIN.register((h, sender, mc) -> {
-         if (this.isEnabled()) ItemRepo.load(false);
+         if (this.isEnabled()) {
+            ItemRepo.load(false);
+            if (minValue() > 0) ItemValue.unitPrice(null, false);
+         }
       });
       Guard.hudReplace(VanillaHudElements.CHAT, old -> (g, d) -> {
          if (!hidingChat()) old.extractRenderState(g, d);
@@ -611,6 +665,8 @@ public final class RngDropTotem extends Feature {
          .dropdown("nucleus", "Crystal Nucleus loot", new String[]{"Off", "Best item, if worth 1M+", "Always the best item"}, 1)
          .dropdown("diana", "Diana drops", new String[]{"Off", "If worth 1M+", "All, feathers too"}, 1)
          .dropdown("rarity", "Minimum item rarity", new String[]{"Common", "Uncommon", "Rare", "Epic", "Legendary", "Mythic"}, 0)
+         .slider("minValue", "Minimum item value", 0, MIN_VALUES.length - 1, 1, 0,
+            v -> v < 1 ? "Off" : ItemValue.shortNum(MIN_VALUES[(int)Math.round(v)]) + "+")
          .toggle("hideChat", "Hide chat during the animation", true)
          .toggle("particles", "Totem particles around you", true)
          .toggle("sounds", "Sounds", true)
