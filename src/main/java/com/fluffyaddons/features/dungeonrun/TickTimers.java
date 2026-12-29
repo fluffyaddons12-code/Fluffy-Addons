@@ -26,7 +26,7 @@ import net.minecraft.client.multiplayer.ClientLevel;
 public final class TickTimers extends Feature {
    public static final TickTimers INSTANCE = new TickTimers();
 
-   /** Counts down once per server tick. A looping one starts over after 0, any other stops there. */
+   /** Counts down once per server tick. A looping one starts over after 0 (so it starts at its beat - 1), any other stops there. */
    private static final class Countdown {
       private static final int IDLE = -1;
       final int from;
@@ -61,10 +61,10 @@ public final class TickTimers extends Feature {
 
    private final Countdown respawn = new Countdown(39, true);
    private final Countdown maxor = new Countdown(83, false);
-   private final Countdown pad = new Countdown(20, true);
+   private final Countdown pad = new Countdown(19, true);
    private final Countdown crush = new Countdown(55, false);
    private final Countdown goldorSoon = new Countdown(64, false);
-   private final Countdown goldor = new Countdown(60, true);
+   private final Countdown goldor = new Countdown(59, true);
    /** Storm says one of two lines before the first crush; only the first counts. */
    private boolean stormCalled;
    private ClientLevel level;

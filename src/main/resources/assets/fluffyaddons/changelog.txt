@@ -2,6 +2,10 @@
 # Each release starts with a line "##" + space + version. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top, BELOW these comment lines.
 
+## 1.23.09
+* Tick Timers: Storm pad and Goldor timers no longer drift
+- Tick Timers: the Storm pad timer repeated every 21 ticks and the Goldor death tick every 61 instead of 20 and 60, so both fell further behind the longer they ran.
+
 ## 1.23.08
 * Item Value: McGrubber's Burger bonus on mote prices now picks up burgers it missed
 - Item Value: fixed eaten McGrubber's Burgers not being counted when the profile name couldn't be read. The count is now also read from Motes Orb pickups and from SkyBlock Menu, Miscellaneous, Consumable Items.
