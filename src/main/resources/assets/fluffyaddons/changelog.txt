@@ -3,7 +3,9 @@
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top, BELOW these comment lines.
 
 ## 1.23.09
+* Blood Camp Helper: spawn boxes are placed more exactly
 * Tick Timers: Storm pad and Goldor timers no longer drift
+- Blood Camp Helper: the flight path now starts where the skull was before its first move, so the spawn box is no longer drawn one step too far.
 - Tick Timers: the Storm pad timer repeated every 21 ticks and the Goldor death tick every 61 instead of 20 and 60, so both fell further behind the longer they ran.
 
 ## 1.23.08
