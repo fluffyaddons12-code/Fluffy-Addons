@@ -127,7 +127,7 @@ public final class BloodCampHelper extends Feature {
 
    private static final class Head {
       Vec3 start;
-      /** Predicted landing spot; null until its second step shows which way it flies. */
+      /** Predicted landing spot, from the way it has flown so far. */
       Vec3 land;
       long thrown;
       boolean firstWave;
@@ -222,11 +222,11 @@ public final class BloodCampHelper extends Feature {
       if (h == null) {
          if (!Opts.b(ID, "predict", true) || stand.distanceToSqr(this.watcher) > HEAD_RANGE * HEAD_RANGE || !wears(stand, MOB_SKINS)) return;
          h = new Head();
-         h.start = step.decode(stand.getPositionCodec()).endPosition();
+         // the codec still holds where the head was before this step, which is where its flight starts
+         h.start = stand.getPositionCodec().decode(0L, 0L, 0L);
          h.thrown = F7.serverTicks();
          h.firstWave = this.firstWave;
          this.heads.put(stand.getId(), h);
-         return;
       }
       Vec3 way = step.decode(stand.getPositionCodec()).endPosition().subtract(h.start);
       if (way.lengthSqr() > 1.0E-6) h.land = h.start.add(way.normalize().scale(h.firstWave ? FIRST_WAVE_DISTANCE : DISTANCE));
