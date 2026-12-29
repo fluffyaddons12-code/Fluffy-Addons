@@ -2,6 +2,10 @@
 # Each release starts with a line "##" + space + version. "* " lines are the short summary shown in game; "- " lines are the full
 # patch notes (GitHub release and the Discord changelog channel). Every release adds an entry at the top, BELOW these comment lines.
 
+## 1.23.08
+* Item Value: McGrubber's Burger bonus on mote prices now picks up burgers it missed
+- Item Value: fixed eaten McGrubber's Burgers not being counted when the profile name couldn't be read. The count is now also read from Motes Orb pickups and from SkyBlock Menu, Miscellaneous, Consumable Items.
+
 ## 1.23.07
 * Hand Customization: separate looks for hand and items, settings for every design, and an outline that works next to the glow
 * Hand Customization: designs are no longer broken up into squares, and they turn with your camera right away
